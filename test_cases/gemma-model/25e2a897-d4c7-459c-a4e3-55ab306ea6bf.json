@@ -1,0 +1,206 @@
+{
+  "code_id": "25e2a897-d4c7-459c-a4e3-55ab306ea6bf",
+  "source_code": "from __future__ import annotations\n\nDIRECTIONS = [\n    [-1, 0],  # left\n    [0, -1],  # down\n    [1, 0],  # right\n    [0, 1],  # up\n]\n\n\n# function to search the path\ndef search(\n    grid: list[list[int]],\n    init: list[int],\n    goal: list[int],\n    cost: int,\n    heuristic: list[list[int]],\n) -> tuple[list[list[int]], list[list[int]]]:\n    \"\"\"\n    Search for a path on a grid avoiding obstacles.\n    >>> grid = [[0, 1, 0, 0, 0, 0],\n    ...         [0, 1, 0, 0, 0, 0],\n    ...         [0, 1, 0, 0, 0, 0],\n    ...         [0, 1, 0, 0, 1, 0],\n    ...         [0, 0, 0, 0, 1, 0]]\n    >>> init = [0, 0]\n    >>> goal = [len(grid) - 1, len(grid[0]) - 1]\n    >>> cost = 1\n    >>> heuristic = [[0] * len(grid[0]) for _ in range(len(grid))]\n    >>> heuristic = [[0 for row in range(len(grid[0]))] for col in range(len(grid))]\n    >>> for i in range(len(grid)):\n    ...     for j in range(len(grid[0])):\n    ...         heuristic[i][j] = abs(i - goal[0]) + abs(j - goal[1])\n    ...         if grid[i][j] == 1:\n    ...             heuristic[i][j] = 99\n    >>> path, action = search(grid, init, goal, cost, heuristic)\n    >>> path  # doctest: +NORMALIZE_WHITESPACE\n    [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [4, 1], [4, 2], [4, 3], [3, 3],\n    [2, 3], [2, 4], [2, 5], [3, 5], [4, 5]]\n    >>> action  # doctest: +NORMALIZE_WHITESPACE\n    [[0, 0, 0, 0, 0, 0], [2, 0, 0, 0, 0, 0], [2, 0, 0, 0, 3, 3],\n    [2, 0, 0, 0, 0, 2], [2, 3, 3, 3, 0, 2]]\n    \"\"\"\n    closed = [\n        [0 for col in range(len(grid[0]))] for row in range(len(grid))\n    ]  # the reference grid\n    closed[init[0]][init[1]] = 1\n    action = [\n        [0 for col in range(len(grid[0]))] for row in range(len(grid))\n    ]  # the action grid\n\n    x = init[0]\n    y = init[1]\n    g = 0\n    f = g + heuristic[x][y]  # cost from starting cell to destination cell\n    cell = [[f, g, x, y]]\n\n    found = False  # flag that is set when search is complete\n    resign = False  # flag set if we can't find expand\n\n    while not found and not resign:\n        if len(cell) == 0:\n            raise ValueError(\"Algorithm is unable to find solution\")\n        else:  # to choose the least costliest action so as to move closer to the goal\n            cell.sort()\n            cell.reverse()\n            next_cell = cell.pop()\n            x = next_cell[2]\n            y = next_cell[3]\n            g = next_cell[1]\n\n            if x == goal[0] and y == goal[1]:\n                found = True\n            else:\n                for i in range(len(DIRECTIONS)):  # to try out different valid actions\n                    x2 = x + DIRECTIONS[i][0]\n                    y2 = y + DIRECTIONS[i][1]\n                    if (\n                        x2 >= 0\n                        and x2 < len(grid)\n                        and y2 >= 0\n                        and y2 < len(grid[0])\n                        and closed[x2][y2] == 0\n                        and grid[x2][y2] == 0\n                    ):\n                        g2 = g + cost\n                        f2 = g2 + heuristic[x2][y2]\n                        cell.append([f2, g2, x2, y2])\n                        closed[x2][y2] = 1\n                        action[x2][y2] = i\n    invpath = []\n    x = goal[0]\n    y = goal[1]\n    invpath.append([x, y])  # we get the reverse path from here\n    while x != init[0] or y != init[1]:\n        x2 = x - DIRECTIONS[action[x][y]][0]\n        y2 = y - DIRECTIONS[action[x][y]][1]\n        x = x2\n        y = y2\n        invpath.append([x, y])\n\n    path = []\n    for i in range(len(invpath)):\n        path.append(invpath[len(invpath) - 1 - i])\n    return path, action",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import search\n\ndef test_search_doctest_example():\n    \"\"\"\n    Tests the search function against the provided doctest example.\n    \"\"\"\n    grid = [\n        [0, 1, 0, 0, 0, 0],\n        [0, 1, 0, 0, 0, 0],\n        [0, 1, 0, 0, 0, 0],\n        [0, 1, 0, 0, 1, 0],\n        [0, 0, 0, 0, 1, 0]\n    ]\n    init = [0, 0]\n    goal = [4, 5]\n    cost = 1\n    \n    # Initialize heuristic matrix\n    rows = len(grid)\n    cols = len(grid[0])\n    heuristic = [[0] * cols for _ in range(rows)]\n    for i in range(rows):\n        for j in range(cols):\n            heuristic[i][j] = abs(i - goal[0]) + abs(j - goal[1])\n            if grid[i][j] == 1:\n                heuristic[i][j] = 99\n\n    expected_path = [\n        [0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [4, 1], [4, 2], [4, 3], [3, 3],\n        [2, 3], [2, 4], [2, 5], [3, 5], [4, 5]\n    ]\n    expected_action = [\n        [0, 0, 0, 0, 0, 0], \n        [2, 0, 0, 0, 0, 0], \n        [2, 0, 0, 0, 3, 3],\n        [2, 0, 0, 0, 0, 2], \n        [2, 3, 3, 3, 0, 2]\n    ]\n\n    path, action = search(grid, init, goal, cost, heuristic)\n    \n    assert path == expected_path\n    assert action == expected_action\n\ndef test_search_start_equals_goal():\n    \"\"\"\n    Tests the case where the initial position is already the goal position.\n    \"\"\"\n    grid = [[0]]\n    init = [0, 0]\n    goal = [0, 0]\n    cost = 1\n    heuristic = [[0]]\n\n    path, action = search(grid, init, goal, cost, heuristic)\n    \n    # If start == goal, the loop condition might immediately find it, \n    # or the path construction handles it.\n    # Based on the logic, if init == goal, the path should likely be [[0, 0]]\n    assert path == [[0, 0]]\n    # Action should be empty or minimal, depending on implementation details when found immediately\n    # Since the loop starts by checking cell, and cell is initialized with start, \n    # if start == goal, it should find it immediately.\n    assert action == [[0]] # Action grid size is 1x1, action[0][0] is 0 (no move needed)\n\ndef test_search_no_path_possible_blocked_by_wall():\n    \"\"\"\n    Tests a scenario where the goal is completely surrounded by obstacles (1s).\n    This should raise a ValueError as per the code logic: raise ValueError(\"Algorithm is unable to find solution\")\n    \"\"\"\n    grid = [\n        [0, 1, 0],\n        [1, 1, 1],\n        [0, 1, 0]\n    ]\n    init = [0, 0]\n    goal = [2, 0]\n    cost = 1\n    \n    rows = len(grid)\n    cols = len(grid[0])\n    heuristic = [[0] * cols for _ in range(rows)]\n    for i in range(rows):\n        for j in range(cols):\n            heuristic[i][j] = abs(i - goal[0]) + abs(j - goal[1])\n            if grid[i][j] == 1:\n                heuristic[i][j] = 99",
+          "raw_output": "```python\nimport pytest\nfrom source_module import search\n\ndef test_search_doctest_example():\n    \"\"\"\n    Tests the search function against the provided doctest example.\n    \"\"\"\n    grid = [\n        [0, 1, 0, 0, 0, 0],\n        [0, 1, 0, 0, 0, 0],\n        [0, 1, 0, 0, 0, 0],\n        [0, 1, 0, 0, 1, 0],\n        [0, 0, 0, 0, 1, 0]\n    ]\n    init = [0, 0]\n    goal = [4, 5]\n    cost = 1\n    \n    # Initialize heuristic matrix\n    rows = len(grid)\n    cols = len(grid[0])\n    heuristic = [[0] * cols for _ in range(rows)]\n    for i in range(rows):\n        for j in range(cols):\n            heuristic[i][j] = abs(i - goal[0]) + abs(j - goal[1])\n            if grid[i][j] == 1:\n                heuristic[i][j] = 99\n\n    expected_path = [\n        [0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [4, 1], [4, 2], [4, 3], [3, 3],\n        [2, 3], [2, 4], [2, 5], [3, 5], [4, 5]\n    ]\n    expected_action = [\n        [0, 0, 0, 0, 0, 0], \n        [2, 0, 0, 0, 0, 0], \n        [2, 0, 0, 0, 3, 3],\n        [2, 0, 0, 0, 0, 2], \n        [2, 3, 3, 3, 0, 2]\n    ]\n\n    path, action = search(grid, init, goal, cost, heuristic)\n    \n    assert path == expected_path\n    assert action == expected_action\n\ndef test_search_start_equals_goal():\n    \"\"\"\n    Tests the case where the initial position is already the goal position.\n    \"\"\"\n    grid = [[0]]\n    init = [0, 0]\n    goal = [0, 0]\n    cost = 1\n    heuristic = [[0]]\n\n    path, action = search(grid, init, goal, cost, heuristic)\n    \n    # If start == goal, the loop condition might immediately find it, \n    # or the path construction handles it.\n    # Based on the logic, if init == goal, the path should likely be [[0, 0]]\n    assert path == [[0, 0]]\n    # Action should be empty or minimal, depending on implementation details when found immediately\n    # Since the loop starts by checking cell, and cell is initialized with start, \n    # if start == goal, it should find it immediately.\n    assert action == [[0]] # Action grid size is 1x1, action[0][0] is 0 (no move needed)\n\ndef test_search_no_path_possible_blocked_by_wall():\n    \"\"\"\n    Tests a scenario where the goal is completely surrounded by obstacles (1s).\n    This should raise a ValueError as per the code logic: raise ValueError(\"Algorithm is unable to find solution\")\n    \"\"\"\n    grid = [\n        [0, 1, 0],\n        [1, 1, 1],\n        [0, 1, 0]\n    ]\n    init = [0, 0]\n    goal = [2, 0]\n    cost = 1\n    \n    rows = len(grid)\n    cols = len(grid[0])\n    heuristic = [[0] * cols for _ in range(rows)]\n    for i in range(rows):\n        for j in range(cols):\n            heuristic[i][j] = abs(i - goal[0]) + abs(j - goal[1])\n            if grid[i][j] == 1:\n                heuristic[i][j] = 99\n\n    with pytest.raises(ValueError, match=\"Algorithm is unable to find",
+          "metrics": {
+            "tests_run": 3,
+            "tests_passed": 3,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_search_doctest_example",
+              "test_search_start_equals_goal",
+              "test_search_no_path_possible_blocked_by_wall"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 97.87,
+            "branch_coverage": 92.86,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpgqdjaw40\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 3 items\n\ntest_generated.py::test_search_doctest_example PASSED                    [ 33%]\ntest_generated.py::test_search_start_equals_goal PASSED                  [ 66%]\ntest_generated.py::test_search_no_path_possible_blocked_by_wall PASSED   [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n============================== 3 passed in 0.05s ===============================\n",
+            "assertion_errors": "",
+            "missing_lines": [
+              63
+            ],
+            "missing_branches": [
+              "62->63"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 80.2,
+            "killed": 81,
+            "survived": 18,
+            "timeout": 2,
+            "total_mutants": 101
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_early_stop_pad",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import search\n\ndef test_search_doctest_example():\n    \"\"\"\n    Tests the search function against the provided doctest example.\n    \"\"\"\n    grid = [\n        [0, 1, 0, 0, 0, 0],\n        [0, 1, 0, 0, 0, 0],\n        [0, 1, 0, 0, 0, 0],\n        [0, 1, 0, 0, 1, 0],\n        [0, 0, 0, 0, 1, 0]\n    ]\n    init = [0, 0]\n    goal = [4, 5]\n    cost = 1\n    \n    # Initialize heuristic matrix\n    rows = len(grid)\n    cols = len(grid[0])\n    heuristic = [[0] * cols for _ in range(rows)]\n    for i in range(rows):\n        for j in range(cols):\n            heuristic[i][j] = abs(i - goal[0]) + abs(j - goal[1])\n            if grid[i][j] == 1:\n                heuristic[i][j] = 99\n\n    expected_path = [\n        [0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [4, 1], [4, 2], [4, 3], [3, 3],\n        [2, 3], [2, 4], [2, 5], [3, 5], [4, 5]\n    ]\n    expected_action = [\n        [0, 0, 0, 0, 0, 0], \n        [2, 0, 0, 0, 0, 0], \n        [2, 0, 0, 0, 3, 3],\n        [2, 0, 0, 0, 0, 2], \n        [2, 3, 3, 3, 0, 2]\n    ]\n\n    path, action = search(grid, init, goal, cost, heuristic)\n    \n    assert path == expected_path\n    assert action == expected_action\n\ndef test_search_start_equals_goal():\n    \"\"\"\n    Tests the case where the initial position is already the goal position.\n    \"\"\"\n    grid = [[0]]\n    init = [0, 0]\n    goal = [0, 0]\n    cost = 1\n    heuristic = [[0]]\n\n    path, action = search(grid, init, goal, cost, heuristic)\n    \n    # If start == goal, the loop condition might immediately find it, \n    # or the path construction handles it.\n    # Based on the logic, if init == goal, the path should likely be [[0, 0]]\n    assert path == [[0, 0]]\n    # Action should be empty or minimal, depending on implementation details when found immediately\n    # Since the loop starts by checking cell, and cell is initialized with start, \n    # if start == goal, it should find it immediately.\n    assert action == [[0]] # Action grid size is 1x1, action[0][0] is 0 (no move needed)\n\ndef test_search_no_path_possible_blocked_by_wall():\n    \"\"\"\n    Tests a scenario where the goal is completely surrounded by obstacles (1s).\n    This should raise a ValueError as per the code logic: raise ValueError(\"Algorithm is unable to find solution\")\n    \"\"\"\n    grid = [\n        [0, 1, 0],\n        [1, 1, 1],\n        [0, 1, 0]\n    ]\n    init = [0, 0]\n    goal = [2, 0]\n    cost = 1\n    \n    rows = len(grid)\n    cols = len(grid[0])\n    heuristic = [[0] * cols for _ in range(rows)]\n    for i in range(rows):\n        for j in range(cols):\n            heuristic[i][j] = abs(i - goal[0]) + abs(j - goal[1])\n            if grid[i][j] == 1:\n                heuristic[i][j] = 99",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 3,
+            "tests_passed": 3,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_search_doctest_example",
+              "test_search_start_equals_goal",
+              "test_search_no_path_possible_blocked_by_wall"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 97.87,
+            "branch_coverage": 92.86,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpgqdjaw40\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 3 items\n\ntest_generated.py::test_search_doctest_example PASSED                    [ 33%]\ntest_generated.py::test_search_start_equals_goal PASSED                  [ 66%]\ntest_generated.py::test_search_no_path_possible_blocked_by_wall PASSED   [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n============================== 3 passed in 0.05s ===============================\n",
+            "assertion_errors": "",
+            "missing_lines": [
+              63
+            ],
+            "missing_branches": [
+              "62->63"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 80.2,
+            "killed": 81,
+            "survived": 18,
+            "timeout": 2,
+            "total_mutants": 101
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 3,
+          "it1_tests_passed": 3,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 3,
+          "cur_tests_passed": 3,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 97.87,
+          "cov_current": 97.87,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import search\n\ndef test_search_doctest_case():\n    \"\"\"\n    Tests the search function against the complex example provided in the docstring.\n    \"\"\"\n    grid = [\n        [0, 1, 0, 0, 0, 0],\n        [0, 1, 0, 0, 0, 0],\n        [0, 1, 0, 0, 0, 0],\n        [0, 1, 0, 0, 1, 0],\n        [0, 0, 0, 0, 1, 0]\n    ]\n    init = [0, 0]\n    goal = [4, 5]\n    cost = 1\n    \n    # Construct heuristic as described in doctest\n    rows = len(grid)\n    cols = len(grid[0])\n    heuristic = [[0] * cols for _ in range(rows)]\n    for i in range(rows):\n        for j in range(cols):\n            heuristic[i][j] = abs(i - goal[0]) + abs(j - goal[1])\n            if grid[i][j] == 1:\n                heuristic[i][j] = 99\n\n    expected_path = [\n        [0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [4, 1], [4, 2], [4, 3], [3, 3],\n        [2, 3], [2, 4], [2, 5], [3, 5], [4, 5]\n    ]\n    expected_action = [\n        [0, 0, 0, 0, 0, 0], \n        [2, 0, 0, 0, 0, 0], \n        [2, 0, 0, 0, 3, 3],\n        [2, 0, 0, 0, 0, 2], \n        [2, 3, 3, 3, 0, 2]\n    ]\n\n    path, action = search(grid, init, goal, cost, heuristic)\n    \n    assert path == expected_path\n    assert action == expected_action\n\ndef test_search_start_equals_goal():\n    \"\"\"\n    Tests the scenario where the initial position is already the goal position.\n    \"\"\"\n    grid = [[0]]\n    init = [0, 0]\n    goal = [0, 0]\n    cost = 1\n    heuristic = [[0]]\n\n    path, action = search(grid, init, goal, cost, heuristic)\n    \n    # If start == goal, the path should just contain the start point\n    assert path == [[0, 0]]\n    # Action should be empty or minimal, depending on implementation details when found immediately\n    # Based on the logic, if found immediately, the loop might not run much, but the path construction handles it.\n    # We check if the path is correct.\n\ndef test_search_no_path_possible_blocked_start():\n    \"\"\"\n    Tests a case where the starting cell is an obstacle (grid[init] == 1).\n    The implementation initializes closed[init] = 1, which might lead to immediate failure\n    if the search logic relies on checking grid[x2][y2] == 0 for neighbors.\n    However, the provided code sets closed[init] = 1 and starts the search.\n    If init is an obstacle, the initial state might cause issues depending on how the loop handles it.\n    We test a simple case where the start is blocked.\n    \"\"\"\n    grid = [[1, 0], [0, 0]]\n    init = [0, 0]\n    goal = [1, 1]\n    cost = 1\n    heuristic = [[0, 1], [1, 0]]\n\n    with pytest.raises(ValueError, match=\"Algorithm is unable to find solution\"):\n        search(grid, init, goal, cost, heuristic)\n\ndef test_search_no_path_possible_fully_blocked():\n    \"\"\"\n    Tests a case where the goal is unreachable because the entire path is blocked by obstacles.\n    \"\"\"\n    grid = [\n        [0, 1],\n        [1, 0]\n    ]\n    init = [0, 0]\n    goal",
+          "raw_output": "```python\nimport pytest\nfrom source_module import search\n\ndef test_search_doctest_case():\n    \"\"\"\n    Tests the search function against the complex example provided in the docstring.\n    \"\"\"\n    grid = [\n        [0, 1, 0, 0, 0, 0],\n        [0, 1, 0, 0, 0, 0],\n        [0, 1, 0, 0, 0, 0],\n        [0, 1, 0, 0, 1, 0],\n        [0, 0, 0, 0, 1, 0]\n    ]\n    init = [0, 0]\n    goal = [4, 5]\n    cost = 1\n    \n    # Construct heuristic as described in doctest\n    rows = len(grid)\n    cols = len(grid[0])\n    heuristic = [[0] * cols for _ in range(rows)]\n    for i in range(rows):\n        for j in range(cols):\n            heuristic[i][j] = abs(i - goal[0]) + abs(j - goal[1])\n            if grid[i][j] == 1:\n                heuristic[i][j] = 99\n\n    expected_path = [\n        [0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [4, 1], [4, 2], [4, 3], [3, 3],\n        [2, 3], [2, 4], [2, 5], [3, 5], [4, 5]\n    ]\n    expected_action = [\n        [0, 0, 0, 0, 0, 0], \n        [2, 0, 0, 0, 0, 0], \n        [2, 0, 0, 0, 3, 3],\n        [2, 0, 0, 0, 0, 2], \n        [2, 3, 3, 3, 0, 2]\n    ]\n\n    path, action = search(grid, init, goal, cost, heuristic)\n    \n    assert path == expected_path\n    assert action == expected_action\n\ndef test_search_start_equals_goal():\n    \"\"\"\n    Tests the scenario where the initial position is already the goal position.\n    \"\"\"\n    grid = [[0]]\n    init = [0, 0]\n    goal = [0, 0]\n    cost = 1\n    heuristic = [[0]]\n\n    path, action = search(grid, init, goal, cost, heuristic)\n    \n    # If start == goal, the path should just contain the start point\n    assert path == [[0, 0]]\n    # Action should be empty or minimal, depending on implementation details when found immediately\n    # Based on the logic, if found immediately, the loop might not run much, but the path construction handles it.\n    # We check if the path is correct.\n\ndef test_search_no_path_possible_blocked_start():\n    \"\"\"\n    Tests a case where the starting cell is an obstacle (grid[init] == 1).\n    The implementation initializes closed[init] = 1, which might lead to immediate failure\n    if the search logic relies on checking grid[x2][y2] == 0 for neighbors.\n    However, the provided code sets closed[init] = 1 and starts the search.\n    If init is an obstacle, the initial state might cause issues depending on how the loop handles it.\n    We test a simple case where the start is blocked.\n    \"\"\"\n    grid = [[1, 0], [0, 0]]\n    init = [0, 0]\n    goal = [1, 1]\n    cost = 1\n    heuristic = [[0, 1], [1, 0]]\n\n    with pytest.raises(ValueError, match=\"Algorithm is unable to find solution\"):\n        search(grid, init, goal, cost, heuristic)\n\ndef test_search_no_path_possible_fully_blocked():\n    \"\"\"\n    Tests a case where the goal is unreachable because the entire path is blocked by obstacles.\n    \"\"\"\n    grid = [\n        [0, 1],\n        [1, 0]\n    ]\n    init = [0, 0]\n    goal",
+          "metrics": {
+            "tests_run": 4,
+            "tests_passed": 2,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_search_doctest_case",
+              "test_search_start_equals_goal"
+            ],
+            "failed_test_names": [
+              "test_search_no_path_possible_blocked_start",
+              "test_search_no_path_possible_fully_blocked"
+            ],
+            "line_coverage": 97.87,
+            "branch_coverage": 92.86,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpa5p5rpeq\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 4 items\n\ntest_generated.py::test_search_doctest_case PASSED                       [ 25%]\ntest_generated.py::test_search_start_equals_goal PASSED                  [ 50%]\ntest_generated.py::test_search_no_path_possible_blocked_start FAILED     [ 75%]\ntest_generated.py::test_search_no_path_possible_fully_blocked FAILED     [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpa5p5rpeq/test_generated.py:80: Failed: DID NOT RAISE <class 'ValueError'>\n/tmp/tmpa5p5rpeq/test_generated.py:92: NameError: name 'goal' is not defined\n================================ tests coverage ",
+            "assertion_errors": "",
+            "missing_lines": [
+              63
+            ],
+            "missing_branches": [
+              "62->63"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 80.2,
+            "killed": 81,
+            "survived": 18,
+            "timeout": 2,
+            "total_mutants": 101
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import search\n\ndef test_search_doctest_case():\n    \"\"\"\n    Tests the search function against the complex example provided in the docstring.\n    \"\"\"\n    grid = [\n        [0, 1, 0, 0, 0, 0],\n        [0, 1, 0, 0, 0, 0],\n        [0, 1, 0, 0, 0, 0],\n        [0, 1, 0, 0, 1, 0],\n        [0, 0, 0, 0, 1, 0]\n    ]\n    init = [0, 0]\n    goal = [4, 5]\n    cost = 1\n    \n    # Construct heuristic as described in doctest\n    rows = len(grid)\n    cols = len(grid[0])\n    heuristic = [[0] * cols for _ in range(rows)]\n    for i in range(rows):\n        for j in range(cols):\n            heuristic[i][j] = abs(i - goal[0]) + abs(j - goal[1])\n            if grid[i][j] == 1:\n                heuristic[i][j] = 99\n\n    expected_path = [\n        [0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [4, 1], [4, 2], [4, 3], [3, 3],\n        [2, 3], [2, 4], [2, 5], [3, 5], [4, 5]\n    ]\n    expected_action = [\n        [0, 0, 0, 0, 0, 0], \n        [2, 0, 0, 0, 0, 0], \n        [2, 0, 0, 0, 3, 3],\n        [2, 0, 0, 0, 0, 2], \n        [2, 3, 3, 3, 0, 2]\n    ]\n\n    path, action = search(grid, init, goal, cost, heuristic)\n    \n    assert path == expected_path\n    assert action == expected_action\n\ndef test_search_start_equals_goal():\n    \"\"\"\n    Tests the scenario where the initial position is already the goal position.\n    \"\"\"\n    grid = [[0]]\n    init = [0, 0]\n    goal = [0, 0]\n    cost = 1\n    heuristic = [[0]]\n\n    path, action = search(grid, init, goal, cost, heuristic)\n    \n    # If start == goal, the path should just contain the start point\n    assert path == [[0, 0]]\n    # Action should be empty or minimal, depending on implementation details when found immediately\n    # Based on the logic, if found immediately, the loop might not run much, but the path construction handles it.\n    # We check if the path is correct.\n\ndef test_search_no_path_possible_blocked_start():\n    \"\"\"\n    Tests a case where the starting cell is an obstacle (grid[init] == 1).\n    The implementation initializes closed[init] = 1, which might lead to immediate failure\n    if the search logic relies on checking grid[x2][y2] == 0 for neighbors.\n    However, the provided code sets closed[init] = 1 and starts the search.\n    If init is an obstacle, the initial state might cause issues depending on how the loop handles it.\n    We test a simple case where the start is blocked.\n    \"\"\"\n    grid = [[1, 0], [0, 0]]\n    init = [0, 0]\n    goal = [1, 1]\n    cost = 1\n    heuristic = [[0, 1], [1, 0]]\n\n    with pytest.raises(ValueError, match=\"Algorithm is unable to find solution\"):\n        search(grid, init, goal, cost, heuristic)\n\ndef test_search_no_path_possible_fully_blocked():\n    \"\"\"\n    Tests a case where the goal is unreachable because the entire path is blocked by obstacles.\n    \"\"\"\n    grid = [\n        [0, 1],\n        [1, 0]\n    ]\n    init = [0, 0]\n    goal\n\n# --- New tests from Iteration 2 ---\nfrom __future__ import annotations\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import *\n\ndef test_search_doctest_case_full_verification():\n    \"\"\"\n    Test the main doctest case provided in the source code to ensure the function\n    produces the expected path and action. This covers the primary logic path.\n    \"\"\"\n    grid = [\n        [0, 1, 0, 0, 0, 0],\n        [0, 1, 0, 0, 0, 0],\n        [0, 1, 0, 0, 0, 0],\n        [0, 1, 0, 0, 1, 0],\n        [0, 0, 0, 0, 1, 0]\n    ]\n    init = [0, 0]\n    goal = [4, 5]\n    cost = 1\n    \n    # Initialize heuristic as described in the doctest setup\n    heuristic = [[0] * len(grid[0]) for _ in range(len(grid))]\n    for i in range(len(grid)):\n        for j in range(len(grid[0])):\n            heuristic[i][j] = abs(i - goal[0]) + abs(j - goal[1])\n            if grid[i][j] == 1:\n                heuristic[i][j] = 99\n\n    path, action = search(grid, init, goal, cost, heuristic)\n\n    expected_path = [\n        [0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [4, 1], [4, 2], [4, 3], [3, 3],\n        [2, 3], [2, 4], [2, 5], [3, 5], [4, 5]\n    ]\n    expected_action = [\n        [0, 0, 0, 0, 0, 0], [2, 0, 0, 0, 0, 0], [2, 0, 0, 0, 3, 3],\n        [2, 0, 0, 0, 0, 2], [2, 3, 3, 3, 0, 2]\n    ]\n\n    assert path == expected_path\n    assert action == expected_action\n\ndef test_search_start_equals_goal():\n    \"\"\"\n    Test the edge case where the initial position is already the goal position.\n    This tests the immediate success condition inside the while loop.\n    \"\"\"\n    grid = [[0]]\n    init = [0, 0]\n    goal = [0, 0]\n    cost = 1\n    heuristic = [[0]]\n\n    path, action = search(grid, init, goal, cost, heuristic)\n\n    # If start == goal, the loop should terminate immediately, and the path should be just the start point.\n    assert path == [[0, 0]]\n    # Action should be empty or initialized state, depending on how the loop handles termination.\n    # Based on the code, action is initialized to all zeros, and the loop doesn't run to populate it if found=True immediately.\n    assert action == [[0]]\n\ndef test_search_no_path_possible_blocked_start():\n    \"\"\"\n    Test the case where the starting cell is blocked (grid[init[0]][init[1]] == 1).\n    Although the provided code initializes closed[init] = 1, if the start is blocked,\n    the logic might fail or behave unexpectedly if the initial state check isn't robust.\n    We test a scenario where the start is blocked, which should ideally lead to an error\n    or an empty path if the search cannot proceed.\n    \"\"\"\n    # FIX: The previous test failed because it likely didn't correctly handle the initial state\n    # or the subsequent expansion when the start is blocked.\n    grid = [[1, 0], [0, 0]]\n    init = [0, 0]\n    goal = [1, 1]\n    cost = 1\n    heuristic = [[0, 1], [1, 0]]\n\n    # Since closed[init] is set to 1, the loop starts.\n    # The first iteration pops the best cell, but since no neighbors are valid (or the logic\n    # relies on neighbors being valid), it should eventually fail or raise ValueError.",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import search, DIRECTIONS\n\ndef test_search_doctest_case_full_verification():\n    \"\"\"\n    Test the main doctest case provided in the source code to ensure the function\n    produces the expected path and action. This covers the primary logic path.\n    \"\"\"\n    grid = [\n        [0, 1, 0, 0, 0, 0],\n        [0, 1, 0, 0, 0, 0],\n        [0, 1, 0, 0, 0, 0],\n        [0, 1, 0, 0, 1, 0],\n        [0, 0, 0, 0, 1, 0]\n    ]\n    init = [0, 0]\n    goal = [4, 5]\n    cost = 1\n    \n    # Initialize heuristic as described in the doctest setup\n    heuristic = [[0] * len(grid[0]) for _ in range(len(grid))]\n    for i in range(len(grid)):\n        for j in range(len(grid[0])):\n            heuristic[i][j] = abs(i - goal[0]) + abs(j - goal[1])\n            if grid[i][j] == 1:\n                heuristic[i][j] = 99\n\n    path, action = search(grid, init, goal, cost, heuristic)\n\n    expected_path = [\n        [0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [4, 1], [4, 2], [4, 3], [3, 3],\n        [2, 3], [2, 4], [2, 5], [3, 5], [4, 5]\n    ]\n    expected_action = [\n        [0, 0, 0, 0, 0, 0], [2, 0, 0, 0, 0, 0], [2, 0, 0, 0, 3, 3],\n        [2, 0, 0, 0, 0, 2], [2, 3, 3, 3, 0, 2]\n    ]\n\n    assert path == expected_path\n    assert action == expected_action\n\ndef test_search_start_equals_goal():\n    \"\"\"\n    Test the edge case where the initial position is already the goal position.\n    This tests the immediate success condition inside the while loop.\n    \"\"\"\n    grid = [[0]]\n    init = [0, 0]\n    goal = [0, 0]\n    cost = 1\n    heuristic = [[0]]\n\n    path, action = search(grid, init, goal, cost, heuristic)\n\n    # If start == goal, the loop should terminate immediately, and the path should be just the start point.\n    assert path == [[0, 0]]\n    # Action should be empty or initialized state, depending on how the loop handles termination.\n    # Based on the code, action is initialized to all zeros, and the loop doesn't run to populate it if found=True immediately.\n    assert action == [[0]]\n\ndef test_search_no_path_possible_blocked_start():\n    \"\"\"\n    Test the case where the starting cell is blocked (grid[init[0]][init[1]] == 1).\n    Although the provided code initializes closed[init] = 1, if the start is blocked,\n    the logic might fail or behave unexpectedly if the initial state check isn't robust.\n    We test a scenario where the start is blocked, which should ideally lead to an error\n    or an empty path if the search cannot proceed.\n    \"\"\"\n    # FIX: The previous test failed because it likely didn't correctly handle the initial state\n    # or the subsequent expansion when the start is blocked.\n    grid = [[1, 0], [0, 0]]\n    init = [0, 0]\n    goal = [1, 1]\n    cost = 1\n    heuristic = [[0, 1], [1, 0]]\n\n    # Since closed[init] is set to 1, the loop starts.\n    # The first iteration pops the best cell, but since no neighbors are valid (or the logic\n    # relies on neighbors being valid), it should eventually fail or raise ValueError.\n",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 4,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_search_doctest_case",
+              "test_search_start_equals_goal",
+              "test_search_no_path_possible_blocked_start",
+              "test_search_doctest_case_full_verification"
+            ],
+            "failed_test_names": [
+              "test_search_no_path_possible_fully_blocked"
+            ],
+            "line_coverage": 97.87,
+            "branch_coverage": 92.86,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpjsux35it\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_search_doctest_case PASSED                       [ 20%]\ntest_generated.py::test_search_start_equals_goal PASSED                  [ 40%]\ntest_generated.py::test_search_no_path_possible_blocked_start PASSED     [ 60%]\ntest_generated.py::test_search_no_path_possible_fully_blocked FAILED     [ 80%]\ntest_generated.py::test_search_doctest_case_full_verification PASSED     [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpjsux35it/test_generated.py:93: NameError: name 'goal' is not defined\n================================ tests coverage ==",
+            "assertion_errors": "",
+            "missing_lines": [
+              63
+            ],
+            "missing_branches": [
+              "62->63"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 4,
+          "it1_tests_passed": 2,
+          "it1_pass_rate": 50.0,
+          "cur_tests_generated": 4,
+          "cur_tests_passed": 2,
+          "cur_pass_rate": 50.0,
+          "fixed_tests": 0,
+          "cov_it1": 97.87,
+          "cov_current": 97.87,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 4,
+          "it1_tests_passed": 2,
+          "it1_pass_rate": 50.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 4,
+          "cur_pass_rate": 80.0,
+          "fixed_tests": 2,
+          "cov_it1": 97.87,
+          "cov_current": 97.87,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

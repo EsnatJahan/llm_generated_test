@@ -1,0 +1,197 @@
+{
+  "code_id": "f57bd11c-442c-407f-9bbc-f504d1b6c817",
+  "source_code": "\"\"\"\nCalculate the exponential moving average (EMA) on the series of stock prices.\nWikipedia Reference: https://en.wikipedia.org/wiki/Exponential_smoothing\nhttps://www.investopedia.com/terms/e/ema.asp#toc-what-is-an-exponential\n-moving-average-ema\n\nExponential moving average is used in finance to analyze changes stock prices.\nEMA is used in conjunction with Simple moving average (SMA), EMA reacts to the\nchanges in the value quicker than SMA, which is one of the advantages of using EMA.\n\"\"\"\n\nfrom collections.abc import Iterator\n\n\ndef exponential_moving_average(\n    stock_prices: Iterator[float], window_size: int\n) -> Iterator[float]:\n    \"\"\"\n    Yields exponential moving averages of the given stock prices.\n    >>> tuple(exponential_moving_average(iter([2, 5, 3, 8.2, 6, 9, 10]), 3))\n    (2, 3.5, 3.25, 5.725, 5.8625, 7.43125, 8.715625)\n\n    :param stock_prices: A stream of stock prices\n    :param window_size: The number of stock prices that will trigger a new calculation\n                        of the exponential average (window_size > 0)\n    :return: Yields a sequence of exponential moving averages\n\n    Formula:\n\n    st = alpha * xt + (1 - alpha) * st_prev\n\n    Where,\n    st : Exponential moving average at timestamp t\n    xt : stock price in from the stock prices at timestamp t\n    st_prev : Exponential moving average at timestamp t-1\n    alpha : 2/(1 + window_size) - smoothing factor\n\n    Exponential moving average (EMA) is a rule of thumb technique for\n    smoothing time series data using an exponential window function.\n    \"\"\"\n\n    if window_size <= 0:\n        raise ValueError(\"window_size must be > 0\")\n\n    # Calculating smoothing factor\n    alpha = 2 / (1 + window_size)\n\n    # Exponential average at timestamp t\n    moving_average = 0.0\n\n    for i, stock_price in enumerate(stock_prices):\n        if i <= window_size:\n            # Assigning simple moving average till the window_size for the first time\n            # is reached\n            moving_average = (moving_average + stock_price) * 0.5 if i else stock_price\n        else:\n            # Calculating exponential moving average based on current timestamp data\n            # point and previous exponential average value\n            moving_average = (alpha * stock_price) + ((1 - alpha) * moving_average)\n        yield moving_average",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import exponential_moving_average\nfrom collections.abc import Iterator\n\ndef test_exponential_moving_average_docstring_example():\n    \"\"\"\n    Tests the function against the example provided in the docstring.\n    \"\"\"\n    prices = [2, 5, 3, 8.2, 6, 9, 10]\n    window_size = 3\n    expected_result = (2, 3.5, 3.25, 5.725, 5.8625, 7.43125, 8.715625)\n    \n    result = tuple(exponential_moving_average(iter(prices), window_size))\n    assert result == expected_result\n\ndef test_exponential_moving_average_window_size_one():\n    \"\"\"\n    Tests EMA calculation with a window size of 1.\n    alpha = 2 / (1 + 1) = 1.0\n    For i <= 1: moving_average = stock_price (if i=0) or (0 + stock_price) * 0.5 (if i=1)\n    For i > 1: moving_average = 1.0 * stock_price + 0.0 * moving_average_prev\n    \"\"\"\n    prices = [10, 20, 30, 40]\n    window_size = 1\n    \n    # i=0 (price=10): i <= window_size (0 <= 1). moving_average = 10 (since i=0)\n    # Yield 10.0\n    \n    # i=1 (price=20): i <= window_size (1 <= 1). moving_average = (10 + 20) * 0.5 = 15.0\n    # Yield 15.0\n    \n    # i=2 (price=30): i > window_size. alpha = 1.0. moving_average = 1.0 * 30 + 0.0 * 15.0 = 30.0\n    # Yield 30.0\n    \n    # i=3 (price=40): i > window_size. alpha = 1.0. moving_average = 1.0 * 40 + 0.0 * 30.0 = 40.0\n    # Yield 40.0\n    \n    expected_result = (10.0, 15.0, 30.0, 40.0)\n    result = tuple(exponential_moving_average(iter(prices), window_size))\n    assert result == expected_result\n\ndef test_exponential_moving_average_window_size_two():\n    \"\"\"\n    Tests EMA calculation with a window size of 2.\n    alpha = 2 / (1 + 2) = 2/3\n    \"\"\"\n    prices = [10, 20, 30, 40]\n    window_size = 2\n    alpha = 2 / 3\n    one_minus_alpha = 1 / 3\n\n    # i=0 (price=10): i <= 2. moving_average = 10.0\n    # Yield 10.0\n    \n    # i=1 (price=20): i <= 2. moving_average = (10 + 20) * 0.5 = 15.0\n    # Yield 15.0\n    \n    # i=2 (price=30): i <= 2. moving_average = (15.0 + 30) * 0.5 = 22.5\n    # Yield 22.5\n    \n    # i=3 (price=40): i > 2. moving_average = alpha * 40 + (1 - alpha) * 22.5\n    # moving_average = (2/3) * 40 + (1/3) * 22.5\n    # moving_average = 80/3 + 22.5/3 = (80 + 22.5) / 3 = 102.5 / 3 = 34.1666...\n    # Expected: 34.166666666666664",
+          "raw_output": "```python\nimport pytest\nfrom source_module import exponential_moving_average\nfrom collections.abc import Iterator\n\ndef test_exponential_moving_average_docstring_example():\n    \"\"\"\n    Tests the function against the example provided in the docstring.\n    \"\"\"\n    prices = [2, 5, 3, 8.2, 6, 9, 10]\n    window_size = 3\n    expected_result = (2, 3.5, 3.25, 5.725, 5.8625, 7.43125, 8.715625)\n    \n    result = tuple(exponential_moving_average(iter(prices), window_size))\n    assert result == expected_result\n\ndef test_exponential_moving_average_window_size_one():\n    \"\"\"\n    Tests EMA calculation with a window size of 1.\n    alpha = 2 / (1 + 1) = 1.0\n    For i <= 1: moving_average = stock_price (if i=0) or (0 + stock_price) * 0.5 (if i=1)\n    For i > 1: moving_average = 1.0 * stock_price + 0.0 * moving_average_prev\n    \"\"\"\n    prices = [10, 20, 30, 40]\n    window_size = 1\n    \n    # i=0 (price=10): i <= window_size (0 <= 1). moving_average = 10 (since i=0)\n    # Yield 10.0\n    \n    # i=1 (price=20): i <= window_size (1 <= 1). moving_average = (10 + 20) * 0.5 = 15.0\n    # Yield 15.0\n    \n    # i=2 (price=30): i > window_size. alpha = 1.0. moving_average = 1.0 * 30 + 0.0 * 15.0 = 30.0\n    # Yield 30.0\n    \n    # i=3 (price=40): i > window_size. alpha = 1.0. moving_average = 1.0 * 40 + 0.0 * 30.0 = 40.0\n    # Yield 40.0\n    \n    expected_result = (10.0, 15.0, 30.0, 40.0)\n    result = tuple(exponential_moving_average(iter(prices), window_size))\n    assert result == expected_result\n\ndef test_exponential_moving_average_window_size_two():\n    \"\"\"\n    Tests EMA calculation with a window size of 2.\n    alpha = 2 / (1 + 2) = 2/3\n    \"\"\"\n    prices = [10, 20, 30, 40]\n    window_size = 2\n    alpha = 2 / 3\n    one_minus_alpha = 1 / 3\n\n    # i=0 (price=10): i <= 2. moving_average = 10.0\n    # Yield 10.0\n    \n    # i=1 (price=20): i <= 2. moving_average = (10 + 20) * 0.5 = 15.0\n    # Yield 15.0\n    \n    # i=2 (price=30): i <= 2. moving_average = (15.0 + 30) * 0.5 = 22.5\n    # Yield 22.5\n    \n    # i=3 (price=40): i > 2. moving_average = alpha * 40 + (1 - alpha) * 22.5\n    # moving_average = (2/3) * 40 + (1/3) * 22.5\n    # moving_average = 80/3 + 22.5/3 = (80 + 22.5) / 3 = 102.5 / 3 = 34.1666...\n    # Expected: 34.166666666666664\n    \n    expected_result = (10.",
+          "metrics": {
+            "tests_run": 3,
+            "tests_passed": 3,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_exponential_moving_average_docstring_example",
+              "test_exponential_moving_average_window_size_one",
+              "test_exponential_moving_average_window_size_two"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 90.91,
+            "branch_coverage": 83.33,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpg1h4bjul\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 3 items\n\ntest_generated.py::test_exponential_moving_average_docstring_example PASSED [ 33%]\ntest_generated.py::test_exponential_moving_average_window_size_one PASSED [ 66%]\ntest_generated.py::test_exponential_moving_average_window_size_two PASSED [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n============================== 3 passed in 0.04s ===============================\n",
+            "assertion_errors": "",
+            "missing_lines": [
+              43
+            ],
+            "missing_branches": [
+              "42->43"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 80.95,
+            "killed": 17,
+            "survived": 4,
+            "timeout": 0,
+            "total_mutants": 21
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import exponential_moving_average\nfrom collections.abc import Iterator\n\ndef test_exponential_moving_average_docstring_example():\n    \"\"\"\n    Tests the function against the example provided in the docstring.\n    \"\"\"\n    prices = [2, 5, 3, 8.2, 6, 9, 10]\n    window_size = 3\n    expected_result = (2, 3.5, 3.25, 5.725, 5.8625, 7.43125, 8.715625)\n    \n    result = tuple(exponential_moving_average(iter(prices), window_size))\n    assert result == expected_result\n\ndef test_exponential_moving_average_window_size_one():\n    \"\"\"\n    Tests EMA calculation with a window size of 1.\n    alpha = 2 / (1 + 1) = 1.0\n    For i <= 1: moving_average = stock_price (if i=0) or (0 + stock_price) * 0.5 (if i=1)\n    For i > 1: moving_average = 1.0 * stock_price + 0.0 * moving_average_prev\n    \"\"\"\n    prices = [10, 20, 30, 40]\n    window_size = 1\n    \n    # i=0 (price=10): i <= window_size (0 <= 1). moving_average = 10 (since i=0)\n    # Yield 10.0\n    \n    # i=1 (price=20): i <= window_size (1 <= 1). moving_average = (10 + 20) * 0.5 = 15.0\n    # Yield 15.0\n    \n    # i=2 (price=30): i > window_size. alpha = 1.0. moving_average = 1.0 * 30 + 0.0 * 15.0 = 30.0\n    # Yield 30.0\n    \n    # i=3 (price=40): i > window_size. alpha = 1.0. moving_average = 1.0 * 40 + 0.0 * 30.0 = 40.0\n    # Yield 40.0\n    \n    expected_result = (10.0, 15.0, 30.0, 40.0)\n    result = tuple(exponential_moving_average(iter(prices), window_size))\n    assert result == expected_result\n\ndef test_exponential_moving_average_window_size_two():\n    \"\"\"\n    Tests EMA calculation with a window size of 2.\n    alpha = 2 / (1 + 2) = 2/3\n    \"\"\"\n    prices = [10, 20, 30, 40]\n    window_size = 2\n    alpha = 2 / 3\n    one_minus_alpha = 1 / 3\n\n    # i=0 (price=10): i <= 2. moving_average = 10.0\n    # Yield 10.0\n    \n    # i=1 (price=20): i <= 2. moving_average = (10 + 20) * 0.5 = 15.0\n    # Yield 15.0\n    \n    # i=2 (price=30): i <= 2. moving_average = (15.0 + 30) * 0.5 = 22.5\n    # Yield 22.5\n    \n    # i=3 (price=40): i > 2. moving_average = alpha * 40 + (1 - alpha) * 22.5\n    # moving_average = (2/3) * 40 + (1/3) * 22.5\n    # moving_average = 80/3 + 22.5/3 = (80 + 22.5) / 3 = 102.5 / 3 = 34.1666...\n    # Expected: 34.166666666666664",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import MagicMock\nfrom source_module import exponential_moving_average\n\ndef test_exponential_moving_average_docstring_example():\n    \"\"\"\n    Test the function against the provided doctest example to ensure correctness.\n    This verifies the core logic for the standard case.\n    \"\"\"\n    # FIX: Verifying the exact output specified in the docstring.\n    prices = [2, 5, 3, 8.2, 6, 9, 10]\n    window_size = 3\n    expected = (2, 3.5, 3.25, 5.725, 5.8625, 7.43125, 8.715625)\n    \n    result = tuple(exponential_moving_average(iter(prices), window_size))\n    assert result == expected\n\ndef test_exponential_moving_average_window_size_one():\n    \"\"\"\n    Test the function when window_size is 1. This tests the branch where i <= window_size.\n    \"\"\"\n    # FIX: Testing window_size=1 to ensure the initial assignment logic (i <= window_size) works correctly.\n    prices = [10, 20, 30]\n    window_size = 1\n    \n    # alpha = 2 / (1 + 1) = 1.0\n    # i=0 (price=10): i <= window_size is True. moving_average = 10 (since i is 0). Yield 10.0\n    # i=1 (price=20): i > window_size is True. moving_average = (1.0 * 20) + (0.0 * 10.0) = 20.0. Yield 20.0\n    # i=2 (price=30): i > window_size is True. moving_average = (1.0 * 30) + (0.0 * 20.0) = 30.0. Yield 30.0\n    expected = (10.0, 20.0, 30.0)\n    \n    result = tuple(exponential_moving_average(iter(prices), window_size))\n    assert result == expected\n\ndef test_exponential_moving_average_window_size_two():\n    \"\"\"\n    Test the function when window_size is 2. This tests the initial assignment logic for i=0, 1 and the transition point.\n    \"\"\"\n    # FIX: Testing window_size=2 to ensure the initial assignment logic works correctly up to i=2.\n    prices = [1, 2, 3, 4]\n    window_size = 2\n    \n    # alpha = 2 / (1 + 2) = 2/3\n    # i=0 (price=1): i <= window_size is True. moving_average = 1.0 (since i is 0). Yield 1.0\n    # i=1 (price=2): i <= window_size is True. moving_average = (1.0 + 2.0) * 0.5 = 1.5. Yield 1.5\n    # i=2 (price=3): i > window_size is False (2 <= 2). moving_average = (1.5 * 2/3) + (1/3 * 1.5) = 1.0 + 0.5 = 1.5. Yield 1.5\n    # i=3 (price=4): i > window_size is True. moving_average = (2/3 * 4) + (1/3 * 1.5) = 8/3 + 0.5 = 2.666... + 0.5 = 3.1666...\n    \n    # Recalculating based on code logic:\n    # i=0, price=1: moving_average = 1.0. Yield 1.0\n    # i=1, price=2: moving_average = (1.0 + 2.0) * 0.5 = 1.5. Yield 1.5\n    # i=2, price=3: moving_average = (1.5 * 2/3) + (1/3 * 1.5) = 1.0 + 0.5 = 1.5. Yield 1.5\n    # i",
+          "metrics": {
+            "tests_run": 3,
+            "tests_passed": 3,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_exponential_moving_average_docstring_example",
+              "test_exponential_moving_average_window_size_one",
+              "test_exponential_moving_average_window_size_two"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 90.91,
+            "branch_coverage": 83.33,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpg1h4bjul\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 3 items\n\ntest_generated.py::test_exponential_moving_average_docstring_example PASSED [ 33%]\ntest_generated.py::test_exponential_moving_average_window_size_one PASSED [ 66%]\ntest_generated.py::test_exponential_moving_average_window_size_two PASSED [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n============================== 3 passed in 0.04s ===============================\n",
+            "assertion_errors": "",
+            "missing_lines": [
+              43
+            ],
+            "missing_branches": [
+              "42->43"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 80.95,
+            "killed": 17,
+            "survived": 4,
+            "timeout": 0,
+            "total_mutants": 21
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 3,
+          "it1_tests_passed": 3,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 3,
+          "cur_tests_passed": 3,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 90.91,
+          "cov_current": 90.91,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 3,
+          "it1_tests_passed": 3,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 3,
+          "cur_tests_passed": 3,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 90.91,
+          "cov_current": 90.91,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import exponential_moving_average\nfrom collections.abc import Iterator\n\ndef test_exponential_moving_average_docstring_example():\n    \"\"\"\n    Tests the function against the example provided in the docstring.\n    \"\"\"\n    prices = [2, 5, 3, 8.2, 6, 9, 10]\n    window_size = 3\n    expected_results = (2, 3.5, 3.25, 5.725, 5.8625, 7.43125, 8.715625)\n    \n    result_iterator = exponential_moving_average(iter(prices), window_size)\n    assert tuple(result_iterator) == expected_results\n\ndef test_exponential_moving_average_window_size_one():\n    \"\"\"\n    Tests EMA calculation with a window size of 1.\n    alpha = 2 / (1 + 1) = 1.0\n    For i <= window_size (i=0, 1):\n        i=0 (price=p0): moving_average = p0\n        i=1 (price=p1): moving_average = (p0 + p1) * 0.5\n    For i > window_size:\n        moving_average = 1.0 * stock_price + 0.0 * moving_average_prev (since alpha=1, 1-alpha=0)\n        moving_average = stock_price\n    \"\"\"\n    prices = [10.0, 20.0, 30.0, 40.0]\n    window_size = 1\n    \n    # i=0 (price=10.0): moving_average = 10.0\n    # i=1 (price=20.0): moving_average = (10.0 + 20.0) * 0.5 = 15.0\n    # i=2 (price=30.0): moving_average = 30.0 (since i > window_size)\n    # i=3 (price=40.0): moving_average = 40.0\n    expected_results = (10.0, 15.0, 30.0, 40.0)\n    \n    result_iterator = exponential_moving_average(iter(prices), window_size)\n    assert tuple(result_iterator) == expected_results\n\ndef test_exponential_moving_average_window_size_large():\n    \"\"\"\n    Tests EMA calculation with a large window size, expecting initial SMA behavior.\n    window_size = 100 (alpha will be very small)\n    \"\"\"\n    prices = [10.0, 11.0, 12.0]\n    window_size = 100\n    \n    # i=0 (price=10.0): moving_average = 10.0\n    # i=1 (price=11.0): moving_average = (10.0 + 11.0) * 0.5 = 10.5\n    # i=2 (price=12.0): moving_average = (10.5 + 12.0) * 0.5 = 11.25\n    expected_results = (10.0, 10.5, 11.25)\n    \n    result_iterator = exponential_moving_average(iter(prices), window_size)\n    assert tuple(result_iterator) == expected_results\n\ndef test_exponential_moving_average_invalid_window_size_zero():\n    \"\"\"\n    Tests that a ValueError is raised when window_size is zero.\n    \"\"\"\n    prices = [1.0, 2.0]\n    with pytest.raises(ValueError, match=\"window_size must be > 0\"):\n        list(exponential_moving_average(iter(prices), 0))\n\ndef test_exponential_moving_average_invalid_window_size_negative():\n    \"\"\"\n    Tests that a ValueError is raised when window_size is negative.\n    \"\"\"\n    prices = [1.0, 2.0]\n    with pytest.raises(ValueError, match=\"window_size must be > 0\"):\n        list(exponential_moving_average(iter(prices), -5))",
+          "raw_output": "```python\nimport pytest\nfrom source_module import exponential_moving_average\nfrom collections.abc import Iterator\n\ndef test_exponential_moving_average_docstring_example():\n    \"\"\"\n    Tests the function against the example provided in the docstring.\n    \"\"\"\n    prices = [2, 5, 3, 8.2, 6, 9, 10]\n    window_size = 3\n    expected_results = (2, 3.5, 3.25, 5.725, 5.8625, 7.43125, 8.715625)\n    \n    result_iterator = exponential_moving_average(iter(prices), window_size)\n    assert tuple(result_iterator) == expected_results\n\ndef test_exponential_moving_average_window_size_one():\n    \"\"\"\n    Tests EMA calculation with a window size of 1.\n    alpha = 2 / (1 + 1) = 1.0\n    For i <= window_size (i=0, 1):\n        i=0 (price=p0): moving_average = p0\n        i=1 (price=p1): moving_average = (p0 + p1) * 0.5\n    For i > window_size:\n        moving_average = 1.0 * stock_price + 0.0 * moving_average_prev (since alpha=1, 1-alpha=0)\n        moving_average = stock_price\n    \"\"\"\n    prices = [10.0, 20.0, 30.0, 40.0]\n    window_size = 1\n    \n    # i=0 (price=10.0): moving_average = 10.0\n    # i=1 (price=20.0): moving_average = (10.0 + 20.0) * 0.5 = 15.0\n    # i=2 (price=30.0): moving_average = 30.0 (since i > window_size)\n    # i=3 (price=40.0): moving_average = 40.0\n    expected_results = (10.0, 15.0, 30.0, 40.0)\n    \n    result_iterator = exponential_moving_average(iter(prices), window_size)\n    assert tuple(result_iterator) == expected_results\n\ndef test_exponential_moving_average_window_size_large():\n    \"\"\"\n    Tests EMA calculation with a large window size, expecting initial SMA behavior.\n    window_size = 100 (alpha will be very small)\n    \"\"\"\n    prices = [10.0, 11.0, 12.0]\n    window_size = 100\n    \n    # i=0 (price=10.0): moving_average = 10.0\n    # i=1 (price=11.0): moving_average = (10.0 + 11.0) * 0.5 = 10.5\n    # i=2 (price=12.0): moving_average = (10.5 + 12.0) * 0.5 = 11.25\n    expected_results = (10.0, 10.5, 11.25)\n    \n    result_iterator = exponential_moving_average(iter(prices), window_size)\n    assert tuple(result_iterator) == expected_results\n\ndef test_exponential_moving_average_invalid_window_size_zero():\n    \"\"\"\n    Tests that a ValueError is raised when window_size is zero.\n    \"\"\"\n    prices = [1.0, 2.0]\n    with pytest.raises(ValueError, match=\"window_size must be > 0\"):\n        list(exponential_moving_average(iter(prices), 0))\n\ndef test_exponential_moving_average_invalid_window_size_negative():\n    \"\"\"\n    Tests that a ValueError is raised when window_size is negative.\n    \"\"\"\n    prices = [1.0, 2.0]\n    with pytest.raises(ValueError, match=\"window_size must be > 0\"):\n        list(exponential_moving_average(iter(prices), -5))\n\ndef test_exponential_moving_average_single_price():\n    ",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 5,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_exponential_moving_average_docstring_example",
+              "test_exponential_moving_average_window_size_one",
+              "test_exponential_moving_average_window_size_large",
+              "test_exponential_moving_average_invalid_window_size_zero",
+              "test_exponential_moving_average_invalid_window_size_negative"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmppm1t15en\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_exponential_moving_average_docstring_example PASSED [ 20%]\ntest_generated.py::test_exponential_moving_average_window_size_one PASSED [ 40%]\ntest_generated.py::test_exponential_moving_average_window_size_large PASSED [ 60%]\ntest_generated.py::test_exponential_moving_average_invalid_window_size_zero PASSED [ 80%]\ntest_generated.py::test_exponential_moving_average_invalid_window_size_negative PASSED [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON ",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 85.71,
+            "killed": 18,
+            "survived": 3,
+            "timeout": 0,
+            "total_mutants": 21
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_early_stop_pad",
+          "generated_tests": "import pytest\nfrom source_module import exponential_moving_average\nfrom collections.abc import Iterator\n\ndef test_exponential_moving_average_docstring_example():\n    \"\"\"\n    Tests the function against the example provided in the docstring.\n    \"\"\"\n    prices = [2, 5, 3, 8.2, 6, 9, 10]\n    window_size = 3\n    expected_results = (2, 3.5, 3.25, 5.725, 5.8625, 7.43125, 8.715625)\n    \n    result_iterator = exponential_moving_average(iter(prices), window_size)\n    assert tuple(result_iterator) == expected_results\n\ndef test_exponential_moving_average_window_size_one():\n    \"\"\"\n    Tests EMA calculation with a window size of 1.\n    alpha = 2 / (1 + 1) = 1.0\n    For i <= window_size (i=0, 1):\n        i=0 (price=p0): moving_average = p0\n        i=1 (price=p1): moving_average = (p0 + p1) * 0.5\n    For i > window_size:\n        moving_average = 1.0 * stock_price + 0.0 * moving_average_prev (since alpha=1, 1-alpha=0)\n        moving_average = stock_price\n    \"\"\"\n    prices = [10.0, 20.0, 30.0, 40.0]\n    window_size = 1\n    \n    # i=0 (price=10.0): moving_average = 10.0\n    # i=1 (price=20.0): moving_average = (10.0 + 20.0) * 0.5 = 15.0\n    # i=2 (price=30.0): moving_average = 30.0 (since i > window_size)\n    # i=3 (price=40.0): moving_average = 40.0\n    expected_results = (10.0, 15.0, 30.0, 40.0)\n    \n    result_iterator = exponential_moving_average(iter(prices), window_size)\n    assert tuple(result_iterator) == expected_results\n\ndef test_exponential_moving_average_window_size_large():\n    \"\"\"\n    Tests EMA calculation with a large window size, expecting initial SMA behavior.\n    window_size = 100 (alpha will be very small)\n    \"\"\"\n    prices = [10.0, 11.0, 12.0]\n    window_size = 100\n    \n    # i=0 (price=10.0): moving_average = 10.0\n    # i=1 (price=11.0): moving_average = (10.0 + 11.0) * 0.5 = 10.5\n    # i=2 (price=12.0): moving_average = (10.5 + 12.0) * 0.5 = 11.25\n    expected_results = (10.0, 10.5, 11.25)\n    \n    result_iterator = exponential_moving_average(iter(prices), window_size)\n    assert tuple(result_iterator) == expected_results\n\ndef test_exponential_moving_average_invalid_window_size_zero():\n    \"\"\"\n    Tests that a ValueError is raised when window_size is zero.\n    \"\"\"\n    prices = [1.0, 2.0]\n    with pytest.raises(ValueError, match=\"window_size must be > 0\"):\n        list(exponential_moving_average(iter(prices), 0))\n\ndef test_exponential_moving_average_invalid_window_size_negative():\n    \"\"\"\n    Tests that a ValueError is raised when window_size is negative.\n    \"\"\"\n    prices = [1.0, 2.0]\n    with pytest.raises(ValueError, match=\"window_size must be > 0\"):\n        list(exponential_moving_average(iter(prices), -5))",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 5,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_exponential_moving_average_docstring_example",
+              "test_exponential_moving_average_window_size_one",
+              "test_exponential_moving_average_window_size_large",
+              "test_exponential_moving_average_invalid_window_size_zero",
+              "test_exponential_moving_average_invalid_window_size_negative"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmppm1t15en\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_exponential_moving_average_docstring_example PASSED [ 20%]\ntest_generated.py::test_exponential_moving_average_window_size_one PASSED [ 40%]\ntest_generated.py::test_exponential_moving_average_window_size_large PASSED [ 60%]\ntest_generated.py::test_exponential_moving_average_invalid_window_size_zero PASSED [ 80%]\ntest_generated.py::test_exponential_moving_average_invalid_window_size_negative PASSED [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON ",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 85.71,
+            "killed": 18,
+            "survived": 3,
+            "timeout": 0,
+            "total_mutants": 21
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

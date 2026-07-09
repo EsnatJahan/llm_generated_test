@@ -1,0 +1,362 @@
+{
+  "code_id": "113ac8dc-6913-4f17-a8b1-e52d891bfd85",
+  "source_code": "\"\"\"\nRequirements:\n  - numpy version 1.21\n  - scipy version 1.3.3\nNotes:\n  - Each column of the features matrix corresponds to a class item\n\"\"\"\nimport logging\nimport numpy as np\nimport pytest\nfrom scipy.linalg import eigh\nlogging.basicConfig(level=logging.INFO, format='%(message)s')\n\ndef column_reshape(input_array: np.ndarray) -> np.ndarray:\n    \"\"\"Function to reshape a row Numpy array into a column Numpy array\n    >>> input_array = np.array([1, 2, 3])\n    >>> column_reshape(input_array)\n    array([[1],\n           [2],\n           [3]])\n    \"\"\"\n    return input_array.reshape((input_array.size, 1))\n\ndef covariance_within_classes(features: np.ndarray, labels: np.ndarray, classes: int) -> np.ndarray:\n    \"\"\"Function to compute the covariance matrix inside each class.\n    >>> features = np.array([[1, 2, 3], [4, 5, 6], [7, 8, 9]])\n    >>> labels = np.array([0, 1, 0])\n    >>> covariance_within_classes(features, labels, 2)\n    array([[0.66666667, 0.66666667, 0.66666667],\n           [0.66666667, 0.66666667, 0.66666667],\n           [0.66666667, 0.66666667, 0.66666667]])\n    \"\"\"\n    covariance_sum = np.nan\n    for i in range(classes):\n        data = features[:, labels == i]\n        data_mean = data.mean(1)\n        centered_data = data - column_reshape(data_mean)\n        if i > 0:\n            covariance_sum += np.dot(centered_data, centered_data.T)\n        else:\n            covariance_sum = np.dot(centered_data, centered_data.T)\n    return covariance_sum / features.shape[1]\n\ndef covariance_between_classes(features: np.ndarray, labels: np.ndarray, classes: int) -> np.ndarray:\n    \"\"\"Function to compute the covariance matrix between multiple classes\n    >>> features = np.array([[9, 2, 3], [4, 3, 6], [1, 8, 9]])\n    >>> labels = np.array([0, 1, 0])\n    >>> covariance_between_classes(features, labels, 2)\n    array([[ 3.55555556,  1.77777778, -2.66666667],\n           [ 1.77777778,  0.88888889, -1.33333333],\n           [-2.66666667, -1.33333333,  2.        ]])\n    \"\"\"\n    general_data_mean = features.mean(1)\n    covariance_sum = np.nan\n    for i in range(classes):\n        data = features[:, labels == i]\n        device_data = data.shape[1]\n        data_mean = data.mean(1)\n        if i > 0:\n            covariance_sum += device_data * np.dot(column_reshape(data_mean) - column_reshape(general_data_mean), (column_reshape(data_mean) - column_reshape(general_data_mean)).T)\n        else:\n            covariance_sum = device_data * np.dot(column_reshape(data_mean) - column_reshape(general_data_mean), (column_reshape(data_mean) - column_reshape(general_data_mean)).T)\n    return covariance_sum / features.shape[1]\n\ndef principal_component_analysis(features: np.ndarray, dimensions: int) -> np.ndarray:\n    \"\"\"\n    Principal Component Analysis.\n\n    For more details, see: https://en.wikipedia.org/wiki/Principal_component_analysis.\n    Parameters:\n        * features: the features extracted from the dataset\n        * dimensions: to filter the projected data for the desired dimension\n\n    >>> test_principal_component_analysis()\n    \"\"\"\n    if features.any():\n        data_mean = features.mean(1)\n        centered_data = features - np.reshape(data_mean, (data_mean.size, 1))\n        covariance_matrix = np.dot(centered_data, centered_data.T) / features.shape[1]\n        _, eigenvectors = np.linalg.eigh(covariance_matrix)\n        filtered_eigenvectors = eigenvectors[:, ::-1][:, 0:dimensions]\n        projected_data = np.dot(filtered_eigenvectors.T, features)\n        logging.info('Principal Component Analysis computed')\n        return projected_data\n    else:\n        logging.basicConfig(level=logging.ERROR, format='%(message)s', force=True)\n        logging.error('Dataset empty')\n        raise AssertionError\n\ndef linear_discriminant_analysis(features: np.ndarray, labels: np.ndarray, classes: int, dimensions: int) -> np.ndarray:\n    \"\"\"\n    Linear Discriminant Analysis.\n\n    For more details, see: https://en.wikipedia.org/wiki/Linear_discriminant_analysis.\n    Parameters:\n        * features: the features extracted from the dataset\n        * labels: the class labels of the features\n        * classes: the number of classes present in the dataset\n        * dimensions: to filter the projected data for the desired dimension\n\n    >>> test_linear_discriminant_analysis()\n    \"\"\"\n    assert classes > dimensions\n    if features.any:\n        _, eigenvectors = eigh(covariance_between_classes(features, labels, classes), covariance_within_classes(features, labels, classes))\n        filtered_eigenvectors = eigenvectors[:, ::-1][:, :dimensions]\n        svd_matrix, _, _ = np.linalg.svd(filtered_eigenvectors)\n        filtered_svd_matrix = svd_matrix[:, 0:dimensions]\n        projected_data = np.dot(filtered_svd_matrix.T, features)\n        logging.info('Linear Discriminant Analysis computed')\n        return projected_data\n    else:\n        logging.basicConfig(level=logging.ERROR, format='%(message)s', force=True)\n        logging.error('Dataset empty')\n        raise AssertionError",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from scipy.linalg import eigh\nimport logging\nimport pytest\nimport numpy as np\nfrom source_module import column_reshape, covariance_within_classes, covariance_between_classes, principal_component_analysis, linear_discriminant_analysis\n\ndef test_column_reshape_basic():\n    \"\"\"Test column_reshape with a simple 1D array.\"\"\"\n    input_array = np.array([1, 2, 3])\n    expected_output = np.array([[1], [2], [3]])\n    result = column_reshape(input_array)\n    assert np.array_equal(result, expected_output)\n    assert result.shape == (3, 1)\n\ndef test_column_reshape_single_element():\n    \"\"\"Test column_reshape with a single element array.\"\"\"\n    input_array = np.array([5])\n    expected_output = np.array([[5]])\n    result = column_reshape(input_array)\n    assert np.array_equal(result, expected_output)\n    assert result.shape == (1, 1)\n\ndef test_column_reshape_empty_array():\n    \"\"\"Test column_reshape with an empty array.\"\"\"\n    input_array = np.array([])\n    expected_output = np.empty((0, 1))\n    result = column_reshape(input_array)\n    assert np.array_equal(result, expected_output)\n    assert result.shape == (0, 1)\n\ndef test_covariance_within_classes_doc_example():\n    \"\"\"Test covariance_within_classes using the example from the docstring.\"\"\"\n    features = np.array([[1, 2, 3], [4, 5, 6], [7, 8, 9]])\n    labels = np.array([0, 1, 0])\n    classes = 2\n    expected = np.array([[0.66666667, 0.66666667, 0.66666667],\n                         [0.66666667, 0.66666667, 0.66666667],\n                         [0.66666667, 0.66666667, 0.66666667]])\n    result = covariance_within_classes(features, labels, classes)\n    # Use allclose for floating point comparisons\n    assert np.allclose(result, expected, atol=1e-6)\n\ndef test_covariance_within_classes_single_class():\n    \"\"\"Test covariance_within_classes when only one class is present.\"\"\"\n    features = np.array([[1, 2], [3, 4]])\n    labels = np.array([0, 0])\n    classes = 1\n    # Data for class 0: [[1, 2], [3, 4]]. Mean = [2, 3]. Centered: [[-1, -1], [1, 1]]\n    # Covariance sum = (-1*-1 + 1*1) + (-1*-1 + 1*1) = 2 + 2 = 4\n    # Result = 4 / features.shape[1] = 4 / 2 = 2.0\n    expected = np.array([[2.0], [2.0]])\n    result = covariance_within_classes(features, labels, classes)\n    assert np.allclose(result, expected)\n\ndef test_covariance_within_classes_multiple_classes_different_size():\n    \"\"\"Test covariance_within_classes with multiple classes and different sample sizes.\"\"\"\n    features = np.array([[1, 10], [2, 20], [3, 100], [4, 40]])\n    labels = np.array([0, 0, 1, 1])\n    classes = 2\n    # Class 0: [[1, 10], [2, 20]]. Mean = [1.5, 15]. Centered: [[-0.5, -5], [0.5, 5]]\n    # Cov0 = (-0.5*-0.5 + 0.5*0.5) + (-5*-5 + 5*5) = (0.25 + 0.25) + (25 + 25) = 0.5 + 50 = 50.5\n    # Class 1: [[3",
+          "raw_output": "```python\nimport pytest\nimport numpy as np\nfrom source_module import column_reshape, covariance_within_classes, covariance_between_classes, principal_component_analysis, linear_discriminant_analysis\n\ndef test_column_reshape_basic():\n    \"\"\"Test column_reshape with a simple 1D array.\"\"\"\n    input_array = np.array([1, 2, 3])\n    expected_output = np.array([[1], [2], [3]])\n    result = column_reshape(input_array)\n    assert np.array_equal(result, expected_output)\n    assert result.shape == (3, 1)\n\ndef test_column_reshape_single_element():\n    \"\"\"Test column_reshape with a single element array.\"\"\"\n    input_array = np.array([5])\n    expected_output = np.array([[5]])\n    result = column_reshape(input_array)\n    assert np.array_equal(result, expected_output)\n    assert result.shape == (1, 1)\n\ndef test_column_reshape_empty_array():\n    \"\"\"Test column_reshape with an empty array.\"\"\"\n    input_array = np.array([])\n    expected_output = np.empty((0, 1))\n    result = column_reshape(input_array)\n    assert np.array_equal(result, expected_output)\n    assert result.shape == (0, 1)\n\ndef test_covariance_within_classes_doc_example():\n    \"\"\"Test covariance_within_classes using the example from the docstring.\"\"\"\n    features = np.array([[1, 2, 3], [4, 5, 6], [7, 8, 9]])\n    labels = np.array([0, 1, 0])\n    classes = 2\n    expected = np.array([[0.66666667, 0.66666667, 0.66666667],\n                         [0.66666667, 0.66666667, 0.66666667],\n                         [0.66666667, 0.66666667, 0.66666667]])\n    result = covariance_within_classes(features, labels, classes)\n    # Use allclose for floating point comparisons\n    assert np.allclose(result, expected, atol=1e-6)\n\ndef test_covariance_within_classes_single_class():\n    \"\"\"Test covariance_within_classes when only one class is present.\"\"\"\n    features = np.array([[1, 2], [3, 4]])\n    labels = np.array([0, 0])\n    classes = 1\n    # Data for class 0: [[1, 2], [3, 4]]. Mean = [2, 3]. Centered: [[-1, -1], [1, 1]]\n    # Covariance sum = (-1*-1 + 1*1) + (-1*-1 + 1*1) = 2 + 2 = 4\n    # Result = 4 / features.shape[1] = 4 / 2 = 2.0\n    expected = np.array([[2.0], [2.0]])\n    result = covariance_within_classes(features, labels, classes)\n    assert np.allclose(result, expected)\n\ndef test_covariance_within_classes_multiple_classes_different_size():\n    \"\"\"Test covariance_within_classes with multiple classes and different sample sizes.\"\"\"\n    features = np.array([[1, 10], [2, 20], [3, 100], [4, 40]])\n    labels = np.array([0, 0, 1, 1])\n    classes = 2\n    # Class 0: [[1, 10], [2, 20]]. Mean = [1.5, 15]. Centered: [[-0.5, -5], [0.5, 5]]\n    # Cov0 = (-0.5*-0.5 + 0.5*0.5) + (-5*-5 + 5*5) = (0.25 + 0.25) + (25 + 25) = 0.5 + 50 = 50.5\n    # Class 1: [[3",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 5,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_column_reshape_basic",
+              "test_column_reshape_single_element",
+              "test_column_reshape_empty_array",
+              "test_covariance_within_classes_doc_example",
+              "test_covariance_within_classes_multiple_classes_different_size"
+            ],
+            "failed_test_names": [
+              "test_covariance_within_classes_single_class"
+            ],
+            "line_coverage": 37.04,
+            "branch_coverage": 33.33,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpwgggjpq3\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_column_reshape_basic PASSED                      [ 16%]\ntest_generated.py::test_column_reshape_single_element PASSED             [ 33%]\ntest_generated.py::test_column_reshape_empty_array PASSED                [ 50%]\ntest_generated.py::test_covariance_within_classes_doc_example PASSED     [ 66%]\ntest_generated.py::test_covariance_within_classes_single_class FAILED    [ 83%]\ntest_generated.py::test_covariance_within_classes_multiple_classes_different_size PASSED [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpwgggjpq3/test_generated",
+            "assertion_errors": "",
+            "missing_lines": [
+              53,
+              54,
+              55,
+              56,
+              57,
+              58,
+              59,
+              60,
+              62,
+              63,
+              76,
+              77,
+              78,
+              79,
+              80,
+              81,
+              82,
+              83,
+              84,
+              86,
+              87,
+              88,
+              103,
+              104,
+              105,
+              106,
+              107,
+              108,
+              109,
+              110,
+              111,
+              113,
+              114,
+              115
+            ],
+            "missing_branches": [
+              "55->56",
+              "55->63",
+              "59->60",
+              "59->62",
+              "76->77",
+              "76->86",
+              "104->105",
+              "104->113"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 17.39,
+            "killed": 12,
+            "survived": 57,
+            "timeout": 0,
+            "total_mutants": 69
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from scipy.linalg import eigh\nimport logging\nimport pytest\nimport numpy as np\nfrom source_module import column_reshape, covariance_within_classes, covariance_between_classes, principal_component_analysis, linear_discriminant_analysis\n\ndef test_column_reshape_basic():\n    \"\"\"Test column_reshape with a simple 1D array.\"\"\"\n    input_array = np.array([1, 2, 3])\n    expected_output = np.array([[1], [2], [3]])\n    result = column_reshape(input_array)\n    assert np.array_equal(result, expected_output)\n    assert result.shape == (3, 1)\n\ndef test_column_reshape_single_element():\n    \"\"\"Test column_reshape with a single element array.\"\"\"\n    input_array = np.array([5])\n    expected_output = np.array([[5]])\n    result = column_reshape(input_array)\n    assert np.array_equal(result, expected_output)\n    assert result.shape == (1, 1)\n\ndef test_column_reshape_empty_array():\n    \"\"\"Test column_reshape with an empty array.\"\"\"\n    input_array = np.array([])\n    expected_output = np.empty((0, 1))\n    result = column_reshape(input_array)\n    assert np.array_equal(result, expected_output)\n    assert result.shape == (0, 1)\n\ndef test_covariance_within_classes_doc_example():\n    \"\"\"Test covariance_within_classes using the example from the docstring.\"\"\"\n    features = np.array([[1, 2, 3], [4, 5, 6], [7, 8, 9]])\n    labels = np.array([0, 1, 0])\n    classes = 2\n    expected = np.array([[0.66666667, 0.66666667, 0.66666667],\n                         [0.66666667, 0.66666667, 0.66666667],\n                         [0.66666667, 0.66666667, 0.66666667]])\n    result = covariance_within_classes(features, labels, classes)\n    # Use allclose for floating point comparisons\n    assert np.allclose(result, expected, atol=1e-6)\n\ndef test_covariance_within_classes_single_class():\n    \"\"\"Test covariance_within_classes when only one class is present.\"\"\"\n    features = np.array([[1, 2], [3, 4]])\n    labels = np.array([0, 0])\n    classes = 1\n    # Data for class 0: [[1, 2], [3, 4]]. Mean = [2, 3]. Centered: [[-1, -1], [1, 1]]\n    # Covariance sum = (-1*-1 + 1*1) + (-1*-1 + 1*1) = 2 + 2 = 4\n    # Result = 4 / features.shape[1] = 4 / 2 = 2.0\n    expected = np.array([[2.0], [2.0]])\n    result = covariance_within_classes(features, labels, classes)\n    assert np.allclose(result, expected)\n\ndef test_covariance_within_classes_multiple_classes_different_size():\n    \"\"\"Test covariance_within_classes with multiple classes and different sample sizes.\"\"\"\n    features = np.array([[1, 10], [2, 20], [3, 100], [4, 40]])\n    labels = np.array([0, 0, 1, 1])\n    classes = 2\n    # Class 0: [[1, 10], [2, 20]]. Mean = [1.5, 15]. Centered: [[-0.5, -5], [0.5, 5]]\n    # Cov0 = (-0.5*-0.5 + 0.5*0.5) + (-5*-5 + 5*5) = (0.25 + 0.25) + (25 + 25) = 0.5 + 50 = 50.5\n    # Class 1: [[3",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nimport numpy as np\nfrom source_module import column_reshape, covariance_within_classes, covariance_between_classes, principal_component_analysis, linear_discriminant_analysis\n\ndef test_column_reshape_basic():\n    \"\"\"Test column_reshape with a simple 1D array.\"\"\"\n    # FIX: This test is kept as it was passing, ensuring basic functionality is covered.\n    input_array = np.array([1, 2, 3])\n    expected = np.array([[1], [2], [3]])\n    assert column_reshape(input_array).shape == (3, 1)\n    np.testing.assert_array_equal(column_reshape(input_array), expected)\n\ndef test_column_reshape_single_element():\n    \"\"\"Test column_reshape with a single element array.\"\"\"\n    # FIX: This test is kept as it was passing, covering a boundary case for reshape.\n    input_array = np.array([5])\n    expected = np.array([[5]])\n    assert column_reshape(input_array).shape == (1, 1)\n    np.testing.assert_array_equal(column_reshape(input_array), expected)\n\ndef test_column_reshape_empty_array():\n    \"\"\"Test column_reshape with an empty array.\"\"\"\n    # FIX: This test is kept as it was passing, covering an edge case for empty input.\n    input_array = np.array([])\n    expected = np.empty((0, 1))\n    assert column_reshape(input_array).shape == (0, 1)\n    np.testing.assert_array_equal(column_reshape(input_array), expected)\n\n# FIX: Writing a test to explicitly cover the branch in covariance_within_classes where i=0.\ndef test_covariance_within_classes_single_class():\n    \"\"\"Test covariance_within_classes when only one class is present (i=0 branch).\"\"\"\n    # FIX: This test targets the 'else' branch in covariance_within_classes where i=0.\n    features = np.array([[1, 2], [3, 4]])\n    labels = np.array([0, 0])\n    classes = 1\n    # Expected calculation: data = [[1, 2], [3, 4]]. data_mean = [2, 3]. centered_data = [[-1, -1], [1, 1]].\n    # Covariance sum = (-1*-1 + 1*1) + (-1*-1 + 1*1) = 2 + 2 = 4.\n    # Result = 4 / features.shape[1] = 4 / 2 = 2.0\n    expected = np.array([[2.0, 2.0]])\n    result = covariance_within_classes(features, labels, classes)\n    np.testing.assert_array_almost_equal(result, expected)\n\n# FIX: Writing a test to cover the branch in covariance_within_classes where i>0.\ndef test_covariance_within_classes_multiple_classes_different_size():\n    \"\"\"Test covariance_within_classes with multiple classes and varying data sizes.\"\"\"\n    # FIX: This test covers the main logic path where i > 0 is executed.\n    features = np.array([[1, 10], [2, 20], [3, 30], [4, 40]]) # Class 0: 3 samples, Class 1: 1 sample\n    labels = np.array([0, 0, 0, 1])\n    classes = 2\n    # Class 0: [[1, 10], [2, 20], [3, 30]]. Mean: [2, 20]. Centered: [[-1, -10], [0, 0], [1, 10]].\n    # Cov0 = (-1*-1 + 0*0 + 1*1) = 2.\n    # Class 1: [[4, 40]]. Mean: [4, 40]. Centered: [0, 0]. Cov1 = 0.\n    # Total sum = 2.\n    # Result = 2 / features.shape[1] = 2 / 2 = 1.0\n    expected = np.array([[1.0, 1.0], [1.0, 1.0]])\n    result = covariance_within_classes(features, labels,",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 5,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_column_reshape_basic",
+              "test_column_reshape_single_element",
+              "test_column_reshape_empty_array",
+              "test_covariance_within_classes_doc_example",
+              "test_covariance_within_classes_multiple_classes_different_size"
+            ],
+            "failed_test_names": [
+              "test_covariance_within_classes_single_class"
+            ],
+            "line_coverage": 37.04,
+            "branch_coverage": 33.33,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpwgggjpq3\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_column_reshape_basic PASSED                      [ 16%]\ntest_generated.py::test_column_reshape_single_element PASSED             [ 33%]\ntest_generated.py::test_column_reshape_empty_array PASSED                [ 50%]\ntest_generated.py::test_covariance_within_classes_doc_example PASSED     [ 66%]\ntest_generated.py::test_covariance_within_classes_single_class FAILED    [ 83%]\ntest_generated.py::test_covariance_within_classes_multiple_classes_different_size PASSED [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpwgggjpq3/test_generated",
+            "assertion_errors": "",
+            "missing_lines": [
+              53,
+              54,
+              55,
+              56,
+              57,
+              58,
+              59,
+              60,
+              62,
+              63,
+              76,
+              77,
+              78,
+              79,
+              80,
+              81,
+              82,
+              83,
+              84,
+              86,
+              87,
+              88,
+              103,
+              104,
+              105,
+              106,
+              107,
+              108,
+              109,
+              110,
+              111,
+              113,
+              114,
+              115
+            ],
+            "missing_branches": [
+              "55->56",
+              "55->63",
+              "59->60",
+              "59->62",
+              "76->77",
+              "76->86",
+              "104->105",
+              "104->113"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 17.39,
+            "killed": 12,
+            "survived": 57,
+            "timeout": 0,
+            "total_mutants": 69
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 83.33,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 83.33,
+          "fixed_tests": 0,
+          "cov_it1": 37.04,
+          "cov_current": 37.04,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 83.33,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 83.33,
+          "fixed_tests": 0,
+          "cov_it1": 37.04,
+          "cov_current": 37.04,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from scipy.linalg import eigh\nimport logging\nimport pytest\nimport numpy as np\nfrom source_module import column_reshape, covariance_within_classes, covariance_between_classes, principal_component_analysis, linear_discriminant_analysis\n\ndef test_column_reshape_basic():\n    \"\"\"Test column_reshape with a simple 1D array.\"\"\"\n    input_array = np.array([1, 2, 3])\n    expected = np.array([[1], [2], [3]])\n    result = column_reshape(input_array)\n    assert np.array_equal(result, expected)\n    assert result.shape == (3, 1)\n\ndef test_column_reshape_single_element():\n    \"\"\"Test column_reshape with a single element array.\"\"\"\n    input_array = np.array([5])\n    expected = np.array([[5]])\n    result = column_reshape(input_array)\n    assert np.array_equal(result, expected)\n    assert result.shape == (1, 1)\n\ndef test_column_reshape_empty_array():\n    \"\"\"Test column_reshape with an empty array.\"\"\"\n    input_array = np.array([])\n    expected = np.empty((0, 1))\n    result = column_reshape(input_array)\n    assert np.array_equal(result, expected)\n    assert result.shape == (0, 1)\n\ndef test_covariance_within_classes_doc_test():\n    \"\"\"Test covariance_within_classes using the provided doctest example.\"\"\"\n    features = np.array([[1, 2, 3], [4, 5, 6], [7, 8, 9]])\n    labels = np.array([0, 1, 0])\n    classes = 2\n    expected = np.array([[0.66666667, 0.66666667, 0.66666667],\n                         [0.66666667, 0.66666667, 0.66666667],\n                         [0.66666667, 0.66666667, 0.66666667]])\n    result = covariance_within_classes(features, labels, classes)\n    # Use allclose for floating point comparisons\n    assert np.allclose(result, expected, atol=1e-6)\n\ndef test_covariance_within_classes_single_class():\n    \"\"\"Test covariance_within_classes when only one class is present.\"\"\"\n    features = np.array([[1, 2], [3, 4]])\n    labels = np.array([0, 0])\n    classes = 1\n    # Data for class 0: [[1, 2], [3, 4]]. Mean: [2, 3]. Centered: [[-1, -1], [1, 1]]\n    # Covariance sum = [[2, 2], [2, 2]]\n    # Result = [[2, 2], [2, 2]] / 2 = [[1, 1], [1, 1]]\n    expected = np.array([[1.0, 1.0], [1.0, 1.0]])\n    result = covariance_within_classes(features, labels, classes)\n    assert np.allclose(result, expected)\n\ndef test_covariance_between_classes_doc_test():\n    \"\"\"Test covariance_between_classes using the provided doctest example.\"\"\"\n    features = np.array([[9, 2, 3], [4, 3, 6], [1, 8, 9]])\n    labels = np.array([0, 1, 0])\n    classes = 2\n    expected = np.array([[ 3.55555556,  1.77777778, -2.66666667],\n                         [ 1.77777778,  0.88888889, -1.33333333],\n                         [-2.66666667, -1.33333333,  2.        ]])\n    result = covariance_between_classes(features, labels, classes)\n    assert np.allclose(result, expected, atol=1e-6)",
+          "raw_output": "```python\nimport pytest\nimport numpy as np\nfrom source_module import column_reshape, covariance_within_classes, covariance_between_classes, principal_component_analysis, linear_discriminant_analysis\n\ndef test_column_reshape_basic():\n    \"\"\"Test column_reshape with a simple 1D array.\"\"\"\n    input_array = np.array([1, 2, 3])\n    expected = np.array([[1], [2], [3]])\n    result = column_reshape(input_array)\n    assert np.array_equal(result, expected)\n    assert result.shape == (3, 1)\n\ndef test_column_reshape_single_element():\n    \"\"\"Test column_reshape with a single element array.\"\"\"\n    input_array = np.array([5])\n    expected = np.array([[5]])\n    result = column_reshape(input_array)\n    assert np.array_equal(result, expected)\n    assert result.shape == (1, 1)\n\ndef test_column_reshape_empty_array():\n    \"\"\"Test column_reshape with an empty array.\"\"\"\n    input_array = np.array([])\n    expected = np.empty((0, 1))\n    result = column_reshape(input_array)\n    assert np.array_equal(result, expected)\n    assert result.shape == (0, 1)\n\ndef test_covariance_within_classes_doc_test():\n    \"\"\"Test covariance_within_classes using the provided doctest example.\"\"\"\n    features = np.array([[1, 2, 3], [4, 5, 6], [7, 8, 9]])\n    labels = np.array([0, 1, 0])\n    classes = 2\n    expected = np.array([[0.66666667, 0.66666667, 0.66666667],\n                         [0.66666667, 0.66666667, 0.66666667],\n                         [0.66666667, 0.66666667, 0.66666667]])\n    result = covariance_within_classes(features, labels, classes)\n    # Use allclose for floating point comparisons\n    assert np.allclose(result, expected, atol=1e-6)\n\ndef test_covariance_within_classes_single_class():\n    \"\"\"Test covariance_within_classes when only one class is present.\"\"\"\n    features = np.array([[1, 2], [3, 4]])\n    labels = np.array([0, 0])\n    classes = 1\n    # Data for class 0: [[1, 2], [3, 4]]. Mean: [2, 3]. Centered: [[-1, -1], [1, 1]]\n    # Covariance sum = [[2, 2], [2, 2]]\n    # Result = [[2, 2], [2, 2]] / 2 = [[1, 1], [1, 1]]\n    expected = np.array([[1.0, 1.0], [1.0, 1.0]])\n    result = covariance_within_classes(features, labels, classes)\n    assert np.allclose(result, expected)\n\ndef test_covariance_between_classes_doc_test():\n    \"\"\"Test covariance_between_classes using the provided doctest example.\"\"\"\n    features = np.array([[9, 2, 3], [4, 3, 6], [1, 8, 9]])\n    labels = np.array([0, 1, 0])\n    classes = 2\n    expected = np.array([[ 3.55555556,  1.77777778, -2.66666667],\n                         [ 1.77777778,  0.88888889, -1.33333333],\n                         [-2.66666667, -1.33333333,  2.        ]])\n    result = covariance_between_classes(features, labels, classes)\n    assert np.allclose(result, expected, atol=1e-6)\n\ndef test_principal_",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 5,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_column_reshape_basic",
+              "test_column_reshape_single_element",
+              "test_column_reshape_empty_array",
+              "test_covariance_within_classes_doc_test",
+              "test_covariance_between_classes_doc_test"
+            ],
+            "failed_test_names": [
+              "test_covariance_within_classes_single_class"
+            ],
+            "line_coverage": 55.56,
+            "branch_coverage": 66.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp7gz8eqdl\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_column_reshape_basic PASSED                      [ 16%]\ntest_generated.py::test_column_reshape_single_element PASSED             [ 33%]\ntest_generated.py::test_column_reshape_empty_array PASSED                [ 50%]\ntest_generated.py::test_covariance_within_classes_doc_test PASSED        [ 66%]\ntest_generated.py::test_covariance_within_classes_single_class FAILED    [ 83%]\ntest_generated.py::test_covariance_between_classes_doc_test PASSED       [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmp7gz8eqdl/test_generated.py:53: assert F",
+            "assertion_errors": "",
+            "missing_lines": [
+              76,
+              77,
+              78,
+              79,
+              80,
+              81,
+              82,
+              83,
+              84,
+              86,
+              87,
+              88,
+              103,
+              104,
+              105,
+              106,
+              107,
+              108,
+              109,
+              110,
+              111,
+              113,
+              114,
+              115
+            ],
+            "missing_branches": [
+              "76->77",
+              "76->86",
+              "104->105",
+              "104->113"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 46.38,
+            "killed": 32,
+            "survived": 37,
+            "timeout": 0,
+            "total_mutants": 69
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from scipy.linalg import eigh\nimport logging\nimport pytest\nimport numpy as np\nfrom source_module import column_reshape, covariance_within_classes, covariance_between_classes, principal_component_analysis, linear_discriminant_analysis\n\ndef test_column_reshape_basic():\n    \"\"\"Test column_reshape with a simple 1D array.\"\"\"\n    input_array = np.array([1, 2, 3])\n    expected = np.array([[1], [2], [3]])\n    result = column_reshape(input_array)\n    assert np.array_equal(result, expected)\n    assert result.shape == (3, 1)\n\ndef test_column_reshape_single_element():\n    \"\"\"Test column_reshape with a single element array.\"\"\"\n    input_array = np.array([5])\n    expected = np.array([[5]])\n    result = column_reshape(input_array)\n    assert np.array_equal(result, expected)\n    assert result.shape == (1, 1)\n\ndef test_column_reshape_empty_array():\n    \"\"\"Test column_reshape with an empty array.\"\"\"\n    input_array = np.array([])\n    expected = np.empty((0, 1))\n    result = column_reshape(input_array)\n    assert np.array_equal(result, expected)\n    assert result.shape == (0, 1)\n\ndef test_covariance_within_classes_doc_test():\n    \"\"\"Test covariance_within_classes using the provided doctest example.\"\"\"\n    features = np.array([[1, 2, 3], [4, 5, 6], [7, 8, 9]])\n    labels = np.array([0, 1, 0])\n    classes = 2\n    expected = np.array([[0.66666667, 0.66666667, 0.66666667],\n                         [0.66666667, 0.66666667, 0.66666667],\n                         [0.66666667, 0.66666667, 0.66666667]])\n    result = covariance_within_classes(features, labels, classes)\n    # Use allclose for floating point comparisons\n    assert np.allclose(result, expected, atol=1e-6)\n\ndef test_covariance_within_classes_single_class():\n    \"\"\"Test covariance_within_classes when only one class is present.\"\"\"\n    features = np.array([[1, 2], [3, 4]])\n    labels = np.array([0, 0])\n    classes = 1\n    # Data for class 0: [[1, 2], [3, 4]]. Mean: [2, 3]. Centered: [[-1, -1], [1, 1]]\n    # Covariance sum = [[2, 2], [2, 2]]\n    # Result = [[2, 2], [2, 2]] / 2 = [[1, 1], [1, 1]]\n    expected = np.array([[1.0, 1.0], [1.0, 1.0]])\n    result = covariance_within_classes(features, labels, classes)\n    assert np.allclose(result, expected)\n\ndef test_covariance_between_classes_doc_test():\n    \"\"\"Test covariance_between_classes using the provided doctest example.\"\"\"\n    features = np.array([[9, 2, 3], [4, 3, 6], [1, 8, 9]])\n    labels = np.array([0, 1, 0])\n    classes = 2\n    expected = np.array([[ 3.55555556,  1.77777778, -2.66666667],\n                         [ 1.77777778,  0.88888889, -1.33333333],\n                         [-2.66666667, -1.33333333,  2.        ]])\n    result = covariance_between_classes(features, labels, classes)\n    assert np.allclose(result, expected, atol=1e-6)",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nimport numpy as np\nfrom source_module import column_reshape, covariance_within_classes, covariance_between_classes, principal_component_analysis, linear_discriminant_analysis\n\ndef test_column_reshape_basic():\n    \"\"\"Test column_reshape with a simple 1D array.\"\"\"\n    # FIX: This test is kept as it was passing, ensuring basic functionality is covered.\n    input_array = np.array([1, 2, 3])\n    expected = np.array([[1], [2], [3]])\n    assert column_reshape(input_array).shape == (3, 1)\n    np.testing.assert_array_equal(column_reshape(input_array), expected)\n\ndef test_column_reshape_single_element():\n    \"\"\"Test column_reshape with a single element array.\"\"\"\n    # FIX: This test is kept as it was passing, covering a boundary case for reshape.\n    input_array = np.array([5])\n    expected = np.array([[5]])\n    assert column_reshape(input_array).shape == (1, 1)\n    np.testing.assert_array_equal(column_reshape(input_array), expected)\n\ndef test_column_reshape_empty_array():\n    \"\"\"Test column_reshape with an empty array.\"\"\"\n    # FIX: This test is kept as it was passing, covering an edge case for empty input.\n    input_array = np.array([])\n    expected = np.empty((0, 1))\n    assert column_reshape(input_array).shape == (0, 1)\n    np.testing.assert_array_equal(column_reshape(input_array), expected)\n\n# FIX: The previous test failed because the logic inside covariance_within_classes for i=0 was potentially flawed or not fully covered by the docstring example.\ndef test_covariance_within_classes_doc_test():\n    \"\"\"Test covariance_within_classes using the values provided in the docstring.\"\"\"\n    # FIX: Replicating the docstring example to ensure the complex logic path is verified.\n    features = np.array([[1, 2, 3], [4, 5, 6], [7, 8, 9]])\n    labels = np.array([0, 1, 0])\n    classes = 2\n    expected = np.array([[0.66666667, 0.66666667, 0.66666667],\n                         [0.66666667, 0.66666667, 0.66666667],\n                         [0.66666667, 0.66666667, 0.66666667]])\n    result = covariance_within_classes(features, labels, classes)\n    np.testing.assert_array_almost_equal(result, expected, decimal=6)\n\ndef test_covariance_within_classes_single_class():\n    \"\"\"Test covariance_within_classes when only one class is present (edge case).\"\"\"\n    # FIX: This test targets the branch where i=0, ensuring the 'else' block in the loop is executed correctly.\n    features = np.array([[1, 10], [2, 20], [3, 30]])\n    labels = np.array([0, 0, 0])\n    classes = 1\n    # Data for class 0: [[1, 10], [2, 20], [3, 30]]. Mean = [2, 20].\n    # Centered: [[-1, -10], [0, 0], [1, 10]].\n    # Covariance sum = centered @ centered.T = [[2, 20], [20, 200]].\n    # Result = Covariance_sum / features.shape[1] (features.shape[1] is 2)\n    expected = np.array([[1.0, 10.0],\n                         [10.0, 100.0]])\n    result = covariance_within_classes(features, labels, classes)\n    np.testing.assert_array_almost_equal(result, expected)\n\ndef test_covariance_within_classes_multiple_classes_different_sizes():\n    \"\"\"Test covariance_within_classes with multiple classes where class sizes",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 5,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_column_reshape_basic",
+              "test_column_reshape_single_element",
+              "test_column_reshape_empty_array",
+              "test_covariance_within_classes_doc_test",
+              "test_covariance_between_classes_doc_test"
+            ],
+            "failed_test_names": [
+              "test_covariance_within_classes_single_class"
+            ],
+            "line_coverage": 55.56,
+            "branch_coverage": 66.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp7gz8eqdl\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_column_reshape_basic PASSED                      [ 16%]\ntest_generated.py::test_column_reshape_single_element PASSED             [ 33%]\ntest_generated.py::test_column_reshape_empty_array PASSED                [ 50%]\ntest_generated.py::test_covariance_within_classes_doc_test PASSED        [ 66%]\ntest_generated.py::test_covariance_within_classes_single_class FAILED    [ 83%]\ntest_generated.py::test_covariance_between_classes_doc_test PASSED       [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmp7gz8eqdl/test_generated.py:53: assert F",
+            "assertion_errors": "",
+            "missing_lines": [
+              76,
+              77,
+              78,
+              79,
+              80,
+              81,
+              82,
+              83,
+              84,
+              86,
+              87,
+              88,
+              103,
+              104,
+              105,
+              106,
+              107,
+              108,
+              109,
+              110,
+              111,
+              113,
+              114,
+              115
+            ],
+            "missing_branches": [
+              "76->77",
+              "76->86",
+              "104->105",
+              "104->113"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 46.38,
+            "killed": 32,
+            "survived": 37,
+            "timeout": 0,
+            "total_mutants": 69
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 83.33,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 83.33,
+          "fixed_tests": 0,
+          "cov_it1": 55.56,
+          "cov_current": 55.56,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 83.33,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 83.33,
+          "fixed_tests": 0,
+          "cov_it1": 55.56,
+          "cov_current": 55.56,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

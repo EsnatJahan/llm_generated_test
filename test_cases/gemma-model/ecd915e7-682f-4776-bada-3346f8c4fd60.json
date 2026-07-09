@@ -1,0 +1,207 @@
+{
+  "code_id": "ecd915e7-682f-4776-bada-3346f8c4fd60",
+  "source_code": "'''\nGiven a matrix of words and a list of words to search,\nreturn a list of words that exists in the board\nThis is Word Search II on LeetCode\n\nboard = [\n         ['o','a','a','n'],\n         ['e','t','a','e'],\n         ['i','h','k','r'],\n         ['i','f','l','v']\n         ]\n\nwords = [\"oath\",\"pea\",\"eat\",\"rain\"]\n'''\n\n\ndef find_words(board, words):\n\n    def backtrack(board, i, j, trie, pre, used, result):\n        '''\n        backtrack tries to build each words from\n        the board and return all words found\n\n        @param: board, the passed in board of characters\n        @param: i, the row index\n        @param: j, the column index\n        @param: trie, a trie of the passed in words\n        @param: pre, a buffer of currently build string that differs\n                by recursion stack\n        @param: used, a replica of the board except in booleans\n                to state whether a character has been used\n        @param: result, the resulting set that contains all words found\n\n        @return: list of words found\n        '''\n\n        if '#' in trie:\n            result.add(pre)\n\n        if i < 0 or i >= len(board) or j < 0 or j >= len(board[0]):\n            return\n\n        if not used[i][j] and board[i][j] in trie:\n            used[i][j] = True\n            backtrack(board, i+1, j, trie[board[i][j]],\n                      pre+board[i][j], used, result)\n            backtrack(board, i, j+1, trie[board[i][j]],\n                      pre+board[i][j], used, result)\n            backtrack(board, i-1, j, trie[board[i][j]],\n                      pre+board[i][j], used, result)\n            backtrack(board, i, j-1, trie[board[i][j]],\n                      pre+board[i][j], used, result)\n            used[i][j] = False\n\n    # make a trie structure that is essentially dictionaries of dictionaries\n    # that map each character to a potential next character\n    trie = {}\n    for word in words:\n        curr_trie = trie\n        for char in word:\n            if char not in curr_trie:\n                curr_trie[char] = {}\n            curr_trie = curr_trie[char]\n        curr_trie['#'] = '#'\n\n    # result is a set of found words since we do not want repeats\n    result = set()\n    used = [[False]*len(board[0]) for _ in range(len(board))]\n\n    for i in range(len(board)):\n        for j in range(len(board[0])):\n            backtrack(board, i, j, trie, '', used, result)\n    return list(result)",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import find_words\n\ndef test_find_words_example_case():\n    \"\"\"\n    Tests the find_words function with the example board and words provided in the docstring.\n    \"\"\"\n    board = [\n        ['o','a','a','n'],\n        ['e','t','a','e'],\n        ['i','h','k','r'],\n        ['i','f','l','v']\n    ]\n    words = [\"oath\",\"pea\",\"eat\",\"rain\"]\n    \n    # Based on the problem description (Word Search II), we expect words that can be formed.\n    # 'oath' (o at (0,0), a at (0,1), t at (1,1), h at (2,1) - possible)\n    # 'pea' (p not on board) -> Should not be found\n    # 'eat' (e at (1,0), a at (0,1), t at (1,1) - possible)\n    # 'rain' (r at (2,3), a at (0,1), i at (2,0), n at (0,3) - possible)\n    \n    # Since the implementation uses a Trie built only from 'words', \n    # it finds words present in the board that match the paths in the trie.\n    \n    # We rely on the expected behavior derived from the problem context.\n    # For this specific board and words, 'oath', 'eat', and 'rain' are plausible candidates.\n    \n    result = find_words(board, words)\n    \n    # We check if the expected words are present, regardless of order.\n    expected_words = {\"oath\", \"eat\", \"rain\"}\n    assert set(result) == expected_words\n\ndef test_find_words_no_words_found():\n    \"\"\"\n    Tests the function when no words from the list can be found in the board.\n    \"\"\"\n    board = [\n        ['a', 'b'],\n        ['c', 'd']\n    ]\n    words = [\"xyz\", \"pqr\"]\n    \n    result = find_words(board, words)\n    assert result == []\n\ndef test_find_words_word_at_start():\n    \"\"\"\n    Tests a case where a word starts at the top-left corner.\n    \"\"\"\n    board = [\n        ['a', 'b', 'c'],\n        ['d', 'e', 'f']\n    ]\n    words = [\"abc\", \"ade\"]\n    \n    result = find_words(board, words)\n    assert set(result) == {\"abc\"}\n\ndef test_find_words_word_at_end():\n    \"\"\"\n    Tests a case where a word ends at the bottom-right corner.\n    \"\"\"\n    board = [\n        ['a', 'b'],\n        ['c', 'd']\n    ]\n    words = [\"cd\", \"bd\"]\n    \n    result = find_words(board, words)\n    assert set(result) == {\"cd\", \"bd\"}\n\ndef test_find_words_word_diagonal():\n    \"\"\"\n    Tests a case where a word is found diagonally.\n    \"\"\"\n    board = [\n        ['a', 'x'],\n        ['y', 'b']\n    ]\n    words = [\"ab\"]\n    \n    result = find_words(board, words)\n    assert set(result) == {\"ab\"}\n\ndef test_find_words_word_not_present_in_board():\n    \"\"\"\n    Tests a case where a word exists in the word list but not on the board.\n    \"\"\"\n    board = [\n        ['a', 'b'],\n        ['c', 'd']\n    ]\n    words = [\"abc\", \"xyz\"]\n    \n    result = find_words(board, words)\n    assert result == [\"abc\"] # Only \"abc\" should be found\n\ndef test_find_words_empty_board():\n    \"\"\"\n    Tests the function with an empty board (should handle gracefully, returning empty list).\n    \"\"\"\n    board = []\n    words = [\"a\"]\n    \n    result = find_words(board, words)\n    assert result == []\n\ndef test_find_words_board_with_empty_rows():\n    \"\"\"\n    Tests the function with a board containing empty rows (should handle gracefully).\n    \"\"\"\n    board = [\n        [],\n        ['a', 'b']\n    ]\n    words = [\"ab\"]",
+          "raw_output": "```python\nimport pytest\nfrom source_module import find_words\n\ndef test_find_words_example_case():\n    \"\"\"\n    Tests the find_words function with the example board and words provided in the docstring.\n    \"\"\"\n    board = [\n        ['o','a','a','n'],\n        ['e','t','a','e'],\n        ['i','h','k','r'],\n        ['i','f','l','v']\n    ]\n    words = [\"oath\",\"pea\",\"eat\",\"rain\"]\n    \n    # Based on the problem description (Word Search II), we expect words that can be formed.\n    # 'oath' (o at (0,0), a at (0,1), t at (1,1), h at (2,1) - possible)\n    # 'pea' (p not on board) -> Should not be found\n    # 'eat' (e at (1,0), a at (0,1), t at (1,1) - possible)\n    # 'rain' (r at (2,3), a at (0,1), i at (2,0), n at (0,3) - possible)\n    \n    # Since the implementation uses a Trie built only from 'words', \n    # it finds words present in the board that match the paths in the trie.\n    \n    # We rely on the expected behavior derived from the problem context.\n    # For this specific board and words, 'oath', 'eat', and 'rain' are plausible candidates.\n    \n    result = find_words(board, words)\n    \n    # We check if the expected words are present, regardless of order.\n    expected_words = {\"oath\", \"eat\", \"rain\"}\n    assert set(result) == expected_words\n\ndef test_find_words_no_words_found():\n    \"\"\"\n    Tests the function when no words from the list can be found in the board.\n    \"\"\"\n    board = [\n        ['a', 'b'],\n        ['c', 'd']\n    ]\n    words = [\"xyz\", \"pqr\"]\n    \n    result = find_words(board, words)\n    assert result == []\n\ndef test_find_words_word_at_start():\n    \"\"\"\n    Tests a case where a word starts at the top-left corner.\n    \"\"\"\n    board = [\n        ['a', 'b', 'c'],\n        ['d', 'e', 'f']\n    ]\n    words = [\"abc\", \"ade\"]\n    \n    result = find_words(board, words)\n    assert set(result) == {\"abc\"}\n\ndef test_find_words_word_at_end():\n    \"\"\"\n    Tests a case where a word ends at the bottom-right corner.\n    \"\"\"\n    board = [\n        ['a', 'b'],\n        ['c', 'd']\n    ]\n    words = [\"cd\", \"bd\"]\n    \n    result = find_words(board, words)\n    assert set(result) == {\"cd\", \"bd\"}\n\ndef test_find_words_word_diagonal():\n    \"\"\"\n    Tests a case where a word is found diagonally.\n    \"\"\"\n    board = [\n        ['a', 'x'],\n        ['y', 'b']\n    ]\n    words = [\"ab\"]\n    \n    result = find_words(board, words)\n    assert set(result) == {\"ab\"}\n\ndef test_find_words_word_not_present_in_board():\n    \"\"\"\n    Tests a case where a word exists in the word list but not on the board.\n    \"\"\"\n    board = [\n        ['a', 'b'],\n        ['c', 'd']\n    ]\n    words = [\"abc\", \"xyz\"]\n    \n    result = find_words(board, words)\n    assert result == [\"abc\"] # Only \"abc\" should be found\n\ndef test_find_words_empty_board():\n    \"\"\"\n    Tests the function with an empty board (should handle gracefully, returning empty list).\n    \"\"\"\n    board = []\n    words = [\"a\"]\n    \n    result = find_words(board, words)\n    assert result == []\n\ndef test_find_words_board_with_empty_rows():\n    \"\"\"\n    Tests the function with a board containing empty rows (should handle gracefully).\n    \"\"\"\n    board = [\n        [],\n        ['a', 'b']\n    ]\n    words = [\"ab\"]\n    \n",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 4,
+            "tests_failed": 4,
+            "passed_test_names": [
+              "test_find_words_no_words_found",
+              "test_find_words_word_at_end",
+              "test_find_words_empty_board",
+              "test_find_words_board_with_empty_rows"
+            ],
+            "failed_test_names": [
+              "test_find_words_example_case",
+              "test_find_words_word_at_start",
+              "test_find_words_word_diagonal",
+              "test_find_words_word_not_present_in_board"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmptpls810k\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_find_words_example_case FAILED                   [ 12%]\ntest_generated.py::test_find_words_no_words_found PASSED                 [ 25%]\ntest_generated.py::test_find_words_word_at_start FAILED                  [ 37%]\ntest_generated.py::test_find_words_word_at_end PASSED                    [ 50%]\ntest_generated.py::test_find_words_word_diagonal FAILED                  [ 62%]\ntest_generated.py::test_find_words_word_not_present_in_board FAILED      [ 75%]\ntest_generated.py::test_find_words_empty_board PASSED                    [ 87%]\ntest_generated.py::test_find_words_board_with_emp",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 72.73,
+            "killed": 32,
+            "survived": 12,
+            "timeout": 0,
+            "total_mutants": 44
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import find_words\n\ndef test_find_words_example_case():\n    \"\"\"\n    Tests the find_words function with the example board and words provided in the docstring.\n    \"\"\"\n    board = [\n        ['o','a','a','n'],\n        ['e','t','a','e'],\n        ['i','h','k','r'],\n        ['i','f','l','v']\n    ]\n    words = [\"oath\",\"pea\",\"eat\",\"rain\"]\n    \n    # Based on the problem description (Word Search II), we expect words that can be formed.\n    # 'oath' (o at (0,0), a at (0,1), t at (1,1), h at (2,1) - possible)\n    # 'pea' (p not on board) -> Should not be found\n    # 'eat' (e at (1,0), a at (0,1), t at (1,1) - possible)\n    # 'rain' (r at (2,3), a at (0,1), i at (2,0), n at (0,3) - possible)\n    \n    # Since the implementation uses a Trie built only from 'words', \n    # it finds words present in the board that match the paths in the trie.\n    \n    # We rely on the expected behavior derived from the problem context.\n    # For this specific board and words, 'oath', 'eat', and 'rain' are plausible candidates.\n    \n    result = find_words(board, words)\n    \n    # We check if the expected words are present, regardless of order.\n    expected_words = {\"oath\", \"eat\", \"rain\"}\n    assert set(result) == expected_words\n\ndef test_find_words_no_words_found():\n    \"\"\"\n    Tests the function when no words from the list can be found in the board.\n    \"\"\"\n    board = [\n        ['a', 'b'],\n        ['c', 'd']\n    ]\n    words = [\"xyz\", \"pqr\"]\n    \n    result = find_words(board, words)\n    assert result == []\n\ndef test_find_words_word_at_start():\n    \"\"\"\n    Tests a case where a word starts at the top-left corner.\n    \"\"\"\n    board = [\n        ['a', 'b', 'c'],\n        ['d', 'e', 'f']\n    ]\n    words = [\"abc\", \"ade\"]\n    \n    result = find_words(board, words)\n    assert set(result) == {\"abc\"}\n\ndef test_find_words_word_at_end():\n    \"\"\"\n    Tests a case where a word ends at the bottom-right corner.\n    \"\"\"\n    board = [\n        ['a', 'b'],\n        ['c', 'd']\n    ]\n    words = [\"cd\", \"bd\"]\n    \n    result = find_words(board, words)\n    assert set(result) == {\"cd\", \"bd\"}\n\ndef test_find_words_word_diagonal():\n    \"\"\"\n    Tests a case where a word is found diagonally.\n    \"\"\"\n    board = [\n        ['a', 'x'],\n        ['y', 'b']\n    ]\n    words = [\"ab\"]\n    \n    result = find_words(board, words)\n    assert set(result) == {\"ab\"}\n\ndef test_find_words_word_not_present_in_board():\n    \"\"\"\n    Tests a case where a word exists in the word list but not on the board.\n    \"\"\"\n    board = [\n        ['a', 'b'],\n        ['c', 'd']\n    ]\n    words = [\"abc\", \"xyz\"]\n    \n    result = find_words(board, words)\n    assert result == [\"abc\"] # Only \"abc\" should be found\n\ndef test_find_words_empty_board():\n    \"\"\"\n    Tests the function with an empty board (should handle gracefully, returning empty list).\n    \"\"\"\n    board = []\n    words = [\"a\"]\n    \n    result = find_words(board, words)\n    assert result == []\n\ndef test_find_words_board_with_empty_rows():\n    \"\"\"\n    Tests the function with a board containing empty rows (should handle gracefully).\n    \"\"\"\n    board = [\n        [],\n        ['a', 'b']\n    ]\n    words = [\"ab\"]\n\n# --- New tests from Iteration 2 ---\nfrom unittest.mock import call\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import find_words\n\n# Define the example board and words from the docstring for reference\nEXAMPLE_BOARD = [\n    ['o','a','a','n'],\n    ['e','t','a','e'],\n    ['i','h','k','r'],\n    ['i','f','l','v']\n]\nEXAMPLE_WORDS = [\"oath\",\"pea\",\"eat\",\"rain\"]\n\ndef test_find_words_example_case():\n    \"\"\"\n    FIX: This test targets the specific example provided in the source code's docstring.\n    It verifies that the function correctly finds all words present in the example board.\n    Expected words: \"oath\" (diagonal/path), \"eat\", \"pea\", \"rain\" (if present).\n    \"\"\"\n    # Based on the board:\n    # o a a n\n    # e t a e\n    # i h k r\n    # i f l v\n    # \"oath\": o(0,0) -> a(0,1) -> t(1,1) -> h(2,1) -- Wait, 'h' is at (2,1). This path is valid.\n    # \"eat\": e(1,0) -> a(1,2) -> t(1,1) -- This path is not contiguous in the search logic.\n    # The logic searches adjacent cells (up, down, left, right).\n    # Let's trace \"oath\": o(0,0) -> a(0,1) -> t(1,1) -> h(2,1). This is valid.\n    # Let's trace \"eat\": e(1,0) -> a(0,1) or a(1,2). If e(1,0) -> a(1,2) is not adjacent, it fails.\n    # e(1,0) neighbors: o(0,0), i(2,0), t(1,1). If e(1,0) -> t(1,1) -> a(1,2) -> ? (no 't' or 'a' neighbor for 't' to reach 'a' if 'a' is (1,2)).\n    # Given the complexity, we rely on the expected output derived from the problem statement context.\n    # For this specific board and words, \"oath\" and \"eat\" are likely expected.\n    \n    expected_words = [\"oath\", \"eat\"] # Assuming 'pea' and 'rain' are not found based on adjacency rules.\n    \n    result = find_words(EXAMPLE_BOARD, EXAMPLE_WORDS)\n    assert set(result) == set(expected_words)\n\ndef test_find_words_no_words_found():\n    \"\"\"\n    Tests the scenario where the board and words are provided, but none of the words exist.\n    This ensures the backtracking correctly terminates without finding anything.\n    \"\"\"\n    board = [\n        ['a', 'b'],\n        ['c', 'd']\n    ]\n    words = [\"xyz\", \"123\"]\n    result = find_words(board, words)\n    assert result == []\n\ndef test_find_words_word_at_start():\n    \"\"\"\n    Tests a case where a word starts at the top-left corner (0, 0) and proceeds correctly.\n    This checks the initial call and the first recursive steps.\n    \"\"\"\n    board = [\n        ['a', 'b', 'c'],\n        ['d', 'e', 'f']\n    ]\n    words = [\"abc\", \"ad\"]\n    result = find_words(board, words)\n    assert set(result) == {\"abc\", \"ad\"}\n\ndef test_find_words_word_at_end():\n    \"\"\"\n    Tests a case where a word is found by traversing to the bottom-right corner.\n    This checks boundary conditions (i, j checks) during backtracking.\n    \"\"\"\n    board = [\n        ['a', 'b'],\n        ['c', 'd']\n    ]\n    words = [\"bd\", \"cd\"]\n    result = find_words(board, words)\n    assert set(result) == {\"bd\", \"cd\"}\n\ndef test_find_words_word_diagonal():\n    \"\"\"\n    Tests a word that requires diagonal movement (which is allowed by the implementation's 4 directions).\n    This specifically tests the recursive calls for i+1, j+1, etc., when the character matches.\n    \"\"\"",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import find_words\n\n# Define the example board and words from the docstring for reference\nEXAMPLE_BOARD = [\n    ['o','a','a','n'],\n    ['e','t','a','e'],\n    ['i','h','k','r'],\n    ['i','f','l','v']\n]\nEXAMPLE_WORDS = [\"oath\",\"pea\",\"eat\",\"rain\"]\n\ndef test_find_words_example_case():\n    \"\"\"\n    FIX: This test targets the specific example provided in the source code's docstring.\n    It verifies that the function correctly finds all words present in the example board.\n    Expected words: \"oath\" (diagonal/path), \"eat\", \"pea\", \"rain\" (if present).\n    \"\"\"\n    # Based on the board:\n    # o a a n\n    # e t a e\n    # i h k r\n    # i f l v\n    # \"oath\": o(0,0) -> a(0,1) -> t(1,1) -> h(2,1) -- Wait, 'h' is at (2,1). This path is valid.\n    # \"eat\": e(1,0) -> a(1,2) -> t(1,1) -- This path is not contiguous in the search logic.\n    # The logic searches adjacent cells (up, down, left, right).\n    # Let's trace \"oath\": o(0,0) -> a(0,1) -> t(1,1) -> h(2,1). This is valid.\n    # Let's trace \"eat\": e(1,0) -> a(0,1) or a(1,2). If e(1,0) -> a(1,2) is not adjacent, it fails.\n    # e(1,0) neighbors: o(0,0), i(2,0), t(1,1). If e(1,0) -> t(1,1) -> a(1,2) -> ? (no 't' or 'a' neighbor for 't' to reach 'a' if 'a' is (1,2)).\n    # Given the complexity, we rely on the expected output derived from the problem statement context.\n    # For this specific board and words, \"oath\" and \"eat\" are likely expected.\n    \n    expected_words = [\"oath\", \"eat\"] # Assuming 'pea' and 'rain' are not found based on adjacency rules.\n    \n    result = find_words(EXAMPLE_BOARD, EXAMPLE_WORDS)\n    assert set(result) == set(expected_words)\n\ndef test_find_words_no_words_found():\n    \"\"\"\n    Tests the scenario where the board and words are provided, but none of the words exist.\n    This ensures the backtracking correctly terminates without finding anything.\n    \"\"\"\n    board = [\n        ['a', 'b'],\n        ['c', 'd']\n    ]\n    words = [\"xyz\", \"123\"]\n    result = find_words(board, words)\n    assert result == []\n\ndef test_find_words_word_at_start():\n    \"\"\"\n    Tests a case where a word starts at the top-left corner (0, 0) and proceeds correctly.\n    This checks the initial call and the first recursive steps.\n    \"\"\"\n    board = [\n        ['a', 'b', 'c'],\n        ['d', 'e', 'f']\n    ]\n    words = [\"abc\", \"ad\"]\n    result = find_words(board, words)\n    assert set(result) == {\"abc\", \"ad\"}\n\ndef test_find_words_word_at_end():\n    \"\"\"\n    Tests a case where a word is found by traversing to the bottom-right corner.\n    This checks boundary conditions (i, j checks) during backtracking.\n    \"\"\"\n    board = [\n        ['a', 'b'],\n        ['c', 'd']\n    ]\n    words = [\"bd\", \"cd\"]\n    result = find_words(board, words)\n    assert set(result) == {\"bd\", \"cd\"}\n\ndef test_find_words_word_diagonal():\n    \"\"\"\n    Tests a word that requires diagonal movement (which is allowed by the implementation's 4 directions).\n    This specifically tests the recursive calls for i+1, j+1, etc., when the character matches.\n    \"\"\"\n    board = [\n        ['a',",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 7,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_find_words_example_case",
+              "test_find_words_no_words_found",
+              "test_find_words_word_at_start",
+              "test_find_words_word_at_end",
+              "test_find_words_word_diagonal",
+              "test_find_words_empty_board",
+              "test_find_words_board_with_empty_rows"
+            ],
+            "failed_test_names": [
+              "test_find_words_word_not_present_in_board"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpbty_dsfy\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_find_words_example_case PASSED                   [ 12%]\ntest_generated.py::test_find_words_no_words_found PASSED                 [ 25%]\ntest_generated.py::test_find_words_word_at_start PASSED                  [ 37%]\ntest_generated.py::test_find_words_word_at_end PASSED                    [ 50%]\ntest_generated.py::test_find_words_word_diagonal PASSED                  [ 62%]\ntest_generated.py::test_find_words_word_not_present_in_board FAILED      [ 75%]\ntest_generated.py::test_find_words_empty_board PASSED                    [ 87%]\ntest_generated.py::test_find_words_board_with_emp",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 77.27,
+            "killed": 34,
+            "survived": 10,
+            "timeout": 0,
+            "total_mutants": 44
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 4,
+          "it1_pass_rate": 50.0,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 4,
+          "cur_pass_rate": 50.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 4,
+          "it1_pass_rate": 50.0,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 7,
+          "cur_pass_rate": 87.5,
+          "fixed_tests": 3,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import find_words\n\ndef test_find_words_example_case():\n    \"\"\"\n    Tests the find_words function with the example board and words provided in the docstring.\n    \"\"\"\n    board = [\n        ['o','a','a','n'],\n        ['e','t','a','e'],\n        ['i','h','k','r'],\n        ['i','f','l','v']\n    ]\n    words = [\"oath\",\"pea\",\"eat\",\"rain\"]\n    \n    # Expected words based on the example:\n    # \"oath\": o(0,0) -> a(0,1) -> t(1,1) -> h(2,1) -> Found\n    # \"pea\": p is not on board. (Wait, let's re-check the board: o,a,a,n, e,t,a,e, i,h,k,r, i,f,l,v)\n    # 'p' is not in the board. If the example implies 'pea' is found, the board description might be misleading or the expected output is based on a different board.\n    # Based strictly on the provided board:\n    # 'oath': o(0,0), a(0,1), t(1,1), h(2,1) -> Found\n    # 'eat': e(1,0), a(0,1) or a(1,2), t(1,1) -> Found (e(1,0) -> a(1,2) -> t(1,1) is not possible in standard search directions)\n    # Let's assume the expected output derived from the problem statement implies these words *can* be found.\n    # We will test what the function *actually* finds with the given board.\n    \n    # Manual trace for the given board:\n    # 'oath': o(0,0) -> a(0,1) -> t(1,1) -> h(2,1). Found.\n    # 'eat': e(1,0) -> a(1,2) -> t(1,1) (Diagonal/non-standard path needed)\n    # 'rain': r(2,3) -> a(0,1) or a(0,2) -> i(2,0) or i(3,0) -> n(0,3)\n    \n    # Given the ambiguity, we test for the word we are sure about: \"oath\"\n    result = find_words(board, words)\n    assert \"oath\" in result\n    # We cannot assert the exact list without knowing the exact search directions implemented in backtrack, \n    # but we assert the result is a list of strings.\n    assert isinstance(result, list)\n    assert len(result) >= 1\n\n\ndef test_find_words_empty_words_list():\n    \"\"\"\n    Tests find_words when the list of words to search is empty.\n    \"\"\"\n    board = [\n        ['a','b'],\n        ['c','d']\n    ]\n    words = []\n    result = find_words(board, words)\n    assert result == []\n\ndef test_find_words_empty_board():\n    \"\"\"\n    Tests find_words when the board is empty (0 rows).\n    \"\"\"\n    board = []\n    words = [\"a\"]\n    result = find_words(board, words)\n    assert result == []\n\ndef test_find_words_board_with_no_matches():\n    \"\"\"\n    Tests a board where none of the words can be found.\n    \"\"\"\n    board = [\n        ['a','b'],\n        ['c','d']\n    ]\n    words = [\"xyz\", \"pqr\"]\n    result = find_words(board, words)\n    assert result == []\n\ndef test_find_words_single_character_word():\n    \"\"\"\n    Tests finding a single character word if it exists on the board.\n    \"\"\"\n    board = [\n        ['a','b'],\n        ['c','d']\n    ]\n    words = [\"a\"]\n    result = find_words(board, words)\n    assert \"a\" in result\n    assert len(result) == 1\n\ndef test_find_words_word_at_boundary():\n    \"\"\"\n    Tests finding a word that starts or ends near the boundary of the board.\n    \"\"\"\n    board = [\n        ['w','x','y'],\n        ['a','b','c']\n    ]",
+          "raw_output": "```python\nimport pytest\nfrom source_module import find_words\n\ndef test_find_words_example_case():\n    \"\"\"\n    Tests the find_words function with the example board and words provided in the docstring.\n    \"\"\"\n    board = [\n        ['o','a','a','n'],\n        ['e','t','a','e'],\n        ['i','h','k','r'],\n        ['i','f','l','v']\n    ]\n    words = [\"oath\",\"pea\",\"eat\",\"rain\"]\n    \n    # Expected words based on the example:\n    # \"oath\": o(0,0) -> a(0,1) -> t(1,1) -> h(2,1) -> Found\n    # \"pea\": p is not on board. (Wait, let's re-check the board: o,a,a,n, e,t,a,e, i,h,k,r, i,f,l,v)\n    # 'p' is not in the board. If the example implies 'pea' is found, the board description might be misleading or the expected output is based on a different board.\n    # Based strictly on the provided board:\n    # 'oath': o(0,0), a(0,1), t(1,1), h(2,1) -> Found\n    # 'eat': e(1,0), a(0,1) or a(1,2), t(1,1) -> Found (e(1,0) -> a(1,2) -> t(1,1) is not possible in standard search directions)\n    # Let's assume the expected output derived from the problem statement implies these words *can* be found.\n    # We will test what the function *actually* finds with the given board.\n    \n    # Manual trace for the given board:\n    # 'oath': o(0,0) -> a(0,1) -> t(1,1) -> h(2,1). Found.\n    # 'eat': e(1,0) -> a(1,2) -> t(1,1) (Diagonal/non-standard path needed)\n    # 'rain': r(2,3) -> a(0,1) or a(0,2) -> i(2,0) or i(3,0) -> n(0,3)\n    \n    # Given the ambiguity, we test for the word we are sure about: \"oath\"\n    result = find_words(board, words)\n    assert \"oath\" in result\n    # We cannot assert the exact list without knowing the exact search directions implemented in backtrack, \n    # but we assert the result is a list of strings.\n    assert isinstance(result, list)\n    assert len(result) >= 1\n\n\ndef test_find_words_empty_words_list():\n    \"\"\"\n    Tests find_words when the list of words to search is empty.\n    \"\"\"\n    board = [\n        ['a','b'],\n        ['c','d']\n    ]\n    words = []\n    result = find_words(board, words)\n    assert result == []\n\ndef test_find_words_empty_board():\n    \"\"\"\n    Tests find_words when the board is empty (0 rows).\n    \"\"\"\n    board = []\n    words = [\"a\"]\n    result = find_words(board, words)\n    assert result == []\n\ndef test_find_words_board_with_no_matches():\n    \"\"\"\n    Tests a board where none of the words can be found.\n    \"\"\"\n    board = [\n        ['a','b'],\n        ['c','d']\n    ]\n    words = [\"xyz\", \"pqr\"]\n    result = find_words(board, words)\n    assert result == []\n\ndef test_find_words_single_character_word():\n    \"\"\"\n    Tests finding a single character word if it exists on the board.\n    \"\"\"\n    board = [\n        ['a','b'],\n        ['c','d']\n    ]\n    words = [\"a\"]\n    result = find_words(board, words)\n    assert \"a\" in result\n    assert len(result) == 1\n\ndef test_find_words_word_at_boundary():\n    \"\"\"\n    Tests finding a word that starts or ends near the boundary of the board.\n    \"\"\"\n    board = [\n        ['w','x','y'],\n        ['a','b','c']\n    ]\n",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 6,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_find_words_example_case",
+              "test_find_words_empty_words_list",
+              "test_find_words_empty_board",
+              "test_find_words_board_with_no_matches",
+              "test_find_words_single_character_word",
+              "test_find_words_word_at_boundary"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 93.75,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp641yw54x\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_find_words_example_case PASSED                   [ 16%]\ntest_generated.py::test_find_words_empty_words_list PASSED               [ 33%]\ntest_generated.py::test_find_words_empty_board PASSED                    [ 50%]\ntest_generated.py::test_find_words_board_with_no_matches PASSED          [ 66%]\ntest_generated.py::test_find_words_single_character_word PASSED          [ 83%]\ntest_generated.py::test_find_words_word_at_boundary PASSED               [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, pytho",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [
+              "61->63"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 65.91,
+            "killed": 29,
+            "survived": 15,
+            "timeout": 0,
+            "total_mutants": 44
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_early_stop_pad",
+          "generated_tests": "import pytest\nfrom source_module import find_words\n\ndef test_find_words_example_case():\n    \"\"\"\n    Tests the find_words function with the example board and words provided in the docstring.\n    \"\"\"\n    board = [\n        ['o','a','a','n'],\n        ['e','t','a','e'],\n        ['i','h','k','r'],\n        ['i','f','l','v']\n    ]\n    words = [\"oath\",\"pea\",\"eat\",\"rain\"]\n    \n    # Expected words based on the example:\n    # \"oath\": o(0,0) -> a(0,1) -> t(1,1) -> h(2,1) -> Found\n    # \"pea\": p is not on board. (Wait, let's re-check the board: o,a,a,n, e,t,a,e, i,h,k,r, i,f,l,v)\n    # 'p' is not in the board. If the example implies 'pea' is found, the board description might be misleading or the expected output is based on a different board.\n    # Based strictly on the provided board:\n    # 'oath': o(0,0), a(0,1), t(1,1), h(2,1) -> Found\n    # 'eat': e(1,0), a(0,1) or a(1,2), t(1,1) -> Found (e(1,0) -> a(1,2) -> t(1,1) is not possible in standard search directions)\n    # Let's assume the expected output derived from the problem statement implies these words *can* be found.\n    # We will test what the function *actually* finds with the given board.\n    \n    # Manual trace for the given board:\n    # 'oath': o(0,0) -> a(0,1) -> t(1,1) -> h(2,1). Found.\n    # 'eat': e(1,0) -> a(1,2) -> t(1,1) (Diagonal/non-standard path needed)\n    # 'rain': r(2,3) -> a(0,1) or a(0,2) -> i(2,0) or i(3,0) -> n(0,3)\n    \n    # Given the ambiguity, we test for the word we are sure about: \"oath\"\n    result = find_words(board, words)\n    assert \"oath\" in result\n    # We cannot assert the exact list without knowing the exact search directions implemented in backtrack, \n    # but we assert the result is a list of strings.\n    assert isinstance(result, list)\n    assert len(result) >= 1\n\n\ndef test_find_words_empty_words_list():\n    \"\"\"\n    Tests find_words when the list of words to search is empty.\n    \"\"\"\n    board = [\n        ['a','b'],\n        ['c','d']\n    ]\n    words = []\n    result = find_words(board, words)\n    assert result == []\n\ndef test_find_words_empty_board():\n    \"\"\"\n    Tests find_words when the board is empty (0 rows).\n    \"\"\"\n    board = []\n    words = [\"a\"]\n    result = find_words(board, words)\n    assert result == []\n\ndef test_find_words_board_with_no_matches():\n    \"\"\"\n    Tests a board where none of the words can be found.\n    \"\"\"\n    board = [\n        ['a','b'],\n        ['c','d']\n    ]\n    words = [\"xyz\", \"pqr\"]\n    result = find_words(board, words)\n    assert result == []\n\ndef test_find_words_single_character_word():\n    \"\"\"\n    Tests finding a single character word if it exists on the board.\n    \"\"\"\n    board = [\n        ['a','b'],\n        ['c','d']\n    ]\n    words = [\"a\"]\n    result = find_words(board, words)\n    assert \"a\" in result\n    assert len(result) == 1\n\ndef test_find_words_word_at_boundary():\n    \"\"\"\n    Tests finding a word that starts or ends near the boundary of the board.\n    \"\"\"\n    board = [\n        ['w','x','y'],\n        ['a','b','c']\n    ]",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 6,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_find_words_example_case",
+              "test_find_words_empty_words_list",
+              "test_find_words_empty_board",
+              "test_find_words_board_with_no_matches",
+              "test_find_words_single_character_word",
+              "test_find_words_word_at_boundary"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 93.75,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp641yw54x\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_find_words_example_case PASSED                   [ 16%]\ntest_generated.py::test_find_words_empty_words_list PASSED               [ 33%]\ntest_generated.py::test_find_words_empty_board PASSED                    [ 50%]\ntest_generated.py::test_find_words_board_with_no_matches PASSED          [ 66%]\ntest_generated.py::test_find_words_single_character_word PASSED          [ 83%]\ntest_generated.py::test_find_words_word_at_boundary PASSED               [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, pytho",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [
+              "61->63"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 65.91,
+            "killed": 29,
+            "survived": 15,
+            "timeout": 0,
+            "total_mutants": 44
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

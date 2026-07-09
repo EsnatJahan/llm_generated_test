@@ -1,0 +1,215 @@
+{
+  "code_id": "6d71077d-48b0-48ff-89e9-a8e73e6026b9",
+  "source_code": "\"\"\"\nUse the Runge-Kutta-Gill's method of order 4 to solve Ordinary Differential Equations.\n\nhttps://www.geeksforgeeks.org/gills-4th-order-method-to-solve-differential-equations/\nAuthor : Ravi Kumar\n\"\"\"\n\nfrom collections.abc import Callable\nfrom math import sqrt\n\nimport numpy as np\n\n\ndef runge_kutta_gills(\n    func: Callable[[float, float], float],\n    x_initial: float,\n    y_initial: float,\n    step_size: float,\n    x_final: float,\n) -> np.ndarray:\n    \"\"\"\n    Solve an Ordinary Differential Equations using Runge-Kutta-Gills Method of order 4.\n\n    args:\n    func: An ordinary differential equation (ODE) as function of x and y.\n    x_initial: The initial value of x.\n    y_initial: The initial value of y.\n    step_size: The increment value of x.\n    x_final: The final value of x.\n\n    Returns:\n        Solution of y at each nodal point\n\n    >>> def f(x, y):\n    ...     return (x-y)/2\n    >>> y = runge_kutta_gills(f, 0, 3, 0.2, 5)\n    >>> float(y[-1])\n    3.4104259225717537\n\n    >>> def f(x,y):\n    ...     return x\n    >>> y = runge_kutta_gills(f, -1, 0, 0.2, 0)\n    >>> y\n    array([ 0.  , -0.18, -0.32, -0.42, -0.48, -0.5 ])\n\n    >>> def f(x, y):\n    ...     return x + y\n    >>> y = runge_kutta_gills(f, 0, 0, 0.2, -1)\n    Traceback (most recent call last):\n        ...\n    ValueError: The final value of x must be greater than initial value of x.\n\n    >>> def f(x, y):\n    ...     return x\n    >>> y = runge_kutta_gills(f, -1, 0, -0.2, 0)\n    Traceback (most recent call last):\n        ...\n    ValueError: Step size must be positive.\n    \"\"\"\n    if x_initial >= x_final:\n        raise ValueError(\n            \"The final value of x must be greater than initial value of x.\"\n        )\n\n    if step_size <= 0:\n        raise ValueError(\"Step size must be positive.\")\n\n    n = int((x_final - x_initial) / step_size)\n    y = np.zeros(n + 1)\n    y[0] = y_initial\n    for i in range(n):\n        k1 = step_size * func(x_initial, y[i])\n        k2 = step_size * func(x_initial + step_size / 2, y[i] + k1 / 2)\n        k3 = step_size * func(\n            x_initial + step_size / 2,\n            y[i] + (-0.5 + 1 / sqrt(2)) * k1 + (1 - 1 / sqrt(2)) * k2,\n        )\n        k4 = step_size * func(\n            x_initial + step_size, y[i] - (1 / sqrt(2)) * k2 + (1 + 1 / sqrt(2)) * k3\n        )\n\n        y[i + 1] = y[i] + (k1 + (2 - sqrt(2)) * k2 + (2 + sqrt(2)) * k3 + k4) / 6\n        x_initial += step_size\n    return y",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from collections.abc import Callable\nimport pytest\nimport numpy as np\nfrom source_module import runge_kutta_gills\nfrom math import sqrt\n\ndef test_runge_kutta_gills_example_1():\n    \"\"\"\n    Tests the runge_kutta_gills method with the first doctest example: f(x, y) = (x-y)/2.\n    \"\"\"\n    def f(x, y):\n        return (x - y) / 2\n\n    # Expected result from doctest: float(y[-1]) == 3.4104259225717537\n    expected_result = 3.4104259225717537\n    y = runge_kutta_gills(f, 0, 3, 0.2, 5)\n    assert float(y[-1]) == expected_result\n\ndef test_runge_kutta_gills_example_2():\n    \"\"\"\n    Tests the runge_kutta_gills method with the second doctest example: f(x, y) = x.\n    \"\"\"\n    def f(x, y):\n        return x\n\n    # Expected result from doctest: array([ 0.  , -0.18, -0.32, -0.42, -0.48, -0.5 ])\n    expected_y = np.array([ 0.  , -0.18, -0.32, -0.42, -0.48, -0.5 ])\n    y = runge_kutta_gills(f, -1, 0, 0.2, 0)\n    \n    # Use numpy.testing.assert_array_almost_equal for float arrays\n    np.testing.assert_array_almost_equal(y, expected_y)\n\ndef test_runge_kutta_gills_example_3_error_x_final_less_than_x_initial():\n    \"\"\"\n    Tests that a ValueError is raised when x_final is not greater than x_initial.\n    \"\"\"\n    def f(x, y):\n        return x + y\n\n    with pytest.raises(ValueError) as excinfo:\n        runge_kutta_gills(f, 1.0, 0.0, 0.1, 1.0)\n    \n    assert \"The final value of x must be greater than initial value of x.\" in str(excinfo.value)\n\ndef test_runge_kutta_gills_error_step_size_non_positive():\n    \"\"\"\n    Tests that a ValueError is raised when step_size is zero or negative.\n    \"\"\"\n    def f(x, y):\n        return x\n\n    # Test step_size = 0\n    with pytest.raises(ValueError) as excinfo_zero:\n        runge_kutta_gills(f, 0, 0, 0.0, 1)\n    assert \"Step size must be positive.\" in str(excinfo_zero.value)\n\n    # Test step_size < 0\n    with pytest.raises(ValueError) as excinfo_negative:\n        runge_kutta_gills(f, 0, 0, -0.2, 1)\n    assert \"Step size must be positive.\" in str(excinfo_negative.value)\n\ndef test_runge_kutta_gills_different_step_size():\n    \"\"\"\n    Tests the solver with a different step size to ensure dynamic calculation works.\n    We check if the result is different from the first example.\n    \"\"\"\n    def f(x, y):\n        return (x - y) / 2\n\n    # Using a different step size and bounds\n    y1 = runge_kutta_gills(f, 0, 3, 0.2, 5)\n    y2 = runge_kutta_gills(f, 0, 3, 0.1, 5)\n    \n    # The results should be different due to different step sizes\n    assert not np.allclose(y1, y2)\n\ndef test_runge_kutta_gills_zero_step_range():\n    \"\"\"\n    Tests the case where x_final equals x_initial (n=0).\n    Should return an array with only the initial y value.\n    \"\"\"\n    def f(x, y):\n        return x",
+          "raw_output": "```python\nimport pytest\nimport numpy as np\nfrom source_module import runge_kutta_gills\nfrom math import sqrt\n\ndef test_runge_kutta_gills_example_1():\n    \"\"\"\n    Tests the runge_kutta_gills method with the first doctest example: f(x, y) = (x-y)/2.\n    \"\"\"\n    def f(x, y):\n        return (x - y) / 2\n\n    # Expected result from doctest: float(y[-1]) == 3.4104259225717537\n    expected_result = 3.4104259225717537\n    y = runge_kutta_gills(f, 0, 3, 0.2, 5)\n    assert float(y[-1]) == expected_result\n\ndef test_runge_kutta_gills_example_2():\n    \"\"\"\n    Tests the runge_kutta_gills method with the second doctest example: f(x, y) = x.\n    \"\"\"\n    def f(x, y):\n        return x\n\n    # Expected result from doctest: array([ 0.  , -0.18, -0.32, -0.42, -0.48, -0.5 ])\n    expected_y = np.array([ 0.  , -0.18, -0.32, -0.42, -0.48, -0.5 ])\n    y = runge_kutta_gills(f, -1, 0, 0.2, 0)\n    \n    # Use numpy.testing.assert_array_almost_equal for float arrays\n    np.testing.assert_array_almost_equal(y, expected_y)\n\ndef test_runge_kutta_gills_example_3_error_x_final_less_than_x_initial():\n    \"\"\"\n    Tests that a ValueError is raised when x_final is not greater than x_initial.\n    \"\"\"\n    def f(x, y):\n        return x + y\n\n    with pytest.raises(ValueError) as excinfo:\n        runge_kutta_gills(f, 1.0, 0.0, 0.1, 1.0)\n    \n    assert \"The final value of x must be greater than initial value of x.\" in str(excinfo.value)\n\ndef test_runge_kutta_gills_error_step_size_non_positive():\n    \"\"\"\n    Tests that a ValueError is raised when step_size is zero or negative.\n    \"\"\"\n    def f(x, y):\n        return x\n\n    # Test step_size = 0\n    with pytest.raises(ValueError) as excinfo_zero:\n        runge_kutta_gills(f, 0, 0, 0.0, 1)\n    assert \"Step size must be positive.\" in str(excinfo_zero.value)\n\n    # Test step_size < 0\n    with pytest.raises(ValueError) as excinfo_negative:\n        runge_kutta_gills(f, 0, 0, -0.2, 1)\n    assert \"Step size must be positive.\" in str(excinfo_negative.value)\n\ndef test_runge_kutta_gills_different_step_size():\n    \"\"\"\n    Tests the solver with a different step size to ensure dynamic calculation works.\n    We check if the result is different from the first example.\n    \"\"\"\n    def f(x, y):\n        return (x - y) / 2\n\n    # Using a different step size and bounds\n    y1 = runge_kutta_gills(f, 0, 3, 0.2, 5)\n    y2 = runge_kutta_gills(f, 0, 3, 0.1, 5)\n    \n    # The results should be different due to different step sizes\n    assert not np.allclose(y1, y2)\n\ndef test_runge_kutta_gills_zero_step_range():\n    \"\"\"\n    Tests the case where x_final equals x_initial (n=0).\n    Should return an array with only the initial y value.\n    \"\"\"\n    def f(x, y):\n        return x",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 5,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_runge_kutta_gills_example_1",
+              "test_runge_kutta_gills_example_2",
+              "test_runge_kutta_gills_example_3_error_x_final_less_than_x_initial",
+              "test_runge_kutta_gills_error_step_size_non_positive",
+              "test_runge_kutta_gills_zero_step_range"
+            ],
+            "failed_test_names": [
+              "test_runge_kutta_gills_different_step_size"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp79pbcdly\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_runge_kutta_gills_example_1 PASSED               [ 16%]\ntest_generated.py::test_runge_kutta_gills_example_2 PASSED               [ 33%]\ntest_generated.py::test_runge_kutta_gills_example_3_error_x_final_less_than_x_initial PASSED [ 50%]\ntest_generated.py::test_runge_kutta_gills_error_step_size_non_positive PASSED [ 66%]\ntest_generated.py::test_runge_kutta_gills_different_step_size FAILED     [ 83%]\ntest_generated.py::test_runge_kutta_gills_zero_step_range PASSED         [100%]\n\n=================================== FAILURES ===================================\n/usr/local/lib/python3",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 97.4,
+            "killed": 75,
+            "survived": 2,
+            "timeout": 0,
+            "total_mutants": 77
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from collections.abc import Callable\nimport pytest\nimport numpy as np\nfrom source_module import runge_kutta_gills\nfrom math import sqrt\n\ndef test_runge_kutta_gills_example_1():\n    \"\"\"\n    Tests the runge_kutta_gills method with the first doctest example: f(x, y) = (x-y)/2.\n    \"\"\"\n    def f(x, y):\n        return (x - y) / 2\n\n    # Expected result from doctest: float(y[-1]) == 3.4104259225717537\n    expected_result = 3.4104259225717537\n    y = runge_kutta_gills(f, 0, 3, 0.2, 5)\n    assert float(y[-1]) == expected_result\n\ndef test_runge_kutta_gills_example_2():\n    \"\"\"\n    Tests the runge_kutta_gills method with the second doctest example: f(x, y) = x.\n    \"\"\"\n    def f(x, y):\n        return x\n\n    # Expected result from doctest: array([ 0.  , -0.18, -0.32, -0.42, -0.48, -0.5 ])\n    expected_y = np.array([ 0.  , -0.18, -0.32, -0.42, -0.48, -0.5 ])\n    y = runge_kutta_gills(f, -1, 0, 0.2, 0)\n    \n    # Use numpy.testing.assert_array_almost_equal for float arrays\n    np.testing.assert_array_almost_equal(y, expected_y)\n\ndef test_runge_kutta_gills_example_3_error_x_final_less_than_x_initial():\n    \"\"\"\n    Tests that a ValueError is raised when x_final is not greater than x_initial.\n    \"\"\"\n    def f(x, y):\n        return x + y\n\n    with pytest.raises(ValueError) as excinfo:\n        runge_kutta_gills(f, 1.0, 0.0, 0.1, 1.0)\n    \n    assert \"The final value of x must be greater than initial value of x.\" in str(excinfo.value)\n\ndef test_runge_kutta_gills_error_step_size_non_positive():\n    \"\"\"\n    Tests that a ValueError is raised when step_size is zero or negative.\n    \"\"\"\n    def f(x, y):\n        return x\n\n    # Test step_size = 0\n    with pytest.raises(ValueError) as excinfo_zero:\n        runge_kutta_gills(f, 0, 0, 0.0, 1)\n    assert \"Step size must be positive.\" in str(excinfo_zero.value)\n\n    # Test step_size < 0\n    with pytest.raises(ValueError) as excinfo_negative:\n        runge_kutta_gills(f, 0, 0, -0.2, 1)\n    assert \"Step size must be positive.\" in str(excinfo_negative.value)\n\ndef test_runge_kutta_gills_different_step_size():\n    \"\"\"\n    Tests the solver with a different step size to ensure dynamic calculation works.\n    We check if the result is different from the first example.\n    \"\"\"\n    def f(x, y):\n        return (x - y) / 2\n\n    # Using a different step size and bounds\n    y1 = runge_kutta_gills(f, 0, 3, 0.2, 5)\n    y2 = runge_kutta_gills(f, 0, 3, 0.1, 5)\n    \n    # The results should be different due to different step sizes\n    assert not np.allclose(y1, y2)\n\ndef test_runge_kutta_gills_zero_step_range():\n    \"\"\"\n    Tests the case where x_final equals x_initial (n=0).\n    Should return an array with only the initial y value.\n    \"\"\"\n    def f(x, y):\n        return x\n\n# --- New tests from Iteration 2 ---\nfrom math import sqrt\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import runge_kutta_gills\nimport numpy as np\nfrom collections.abc import Callable\n\ndef test_runge_kutta_gills_doc_example_1():\n    \"\"\"\n    Test case derived from the doctest for f(x, y) = (x-y)/2.\n    Verifies the result matches the expected float value.\n    \"\"\"\n    # FIX: Replicating the first doctest case to ensure correctness.\n    def f(x, y):\n        return (x - y) / 2\n\n    # Expected value from doctest: 3.4104259225717537\n    expected_result = 3.4104259225717537\n\n    y = runge_kutta_gills(f, 0, 3, 0.2, 5)\n    assert isinstance(y, np.ndarray)\n    assert np.isclose(y[-1], expected_result)\n\ndef test_runge_kutta_gills_doc_example_2():\n    \"\"\"\n    Test case derived from the doctest for f(x, y) = x.\n    Verifies the result matches the expected numpy array.\n    \"\"\"\n    # FIX: Replicating the second doctest case to ensure correctness.\n    def f(x, y):\n        return x\n\n    # Expected result from doctest: array([ 0.  , -0.18, -0.32, -0.42, -0.48, -0.5 ])\n    expected_result = np.array([ 0.  , -0.18, -0.32, -0.42, -0.48, -0.5 ])\n\n    y = runge_kutta_gills(f, -1, 0, 0.2, 0)\n    assert isinstance(y, np.ndarray)\n    np.testing.assert_array_equal(y, expected_result)\n\ndef test_runge_kutta_gills_doc_example_3_error_x_final_less_than_x_initial():\n    \"\"\"\n    Test case derived from the doctest that expects a ValueError when x_final <= x_initial.\n    \"\"\"\n    # FIX: Testing the boundary condition where x_final == x_initial.\n    def f(x, y):\n        return x + y\n\n    with pytest.raises(ValueError, match=\"The final value of x must be greater than initial value of x.\"):\n        runge_kutta_gills(f, 0, 0, 0.2, 0)\n\ndef test_runge_kutta_gills_error_step_size_non_positive():\n    \"\"\"\n    Test case derived from the doctest that expects a ValueError when step_size <= 0.\n    \"\"\"\n    # FIX: Testing step_size = 0.\n    def f(x, y):\n        return x\n\n    with pytest.raises(ValueError, match=\"Step size must be positive.\"):\n        runge_kutta_gills(f, -1, 0, 0.0, 0)\n\ndef test_runge_kutta_gills_different_step_size():\n    \"\"\"\n    Test case derived from the failing test. This tests if the method handles a different, valid step size correctly.\n    We use the f(x, y) = x case where the expected output is known based on the structure.\n    \"\"\"\n    # FIX: Testing with a step size that is not 0.2, ensuring the calculation proceeds correctly.\n    def f(x, y):\n        return x\n\n    # x_initial = -1, y_initial = 0, step_size = 0.1, x_final = 0\n    # n = (0 - (-1)) / 0.1 = 10 steps.\n    # The expected result for this specific setup needs to be calculated or derived.\n    # Since we cannot easily calculate the exact result without running the code, we check for successful execution\n    # and ensure the output length is correct (n+1 = 11 points).\n    \n    y = runge_kutta_gills(f, -1, 0, 0.1, 0)\n    \n    # Expected number of points: n = (0 - (-1)) / 0.1 =",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import runge_kutta_gills\nimport numpy as np\nfrom collections.abc import Callable\n\ndef test_runge_kutta_gills_doc_example_1():\n    \"\"\"\n    Test case derived from the doctest for f(x, y) = (x-y)/2.\n    Verifies the result matches the expected float value.\n    \"\"\"\n    # FIX: Replicating the first doctest case to ensure correctness.\n    def f(x, y):\n        return (x - y) / 2\n\n    # Expected value from doctest: 3.4104259225717537\n    expected_result = 3.4104259225717537\n\n    y = runge_kutta_gills(f, 0, 3, 0.2, 5)\n    assert isinstance(y, np.ndarray)\n    assert np.isclose(y[-1], expected_result)\n\ndef test_runge_kutta_gills_doc_example_2():\n    \"\"\"\n    Test case derived from the doctest for f(x, y) = x.\n    Verifies the result matches the expected numpy array.\n    \"\"\"\n    # FIX: Replicating the second doctest case to ensure correctness.\n    def f(x, y):\n        return x\n\n    # Expected result from doctest: array([ 0.  , -0.18, -0.32, -0.42, -0.48, -0.5 ])\n    expected_result = np.array([ 0.  , -0.18, -0.32, -0.42, -0.48, -0.5 ])\n\n    y = runge_kutta_gills(f, -1, 0, 0.2, 0)\n    assert isinstance(y, np.ndarray)\n    np.testing.assert_array_equal(y, expected_result)\n\ndef test_runge_kutta_gills_doc_example_3_error_x_final_less_than_x_initial():\n    \"\"\"\n    Test case derived from the doctest that expects a ValueError when x_final <= x_initial.\n    \"\"\"\n    # FIX: Testing the boundary condition where x_final == x_initial.\n    def f(x, y):\n        return x + y\n\n    with pytest.raises(ValueError, match=\"The final value of x must be greater than initial value of x.\"):\n        runge_kutta_gills(f, 0, 0, 0.2, 0)\n\ndef test_runge_kutta_gills_error_step_size_non_positive():\n    \"\"\"\n    Test case derived from the doctest that expects a ValueError when step_size <= 0.\n    \"\"\"\n    # FIX: Testing step_size = 0.\n    def f(x, y):\n        return x\n\n    with pytest.raises(ValueError, match=\"Step size must be positive.\"):\n        runge_kutta_gills(f, -1, 0, 0.0, 0)\n\ndef test_runge_kutta_gills_different_step_size():\n    \"\"\"\n    Test case derived from the failing test. This tests if the method handles a different, valid step size correctly.\n    We use the f(x, y) = x case where the expected output is known based on the structure.\n    \"\"\"\n    # FIX: Testing with a step size that is not 0.2, ensuring the calculation proceeds correctly.\n    def f(x, y):\n        return x\n\n    # x_initial = -1, y_initial = 0, step_size = 0.1, x_final = 0\n    # n = (0 - (-1)) / 0.1 = 10 steps.\n    # The expected result for this specific setup needs to be calculated or derived.\n    # Since we cannot easily calculate the exact result without running the code, we check for successful execution\n    # and ensure the output length is correct (n+1 = 11 points).\n    \n    y = runge_kutta_gills(f, -1, 0, 0.1, 0)\n    \n    # Expected number of points: n = (0 - (-1)) / 0.1 =",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 8,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_runge_kutta_gills_example_1",
+              "test_runge_kutta_gills_example_2",
+              "test_runge_kutta_gills_example_3_error_x_final_less_than_x_initial",
+              "test_runge_kutta_gills_error_step_size_non_positive",
+              "test_runge_kutta_gills_different_step_size",
+              "test_runge_kutta_gills_zero_step_range",
+              "test_runge_kutta_gills_doc_example_1",
+              "test_runge_kutta_gills_doc_example_3_error_x_final_less_than_x_initial"
+            ],
+            "failed_test_names": [
+              "test_runge_kutta_gills_doc_example_2"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpnny1747r\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_runge_kutta_gills_example_1 PASSED               [ 11%]\ntest_generated.py::test_runge_kutta_gills_example_2 PASSED               [ 22%]\ntest_generated.py::test_runge_kutta_gills_example_3_error_x_final_less_than_x_initial PASSED [ 33%]\ntest_generated.py::test_runge_kutta_gills_error_step_size_non_positive PASSED [ 44%]\ntest_generated.py::test_runge_kutta_gills_different_step_size PASSED     [ 55%]\ntest_generated.py::test_runge_kutta_gills_zero_step_range PASSED         [ 66%]\ntest_generated.py::test_runge_kutta_gills_doc_example_1 PASSED           [ 77%]\ntest_generated.py::test_",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 97.4,
+            "killed": 75,
+            "survived": 2,
+            "timeout": 0,
+            "total_mutants": 77
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 83.33,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 83.33,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 83.33,
+          "cur_tests_generated": 9,
+          "cur_tests_passed": 8,
+          "cur_pass_rate": 88.89,
+          "fixed_tests": 3,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from math import sqrt\nimport pytest\nimport numpy as np\nfrom source_module import runge_kutta_gills\nfrom collections.abc import Callable\n\ndef test_runge_kutta_gills_example_1():\n    \"\"\"Tests the runge_kutta_gills method with the first doctest example (f(x, y) = (x-y)/2).\"\"\"\n    def f(x, y):\n        return (x - y) / 2\n\n    # Expected result from doctest: 3.4104259225717537\n    result = runge_kutta_gills(f, 0, 3, 0.2, 5)\n    assert np.isclose(result[-1], 3.4104259225717537)\n    assert isinstance(result, np.ndarray)\n    assert len(result) == 6  # (5 - 0) / 0.2 = 25 steps, so 26 points (n+1)\n\ndef test_runge_kutta_gills_example_2():\n    \"\"\"Tests the runge_kutta_gills method with the second doctest example (f(x, y) = x).\"\"\"\n    def f(x, y):\n        return x\n\n    # Expected result from doctest: array([ 0.  , -0.18, -0.32, -0.42, -0.48, -0.5 ])\n    result = runge_kutta_gills(f, -1, 0, 0.2, 0)\n    expected = np.array([ 0.  , -0.18, -0.32, -0.42, -0.48, -0.5 ])\n    \n    # Check if the result matches the expected array (using allclose for float comparisons)\n    assert np.allclose(result, expected)\n    assert isinstance(result, np.ndarray)\n    assert len(result) == 6\n\ndef test_runge_kutta_gills_example_3_error_x_final_not_greater():\n    \"\"\"Tests that ValueError is raised when x_final is not greater than x_initial.\"\"\"\n    def f(x, y):\n        return x\n\n    with pytest.raises(ValueError, match=\"The final value of x must be greater than initial value of x.\"):\n        runge_kutta_gills(f, 1.0, 0, 0.1, 1.0)\n\n    with pytest.raises(ValueError, match=\"The final value of x must be greater than initial value of x.\"):\n        runge_kutta_gills(f, 5.0, 0, 0.1, 4.9)\n\ndef test_runge_kutta_gills_error_step_size_non_positive():\n    \"\"\"Tests that ValueError is raised when step_size is zero or negative.\"\"\"\n    def f(x, y):\n        return x\n\n    with pytest.raises(ValueError, match=\"Step size must be positive.\"):\n        runge_kutta_gills(f, 0, 0, 0.0, 1.0)\n\n    with pytest.raises(ValueError, match=\"Step size must be positive.\"):\n        runge_kutta_gills(f, 0, 0, -0.1, 1.0)\n\ndef test_runge_kutta_gills_different_initial_conditions():\n    \"\"\"Tests the method with different initial y_initial and different step sizes.\"\"\"\n    def f(x, y):\n        return x\n\n    # Test with different y_initial and step size, expecting a valid array return\n    result = runge_kutta_gills(f, 0, 10, 0.1, 1.0)\n    \n    # Check basic structure and length\n    assert isinstance(result, np.ndarray)\n    # (1.0 - 0) / 0.1 = 10 steps, so 11 points\n    assert len(result) == 11\n    # Check initial condition\n    assert result[0] == 10.0\n    # Check final condition (should be close to 10 + 10 * 0.1 = 11.0, but RK method is complex)\n    # We just ensure it runs without error and returns an array of correct",
+          "raw_output": "```python\nimport pytest\nimport numpy as np\nfrom source_module import runge_kutta_gills\nfrom collections.abc import Callable\n\ndef test_runge_kutta_gills_example_1():\n    \"\"\"Tests the runge_kutta_gills method with the first doctest example (f(x, y) = (x-y)/2).\"\"\"\n    def f(x, y):\n        return (x - y) / 2\n\n    # Expected result from doctest: 3.4104259225717537\n    result = runge_kutta_gills(f, 0, 3, 0.2, 5)\n    assert np.isclose(result[-1], 3.4104259225717537)\n    assert isinstance(result, np.ndarray)\n    assert len(result) == 6  # (5 - 0) / 0.2 = 25 steps, so 26 points (n+1)\n\ndef test_runge_kutta_gills_example_2():\n    \"\"\"Tests the runge_kutta_gills method with the second doctest example (f(x, y) = x).\"\"\"\n    def f(x, y):\n        return x\n\n    # Expected result from doctest: array([ 0.  , -0.18, -0.32, -0.42, -0.48, -0.5 ])\n    result = runge_kutta_gills(f, -1, 0, 0.2, 0)\n    expected = np.array([ 0.  , -0.18, -0.32, -0.42, -0.48, -0.5 ])\n    \n    # Check if the result matches the expected array (using allclose for float comparisons)\n    assert np.allclose(result, expected)\n    assert isinstance(result, np.ndarray)\n    assert len(result) == 6\n\ndef test_runge_kutta_gills_example_3_error_x_final_not_greater():\n    \"\"\"Tests that ValueError is raised when x_final is not greater than x_initial.\"\"\"\n    def f(x, y):\n        return x\n\n    with pytest.raises(ValueError, match=\"The final value of x must be greater than initial value of x.\"):\n        runge_kutta_gills(f, 1.0, 0, 0.1, 1.0)\n\n    with pytest.raises(ValueError, match=\"The final value of x must be greater than initial value of x.\"):\n        runge_kutta_gills(f, 5.0, 0, 0.1, 4.9)\n\ndef test_runge_kutta_gills_error_step_size_non_positive():\n    \"\"\"Tests that ValueError is raised when step_size is zero or negative.\"\"\"\n    def f(x, y):\n        return x\n\n    with pytest.raises(ValueError, match=\"Step size must be positive.\"):\n        runge_kutta_gills(f, 0, 0, 0.0, 1.0)\n\n    with pytest.raises(ValueError, match=\"Step size must be positive.\"):\n        runge_kutta_gills(f, 0, 0, -0.1, 1.0)\n\ndef test_runge_kutta_gills_different_initial_conditions():\n    \"\"\"Tests the method with different initial y_initial and different step sizes.\"\"\"\n    def f(x, y):\n        return x\n\n    # Test with different y_initial and step size, expecting a valid array return\n    result = runge_kutta_gills(f, 0, 10, 0.1, 1.0)\n    \n    # Check basic structure and length\n    assert isinstance(result, np.ndarray)\n    # (1.0 - 0) / 0.1 = 10 steps, so 11 points\n    assert len(result) == 11\n    # Check initial condition\n    assert result[0] == 10.0\n    # Check final condition (should be close to 10 + 10 * 0.1 = 11.0, but RK method is complex)\n    # We just ensure it runs without error and returns an array of correct",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 4,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_runge_kutta_gills_example_2",
+              "test_runge_kutta_gills_example_3_error_x_final_not_greater",
+              "test_runge_kutta_gills_error_step_size_non_positive",
+              "test_runge_kutta_gills_different_initial_conditions"
+            ],
+            "failed_test_names": [
+              "test_runge_kutta_gills_example_1"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp37gkfas6\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_runge_kutta_gills_example_1 FAILED               [ 20%]\ntest_generated.py::test_runge_kutta_gills_example_2 PASSED               [ 40%]\ntest_generated.py::test_runge_kutta_gills_example_3_error_x_final_not_greater PASSED [ 60%]\ntest_generated.py::test_runge_kutta_gills_error_step_size_non_positive PASSED [ 80%]\ntest_generated.py::test_runge_kutta_gills_different_initial_conditions PASSED [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmp37gkfas6/test_generated.py:16: assert 26 == 6\n================================ tests coverage ===",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 59.74,
+            "killed": 46,
+            "survived": 31,
+            "timeout": 0,
+            "total_mutants": 77
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from math import sqrt\nimport pytest\nimport numpy as np\nfrom source_module import runge_kutta_gills\nfrom collections.abc import Callable\n\ndef test_runge_kutta_gills_example_1():\n    \"\"\"Tests the runge_kutta_gills method with the first doctest example (f(x, y) = (x-y)/2).\"\"\"\n    def f(x, y):\n        return (x - y) / 2\n\n    # Expected result from doctest: 3.4104259225717537\n    result = runge_kutta_gills(f, 0, 3, 0.2, 5)\n    assert np.isclose(result[-1], 3.4104259225717537)\n    assert isinstance(result, np.ndarray)\n    assert len(result) == 6  # (5 - 0) / 0.2 = 25 steps, so 26 points (n+1)\n\ndef test_runge_kutta_gills_example_2():\n    \"\"\"Tests the runge_kutta_gills method with the second doctest example (f(x, y) = x).\"\"\"\n    def f(x, y):\n        return x\n\n    # Expected result from doctest: array([ 0.  , -0.18, -0.32, -0.42, -0.48, -0.5 ])\n    result = runge_kutta_gills(f, -1, 0, 0.2, 0)\n    expected = np.array([ 0.  , -0.18, -0.32, -0.42, -0.48, -0.5 ])\n    \n    # Check if the result matches the expected array (using allclose for float comparisons)\n    assert np.allclose(result, expected)\n    assert isinstance(result, np.ndarray)\n    assert len(result) == 6\n\ndef test_runge_kutta_gills_example_3_error_x_final_not_greater():\n    \"\"\"Tests that ValueError is raised when x_final is not greater than x_initial.\"\"\"\n    def f(x, y):\n        return x\n\n    with pytest.raises(ValueError, match=\"The final value of x must be greater than initial value of x.\"):\n        runge_kutta_gills(f, 1.0, 0, 0.1, 1.0)\n\n    with pytest.raises(ValueError, match=\"The final value of x must be greater than initial value of x.\"):\n        runge_kutta_gills(f, 5.0, 0, 0.1, 4.9)\n\ndef test_runge_kutta_gills_error_step_size_non_positive():\n    \"\"\"Tests that ValueError is raised when step_size is zero or negative.\"\"\"\n    def f(x, y):\n        return x\n\n    with pytest.raises(ValueError, match=\"Step size must be positive.\"):\n        runge_kutta_gills(f, 0, 0, 0.0, 1.0)\n\n    with pytest.raises(ValueError, match=\"Step size must be positive.\"):\n        runge_kutta_gills(f, 0, 0, -0.1, 1.0)\n\ndef test_runge_kutta_gills_different_initial_conditions():\n    \"\"\"Tests the method with different initial y_initial and different step sizes.\"\"\"\n    def f(x, y):\n        return x\n\n    # Test with different y_initial and step size, expecting a valid array return\n    result = runge_kutta_gills(f, 0, 10, 0.1, 1.0)\n    \n    # Check basic structure and length\n    assert isinstance(result, np.ndarray)\n    # (1.0 - 0) / 0.1 = 10 steps, so 11 points\n    assert len(result) == 11\n    # Check initial condition\n    assert result[0] == 10.0\n    # Check final condition (should be close to 10 + 10 * 0.1 = 11.0, but RK method is complex)\n    # We just ensure it runs without error and returns an array of correct",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import runge_kutta_gills\nimport numpy as np\nfrom collections.abc import Callable\n\ndef test_runge_kutta_gills_doc_example_1():\n    \"\"\"\n    Test case derived from the first doctest example: f(x, y) = (x-y)/2.\n    Verifies the numerical result matches the expected value.\n    \"\"\"\n    # FIX: This test verifies the primary numerical example provided in the docstring.\n    def f(x, y):\n        return (x - y) / 2\n\n    # Expected value from doctest: 3.4104259225717537\n    expected_result = 3.4104259225717537\n    \n    y = runge_kutta_gills(f, 0, 3, 0.2, 5)\n    assert np.isclose(float(y[-1]), expected_result)\n\ndef test_runge_kutta_gills_doc_example_2():\n    \"\"\"\n    Test case derived from the second doctest example: f(x, y) = x.\n    Verifies the output array matches the expected sequence.\n    \"\"\"\n    # FIX: This test verifies the second numerical example provided in the docstring.\n    def f(x, y):\n        return x\n\n    # Expected result from doctest: array([ 0.  , -0.18, -0.32, -0.42, -0.48, -0.5 ])\n    expected_result = np.array([ 0.  , -0.18, -0.32, -0.42, -0.48, -0.5 ])\n    \n    y = runge_kutta_gills(f, -1, 0, 0.2, 0)\n    assert np.allclose(y, expected_result)\n\ndef test_runge_kutta_gills_doc_example_3_error_x_final_not_greater():\n    \"\"\"\n    Test case derived from the third doctest example: f(x, y) = x + y.\n    Verifies that a ValueError is raised when x_final <= x_initial.\n    \"\"\"\n    # FIX: This test verifies the ValueError condition when x_final is not greater than x_initial.\n    def f(x, y):\n        return x + y\n\n    with pytest.raises(ValueError, match=\"The final value of x must be greater than initial value of x.\"):\n        runge_kutta_gills(f, 0, 0, 0.2, 0) # x_final (0) is not greater than x_initial (0)\n\ndef test_runge_kutta_gills_error_step_size_non_positive():\n    \"\"\"\n    Test case derived from the fourth doctest example: Checking for non-positive step_size.\n    Verifies that a ValueError is raised when step_size <= 0.\n    \"\"\"\n    # FIX: This test verifies the ValueError condition for step_size <= 0.\n    def f(x, y):\n        return x\n\n    with pytest.raises(ValueError, match=\"Step size must be positive.\"):\n        runge_kutta_gills(f, -1, 0, -0.2, 0) # step_size is negative\n\ndef test_runge_kutta_gills_boundary_case_zero_step():\n    \"\"\"\n    Test case for the boundary condition where step_size is extremely small (approaching zero).\n    This tests robustness near the boundary condition for step_size > 0.\n    \"\"\"\n    # FIX: Test with a very small positive step size to ensure the loop executes correctly.\n    def f(x, y):\n        return x\n\n    x_initial = 0.0\n    y_initial = 0.0\n    step_size = 1e-9\n    x_final = 1.0\n    \n    # Expecting a result array of size (1.0 / 1e-9) + 1, which is large but should run without error.\n    y = runge_kutta_gills(f, x_initial, y_initial, step_size, x_final)\n    \n    # Check if the output array size is correct based on calculation\n    expected_n",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 4,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_runge_kutta_gills_example_2",
+              "test_runge_kutta_gills_example_3_error_x_final_not_greater",
+              "test_runge_kutta_gills_error_step_size_non_positive",
+              "test_runge_kutta_gills_different_initial_conditions"
+            ],
+            "failed_test_names": [
+              "test_runge_kutta_gills_example_1"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp37gkfas6\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_runge_kutta_gills_example_1 FAILED               [ 20%]\ntest_generated.py::test_runge_kutta_gills_example_2 PASSED               [ 40%]\ntest_generated.py::test_runge_kutta_gills_example_3_error_x_final_not_greater PASSED [ 60%]\ntest_generated.py::test_runge_kutta_gills_error_step_size_non_positive PASSED [ 80%]\ntest_generated.py::test_runge_kutta_gills_different_initial_conditions PASSED [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmp37gkfas6/test_generated.py:16: assert 26 == 6\n================================ tests coverage ===",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 59.74,
+            "killed": 46,
+            "survived": 31,
+            "timeout": 0,
+            "total_mutants": 77
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 4,
+          "it1_pass_rate": 80.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 4,
+          "cur_pass_rate": 80.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 4,
+          "it1_pass_rate": 80.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 4,
+          "cur_pass_rate": 80.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

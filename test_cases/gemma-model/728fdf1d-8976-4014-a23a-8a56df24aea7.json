@@ -1,0 +1,200 @@
+{
+  "code_id": "728fdf1d-8976-4014-a23a-8a56df24aea7",
+  "source_code": "\"\"\"\nA unit of time is any particular time interval, used as a standard way of measuring or\nexpressing duration.  The base unit of time in the International System of Units (SI),\nand by extension most of the Western world, is the second, defined as about 9 billion\noscillations of the caesium atom.\n\nhttps://en.wikipedia.org/wiki/Unit_of_time\n\"\"\"\n\ntime_chart: dict[str, float] = {\n    \"seconds\": 1.0,\n    \"minutes\": 60.0,  # 1 minute = 60 sec\n    \"hours\": 3600.0,  # 1 hour = 60 minutes = 3600 seconds\n    \"days\": 86400.0,  # 1 day = 24 hours = 1440 min = 86400 sec\n    \"weeks\": 604800.0,  # 1 week=7d=168hr=10080min = 604800 sec\n    \"months\": 2629800.0,  # Approximate value for a month in seconds\n    \"years\": 31557600.0,  # Approximate value for a year in seconds\n}\n\ntime_chart_inverse: dict[str, float] = {\n    key: 1 / value for key, value in time_chart.items()\n}\n\n\ndef convert_time(time_value: float, unit_from: str, unit_to: str) -> float:\n    \"\"\"\n    Convert time from one unit to another using the time_chart above.\n\n    >>> convert_time(3600, \"seconds\", \"hours\")\n    1.0\n    >>> convert_time(3500, \"Seconds\", \"Hours\")\n    0.972\n    >>> convert_time(1, \"DaYs\", \"hours\")\n    24.0\n    >>> convert_time(120, \"minutes\", \"SeCoNdS\")\n    7200.0\n    >>> convert_time(2, \"WEEKS\", \"days\")\n    14.0\n    >>> convert_time(0.5, \"hours\", \"MINUTES\")\n    30.0\n    >>> convert_time(-3600, \"seconds\", \"hours\")\n    Traceback (most recent call last):\n        ...\n    ValueError: 'time_value' must be a non-negative number.\n    >>> convert_time(\"Hello\", \"hours\", \"minutes\")\n    Traceback (most recent call last):\n        ...\n    ValueError: 'time_value' must be a non-negative number.\n    >>> convert_time([0, 1, 2], \"weeks\", \"days\")\n    Traceback (most recent call last):\n        ...\n    ValueError: 'time_value' must be a non-negative number.\n    >>> convert_time(1, \"cool\", \"century\")  # doctest: +ELLIPSIS\n    Traceback (most recent call last):\n        ...\n    ValueError: Invalid unit cool is not in seconds, minutes, hours, days, weeks, ...\n    >>> convert_time(1, \"seconds\", \"hot\")  # doctest: +ELLIPSIS\n    Traceback (most recent call last):\n        ...\n    ValueError: Invalid unit hot is not in seconds, minutes, hours, days, weeks, ...\n    \"\"\"\n    if not isinstance(time_value, (int, float)) or time_value < 0:\n        msg = \"'time_value' must be a non-negative number.\"\n        raise ValueError(msg)\n\n    unit_from = unit_from.lower()\n    unit_to = unit_to.lower()\n    if unit_from not in time_chart or unit_to not in time_chart:\n        invalid_unit = unit_from if unit_from not in time_chart else unit_to\n        msg = f\"Invalid unit {invalid_unit} is not in {', '.join(time_chart)}.\"\n        raise ValueError(msg)\n\n    return round(\n        time_value * time_chart[unit_from] * time_chart_inverse[unit_to],\n        3,\n    )",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import convert_time\n\ndef test_convert_time_seconds_to_hours_exact_match():\n    \"\"\"Tests conversion from seconds to hours, matching a known exact value.\"\"\"\n    # Known correct value: convert_time(3600, \"seconds\", \"hours\") -> 1.0\n    result = convert_time(3600, \"seconds\", \"hours\")\n    assert result == 1.0\n\ndef test_convert_time_case_insensitivity_and_rounding():\n    \"\"\"Tests conversion with mixed case units and checks for rounding to 3 decimal places.\"\"\"\n    # Known correct value: convert_time(3500, \"Seconds\", \"Hours\") -> 0.972\n    result = convert_time(3500, \"Seconds\", \"Hours\")\n    assert result == 0.972\n\ndef test_convert_time_days_to_hours_from_string_input():\n    \"\"\"Tests conversion involving a unit name that requires lowercasing and checks a known value.\"\"\"\n    # Known correct value: convert_time(1, \"DaYs\", \"hours\") -> 24.0\n    result = convert_time(1, \"DaYs\", \"hours\")\n    assert result == 24.0\n\ndef test_convert_time_minutes_to_seconds_large_conversion():\n    \"\"\"Tests conversion from minutes to seconds, checking a large resulting value.\"\"\"\n    # Known correct value: convert_time(120, \"minutes\", \"SeCoNdS\") -> 7200.0\n    result = convert_time(120, \"minutes\", \"SeCoNdS\")\n    assert result == 7200.0\n\ndef test_convert_time_weeks_to_days_conversion():\n    \"\"\"Tests conversion from weeks to days, checking a known value.\"\"\"\n    # Known correct value: convert_time(2, \"WEEKS\", \"days\") -> 14.0\n    result = convert_time(2, \"WEEKS\", \"days\")\n    assert result == 14.0\n\ndef test_convert_time_hours_to_minutes_fractional_input():\n    \"\"\"Tests conversion involving a fractional input and checks the result.\"\"\"\n    # Known correct value: convert_time(0.5, \"hours\", \"MINUTES\") -> 30.0\n    result = convert_time(0.5, \"hours\", \"MINUTES\")\n    assert result == 30.0\n\ndef test_convert_time_negative_time_value_raises_value_error():\n    \"\"\"Tests that a negative time_value raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"'time_value' must be a non-negative number.\"):\n        convert_time(-3600, \"seconds\", \"hours\")\n\ndef test_convert_time_non_numeric_time_value_raises_value_error():\n    \"\"\"Tests that a non-numeric time_value (string) raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"'time_value' must be a non-negative number.\"):\n        convert_time(\"Hello\", \"hours\", \"minutes\")\n\ndef test_convert_time_list_time_value_raises_value_error():\n    \"\"\"Tests that a list input for time_value raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"'time_value' must be a non-negative number.\"):\n        convert_time([0, 1, 2], \"weeks\", \"days\")\n\ndef test_convert_time_invalid_unit_from_raises_value_error():\n    \"\"\"Tests that an invalid unit_from raises a ValueError.\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        convert_time(1, \"cool\", \"century\")\n    assert \"Invalid unit cool is not in seconds, minutes, hours, days, weeks, months, years.\" in str(excinfo.value)\n\ndef test_convert_time_invalid_unit_to_raises_value_error():\n    \"\"\"Tests that an invalid unit_to raises a ValueError.\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        convert_time(1, \"seconds\", \"hot\")\n    assert \"Invalid unit hot is not in seconds, minutes, hours, days, weeks, months, years.\" in str(excinfo.value)",
+          "raw_output": "```python\nimport pytest\nfrom source_module import convert_time\n\ndef test_convert_time_seconds_to_hours_exact_match():\n    \"\"\"Tests conversion from seconds to hours, matching a known exact value.\"\"\"\n    # Known correct value: convert_time(3600, \"seconds\", \"hours\") -> 1.0\n    result = convert_time(3600, \"seconds\", \"hours\")\n    assert result == 1.0\n\ndef test_convert_time_case_insensitivity_and_rounding():\n    \"\"\"Tests conversion with mixed case units and checks for rounding to 3 decimal places.\"\"\"\n    # Known correct value: convert_time(3500, \"Seconds\", \"Hours\") -> 0.972\n    result = convert_time(3500, \"Seconds\", \"Hours\")\n    assert result == 0.972\n\ndef test_convert_time_days_to_hours_from_string_input():\n    \"\"\"Tests conversion involving a unit name that requires lowercasing and checks a known value.\"\"\"\n    # Known correct value: convert_time(1, \"DaYs\", \"hours\") -> 24.0\n    result = convert_time(1, \"DaYs\", \"hours\")\n    assert result == 24.0\n\ndef test_convert_time_minutes_to_seconds_large_conversion():\n    \"\"\"Tests conversion from minutes to seconds, checking a large resulting value.\"\"\"\n    # Known correct value: convert_time(120, \"minutes\", \"SeCoNdS\") -> 7200.0\n    result = convert_time(120, \"minutes\", \"SeCoNdS\")\n    assert result == 7200.0\n\ndef test_convert_time_weeks_to_days_conversion():\n    \"\"\"Tests conversion from weeks to days, checking a known value.\"\"\"\n    # Known correct value: convert_time(2, \"WEEKS\", \"days\") -> 14.0\n    result = convert_time(2, \"WEEKS\", \"days\")\n    assert result == 14.0\n\ndef test_convert_time_hours_to_minutes_fractional_input():\n    \"\"\"Tests conversion involving a fractional input and checks the result.\"\"\"\n    # Known correct value: convert_time(0.5, \"hours\", \"MINUTES\") -> 30.0\n    result = convert_time(0.5, \"hours\", \"MINUTES\")\n    assert result == 30.0\n\ndef test_convert_time_negative_time_value_raises_value_error():\n    \"\"\"Tests that a negative time_value raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"'time_value' must be a non-negative number.\"):\n        convert_time(-3600, \"seconds\", \"hours\")\n\ndef test_convert_time_non_numeric_time_value_raises_value_error():\n    \"\"\"Tests that a non-numeric time_value (string) raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"'time_value' must be a non-negative number.\"):\n        convert_time(\"Hello\", \"hours\", \"minutes\")\n\ndef test_convert_time_list_time_value_raises_value_error():\n    \"\"\"Tests that a list input for time_value raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"'time_value' must be a non-negative number.\"):\n        convert_time([0, 1, 2], \"weeks\", \"days\")\n\ndef test_convert_time_invalid_unit_from_raises_value_error():\n    \"\"\"Tests that an invalid unit_from raises a ValueError.\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        convert_time(1, \"cool\", \"century\")\n    assert \"Invalid unit cool is not in seconds, minutes, hours, days, weeks, months, years.\" in str(excinfo.value)\n\ndef test_convert_time_invalid_unit_to_raises_value_error():\n    \"\"\"Tests that an invalid unit_to raises a ValueError.\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        convert_time(1, \"seconds\", \"hot\")\n    assert \"Invalid unit hot is not in seconds, minutes, hours, days, weeks, months, years.\" in str(excinfo.value)\n\ndef test_convert_time_invalid_unit_from_raises_value_error_when_both_invalid():\n    \"\"\"Tests that if both units are invalid, it",
+          "metrics": {
+            "tests_run": 11,
+            "tests_passed": 11,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_convert_time_seconds_to_hours_exact_match",
+              "test_convert_time_case_insensitivity_and_rounding",
+              "test_convert_time_days_to_hours_from_string_input",
+              "test_convert_time_minutes_to_seconds_large_conversion",
+              "test_convert_time_weeks_to_days_conversion",
+              "test_convert_time_hours_to_minutes_fractional_input",
+              "test_convert_time_negative_time_value_raises_value_error",
+              "test_convert_time_non_numeric_time_value_raises_value_error",
+              "test_convert_time_list_time_value_raises_value_error",
+              "test_convert_time_invalid_unit_from_raises_value_error",
+              "test_convert_time_invalid_unit_to_raises_value_error"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp5zuwlovk\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 11 items\n\ntest_generated.py::test_convert_time_seconds_to_hours_exact_match PASSED [  9%]\ntest_generated.py::test_convert_time_case_insensitivity_and_rounding PASSED [ 18%]\ntest_generated.py::test_convert_time_days_to_hours_from_string_input PASSED [ 27%]\ntest_generated.py::test_convert_time_minutes_to_seconds_large_conversion PASSED [ 36%]\ntest_generated.py::test_convert_time_weeks_to_days_conversion PASSED     [ 45%]\ntest_generated.py::test_convert_time_hours_to_minutes_fractional_input PASSED [ 54%]\ntest_generated.py::test_convert_time_negative_time_value_raises_value_error PASSED [ 63%]\ntest_generated.py::t",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 81.08,
+            "killed": 30,
+            "survived": 7,
+            "timeout": 0,
+            "total_mutants": 37
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_early_stop_pad",
+          "generated_tests": "import pytest\nfrom source_module import convert_time\n\ndef test_convert_time_seconds_to_hours_exact_match():\n    \"\"\"Tests conversion from seconds to hours, matching a known exact value.\"\"\"\n    # Known correct value: convert_time(3600, \"seconds\", \"hours\") -> 1.0\n    result = convert_time(3600, \"seconds\", \"hours\")\n    assert result == 1.0\n\ndef test_convert_time_case_insensitivity_and_rounding():\n    \"\"\"Tests conversion with mixed case units and checks for rounding to 3 decimal places.\"\"\"\n    # Known correct value: convert_time(3500, \"Seconds\", \"Hours\") -> 0.972\n    result = convert_time(3500, \"Seconds\", \"Hours\")\n    assert result == 0.972\n\ndef test_convert_time_days_to_hours_from_string_input():\n    \"\"\"Tests conversion involving a unit name that requires lowercasing and checks a known value.\"\"\"\n    # Known correct value: convert_time(1, \"DaYs\", \"hours\") -> 24.0\n    result = convert_time(1, \"DaYs\", \"hours\")\n    assert result == 24.0\n\ndef test_convert_time_minutes_to_seconds_large_conversion():\n    \"\"\"Tests conversion from minutes to seconds, checking a large resulting value.\"\"\"\n    # Known correct value: convert_time(120, \"minutes\", \"SeCoNdS\") -> 7200.0\n    result = convert_time(120, \"minutes\", \"SeCoNdS\")\n    assert result == 7200.0\n\ndef test_convert_time_weeks_to_days_conversion():\n    \"\"\"Tests conversion from weeks to days, checking a known value.\"\"\"\n    # Known correct value: convert_time(2, \"WEEKS\", \"days\") -> 14.0\n    result = convert_time(2, \"WEEKS\", \"days\")\n    assert result == 14.0\n\ndef test_convert_time_hours_to_minutes_fractional_input():\n    \"\"\"Tests conversion involving a fractional input and checks the result.\"\"\"\n    # Known correct value: convert_time(0.5, \"hours\", \"MINUTES\") -> 30.0\n    result = convert_time(0.5, \"hours\", \"MINUTES\")\n    assert result == 30.0\n\ndef test_convert_time_negative_time_value_raises_value_error():\n    \"\"\"Tests that a negative time_value raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"'time_value' must be a non-negative number.\"):\n        convert_time(-3600, \"seconds\", \"hours\")\n\ndef test_convert_time_non_numeric_time_value_raises_value_error():\n    \"\"\"Tests that a non-numeric time_value (string) raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"'time_value' must be a non-negative number.\"):\n        convert_time(\"Hello\", \"hours\", \"minutes\")\n\ndef test_convert_time_list_time_value_raises_value_error():\n    \"\"\"Tests that a list input for time_value raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"'time_value' must be a non-negative number.\"):\n        convert_time([0, 1, 2], \"weeks\", \"days\")\n\ndef test_convert_time_invalid_unit_from_raises_value_error():\n    \"\"\"Tests that an invalid unit_from raises a ValueError.\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        convert_time(1, \"cool\", \"century\")\n    assert \"Invalid unit cool is not in seconds, minutes, hours, days, weeks, months, years.\" in str(excinfo.value)\n\ndef test_convert_time_invalid_unit_to_raises_value_error():\n    \"\"\"Tests that an invalid unit_to raises a ValueError.\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        convert_time(1, \"seconds\", \"hot\")\n    assert \"Invalid unit hot is not in seconds, minutes, hours, days, weeks, months, years.\" in str(excinfo.value)",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 11,
+            "tests_passed": 11,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_convert_time_seconds_to_hours_exact_match",
+              "test_convert_time_case_insensitivity_and_rounding",
+              "test_convert_time_days_to_hours_from_string_input",
+              "test_convert_time_minutes_to_seconds_large_conversion",
+              "test_convert_time_weeks_to_days_conversion",
+              "test_convert_time_hours_to_minutes_fractional_input",
+              "test_convert_time_negative_time_value_raises_value_error",
+              "test_convert_time_non_numeric_time_value_raises_value_error",
+              "test_convert_time_list_time_value_raises_value_error",
+              "test_convert_time_invalid_unit_from_raises_value_error",
+              "test_convert_time_invalid_unit_to_raises_value_error"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp5zuwlovk\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 11 items\n\ntest_generated.py::test_convert_time_seconds_to_hours_exact_match PASSED [  9%]\ntest_generated.py::test_convert_time_case_insensitivity_and_rounding PASSED [ 18%]\ntest_generated.py::test_convert_time_days_to_hours_from_string_input PASSED [ 27%]\ntest_generated.py::test_convert_time_minutes_to_seconds_large_conversion PASSED [ 36%]\ntest_generated.py::test_convert_time_weeks_to_days_conversion PASSED     [ 45%]\ntest_generated.py::test_convert_time_hours_to_minutes_fractional_input PASSED [ 54%]\ntest_generated.py::test_convert_time_negative_time_value_raises_value_error PASSED [ 63%]\ntest_generated.py::t",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 81.08,
+            "killed": 30,
+            "survived": 7,
+            "timeout": 0,
+            "total_mutants": 37
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 11,
+          "it1_tests_passed": 11,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 11,
+          "cur_tests_passed": 11,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import convert_time\n\ndef test_convert_time_known_values():\n    \"\"\"Tests conversion functions against known correct values from documentation.\"\"\"\n    # convert_time(3600, \"seconds\", \"hours\") -> 1.0\n    assert convert_time(3600, \"seconds\", \"hours\") == 1.0\n    # convert_time(3500, \"Seconds\", \"Hours\") -> 0.972\n    assert convert_time(3500, \"Seconds\", \"Hours\") == 0.972\n    # convert_time(1, \"DaYs\", \"hours\") -> 24.0\n    assert convert_time(1, \"DaYs\", \"hours\") == 24.0\n    # convert_time(120, \"minutes\", \"SeCoNdS\") -> 7200.0\n    assert convert_time(120, \"minutes\", \"SeCoNdS\") == 7200.0\n    # convert_time(2, \"WEEKS\", \"days\") -> 14.0\n    assert convert_time(2, \"WEEKS\", \"days\") == 14.0\n    # convert_time(0.5, \"hours\", \"MINUTES\") -> 30.0\n    assert convert_time(0.5, \"hours\", \"MINUTES\") == 30.0\n\ndef test_convert_time_case_insensitivity():\n    \"\"\"Tests that unit names are handled case-insensitively.\"\"\"\n    # Test case insensitivity for unit_from\n    assert convert_time(3600, \"Seconds\", \"hours\") == 1.0\n    # Test case insensitivity for unit_to\n    assert convert_time(120, \"minutes\", \"seconds\") == 7200.0\n\ndef test_convert_time_zero_value():\n    \"\"\"Tests conversion when the input time value is zero.\"\"\"\n    # If time_value is 0, the result should be 0, regardless of units.\n    assert convert_time(0, \"hours\", \"days\") == 0.0\n\ndef test_convert_time_negative_value_raises_value_error():\n    \"\"\"Tests that a negative time_value raises a ValueError.\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        convert_time(-3600, \"seconds\", \"hours\")\n    assert \"'time_value' must be a non-negative number.\" in str(excinfo.value)\n\ndef test_convert_time_non_numeric_input_raises_value_error():\n    \"\"\"Tests that non-numeric time_value raises a ValueError.\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        convert_time(\"Hello\", \"hours\", \"minutes\")\n    assert \"'time_value' must be a non-negative number.\" in str(excinfo.value)\n\ndef test_convert_time_list_input_raises_value_error():\n    \"\"\"Tests that list input for time_value raises a ValueError.\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        convert_time([0, 1, 2], \"weeks\", \"days\")\n    assert \"'time_value' must be a non-negative number.\" in str(excinfo.value)\n\ndef test_convert_time_invalid_unit_from_raises_value_error():\n    \"\"\"Tests that an invalid unit_from raises a ValueError.\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        convert_time(1, \"cool\", \"century\")\n    assert \"Invalid unit cool is not in seconds, minutes, hours, days, weeks, months, years.\" in str(excinfo.value)\n\ndef test_convert_time_invalid_unit_to_raises_value_error():\n    \"\"\"Tests that an invalid unit_to raises a ValueError.\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        convert_time(1, \"seconds\", \"hot\")\n    assert \"Invalid unit hot is not in seconds, minutes, hours, days, weeks, months, years.\" in str(excinfo.value)\n\ndef test_convert_time_both_units_invalid_raises_value_error():\n    \"\"\"Tests that if both units are invalid, an error is raised based on the first invalid unit encountered.\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        convert_time(1, \"invalid_from\", \"invalid_to\")\n    # Since 'invalid_from",
+          "raw_output": "```python\nimport pytest\nfrom source_module import convert_time\n\ndef test_convert_time_known_values():\n    \"\"\"Tests conversion functions against known correct values from documentation.\"\"\"\n    # convert_time(3600, \"seconds\", \"hours\") -> 1.0\n    assert convert_time(3600, \"seconds\", \"hours\") == 1.0\n    # convert_time(3500, \"Seconds\", \"Hours\") -> 0.972\n    assert convert_time(3500, \"Seconds\", \"Hours\") == 0.972\n    # convert_time(1, \"DaYs\", \"hours\") -> 24.0\n    assert convert_time(1, \"DaYs\", \"hours\") == 24.0\n    # convert_time(120, \"minutes\", \"SeCoNdS\") -> 7200.0\n    assert convert_time(120, \"minutes\", \"SeCoNdS\") == 7200.0\n    # convert_time(2, \"WEEKS\", \"days\") -> 14.0\n    assert convert_time(2, \"WEEKS\", \"days\") == 14.0\n    # convert_time(0.5, \"hours\", \"MINUTES\") -> 30.0\n    assert convert_time(0.5, \"hours\", \"MINUTES\") == 30.0\n\ndef test_convert_time_case_insensitivity():\n    \"\"\"Tests that unit names are handled case-insensitively.\"\"\"\n    # Test case insensitivity for unit_from\n    assert convert_time(3600, \"Seconds\", \"hours\") == 1.0\n    # Test case insensitivity for unit_to\n    assert convert_time(120, \"minutes\", \"seconds\") == 7200.0\n\ndef test_convert_time_zero_value():\n    \"\"\"Tests conversion when the input time value is zero.\"\"\"\n    # If time_value is 0, the result should be 0, regardless of units.\n    assert convert_time(0, \"hours\", \"days\") == 0.0\n\ndef test_convert_time_negative_value_raises_value_error():\n    \"\"\"Tests that a negative time_value raises a ValueError.\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        convert_time(-3600, \"seconds\", \"hours\")\n    assert \"'time_value' must be a non-negative number.\" in str(excinfo.value)\n\ndef test_convert_time_non_numeric_input_raises_value_error():\n    \"\"\"Tests that non-numeric time_value raises a ValueError.\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        convert_time(\"Hello\", \"hours\", \"minutes\")\n    assert \"'time_value' must be a non-negative number.\" in str(excinfo.value)\n\ndef test_convert_time_list_input_raises_value_error():\n    \"\"\"Tests that list input for time_value raises a ValueError.\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        convert_time([0, 1, 2], \"weeks\", \"days\")\n    assert \"'time_value' must be a non-negative number.\" in str(excinfo.value)\n\ndef test_convert_time_invalid_unit_from_raises_value_error():\n    \"\"\"Tests that an invalid unit_from raises a ValueError.\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        convert_time(1, \"cool\", \"century\")\n    assert \"Invalid unit cool is not in seconds, minutes, hours, days, weeks, months, years.\" in str(excinfo.value)\n\ndef test_convert_time_invalid_unit_to_raises_value_error():\n    \"\"\"Tests that an invalid unit_to raises a ValueError.\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        convert_time(1, \"seconds\", \"hot\")\n    assert \"Invalid unit hot is not in seconds, minutes, hours, days, weeks, months, years.\" in str(excinfo.value)\n\ndef test_convert_time_both_units_invalid_raises_value_error():\n    \"\"\"Tests that if both units are invalid, an error is raised based on the first invalid unit encountered.\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        convert_time(1, \"invalid_from\", \"invalid_to\")\n    # Since 'invalid_from",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 9,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_convert_time_known_values",
+              "test_convert_time_case_insensitivity",
+              "test_convert_time_zero_value",
+              "test_convert_time_negative_value_raises_value_error",
+              "test_convert_time_non_numeric_input_raises_value_error",
+              "test_convert_time_list_input_raises_value_error",
+              "test_convert_time_invalid_unit_from_raises_value_error",
+              "test_convert_time_invalid_unit_to_raises_value_error",
+              "test_convert_time_both_units_invalid_raises_value_error"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp_9yr5l4r\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_convert_time_known_values PASSED                 [ 11%]\ntest_generated.py::test_convert_time_case_insensitivity PASSED           [ 22%]\ntest_generated.py::test_convert_time_zero_value PASSED                   [ 33%]\ntest_generated.py::test_convert_time_negative_value_raises_value_error PASSED [ 44%]\ntest_generated.py::test_convert_time_non_numeric_input_raises_value_error PASSED [ 55%]\ntest_generated.py::test_convert_time_list_input_raises_value_error PASSED [ 66%]\ntest_generated.py::test_convert_time_invalid_unit_from_raises_value_error PASSED [ 77%]\ntest_generated.py::test_con",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 83.78,
+            "killed": 31,
+            "survived": 6,
+            "timeout": 0,
+            "total_mutants": 37
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_early_stop_pad",
+          "generated_tests": "import pytest\nfrom source_module import convert_time\n\ndef test_convert_time_known_values():\n    \"\"\"Tests conversion functions against known correct values from documentation.\"\"\"\n    # convert_time(3600, \"seconds\", \"hours\") -> 1.0\n    assert convert_time(3600, \"seconds\", \"hours\") == 1.0\n    # convert_time(3500, \"Seconds\", \"Hours\") -> 0.972\n    assert convert_time(3500, \"Seconds\", \"Hours\") == 0.972\n    # convert_time(1, \"DaYs\", \"hours\") -> 24.0\n    assert convert_time(1, \"DaYs\", \"hours\") == 24.0\n    # convert_time(120, \"minutes\", \"SeCoNdS\") -> 7200.0\n    assert convert_time(120, \"minutes\", \"SeCoNdS\") == 7200.0\n    # convert_time(2, \"WEEKS\", \"days\") -> 14.0\n    assert convert_time(2, \"WEEKS\", \"days\") == 14.0\n    # convert_time(0.5, \"hours\", \"MINUTES\") -> 30.0\n    assert convert_time(0.5, \"hours\", \"MINUTES\") == 30.0\n\ndef test_convert_time_case_insensitivity():\n    \"\"\"Tests that unit names are handled case-insensitively.\"\"\"\n    # Test case insensitivity for unit_from\n    assert convert_time(3600, \"Seconds\", \"hours\") == 1.0\n    # Test case insensitivity for unit_to\n    assert convert_time(120, \"minutes\", \"seconds\") == 7200.0\n\ndef test_convert_time_zero_value():\n    \"\"\"Tests conversion when the input time value is zero.\"\"\"\n    # If time_value is 0, the result should be 0, regardless of units.\n    assert convert_time(0, \"hours\", \"days\") == 0.0\n\ndef test_convert_time_negative_value_raises_value_error():\n    \"\"\"Tests that a negative time_value raises a ValueError.\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        convert_time(-3600, \"seconds\", \"hours\")\n    assert \"'time_value' must be a non-negative number.\" in str(excinfo.value)\n\ndef test_convert_time_non_numeric_input_raises_value_error():\n    \"\"\"Tests that non-numeric time_value raises a ValueError.\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        convert_time(\"Hello\", \"hours\", \"minutes\")\n    assert \"'time_value' must be a non-negative number.\" in str(excinfo.value)\n\ndef test_convert_time_list_input_raises_value_error():\n    \"\"\"Tests that list input for time_value raises a ValueError.\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        convert_time([0, 1, 2], \"weeks\", \"days\")\n    assert \"'time_value' must be a non-negative number.\" in str(excinfo.value)\n\ndef test_convert_time_invalid_unit_from_raises_value_error():\n    \"\"\"Tests that an invalid unit_from raises a ValueError.\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        convert_time(1, \"cool\", \"century\")\n    assert \"Invalid unit cool is not in seconds, minutes, hours, days, weeks, months, years.\" in str(excinfo.value)\n\ndef test_convert_time_invalid_unit_to_raises_value_error():\n    \"\"\"Tests that an invalid unit_to raises a ValueError.\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        convert_time(1, \"seconds\", \"hot\")\n    assert \"Invalid unit hot is not in seconds, minutes, hours, days, weeks, months, years.\" in str(excinfo.value)\n\ndef test_convert_time_both_units_invalid_raises_value_error():\n    \"\"\"Tests that if both units are invalid, an error is raised based on the first invalid unit encountered.\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        convert_time(1, \"invalid_from\", \"invalid_to\")\n    # Since 'invalid_from",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 9,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_convert_time_known_values",
+              "test_convert_time_case_insensitivity",
+              "test_convert_time_zero_value",
+              "test_convert_time_negative_value_raises_value_error",
+              "test_convert_time_non_numeric_input_raises_value_error",
+              "test_convert_time_list_input_raises_value_error",
+              "test_convert_time_invalid_unit_from_raises_value_error",
+              "test_convert_time_invalid_unit_to_raises_value_error",
+              "test_convert_time_both_units_invalid_raises_value_error"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp_9yr5l4r\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_convert_time_known_values PASSED                 [ 11%]\ntest_generated.py::test_convert_time_case_insensitivity PASSED           [ 22%]\ntest_generated.py::test_convert_time_zero_value PASSED                   [ 33%]\ntest_generated.py::test_convert_time_negative_value_raises_value_error PASSED [ 44%]\ntest_generated.py::test_convert_time_non_numeric_input_raises_value_error PASSED [ 55%]\ntest_generated.py::test_convert_time_list_input_raises_value_error PASSED [ 66%]\ntest_generated.py::test_convert_time_invalid_unit_from_raises_value_error PASSED [ 77%]\ntest_generated.py::test_con",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 83.78,
+            "killed": 31,
+            "survived": 6,
+            "timeout": 0,
+            "total_mutants": 37
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 9,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 9,
+          "cur_tests_passed": 9,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

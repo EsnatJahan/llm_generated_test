@@ -1,0 +1,284 @@
+{
+  "code_id": "5d22ec66-24ce-4b5a-aab3-0fc041180518",
+  "source_code": "\"\"\"\nEach character on a computer is assigned a unique code and the preferred standard is\nASCII (American Standard Code for Information Interchange).\nFor example, uppercase A = 65, asterisk (*) = 42, and lowercase k = 107.\n\nA modern encryption method is to take a text file, convert the bytes to ASCII, then\nXOR each byte with a given value, taken from a secret key. The advantage with the\nXOR function is that using the same encryption key on the cipher text, restores\nthe plain text; for example, 65 XOR 42 = 107, then 107 XOR 42 = 65.\n\nFor unbreakable encryption, the key is the same length as the plain text message, and\nthe key is made up of random bytes. The user would keep the encrypted message and the\nencryption key in different locations, and without both \"halves\", it is impossible to\ndecrypt the message.\n\nUnfortunately, this method is impractical for most users, so the modified method is\nto use a password as a key. If the password is shorter than the message, which is\nlikely, the key is repeated cyclically throughout the message. The balance for this\nmethod is using a sufficiently long password key for security, but short enough to\nbe memorable.\n\nYour task has been made easy, as the encryption key consists of three lower case\ncharacters. Using p059_cipher.txt (right click and 'Save Link/Target As...'), a\nfile containing the encrypted ASCII codes, and the knowledge that the plain text\nmust contain common English words, decrypt the message and find the sum of the ASCII\nvalues in the original text.\n\"\"\"\n\nfrom __future__ import annotations\n\nimport string\nfrom itertools import cycle, product\nfrom pathlib import Path\n\nVALID_CHARS: str = (\n    string.ascii_letters + string.digits + string.punctuation + string.whitespace\n)\nLOWERCASE_INTS: list[int] = [ord(letter) for letter in string.ascii_lowercase]\nVALID_INTS: set[int] = {ord(char) for char in VALID_CHARS}\n\nCOMMON_WORDS: list[str] = [\"the\", \"be\", \"to\", \"of\", \"and\", \"in\", \"that\", \"have\"]\n\n\ndef try_key(ciphertext: list[int], key: tuple[int, ...]) -> str | None:\n    \"\"\"\n    Given an encrypted message and a possible 3-character key, decrypt the message.\n    If the decrypted message contains a invalid character, i.e. not an ASCII letter,\n    a digit, punctuation or whitespace, then we know the key is incorrect, so return\n    None.\n    >>> try_key([0, 17, 20, 4, 27], (104, 116, 120))\n    'hello'\n    >>> try_key([68, 10, 300, 4, 27], (104, 116, 120)) is None\n    True\n    \"\"\"\n    decoded: str = \"\"\n    keychar: int\n    cipherchar: int\n    decodedchar: int\n\n    for keychar, cipherchar in zip(cycle(key), ciphertext):\n        decodedchar = cipherchar ^ keychar\n        if decodedchar not in VALID_INTS:\n            return None\n        decoded += chr(decodedchar)\n\n    return decoded\n\n\ndef filter_valid_chars(ciphertext: list[int]) -> list[str]:\n    \"\"\"\n    Given an encrypted message, test all 3-character strings to try and find the\n    key. Return a list of the possible decrypted messages.\n    >>> from itertools import cycle\n    >>> text = \"The enemy's gate is down\"\n    >>> key = \"end\"\n    >>> encoded = [ord(k) ^ ord(c) for k,c in zip(cycle(key), text)]\n    >>> text in filter_valid_chars(encoded)\n    True\n    \"\"\"\n    possibles: list[str] = []\n    for key in product(LOWERCASE_INTS, repeat=3):\n        encoded = try_key(ciphertext, key)\n        if encoded is not None:\n            possibles.append(encoded)\n    return possibles\n\n\ndef filter_common_word(possibles: list[str], common_word: str) -> list[str]:\n    \"\"\"\n    Given a list of possible decoded messages, narrow down the possibilities\n    for checking for the presence of a specified common word. Only decoded messages\n    containing common_word will be returned.\n    >>> filter_common_word(['asfla adf', 'I am here', '   !?! #a'], 'am')\n    ['I am here']\n    >>> filter_common_word(['athla amf', 'I am here', '   !?! #a'], 'am')\n    ['athla amf', 'I am here']\n    \"\"\"\n    return [possible for possible in possibles if common_word in possible.lower()]\n\n\ndef solution(filename: str = \"p059_cipher.txt\") -> int:\n    \"\"\"\n    Test the ciphertext against all possible 3-character keys, then narrow down the\n    possibilities by filtering using common words until there's only one possible\n    decoded message.\n    >>> solution(\"test_cipher.txt\")\n    3000\n    \"\"\"\n    ciphertext: list[int]\n    possibles: list[str]\n    common_word: str\n    decoded_text: str\n    data: str = Path(__file__).parent.joinpath(filename).read_text(encoding=\"utf-8\")\n\n    ciphertext = [int(number) for number in data.strip().split(\",\")]\n\n    possibles = filter_valid_chars(ciphertext)\n    for common_word in COMMON_WORDS:\n        possibles = filter_common_word(possibles, common_word)\n        if len(possibles) == 1:\n            break\n\n    decoded_text = possibles[0]\n    return sum(ord(char) for char in decoded_text)",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from __future__ import annotations\nimport string\nfrom itertools import cycle, product\nfrom pathlib import Path\nimport pytest\nfrom source_module import try_key, filter_valid_chars, filter_common_word, solution\n\ndef test_try_key_successful_decryption():\n    \"\"\"Tests try_key with a known successful decryption case.\"\"\"\n    ciphertext = [0, 17, 20, 4, 27]\n    key = (104, 116, 120)\n    expected = 'hello'\n    assert try_key(ciphertext, key) == expected\n\ndef test_try_key_failure_invalid_character():\n    \"\"\"Tests try_key when the decryption results in an invalid character.\"\"\"\n    ciphertext = [68, 10, 300, 4, 27]\n    key = (104, 116, 120)\n    assert try_key(ciphertext, key) is None\n\ndef test_try_key_with_different_key():\n    \"\"\"Tests try_key with a different key and checks for valid output.\"\"\"\n    # Test case: 'hello' encrypted with key 'abc' (ord('a')=97, ord('b')=98, ord('c')=99)\n    # 'h' (104) ^ 97 = 33 ('!')\n    # 'e' (101) ^ 98 = 7 ('\\x07') -> This should fail if we strictly check VALID_INTS\n    # Let's use a known valid path if possible, or test the boundary condition.\n    \n    # Test case that should result in a valid word, e.g., 'the'\n    # 't'(116) ^ 97 = 19\n    # 'h'(104) ^ 98 = 6\n    # 'e'(101) ^ 99 = 2\n    ciphertext = [19, 6, 2]\n    key = (97, 98, 99)\n    assert try_key(ciphertext, key) == 'the'\n\ndef test_filter_valid_chars_returns_possibilities():\n    \"\"\"Tests filter_valid_chars by checking if a known text is a possibility.\"\"\"\n    # Based on doctest: text = \"The enemy's gate is down\", key = \"end\"\n    text = \"The enemy's gate is down\"\n    key = \"end\"\n    \n    # Calculate expected encoded list based on doctest logic\n    encoded = [ord(k) ^ ord(c) for k, c in zip(cycle(key), text)]\n    \n    possibles = filter_valid_chars(encoded)\n    \n    # Check if the original text is in the list of possibilities\n    assert text in possibles\n\ndef test_filter_valid_chars_returns_empty_if_no_key_works():\n    \"\"\"Tests filter_valid_chars when no 3-character key yields valid ASCII characters.\"\"\"\n    # Create a ciphertext that is highly unlikely to decrypt correctly\n    # Using large, random numbers that are unlikely to result in valid ASCII after XOR\n    ciphertext = [255, 255, 255]\n    possibles = filter_valid_chars(ciphertext)\n    assert len(possibles) == 0\n\ndef test_filter_common_word_filters_correctly():\n    \"\"\"Tests filter_common_word based on provided doctests.\"\"\"\n    # Test case 1: Should filter down to ['I am here']\n    possibles1 = ['asfla adf', 'I am here', '   !?! #a']\n    result1 = filter_common_word(possibles1, 'am')\n    assert result1 == ['I am here']\n\n    # Test case 2: Should keep both possibilities\n    possibles2 = ['athla amf', 'I am here', '   !?! #a']\n    result2 = filter_common_word(possibles2, 'am')\n    assert result2 == ['athla amf', 'I am here']\n\n    # Test case 3: Should filter down to one if only one matches\n    possibles3 = ['word1', 'word2']\n    result3 = filter_common_word(possibles3, 'word1')\n    assert result3 == ['word1']\n\n    # Test case 4: Should return empty if no match\n    possibles4 = ['word1', 'word2']\n    result4 = filter_common_word(possibles4, 'xyz')",
+          "raw_output": "```python\nimport pytest\nfrom source_module import try_key, filter_valid_chars, filter_common_word, solution\n\ndef test_try_key_successful_decryption():\n    \"\"\"Tests try_key with a known successful decryption case.\"\"\"\n    ciphertext = [0, 17, 20, 4, 27]\n    key = (104, 116, 120)\n    expected = 'hello'\n    assert try_key(ciphertext, key) == expected\n\ndef test_try_key_failure_invalid_character():\n    \"\"\"Tests try_key when the decryption results in an invalid character.\"\"\"\n    ciphertext = [68, 10, 300, 4, 27]\n    key = (104, 116, 120)\n    assert try_key(ciphertext, key) is None\n\ndef test_try_key_with_different_key():\n    \"\"\"Tests try_key with a different key and checks for valid output.\"\"\"\n    # Test case: 'hello' encrypted with key 'abc' (ord('a')=97, ord('b')=98, ord('c')=99)\n    # 'h' (104) ^ 97 = 33 ('!')\n    # 'e' (101) ^ 98 = 7 ('\\x07') -> This should fail if we strictly check VALID_INTS\n    # Let's use a known valid path if possible, or test the boundary condition.\n    \n    # Test case that should result in a valid word, e.g., 'the'\n    # 't'(116) ^ 97 = 19\n    # 'h'(104) ^ 98 = 6\n    # 'e'(101) ^ 99 = 2\n    ciphertext = [19, 6, 2]\n    key = (97, 98, 99)\n    assert try_key(ciphertext, key) == 'the'\n\ndef test_filter_valid_chars_returns_possibilities():\n    \"\"\"Tests filter_valid_chars by checking if a known text is a possibility.\"\"\"\n    # Based on doctest: text = \"The enemy's gate is down\", key = \"end\"\n    text = \"The enemy's gate is down\"\n    key = \"end\"\n    \n    # Calculate expected encoded list based on doctest logic\n    encoded = [ord(k) ^ ord(c) for k, c in zip(cycle(key), text)]\n    \n    possibles = filter_valid_chars(encoded)\n    \n    # Check if the original text is in the list of possibilities\n    assert text in possibles\n\ndef test_filter_valid_chars_returns_empty_if_no_key_works():\n    \"\"\"Tests filter_valid_chars when no 3-character key yields valid ASCII characters.\"\"\"\n    # Create a ciphertext that is highly unlikely to decrypt correctly\n    # Using large, random numbers that are unlikely to result in valid ASCII after XOR\n    ciphertext = [255, 255, 255]\n    possibles = filter_valid_chars(ciphertext)\n    assert len(possibles) == 0\n\ndef test_filter_common_word_filters_correctly():\n    \"\"\"Tests filter_common_word based on provided doctests.\"\"\"\n    # Test case 1: Should filter down to ['I am here']\n    possibles1 = ['asfla adf', 'I am here', '   !?! #a']\n    result1 = filter_common_word(possibles1, 'am')\n    assert result1 == ['I am here']\n\n    # Test case 2: Should keep both possibilities\n    possibles2 = ['athla amf', 'I am here', '   !?! #a']\n    result2 = filter_common_word(possibles2, 'am')\n    assert result2 == ['athla amf', 'I am here']\n\n    # Test case 3: Should filter down to one if only one matches\n    possibles3 = ['word1', 'word2']\n    result3 = filter_common_word(possibles3, 'word1')\n    assert result3 == ['word1']\n\n    # Test case 4: Should return empty if no match\n    possibles4 = ['word1', 'word2']\n    result4 = filter_common_word(possibles4, 'xyz')\n    assert result4 ==",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 5,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_try_key_successful_decryption",
+              "test_try_key_failure_invalid_character",
+              "test_filter_valid_chars_returns_possibilities",
+              "test_filter_valid_chars_returns_empty_if_no_key_works",
+              "test_filter_common_word_filters_correctly"
+            ],
+            "failed_test_names": [
+              "test_try_key_with_different_key"
+            ],
+            "line_coverage": 74.29,
+            "branch_coverage": 66.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpx7ra_5is\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_try_key_successful_decryption PASSED             [ 16%]\ntest_generated.py::test_try_key_failure_invalid_character PASSED         [ 33%]\ntest_generated.py::test_try_key_with_different_key FAILED                [ 50%]\ntest_generated.py::test_filter_valid_chars_returns_possibilities PASSED  [ 66%]\ntest_generated.py::test_filter_valid_chars_returns_empty_if_no_key_works PASSED [ 83%]\ntest_generated.py::test_filter_common_word_filters_correctly PASSED      [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpx7ra_5is/test_generated.py:34: A",
+            "assertion_errors": "",
+            "missing_lines": [
+              113,
+              115,
+              117,
+              118,
+              119,
+              120,
+              121,
+              123,
+              124
+            ],
+            "missing_branches": [
+              "118->119",
+              "118->123",
+              "120->118",
+              "120->121"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 34.21,
+            "killed": 13,
+            "survived": 25,
+            "timeout": 0,
+            "total_mutants": 38
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from __future__ import annotations\nimport string\nfrom itertools import cycle, product\nfrom pathlib import Path\nimport pytest\nfrom source_module import try_key, filter_valid_chars, filter_common_word, solution\n\ndef test_try_key_successful_decryption():\n    \"\"\"Tests try_key with a known successful decryption case.\"\"\"\n    ciphertext = [0, 17, 20, 4, 27]\n    key = (104, 116, 120)\n    expected = 'hello'\n    assert try_key(ciphertext, key) == expected\n\ndef test_try_key_failure_invalid_character():\n    \"\"\"Tests try_key when the decryption results in an invalid character.\"\"\"\n    ciphertext = [68, 10, 300, 4, 27]\n    key = (104, 116, 120)\n    assert try_key(ciphertext, key) is None\n\ndef test_try_key_with_different_key():\n    \"\"\"Tests try_key with a different key and checks for valid output.\"\"\"\n    # Test case: 'hello' encrypted with key 'abc' (ord('a')=97, ord('b')=98, ord('c')=99)\n    # 'h' (104) ^ 97 = 33 ('!')\n    # 'e' (101) ^ 98 = 7 ('\\x07') -> This should fail if we strictly check VALID_INTS\n    # Let's use a known valid path if possible, or test the boundary condition.\n    \n    # Test case that should result in a valid word, e.g., 'the'\n    # 't'(116) ^ 97 = 19\n    # 'h'(104) ^ 98 = 6\n    # 'e'(101) ^ 99 = 2\n    ciphertext = [19, 6, 2]\n    key = (97, 98, 99)\n    assert try_key(ciphertext, key) == 'the'\n\ndef test_filter_valid_chars_returns_possibilities():\n    \"\"\"Tests filter_valid_chars by checking if a known text is a possibility.\"\"\"\n    # Based on doctest: text = \"The enemy's gate is down\", key = \"end\"\n    text = \"The enemy's gate is down\"\n    key = \"end\"\n    \n    # Calculate expected encoded list based on doctest logic\n    encoded = [ord(k) ^ ord(c) for k, c in zip(cycle(key), text)]\n    \n    possibles = filter_valid_chars(encoded)\n    \n    # Check if the original text is in the list of possibilities\n    assert text in possibles\n\ndef test_filter_valid_chars_returns_empty_if_no_key_works():\n    \"\"\"Tests filter_valid_chars when no 3-character key yields valid ASCII characters.\"\"\"\n    # Create a ciphertext that is highly unlikely to decrypt correctly\n    # Using large, random numbers that are unlikely to result in valid ASCII after XOR\n    ciphertext = [255, 255, 255]\n    possibles = filter_valid_chars(ciphertext)\n    assert len(possibles) == 0\n\ndef test_filter_common_word_filters_correctly():\n    \"\"\"Tests filter_common_word based on provided doctests.\"\"\"\n    # Test case 1: Should filter down to ['I am here']\n    possibles1 = ['asfla adf', 'I am here', '   !?! #a']\n    result1 = filter_common_word(possibles1, 'am')\n    assert result1 == ['I am here']\n\n    # Test case 2: Should keep both possibilities\n    possibles2 = ['athla amf', 'I am here', '   !?! #a']\n    result2 = filter_common_word(possibles2, 'am')\n    assert result2 == ['athla amf', 'I am here']\n\n    # Test case 3: Should filter down to one if only one matches\n    possibles3 = ['word1', 'word2']\n    result3 = filter_common_word(possibles3, 'word1')\n    assert result3 == ['word1']\n\n    # Test case 4: Should return empty if no match\n    possibles4 = ['word1', 'word2']\n    result4 = filter_common_word(possibles4, 'xyz')\n\n# --- New tests from Iteration 2 ---\nfrom __future__ import annotations\nfrom itertools import cycle, product\nfrom pathlib import Path\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import try_key, filter_valid_chars, filter_common_word, solution\n\n# FIX: Test the specific successful decryption case documented in the docstring for try_key.\ndef test_try_key_successful_decryption():\n    \"\"\"Tests try_key with known inputs that should decrypt to 'hello'.\"\"\"\n    ciphertext = [0, 17, 20, 4, 27]\n    key = (104, 116, 120)\n    expected = 'hello'\n    assert try_key(ciphertext, key) == expected\n\n# FIX: Test the specific failure case documented in the docstring for try_key.\ndef test_try_key_failure_invalid_character():\n    \"\"\"Tests try_key where the decryption results in an invalid character, expecting None.\"\"\"\n    ciphertext = [68, 10, 300, 4, 27]\n    key = (104, 116, 120)\n    assert try_key(ciphertext, key) is None\n\n# FIX: Test filter_valid_chars when no key works, ensuring an empty list is returned.\ndef test_filter_valid_chars_returns_empty_if_no_key_works():\n    \"\"\"Tests filter_valid_chars when no 3-character key yields a valid message.\"\"\"\n    # Create a ciphertext that is guaranteed to fail for all keys (e.g., all resulting chars are invalid)\n    # Since VALID_INTS is a set of ASCII values, we can pick values that XORed with any key result in invalid values.\n    # For simplicity, we use a ciphertext that is unlikely to yield valid results, though generating a perfect failure case is complex.\n    # We rely on the logic that if try_key always returns None, the list should be empty.\n    # We use a simple ciphertext and rely on the logic path.\n    ciphertext = [1000, 1000, 1000] # High values likely to produce invalid chars after XOR\n    \n    # We expect an empty list because no key will satisfy the VALID_INTS check.\n    result = filter_valid_chars(ciphertext)\n    assert result == []\n\n# FIX: Test filter_common_word when the common word is not found in any possibility.\ndef test_filter_common_word_no_match():\n    \"\"\"Tests filter_common_word when the common word is not present in any possible message.\"\"\"\n    possibles = ['abc', 'def', 'ghi']\n    common_word = 'xyz'\n    expected = []\n    assert filter_common_word(possibles, common_word) == expected\n\n# FIX: Test filter_common_word when the common word is found in all possibilities.\ndef test_filter_common_word_all_match():\n    \"\"\"Tests filter_common_word when the common word is present in all possible messages.\"\"\"\n    possibles = ['am is here', 'am is here']\n    common_word = 'am'\n    expected = ['am is here', 'am is here']\n    assert filter_common_word(possibles, common_word) == expected\n\n# FIX: Test filter_common_word with the specific example from the docstring 1.\ndef test_filter_common_word_example_1():\n    \"\"\"Tests filter_common_word matching the first docstring example.\"\"\"\n    possibles = ['asfla adf', 'I am here', '   !?! #a']\n    common_word = 'am'\n    expected = ['I am here']\n    assert filter_common_word(possibles, common_word) == expected\n\n# FIX: Test filter_common_word with the specific example from the docstring 2.\ndef test_filter_common_word_example_2():\n    \"\"\"Tests filter_common_word matching the second docstring example.\"\"\"\n    possibles = ['athla amf', 'I am here', '   !?! #a']\n    common_word = 'am'\n    expected = ['athla amf', 'I am here']\n    assert filter_common_word(possibles, common_word) == expected\n\n# FIX: Test solution function by mocking file reading to control the ciphertext and ensure the final sum calculation is correct.",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import try_key, filter_valid_chars, filter_common_word, solution\n\n# FIX: Test the specific successful decryption case documented in the docstring for try_key.\ndef test_try_key_successful_decryption():\n    \"\"\"Tests try_key with known inputs that should decrypt to 'hello'.\"\"\"\n    ciphertext = [0, 17, 20, 4, 27]\n    key = (104, 116, 120)\n    expected = 'hello'\n    assert try_key(ciphertext, key) == expected\n\n# FIX: Test the specific failure case documented in the docstring for try_key.\ndef test_try_key_failure_invalid_character():\n    \"\"\"Tests try_key where the decryption results in an invalid character, expecting None.\"\"\"\n    ciphertext = [68, 10, 300, 4, 27]\n    key = (104, 116, 120)\n    assert try_key(ciphertext, key) is None\n\n# FIX: Test filter_valid_chars when no key works, ensuring an empty list is returned.\ndef test_filter_valid_chars_returns_empty_if_no_key_works():\n    \"\"\"Tests filter_valid_chars when no 3-character key yields a valid message.\"\"\"\n    # Create a ciphertext that is guaranteed to fail for all keys (e.g., all resulting chars are invalid)\n    # Since VALID_INTS is a set of ASCII values, we can pick values that XORed with any key result in invalid values.\n    # For simplicity, we use a ciphertext that is unlikely to yield valid results, though generating a perfect failure case is complex.\n    # We rely on the logic that if try_key always returns None, the list should be empty.\n    # We use a simple ciphertext and rely on the logic path.\n    ciphertext = [1000, 1000, 1000] # High values likely to produce invalid chars after XOR\n    \n    # We expect an empty list because no key will satisfy the VALID_INTS check.\n    result = filter_valid_chars(ciphertext)\n    assert result == []\n\n# FIX: Test filter_common_word when the common word is not found in any possibility.\ndef test_filter_common_word_no_match():\n    \"\"\"Tests filter_common_word when the common word is not present in any possible message.\"\"\"\n    possibles = ['abc', 'def', 'ghi']\n    common_word = 'xyz'\n    expected = []\n    assert filter_common_word(possibles, common_word) == expected\n\n# FIX: Test filter_common_word when the common word is found in all possibilities.\ndef test_filter_common_word_all_match():\n    \"\"\"Tests filter_common_word when the common word is present in all possible messages.\"\"\"\n    possibles = ['am is here', 'am is here']\n    common_word = 'am'\n    expected = ['am is here', 'am is here']\n    assert filter_common_word(possibles, common_word) == expected\n\n# FIX: Test filter_common_word with the specific example from the docstring 1.\ndef test_filter_common_word_example_1():\n    \"\"\"Tests filter_common_word matching the first docstring example.\"\"\"\n    possibles = ['asfla adf', 'I am here', '   !?! #a']\n    common_word = 'am'\n    expected = ['I am here']\n    assert filter_common_word(possibles, common_word) == expected\n\n# FIX: Test filter_common_word with the specific example from the docstring 2.\ndef test_filter_common_word_example_2():\n    \"\"\"Tests filter_common_word matching the second docstring example.\"\"\"\n    possibles = ['athla amf', 'I am here', '   !?! #a']\n    common_word = 'am'\n    expected = ['athla amf', 'I am here']\n    assert filter_common_word(possibles, common_word) == expected\n\n# FIX: Test solution function by mocking file reading to control the ciphertext and ensure the final sum calculation is correct.\n@patch('source_module.Path.read_text')\n@patch('source_module.Path')\ndef test_solution_calculates_correct_sum(mock_path, mock_read_text):\n    \"\"\"Tests the",
+          "metrics": {
+            "tests_run": 10,
+            "tests_passed": 9,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_try_key_successful_decryption",
+              "test_try_key_failure_invalid_character",
+              "test_filter_valid_chars_returns_possibilities",
+              "test_filter_valid_chars_returns_empty_if_no_key_works",
+              "test_filter_common_word_filters_correctly",
+              "test_filter_common_word_no_match",
+              "test_filter_common_word_all_match",
+              "test_filter_common_word_example_1",
+              "test_filter_common_word_example_2"
+            ],
+            "failed_test_names": [
+              "test_try_key_with_different_key"
+            ],
+            "line_coverage": 74.29,
+            "branch_coverage": 66.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpm7ovdsuo\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 10 items\n\ntest_generated.py::test_try_key_successful_decryption PASSED             [ 10%]\ntest_generated.py::test_try_key_failure_invalid_character PASSED         [ 20%]\ntest_generated.py::test_try_key_with_different_key FAILED                [ 30%]\ntest_generated.py::test_filter_valid_chars_returns_possibilities PASSED  [ 40%]\ntest_generated.py::test_filter_valid_chars_returns_empty_if_no_key_works PASSED [ 50%]\ntest_generated.py::test_filter_common_word_filters_correctly PASSED      [ 60%]\ntest_generated.py::test_filter_common_word_no_match PASSED               [ 70%]\ntest_generated.py::test_filter_common_wor",
+            "assertion_errors": "",
+            "missing_lines": [
+              113,
+              115,
+              117,
+              118,
+              119,
+              120,
+              121,
+              123,
+              124
+            ],
+            "missing_branches": [
+              "118->119",
+              "118->123",
+              "120->118",
+              "120->121"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 83.33,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 83.33,
+          "fixed_tests": 0,
+          "cov_it1": 74.29,
+          "cov_current": 74.29,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 83.33,
+          "cur_tests_generated": 10,
+          "cur_tests_passed": 9,
+          "cur_pass_rate": 90.0,
+          "fixed_tests": 4,
+          "cov_it1": 74.29,
+          "cov_current": 74.29,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from __future__ import annotations\nfrom itertools import cycle, product\nfrom pathlib import Path\nimport pytest\nfrom source_module import try_key, filter_valid_chars, filter_common_word, solution\n\ndef test_try_key_successful_decryption():\n    \"\"\"Tests try_key with a known successful decryption case.\"\"\"\n    ciphertext = [0, 17, 20, 4, 27]\n    key = (104, 116, 120)\n    expected = 'hello'\n    assert try_key(ciphertext, key) == expected\n\ndef test_try_key_failure_invalid_character():\n    \"\"\"Tests try_key when the decrypted text contains an invalid character.\"\"\"\n    ciphertext = [68, 10, 300, 4, 27]\n    key = (104, 116, 120)\n    assert try_key(ciphertext, key) is None\n\ndef test_try_key_with_different_key():\n    \"\"\"Tests try_key with a different key and checks for valid output.\"\"\"\n    # Test with a key that might produce a valid string, although we don't know the exact output\n    # We test that it returns a string if successful, or None if invalid.\n    ciphertext = [65 ^ 10, 65 ^ 116, 65 ^ 120] # Decrypting 'a', 'z', 'p' with key (10, 116, 120)\n    key = (10, 116, 120)\n    # Expected: chr(55)='7', chr(117)='u', chr(105)='i' -> '7ui'\n    assert try_key(ciphertext, key) == '7ui'\n\ndef test_filter_valid_chars_known_case():\n    \"\"\"Tests filter_valid_chars based on the doctest example.\"\"\"\n    # text = \"The enemy's gate is down\", key = \"end\"\n    text = \"The enemy's gate is down\"\n    key = \"end\"\n    \n    # Calculate expected encoded list based on doctest logic: [ord(k) ^ ord(c) for k,c in zip(cycle(key), text)]\n    encoded = [ord(k) ^ ord(c) for k, c in zip(cycle(key), text)]\n    \n    result = filter_valid_chars(encoded)\n    assert text in result\n\ndef test_filter_valid_chars_no_valid_key():\n    \"\"\"Tests filter_valid_chars with ciphertext that yields no valid ASCII text.\"\"\"\n    # Create a ciphertext that is highly unlikely to decrypt to valid text\n    # Using large numbers that are unlikely to result in valid ASCII after XORing with lower case keys\n    ciphertext = [255, 255, 255]\n    result = filter_valid_chars(ciphertext)\n    # We expect the result list to be empty if no 3-char key works\n    assert len(result) == 0\n\ndef test_filter_common_word_filtering_exact_match():\n    \"\"\"Tests filter_common_word when only one possibility matches the common word.\"\"\"\n    possibles = ['asfla adf', 'I am here', '   !?! #a']\n    common_word = 'am'\n    expected = ['I am here']\n    result = filter_common_word(possibles, common_word)\n    assert result == expected\n\ndef test_filter_common_word_filtering_multiple_matches():\n    \"\"\"Tests filter_common_word when multiple possibilities match the common word.\"\"\"\n    possibles = ['athla amf', 'I am here', '   !?! #a']\n    common_word = 'am'\n    expected = ['athla amf', 'I am here']\n    result = filter_common_word(possibles, common_word)\n    assert result == expected\n\ndef test_filter_common_word_no_matches():\n    \"\"\"Tests filter_common_word when no possibilities contain the common word.\"\"\"\n    possibles = ['asfla adf', '   !?! #a']\n    common_word = 'the'\n    result = filter_common_word(possibles, common_word)\n    assert result == []",
+          "raw_output": "```python\nimport pytest\nfrom source_module import try_key, filter_valid_chars, filter_common_word, solution\n\ndef test_try_key_successful_decryption():\n    \"\"\"Tests try_key with a known successful decryption case.\"\"\"\n    ciphertext = [0, 17, 20, 4, 27]\n    key = (104, 116, 120)\n    expected = 'hello'\n    assert try_key(ciphertext, key) == expected\n\ndef test_try_key_failure_invalid_character():\n    \"\"\"Tests try_key when the decrypted text contains an invalid character.\"\"\"\n    ciphertext = [68, 10, 300, 4, 27]\n    key = (104, 116, 120)\n    assert try_key(ciphertext, key) is None\n\ndef test_try_key_with_different_key():\n    \"\"\"Tests try_key with a different key and checks for valid output.\"\"\"\n    # Test with a key that might produce a valid string, although we don't know the exact output\n    # We test that it returns a string if successful, or None if invalid.\n    ciphertext = [65 ^ 10, 65 ^ 116, 65 ^ 120] # Decrypting 'a', 'z', 'p' with key (10, 116, 120)\n    key = (10, 116, 120)\n    # Expected: chr(55)='7', chr(117)='u', chr(105)='i' -> '7ui'\n    assert try_key(ciphertext, key) == '7ui'\n\ndef test_filter_valid_chars_known_case():\n    \"\"\"Tests filter_valid_chars based on the doctest example.\"\"\"\n    # text = \"The enemy's gate is down\", key = \"end\"\n    text = \"The enemy's gate is down\"\n    key = \"end\"\n    \n    # Calculate expected encoded list based on doctest logic: [ord(k) ^ ord(c) for k,c in zip(cycle(key), text)]\n    encoded = [ord(k) ^ ord(c) for k, c in zip(cycle(key), text)]\n    \n    result = filter_valid_chars(encoded)\n    assert text in result\n\ndef test_filter_valid_chars_no_valid_key():\n    \"\"\"Tests filter_valid_chars with ciphertext that yields no valid ASCII text.\"\"\"\n    # Create a ciphertext that is highly unlikely to decrypt to valid text\n    # Using large numbers that are unlikely to result in valid ASCII after XORing with lower case keys\n    ciphertext = [255, 255, 255]\n    result = filter_valid_chars(ciphertext)\n    # We expect the result list to be empty if no 3-char key works\n    assert len(result) == 0\n\ndef test_filter_common_word_filtering_exact_match():\n    \"\"\"Tests filter_common_word when only one possibility matches the common word.\"\"\"\n    possibles = ['asfla adf', 'I am here', '   !?! #a']\n    common_word = 'am'\n    expected = ['I am here']\n    result = filter_common_word(possibles, common_word)\n    assert result == expected\n\ndef test_filter_common_word_filtering_multiple_matches():\n    \"\"\"Tests filter_common_word when multiple possibilities match the common word.\"\"\"\n    possibles = ['athla amf', 'I am here', '   !?! #a']\n    common_word = 'am'\n    expected = ['athla amf', 'I am here']\n    result = filter_common_word(possibles, common_word)\n    assert result == expected\n\ndef test_filter_common_word_no_matches():\n    \"\"\"Tests filter_common_word when no possibilities contain the common word.\"\"\"\n    possibles = ['asfla adf', '   !?! #a']\n    common_word = 'the'\n    result = filter_common_word(possibles, common_word)\n    assert result == []\n\ndef test_solution_returns_correct_sum_based_on_doctest():\n    \"\"\"\n    Tests the solution function using the known result from the doctest.\n    Since we cannot rely on reading 'p059_cipher.txt",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 7,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_try_key_successful_decryption",
+              "test_try_key_failure_invalid_character",
+              "test_filter_valid_chars_known_case",
+              "test_filter_valid_chars_no_valid_key",
+              "test_filter_common_word_filtering_exact_match",
+              "test_filter_common_word_filtering_multiple_matches",
+              "test_filter_common_word_no_matches"
+            ],
+            "failed_test_names": [
+              "test_try_key_with_different_key"
+            ],
+            "line_coverage": 74.29,
+            "branch_coverage": 66.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpwx67kq61\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_try_key_successful_decryption PASSED             [ 12%]\ntest_generated.py::test_try_key_failure_invalid_character PASSED         [ 25%]\ntest_generated.py::test_try_key_with_different_key FAILED                [ 37%]\ntest_generated.py::test_filter_valid_chars_known_case PASSED             [ 50%]\ntest_generated.py::test_filter_valid_chars_no_valid_key PASSED           [ 62%]\ntest_generated.py::test_filter_common_word_filtering_exact_match PASSED  [ 75%]\ntest_generated.py::test_filter_common_word_filtering_multiple_matches PASSED [ 87%]\ntest_generated.py::test_filter_common_word_no",
+            "assertion_errors": "",
+            "missing_lines": [
+              113,
+              115,
+              117,
+              118,
+              119,
+              120,
+              121,
+              123,
+              124
+            ],
+            "missing_branches": [
+              "118->119",
+              "118->123",
+              "120->118",
+              "120->121"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 34.21,
+            "killed": 13,
+            "survived": 25,
+            "timeout": 0,
+            "total_mutants": 38
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from __future__ import annotations\nfrom itertools import cycle, product\nfrom pathlib import Path\nimport pytest\nfrom source_module import try_key, filter_valid_chars, filter_common_word, solution\n\ndef test_try_key_successful_decryption():\n    \"\"\"Tests try_key with a known successful decryption case.\"\"\"\n    ciphertext = [0, 17, 20, 4, 27]\n    key = (104, 116, 120)\n    expected = 'hello'\n    assert try_key(ciphertext, key) == expected\n\ndef test_try_key_failure_invalid_character():\n    \"\"\"Tests try_key when the decrypted text contains an invalid character.\"\"\"\n    ciphertext = [68, 10, 300, 4, 27]\n    key = (104, 116, 120)\n    assert try_key(ciphertext, key) is None\n\ndef test_try_key_with_different_key():\n    \"\"\"Tests try_key with a different key and checks for valid output.\"\"\"\n    # Test with a key that might produce a valid string, although we don't know the exact output\n    # We test that it returns a string if successful, or None if invalid.\n    ciphertext = [65 ^ 10, 65 ^ 116, 65 ^ 120] # Decrypting 'a', 'z', 'p' with key (10, 116, 120)\n    key = (10, 116, 120)\n    # Expected: chr(55)='7', chr(117)='u', chr(105)='i' -> '7ui'\n    assert try_key(ciphertext, key) == '7ui'\n\ndef test_filter_valid_chars_known_case():\n    \"\"\"Tests filter_valid_chars based on the doctest example.\"\"\"\n    # text = \"The enemy's gate is down\", key = \"end\"\n    text = \"The enemy's gate is down\"\n    key = \"end\"\n    \n    # Calculate expected encoded list based on doctest logic: [ord(k) ^ ord(c) for k,c in zip(cycle(key), text)]\n    encoded = [ord(k) ^ ord(c) for k, c in zip(cycle(key), text)]\n    \n    result = filter_valid_chars(encoded)\n    assert text in result\n\ndef test_filter_valid_chars_no_valid_key():\n    \"\"\"Tests filter_valid_chars with ciphertext that yields no valid ASCII text.\"\"\"\n    # Create a ciphertext that is highly unlikely to decrypt to valid text\n    # Using large numbers that are unlikely to result in valid ASCII after XORing with lower case keys\n    ciphertext = [255, 255, 255]\n    result = filter_valid_chars(ciphertext)\n    # We expect the result list to be empty if no 3-char key works\n    assert len(result) == 0\n\ndef test_filter_common_word_filtering_exact_match():\n    \"\"\"Tests filter_common_word when only one possibility matches the common word.\"\"\"\n    possibles = ['asfla adf', 'I am here', '   !?! #a']\n    common_word = 'am'\n    expected = ['I am here']\n    result = filter_common_word(possibles, common_word)\n    assert result == expected\n\ndef test_filter_common_word_filtering_multiple_matches():\n    \"\"\"Tests filter_common_word when multiple possibilities match the common word.\"\"\"\n    possibles = ['athla amf', 'I am here', '   !?! #a']\n    common_word = 'am'\n    expected = ['athla amf', 'I am here']\n    result = filter_common_word(possibles, common_word)\n    assert result == expected\n\ndef test_filter_common_word_no_matches():\n    \"\"\"Tests filter_common_word when no possibilities contain the common word.\"\"\"\n    possibles = ['asfla adf', '   !?! #a']\n    common_word = 'the'\n    result = filter_common_word(possibles, common_word)\n    assert result == []\n\n# --- New tests from Iteration 2 ---\nfrom unittest.mock import Mock\nfrom __future__ import annotations\nfrom itertools import cycle, product\nfrom pathlib import Path\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import try_key, filter_valid_chars, filter_common_word, solution\n\n# FIX: Test case derived from doctest for try_key success.\ndef test_try_key_successful_decryption():\n    \"\"\"Tests try_key with known inputs that should yield 'hello'.\"\"\"\n    ciphertext = [0, 17, 20, 4, 27]\n    key = (104, 116, 120)\n    assert try_key(ciphertext, key) == 'hello'\n\n# FIX: Test case derived from doctest for try_key failure (returns None).\ndef test_try_key_failure_invalid_character():\n    \"\"\"Tests try_key with inputs that should result in an invalid character, returning None.\"\"\"\n    ciphertext = [68, 10, 300, 4, 27]\n    key = (104, 116, 120)\n    assert try_key(ciphertext, key) is None\n\n# FIX: Test case to cover the logic path where filter_valid_chars finds possibilities.\ndef test_filter_valid_chars_finds_possibilities():\n    \"\"\"Tests filter_valid_chars by ensuring it returns a list of possible strings when a key works.\"\"\"\n    # We need a ciphertext that yields at least one valid decryption for some key.\n    # Since we cannot easily reverse engineer the exact ciphertext for the docstring example,\n    # we will mock try_key to simulate a successful path for one key and failure for others.\n    \n    # Mock try_key to simulate success for one key and failure for others\n    def mock_try_key(ciphertext, key):\n        if key == (ord('a'), ord('b'), ord('c')):\n            return \"valid_text\"\n        return None\n\n    with patch('source_module.try_key', side_effect=mock_try_key):\n        # We use a dummy ciphertext, as the mock controls the outcome\n        ciphertext = [1, 2, 3]\n        possibles = filter_valid_chars(ciphertext)\n        assert len(possibles) == 1\n        assert possibles[0] == \"valid_text\"\n\n# FIX: Test case to cover the logic path where filter_valid_chars finds no valid keys.\ndef test_filter_valid_chars_no_valid_key():\n    \"\"\"Tests filter_valid_chars when no 3-character key yields a valid decryption.\"\"\"\n    # Mock try_key to always return None\n    def mock_try_key(ciphertext, key):\n        return None\n\n    with patch('source_module.try_key', side_effect=mock_try_key):\n        ciphertext = [1, 2, 3]\n        possibles = filter_valid_chars(ciphertext)\n        assert possibles == []\n\n# FIX: Test case derived from doctest for filter_common_word with multiple matches.\ndef test_filter_common_word_filtering_multiple_matches():\n    \"\"\"Tests filter_common_word when multiple possibilities exist, ensuring both are returned if they match.\"\"\"\n    possibles = ['athla amf', 'I am here', '   !?! #a']\n    common_word = 'am'\n    expected = ['athla amf', 'I am here']\n    result = filter_common_word(possibles, common_word)\n    assert result == expected\n\n# FIX: Test case derived from doctest for filter_common_word with one match.\ndef test_filter_common_word_filtering_exact_match():\n    \"\"\"Tests filter_common_word when only one possibility matches the common word.\"\"\"\n    possibles = ['asfla adf', 'I am here', '   !?! #a']\n    common_word = 'am'\n    expected = ['I am here']\n    result = filter_common_word(possibles, common_word)\n    assert result == expected\n\n# FIX: Test case to cover the logic path in solution where the loop breaks early (len(possibles) == 1).\ndef test_solution_stops_early_on_single_possibility():\n    \"\"\"Tests solution when the first common word filter reduces possibilities to exactly one.\"\"\"\n    # Mock filter_valid_chars to return a list of two possibilities\n    def mock_filter_valid_chars(ciphertext):\n        return ['text1', 'text2']\n\n    # Mock filter_common_word to return a list of one possibility when checking 'the'",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import try_key, filter_valid_chars, filter_common_word, solution\n\n# FIX: Test case derived from doctest for try_key success.\ndef test_try_key_successful_decryption():\n    \"\"\"Tests try_key with known inputs that should yield 'hello'.\"\"\"\n    ciphertext = [0, 17, 20, 4, 27]\n    key = (104, 116, 120)\n    assert try_key(ciphertext, key) == 'hello'\n\n# FIX: Test case derived from doctest for try_key failure (returns None).\ndef test_try_key_failure_invalid_character():\n    \"\"\"Tests try_key with inputs that should result in an invalid character, returning None.\"\"\"\n    ciphertext = [68, 10, 300, 4, 27]\n    key = (104, 116, 120)\n    assert try_key(ciphertext, key) is None\n\n# FIX: Test case to cover the logic path where filter_valid_chars finds possibilities.\ndef test_filter_valid_chars_finds_possibilities():\n    \"\"\"Tests filter_valid_chars by ensuring it returns a list of possible strings when a key works.\"\"\"\n    # We need a ciphertext that yields at least one valid decryption for some key.\n    # Since we cannot easily reverse engineer the exact ciphertext for the docstring example,\n    # we will mock try_key to simulate a successful path for one key and failure for others.\n    \n    # Mock try_key to simulate success for one key and failure for others\n    def mock_try_key(ciphertext, key):\n        if key == (ord('a'), ord('b'), ord('c')):\n            return \"valid_text\"\n        return None\n\n    with patch('source_module.try_key', side_effect=mock_try_key):\n        # We use a dummy ciphertext, as the mock controls the outcome\n        ciphertext = [1, 2, 3]\n        possibles = filter_valid_chars(ciphertext)\n        assert len(possibles) == 1\n        assert possibles[0] == \"valid_text\"\n\n# FIX: Test case to cover the logic path where filter_valid_chars finds no valid keys.\ndef test_filter_valid_chars_no_valid_key():\n    \"\"\"Tests filter_valid_chars when no 3-character key yields a valid decryption.\"\"\"\n    # Mock try_key to always return None\n    def mock_try_key(ciphertext, key):\n        return None\n\n    with patch('source_module.try_key', side_effect=mock_try_key):\n        ciphertext = [1, 2, 3]\n        possibles = filter_valid_chars(ciphertext)\n        assert possibles == []\n\n# FIX: Test case derived from doctest for filter_common_word with multiple matches.\ndef test_filter_common_word_filtering_multiple_matches():\n    \"\"\"Tests filter_common_word when multiple possibilities exist, ensuring both are returned if they match.\"\"\"\n    possibles = ['athla amf', 'I am here', '   !?! #a']\n    common_word = 'am'\n    expected = ['athla amf', 'I am here']\n    result = filter_common_word(possibles, common_word)\n    assert result == expected\n\n# FIX: Test case derived from doctest for filter_common_word with one match.\ndef test_filter_common_word_filtering_exact_match():\n    \"\"\"Tests filter_common_word when only one possibility matches the common word.\"\"\"\n    possibles = ['asfla adf', 'I am here', '   !?! #a']\n    common_word = 'am'\n    expected = ['I am here']\n    result = filter_common_word(possibles, common_word)\n    assert result == expected\n\n# FIX: Test case to cover the logic path in solution where the loop breaks early (len(possibles) == 1).\ndef test_solution_stops_early_on_single_possibility():\n    \"\"\"Tests solution when the first common word filter reduces possibilities to exactly one.\"\"\"\n    # Mock filter_valid_chars to return a list of two possibilities\n    def mock_filter_valid_chars(ciphertext):\n        return ['text1', 'text2']\n\n    # Mock filter_common_word to return a list of one possibility when checking 'the'",
+          "metrics": {
+            "tests_run": 10,
+            "tests_passed": 9,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_try_key_successful_decryption",
+              "test_try_key_failure_invalid_character",
+              "test_filter_valid_chars_known_case",
+              "test_filter_valid_chars_no_valid_key",
+              "test_filter_common_word_filtering_exact_match",
+              "test_filter_common_word_filtering_multiple_matches",
+              "test_filter_common_word_no_matches",
+              "test_filter_valid_chars_finds_possibilities",
+              "test_solution_stops_early_on_single_possibility"
+            ],
+            "failed_test_names": [
+              "test_try_key_with_different_key"
+            ],
+            "line_coverage": 74.29,
+            "branch_coverage": 66.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpdozskm23\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 10 items\n\ntest_generated.py::test_try_key_successful_decryption PASSED             [ 10%]\ntest_generated.py::test_try_key_failure_invalid_character PASSED         [ 20%]\ntest_generated.py::test_try_key_with_different_key FAILED                [ 30%]\ntest_generated.py::test_filter_valid_chars_known_case PASSED             [ 40%]\ntest_generated.py::test_filter_valid_chars_no_valid_key PASSED           [ 50%]\ntest_generated.py::test_filter_common_word_filtering_exact_match PASSED  [ 60%]\ntest_generated.py::test_filter_common_word_filtering_multiple_matches PASSED [ 70%]\ntest_generated.py::test_filter_common_word_n",
+            "assertion_errors": "",
+            "missing_lines": [
+              113,
+              115,
+              117,
+              118,
+              119,
+              120,
+              121,
+              123,
+              124
+            ],
+            "missing_branches": [
+              "118->119",
+              "118->123",
+              "120->118",
+              "120->121"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 87.5,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 7,
+          "cur_pass_rate": 87.5,
+          "fixed_tests": 0,
+          "cov_it1": 74.29,
+          "cov_current": 74.29,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 87.5,
+          "cur_tests_generated": 10,
+          "cur_tests_passed": 9,
+          "cur_pass_rate": 90.0,
+          "fixed_tests": 2,
+          "cov_it1": 74.29,
+          "cov_current": 74.29,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

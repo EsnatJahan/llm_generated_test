@@ -1,0 +1,268 @@
+{
+  "code_id": "96c234f9-ddd0-496b-9d0a-65c41fbeda23",
+  "source_code": "\"\"\"\nProject Euler Problem 68: https://projecteuler.net/problem=68\n\nMagic 5-gon ring\n\nProblem Statement:\nConsider the following \"magic\" 3-gon ring,\nfilled with the numbers 1 to 6, and each line adding to nine.\n\n   4\n     3\n   1 - 2 - 6\n 5\n\nWorking clockwise, and starting from the group of three\nwith the numerically lowest external node (4,3,2 in this example),\neach solution can be described uniquely.\nFor example, the above solution can be described by the set: 4,3,2; 6,2,1; 5,1,3.\n\nIt is possible to complete the ring with four different totals: 9, 10, 11, and 12.\nThere are eight solutions in total.\nTotal   Solution Set\n9       4,2,3; 5,3,1; 6,1,2\n9       4,3,2; 6,2,1; 5,1,3\n10      2,3,5; 4,5,1; 6,1,3\n10      2,5,3; 6,3,1; 4,1,5\n11      1,4,6; 3,6,2; 5,2,4\n11      1,6,4; 5,4,2; 3,2,6\n12      1,5,6; 2,6,4; 3,4,5\n12      1,6,5; 3,5,4; 2,4,6\n\nBy concatenating each group it is possible to form 9-digit strings;\nthe maximum string for a 3-gon ring is 432621513.\n\nUsing the numbers 1 to 10, and depending on arrangements,\nit is possible to form 16- and 17-digit strings.\nWhat is the maximum 16-digit string for a \"magic\" 5-gon ring?\n\"\"\"\n\nfrom itertools import permutations\n\n\ndef solution(gon_side: int = 5) -> int:\n    \"\"\"\n    Find the maximum number for a \"magic\" gon_side-gon ring\n\n    The gon_side parameter should be in the range [3, 5],\n    other side numbers aren't tested\n\n    >>> solution(3)\n    432621513\n    >>> solution(4)\n    426561813732\n    >>> solution()\n    6531031914842725\n    >>> solution(6)\n    Traceback (most recent call last):\n    ValueError: gon_side must be in the range [3, 5]\n    \"\"\"\n    if gon_side < 3 or gon_side > 5:\n        raise ValueError(\"gon_side must be in the range [3, 5]\")\n\n    # Since it's 16, we know 10 is on the outer ring\n    # Put the big numbers at the end so that they are never the first number\n    small_numbers = list(range(gon_side + 1, 0, -1))\n    big_numbers = list(range(gon_side + 2, gon_side * 2 + 1))\n\n    for perm in permutations(small_numbers + big_numbers):\n        numbers = generate_gon_ring(gon_side, list(perm))\n        if is_magic_gon(numbers):\n            return int(\"\".join(str(n) for n in numbers))\n\n    msg = f\"Magic {gon_side}-gon ring is impossible\"\n    raise ValueError(msg)\n\n\ndef generate_gon_ring(gon_side: int, perm: list[int]) -> list[int]:\n    \"\"\"\n    Generate a gon_side-gon ring from a permutation state\n    The permutation state is the ring, but every duplicate is removed\n\n    >>> generate_gon_ring(3, [4, 2, 3, 5, 1, 6])\n    [4, 2, 3, 5, 3, 1, 6, 1, 2]\n    >>> generate_gon_ring(5, [6, 5, 4, 3, 2, 1, 7, 8, 9, 10])\n    [6, 5, 4, 3, 4, 2, 1, 2, 7, 8, 7, 9, 10, 9, 5]\n    \"\"\"\n    result = [0] * (gon_side * 3)\n    result[0:3] = perm[0:3]\n    perm.append(perm[1])\n\n    magic_number = 1 if gon_side < 5 else 2\n\n    for i in range(1, len(perm) // 3 + magic_number):\n        result[3 * i] = perm[2 * i + 1]\n        result[3 * i + 1] = result[3 * i - 1]\n        result[3 * i + 2] = perm[2 * i + 2]\n\n    return result\n\n\ndef is_magic_gon(numbers: list[int]) -> bool:\n    \"\"\"\n    Check if the solution set is a magic n-gon ring\n    Check that the first number is the smallest number on the outer ring\n    Take a list, and check if the sum of each 3 numbers chunk is equal to the same total\n\n    >>> is_magic_gon([4, 2, 3, 5, 3, 1, 6, 1, 2])\n    True\n    >>> is_magic_gon([4, 3, 2, 6, 2, 1, 5, 1, 3])\n    True\n    >>> is_magic_gon([2, 3, 5, 4, 5, 1, 6, 1, 3])\n    True\n    >>> is_magic_gon([1, 2, 3, 4, 5, 6, 7, 8, 9])\n    False\n    >>> is_magic_gon([1])\n    Traceback (most recent call last):\n    ValueError: a gon ring should have a length that is a multiple of 3\n    \"\"\"\n    if len(numbers) % 3 != 0:\n        raise ValueError(\"a gon ring should have a length that is a multiple of 3\")\n\n    if min(numbers[::3]) != numbers[0]:\n        return False\n\n    total = sum(numbers[:3])\n\n    return all(sum(numbers[i : i + 3]) == total for i in range(3, len(numbers), 3))",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from itertools import permutations\nimport pytest\nfrom source_module import solution, generate_gon_ring, is_magic_gon\n\ndef test_solution_gon_side_3_known_value():\n    \"\"\"Test solution for gon_side=3 against known value.\"\"\"\n    expected = 432621513\n    assert solution(3) == expected\n\ndef test_solution_gon_side_4_known_value():\n    \"\"\"Test solution for gon_side=4 against known value.\"\"\"\n    expected = 426561813732\n    assert solution(4) == expected\n\ndef test_solution_no_argument_known_value():\n    \"\"\"Test solution with no argument (defaults to 5) against known value.\"\"\"\n    expected = 6531031914842725\n    assert solution() == expected\n\ndef test_solution_invalid_gon_side_too_small():\n    \"\"\"Test that solution raises ValueError for gon_side < 3.\"\"\"\n    with pytest.raises(ValueError, match=\"gon_side must be in the range\"):\n        solution(2)\n\ndef test_solution_invalid_gon_side_too_large():\n    \"\"\"Test that solution raises ValueError for gon_side > 5.\"\"\"\n    with pytest.raises(ValueError, match=\"gon_side must be in the range\"):\n        solution(6)\n\ndef test_generate_gon_ring_3_known_example():\n    \"\"\"Test generate_gon_ring for gon_side=3 with a specific permutation.\"\"\"\n    perm = [4, 2, 3, 5, 1, 6]\n    expected = [4, 2, 3, 5, 3, 1, 6, 1, 2]\n    assert generate_gon_ring(3, perm) == expected\n\ndef test_generate_gon_ring_5_known_example():\n    \"\"\"Test generate_gon_ring for gon_side=5 with a specific permutation.\"\"\"\n    perm = [6, 5, 4, 3, 2, 1, 7, 8, 9, 10]\n    expected = [6, 5, 4, 3, 4, 2, 1, 2, 7, 8, 7, 9, 10, 9, 5]\n    assert generate_gon_ring(5, perm) == expected\n\ndef test_is_magic_gon_true_case_1():\n    \"\"\"Test is_magic_gon for a known True case.\"\"\"\n    numbers = [4, 2, 3, 5, 3, 1, 6, 1, 2]\n    assert is_magic_gon(numbers) is True\n\ndef test_is_magic_gon_true_case_2():\n    \"\"\"Test is_magic_gon for another known True case.\"\"\"\n    numbers = [4, 3, 2, 6, 2, 1, 5, 1, 3]\n    assert is_magic_gon(numbers) is True\n\ndef test_is_magic_gon_true_case_3():\n    \"\"\"Test is_magic_gon for a third known True case.\"\"\"\n    numbers = [2, 3, 5, 4, 5, 1, 6, 1, 3]\n    assert is_magic_gon(numbers) is True\n\ndef test_is_magic_gon_false_case():\n    \"\"\"Test is_magic_gon for a known False case.\"\"\"\n    numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9]\n    assert is_magic_gon(numbers) is False\n\ndef test_is_magic_gon_edge_case_single_element():\n    \"\"\"Test is_magic_gon raises ValueError for input length not multiple of 3.\"\"\"\n    with pytest.raises(ValueError, match=\"a gon ring should have a length that is a multiple of 3\"):\n        is_magic_gon([1])\n\ndef test_is_magic_gon_edge_case_empty_list():\n    \"\"\"Test is_magic_gon raises ValueError for empty list.\"\"\"\n    with pytest.raises(ValueError, match=\"a gon ring should have a length that is a multiple of 3\"):\n        is_magic_gon([])",
+          "raw_output": "```python\nimport pytest\nfrom source_module import solution, generate_gon_ring, is_magic_gon\n\ndef test_solution_gon_side_3_known_value():\n    \"\"\"Test solution for gon_side=3 against known value.\"\"\"\n    expected = 432621513\n    assert solution(3) == expected\n\ndef test_solution_gon_side_4_known_value():\n    \"\"\"Test solution for gon_side=4 against known value.\"\"\"\n    expected = 426561813732\n    assert solution(4) == expected\n\ndef test_solution_no_argument_known_value():\n    \"\"\"Test solution with no argument (defaults to 5) against known value.\"\"\"\n    expected = 6531031914842725\n    assert solution() == expected\n\ndef test_solution_invalid_gon_side_too_small():\n    \"\"\"Test that solution raises ValueError for gon_side < 3.\"\"\"\n    with pytest.raises(ValueError, match=\"gon_side must be in the range\"):\n        solution(2)\n\ndef test_solution_invalid_gon_side_too_large():\n    \"\"\"Test that solution raises ValueError for gon_side > 5.\"\"\"\n    with pytest.raises(ValueError, match=\"gon_side must be in the range\"):\n        solution(6)\n\ndef test_generate_gon_ring_3_known_example():\n    \"\"\"Test generate_gon_ring for gon_side=3 with a specific permutation.\"\"\"\n    perm = [4, 2, 3, 5, 1, 6]\n    expected = [4, 2, 3, 5, 3, 1, 6, 1, 2]\n    assert generate_gon_ring(3, perm) == expected\n\ndef test_generate_gon_ring_5_known_example():\n    \"\"\"Test generate_gon_ring for gon_side=5 with a specific permutation.\"\"\"\n    perm = [6, 5, 4, 3, 2, 1, 7, 8, 9, 10]\n    expected = [6, 5, 4, 3, 4, 2, 1, 2, 7, 8, 7, 9, 10, 9, 5]\n    assert generate_gon_ring(5, perm) == expected\n\ndef test_is_magic_gon_true_case_1():\n    \"\"\"Test is_magic_gon for a known True case.\"\"\"\n    numbers = [4, 2, 3, 5, 3, 1, 6, 1, 2]\n    assert is_magic_gon(numbers) is True\n\ndef test_is_magic_gon_true_case_2():\n    \"\"\"Test is_magic_gon for another known True case.\"\"\"\n    numbers = [4, 3, 2, 6, 2, 1, 5, 1, 3]\n    assert is_magic_gon(numbers) is True\n\ndef test_is_magic_gon_true_case_3():\n    \"\"\"Test is_magic_gon for a third known True case.\"\"\"\n    numbers = [2, 3, 5, 4, 5, 1, 6, 1, 3]\n    assert is_magic_gon(numbers) is True\n\ndef test_is_magic_gon_false_case():\n    \"\"\"Test is_magic_gon for a known False case.\"\"\"\n    numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9]\n    assert is_magic_gon(numbers) is False\n\ndef test_is_magic_gon_edge_case_single_element():\n    \"\"\"Test is_magic_gon raises ValueError for input length not multiple of 3.\"\"\"\n    with pytest.raises(ValueError, match=\"a gon ring should have a length that is a multiple of 3\"):\n        is_magic_gon([1])\n\ndef test_is_magic_gon_edge_case_empty_list():\n    \"\"\"Test is_magic_gon raises ValueError for empty list.\"\"\"\n    with pytest.raises(ValueError, match=\"a gon ring should have a length that is a multiple of 3\"):\n        is_magic_gon([])\n\ndef test_is_magic_gon_check_first_element_condition():\n    \"\"\"Test is_magic_gon fails if the first element is",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 12,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_solution_gon_side_3_known_value",
+              "test_solution_gon_side_4_known_value",
+              "test_solution_no_argument_known_value",
+              "test_solution_invalid_gon_side_too_small",
+              "test_solution_invalid_gon_side_too_large",
+              "test_generate_gon_ring_3_known_example",
+              "test_generate_gon_ring_5_known_example",
+              "test_is_magic_gon_true_case_1",
+              "test_is_magic_gon_true_case_2",
+              "test_is_magic_gon_true_case_3",
+              "test_is_magic_gon_false_case",
+              "test_is_magic_gon_edge_case_single_element"
+            ],
+            "failed_test_names": [
+              "test_is_magic_gon_edge_case_empty_list"
+            ],
+            "line_coverage": 93.1,
+            "branch_coverage": 91.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpt65uibn7\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_solution_gon_side_3_known_value PASSED           [  7%]\ntest_generated.py::test_solution_gon_side_4_known_value PASSED           [ 15%]\ntest_generated.py::test_solution_no_argument_known_value PASSED          [ 23%]\ntest_generated.py::test_solution_invalid_gon_side_too_small PASSED       [ 30%]\ntest_generated.py::test_solution_invalid_gon_side_too_large PASSED       [ 38%]\ntest_generated.py::test_generate_gon_ring_3_known_example PASSED         [ 46%]\ntest_generated.py::test_generate_gon_ring_5_known_example PASSED         [ 53%]\ntest_generated.py::test_is_magic_gon_true_case_1",
+            "assertion_errors": "",
+            "missing_lines": [
+              73,
+              74
+            ],
+            "missing_branches": [
+              "68->73"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 90.14,
+            "killed": 64,
+            "survived": 5,
+            "timeout": 2,
+            "total_mutants": 71
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from itertools import permutations\nimport pytest\nfrom source_module import solution, generate_gon_ring, is_magic_gon\n\ndef test_solution_gon_side_3_known_value():\n    \"\"\"Test solution for gon_side=3 against known value.\"\"\"\n    expected = 432621513\n    assert solution(3) == expected\n\ndef test_solution_gon_side_4_known_value():\n    \"\"\"Test solution for gon_side=4 against known value.\"\"\"\n    expected = 426561813732\n    assert solution(4) == expected\n\ndef test_solution_no_argument_known_value():\n    \"\"\"Test solution with no argument (defaults to 5) against known value.\"\"\"\n    expected = 6531031914842725\n    assert solution() == expected\n\ndef test_solution_invalid_gon_side_too_small():\n    \"\"\"Test that solution raises ValueError for gon_side < 3.\"\"\"\n    with pytest.raises(ValueError, match=\"gon_side must be in the range\"):\n        solution(2)\n\ndef test_solution_invalid_gon_side_too_large():\n    \"\"\"Test that solution raises ValueError for gon_side > 5.\"\"\"\n    with pytest.raises(ValueError, match=\"gon_side must be in the range\"):\n        solution(6)\n\ndef test_generate_gon_ring_3_known_example():\n    \"\"\"Test generate_gon_ring for gon_side=3 with a specific permutation.\"\"\"\n    perm = [4, 2, 3, 5, 1, 6]\n    expected = [4, 2, 3, 5, 3, 1, 6, 1, 2]\n    assert generate_gon_ring(3, perm) == expected\n\ndef test_generate_gon_ring_5_known_example():\n    \"\"\"Test generate_gon_ring for gon_side=5 with a specific permutation.\"\"\"\n    perm = [6, 5, 4, 3, 2, 1, 7, 8, 9, 10]\n    expected = [6, 5, 4, 3, 4, 2, 1, 2, 7, 8, 7, 9, 10, 9, 5]\n    assert generate_gon_ring(5, perm) == expected\n\ndef test_is_magic_gon_true_case_1():\n    \"\"\"Test is_magic_gon for a known True case.\"\"\"\n    numbers = [4, 2, 3, 5, 3, 1, 6, 1, 2]\n    assert is_magic_gon(numbers) is True\n\ndef test_is_magic_gon_true_case_2():\n    \"\"\"Test is_magic_gon for another known True case.\"\"\"\n    numbers = [4, 3, 2, 6, 2, 1, 5, 1, 3]\n    assert is_magic_gon(numbers) is True\n\ndef test_is_magic_gon_true_case_3():\n    \"\"\"Test is_magic_gon for a third known True case.\"\"\"\n    numbers = [2, 3, 5, 4, 5, 1, 6, 1, 3]\n    assert is_magic_gon(numbers) is True\n\ndef test_is_magic_gon_false_case():\n    \"\"\"Test is_magic_gon for a known False case.\"\"\"\n    numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9]\n    assert is_magic_gon(numbers) is False\n\ndef test_is_magic_gon_edge_case_single_element():\n    \"\"\"Test is_magic_gon raises ValueError for input length not multiple of 3.\"\"\"\n    with pytest.raises(ValueError, match=\"a gon ring should have a length that is a multiple of 3\"):\n        is_magic_gon([1])\n\ndef test_is_magic_gon_edge_case_empty_list():\n    \"\"\"Test is_magic_gon raises ValueError for empty list.\"\"\"\n    with pytest.raises(ValueError, match=\"a gon ring should have a length that is a multiple of 3\"):\n        is_magic_gon([])\n\n# --- New tests from Iteration 2 ---\nfrom itertools import permutations\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import solution, generate_gon_ring, is_magic_gon\n\ndef test_solution_branch_handling_valid_inputs():\n    \"\"\"\n    Test solution function for valid gon_side inputs (3, 4, 5) to ensure correct return values\n    based on known doctest values.\n    \"\"\"\n    # Test case for gon_side = 3\n    assert solution(3) == 432621513\n    # Test case for gon_side = 4\n    assert solution(4) == 426561813732\n    # Test case for default/unspecified gon_side (which defaults to 5 based on docstring logic)\n    # Note: The docstring implies solution() calls solution(5) if no argument is passed,\n    # as solution() calls solution() which defaults gon_side=5 in the implementation context.\n    # Based on the provided code: solution() calls solution(5) implicitly if called without args,\n    # but the implementation checks for gon_side < 3 or gon_side > 5.\n    # The doctest solution() -> 6531031914842725 implies solution() calls solution(5).\n    assert solution() == 6531031914842725\n\ndef test_solution_invalid_gon_side_raises_value_error():\n    \"\"\"\n    Test that solution raises a ValueError when gon_side is outside the valid range [3, 5].\n    \"\"\"\n    with pytest.raises(ValueError, match=\"gon_side must be in the range \\[3, 5\\]\"):\n        solution(2)\n    with pytest.raises(ValueError, match=\"gon_side must be in the range \\[3, 5\\]\"):\n        solution(6)\n\ndef test_generate_gon_ring_edge_case_length():\n    \"\"\"\n    Test generate_gon_ring with minimal valid input (gon_side=3) to check ring length calculation.\n    This ensures the logic handles the initial setup correctly.\n    \"\"\"\n    # FIX: Test the minimum valid gon_side (3) with a known permutation.\n    perm = [4, 2, 3, 5, 1, 6]\n    expected = [4, 2, 3, 5, 3, 1, 6, 1, 2]\n    assert generate_gon_ring(3, perm) == expected\n\ndef test_generate_gon_ring_edge_case_length_5():\n    \"\"\"\n    Test generate_gon_ring with gon_side=5 to check the logic path for larger rings.\n    This ensures the logic handles the initial setup correctly.\n    \"\"\"\n    # FIX: Test gon_side=5 with a known permutation.\n    perm = [6, 5, 4, 3, 2, 1, 7, 8, 9, 10]\n    expected = [6, 5, 4, 3, 4, 2, 1, 2, 7, 8, 7, 9, 10, 9, 5]\n    assert generate_gon_ring(5, perm) == expected\n\ndef test_is_magic_gon_true_cases():\n    \"\"\"\n    Test is_magic_gon with all known True cases derived from the problem description.\n    \"\"\"\n    # Test case 1: Known True case\n    assert is_magic_gon([4, 2, 3, 5, 3, 1, 6, 1, 2]) is True\n    # Test case 2: Known True case\n    assert is_magic_gon([4, 3, 2, 6, 2, 1, 5, 1, 3]) is True\n    # Test case 3: Known True case\n    assert is_magic_gon([2, 3, 5, 4, 5, 1, 6, 1, 3]) is True\n\ndef test_is_magic_gon_false_case():\n    \"\"\"\n    Test is_magic_gon with a known False case to ensure correct failure path.\n    \"\"\"\n    # Test case: Known False case\n    assert is_magic_gon([1, 2, 3, 4, 5, 6, 7, 8, 9]) is False",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import solution, generate_gon_ring, is_magic_gon\n\ndef test_solution_branch_handling_valid_inputs():\n    \"\"\"\n    Test solution function for valid gon_side inputs (3, 4, 5) to ensure correct return values\n    based on known doctest values.\n    \"\"\"\n    # Test case for gon_side = 3\n    assert solution(3) == 432621513\n    # Test case for gon_side = 4\n    assert solution(4) == 426561813732\n    # Test case for default/unspecified gon_side (which defaults to 5 based on docstring logic)\n    # Note: The docstring implies solution() calls solution(5) if no argument is passed,\n    # as solution() calls solution() which defaults gon_side=5 in the implementation context.\n    # Based on the provided code: solution() calls solution(5) implicitly if called without args,\n    # but the implementation checks for gon_side < 3 or gon_side > 5.\n    # The doctest solution() -> 6531031914842725 implies solution() calls solution(5).\n    assert solution() == 6531031914842725\n\ndef test_solution_invalid_gon_side_raises_value_error():\n    \"\"\"\n    Test that solution raises a ValueError when gon_side is outside the valid range [3, 5].\n    \"\"\"\n    with pytest.raises(ValueError, match=\"gon_side must be in the range \\[3, 5\\]\"):\n        solution(2)\n    with pytest.raises(ValueError, match=\"gon_side must be in the range \\[3, 5\\]\"):\n        solution(6)\n\ndef test_generate_gon_ring_edge_case_length():\n    \"\"\"\n    Test generate_gon_ring with minimal valid input (gon_side=3) to check ring length calculation.\n    This ensures the logic handles the initial setup correctly.\n    \"\"\"\n    # FIX: Test the minimum valid gon_side (3) with a known permutation.\n    perm = [4, 2, 3, 5, 1, 6]\n    expected = [4, 2, 3, 5, 3, 1, 6, 1, 2]\n    assert generate_gon_ring(3, perm) == expected\n\ndef test_generate_gon_ring_edge_case_length_5():\n    \"\"\"\n    Test generate_gon_ring with gon_side=5 to check the logic path for larger rings.\n    This ensures the logic handles the initial setup correctly.\n    \"\"\"\n    # FIX: Test gon_side=5 with a known permutation.\n    perm = [6, 5, 4, 3, 2, 1, 7, 8, 9, 10]\n    expected = [6, 5, 4, 3, 4, 2, 1, 2, 7, 8, 7, 9, 10, 9, 5]\n    assert generate_gon_ring(5, perm) == expected\n\ndef test_is_magic_gon_true_cases():\n    \"\"\"\n    Test is_magic_gon with all known True cases derived from the problem description.\n    \"\"\"\n    # Test case 1: Known True case\n    assert is_magic_gon([4, 2, 3, 5, 3, 1, 6, 1, 2]) is True\n    # Test case 2: Known True case\n    assert is_magic_gon([4, 3, 2, 6, 2, 1, 5, 1, 3]) is True\n    # Test case 3: Known True case\n    assert is_magic_gon([2, 3, 5, 4, 5, 1, 6, 1, 3]) is True\n\ndef test_is_magic_gon_false_case():\n    \"\"\"\n    Test is_magic_gon with a known False case to ensure correct failure path.\n    \"\"\"\n    # Test case: Known False case\n    assert is_magic_gon([1, 2, 3, 4, 5, 6, 7, 8, 9]) is False\n\ndef test_is_",
+          "metrics": {
+            "tests_run": 18,
+            "tests_passed": 17,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_solution_gon_side_3_known_value",
+              "test_solution_gon_side_4_known_value",
+              "test_solution_no_argument_known_value",
+              "test_solution_invalid_gon_side_too_small",
+              "test_solution_invalid_gon_side_too_large",
+              "test_generate_gon_ring_3_known_example",
+              "test_generate_gon_ring_5_known_example",
+              "test_is_magic_gon_true_case_1",
+              "test_is_magic_gon_true_case_2",
+              "test_is_magic_gon_true_case_3",
+              "test_is_magic_gon_false_case",
+              "test_is_magic_gon_edge_case_single_element",
+              "test_solution_branch_handling_valid_inputs",
+              "test_solution_invalid_gon_side_raises_value_error",
+              "test_generate_gon_ring_edge_case_length",
+              "test_generate_gon_ring_edge_case_length_5",
+              "test_is_magic_gon_true_cases"
+            ],
+            "failed_test_names": [
+              "test_is_magic_gon_edge_case_empty_list"
+            ],
+            "line_coverage": 93.1,
+            "branch_coverage": 91.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpftbxewzw\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 18 items\n\ntest_generated.py::test_solution_gon_side_3_known_value PASSED           [  5%]\ntest_generated.py::test_solution_gon_side_4_known_value PASSED           [ 11%]\ntest_generated.py::test_solution_no_argument_known_value PASSED          [ 16%]\ntest_generated.py::test_solution_invalid_gon_side_too_small PASSED       [ 22%]\ntest_generated.py::test_solution_invalid_gon_side_too_large PASSED       [ 27%]\ntest_generated.py::test_generate_gon_ring_3_known_example PASSED         [ 33%]\ntest_generated.py::test_generate_gon_ring_5_known_example PASSED         [ 38%]\ntest_generated.py::test_is_magic_gon_true_case_1",
+            "assertion_errors": "",
+            "missing_lines": [
+              73,
+              74
+            ],
+            "missing_branches": [
+              "68->73"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 90.28,
+            "killed": 65,
+            "survived": 5,
+            "timeout": 2,
+            "total_mutants": 72
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 13,
+          "it1_tests_passed": 12,
+          "it1_pass_rate": 92.31,
+          "cur_tests_generated": 13,
+          "cur_tests_passed": 12,
+          "cur_pass_rate": 92.31,
+          "fixed_tests": 0,
+          "cov_it1": 93.1,
+          "cov_current": 93.1,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 13,
+          "it1_tests_passed": 12,
+          "it1_pass_rate": 92.31,
+          "cur_tests_generated": 18,
+          "cur_tests_passed": 17,
+          "cur_pass_rate": 94.44,
+          "fixed_tests": 5,
+          "cov_it1": 93.1,
+          "cov_current": 93.1,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from itertools import permutations\nimport pytest\nfrom source_module import solution, generate_gon_ring, is_magic_gon\n\ndef test_solution_gon_side_3_known_value():\n    \"\"\"Test solution for gon_side=3 against known value.\"\"\"\n    assert solution(3) == 432621513\n\ndef test_solution_gon_side_4_known_value():\n    \"\"\"Test solution for gon_side=4 against known value.\"\"\"\n    assert solution(4) == 426561813732\n\ndef test_solution_gon_side_5_known_value():\n    \"\"\"Test solution for gon_side=5 against known value.\"\"\"\n    # Based on the docstring, solution() implies gon_side=5 if called without arguments\n    # The known value for solution() is 6531031914842725\n    assert solution() == 6531031914842725\n\ndef test_solution_invalid_gon_side_too_small():\n    \"\"\"Test that solution raises ValueError for gon_side < 3.\"\"\"\n    with pytest.raises(ValueError, match=\"gon_side must be in the range \\[3, 5\\]\"):\n        solution(2)\n\ndef test_solution_invalid_gon_side_too_large():\n    \"\"\"Test that solution raises ValueError for gon_side > 5.\"\"\"\n    with pytest.raises(ValueError, match=\"gon_side must be in the range \\[3, 5\\]\"):\n        solution(6)\n\ndef test_generate_gon_ring_3_known_example():\n    \"\"\"Test generate_gon_ring for gon_side=3 with a known permutation.\"\"\"\n    perm = [4, 2, 3, 5, 1, 6]\n    expected = [4, 2, 3, 5, 3, 1, 6, 1, 2]\n    assert generate_gon_ring(3, perm) == expected\n\ndef test_generate_gon_ring_5_known_example():\n    \"\"\"Test generate_gon_ring for gon_side=5 with a known permutation.\"\"\"\n    perm = [6, 5, 4, 3, 2, 1, 7, 8, 9, 10]\n    expected = [6, 5, 4, 3, 4, 2, 1, 2, 7, 8, 7, 9, 10, 9, 5]\n    assert generate_gon_ring(5, perm) == expected\n\ndef test_is_magic_gon_true_case_1():\n    \"\"\"Test is_magic_gon for a known True case.\"\"\"\n    numbers = [4, 2, 3, 5, 3, 1, 6, 1, 2]\n    assert is_magic_gon(numbers) is True\n\ndef test_is_magic_gon_true_case_2():\n    \"\"\"Test is_magic_gon for another known True case.\"\"\"\n    numbers = [4, 3, 2, 6, 2, 1, 5, 1, 3]\n    assert is_magic_gon(numbers) is True\n\ndef test_is_magic_gon_true_case_3():\n    \"\"\"Test is_magic_gon for a third known True case.\"\"\"\n    numbers = [2, 3, 5, 4, 5, 1, 6, 1, 3]\n    assert is_magic_gon(numbers) is True\n\ndef test_is_magic_gon_false_case():\n    \"\"\"Test is_magic_gon for a known False case.\"\"\"\n    numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9]\n    assert is_magic_gon(numbers) is False\n\ndef test_is_magic_gon_edge_case_too_short():\n    \"\"\"Test is_magic_gon raises ValueError for length not multiple of 3.\"\"\"\n    with pytest.raises(ValueError, match=\"a gon ring should have a length that is a multiple of 3\"):\n        is_magic_gon([1, 2])\n\ndef test_is_magic_gon_edge_case_single_element():\n    \"\"\"Test is_magic_gon raises ValueError for length 1.\"\"\"",
+          "raw_output": "```python\nimport pytest\nfrom source_module import solution, generate_gon_ring, is_magic_gon\n\ndef test_solution_gon_side_3_known_value():\n    \"\"\"Test solution for gon_side=3 against known value.\"\"\"\n    assert solution(3) == 432621513\n\ndef test_solution_gon_side_4_known_value():\n    \"\"\"Test solution for gon_side=4 against known value.\"\"\"\n    assert solution(4) == 426561813732\n\ndef test_solution_gon_side_5_known_value():\n    \"\"\"Test solution for gon_side=5 against known value.\"\"\"\n    # Based on the docstring, solution() implies gon_side=5 if called without arguments\n    # The known value for solution() is 6531031914842725\n    assert solution() == 6531031914842725\n\ndef test_solution_invalid_gon_side_too_small():\n    \"\"\"Test that solution raises ValueError for gon_side < 3.\"\"\"\n    with pytest.raises(ValueError, match=\"gon_side must be in the range \\[3, 5\\]\"):\n        solution(2)\n\ndef test_solution_invalid_gon_side_too_large():\n    \"\"\"Test that solution raises ValueError for gon_side > 5.\"\"\"\n    with pytest.raises(ValueError, match=\"gon_side must be in the range \\[3, 5\\]\"):\n        solution(6)\n\ndef test_generate_gon_ring_3_known_example():\n    \"\"\"Test generate_gon_ring for gon_side=3 with a known permutation.\"\"\"\n    perm = [4, 2, 3, 5, 1, 6]\n    expected = [4, 2, 3, 5, 3, 1, 6, 1, 2]\n    assert generate_gon_ring(3, perm) == expected\n\ndef test_generate_gon_ring_5_known_example():\n    \"\"\"Test generate_gon_ring for gon_side=5 with a known permutation.\"\"\"\n    perm = [6, 5, 4, 3, 2, 1, 7, 8, 9, 10]\n    expected = [6, 5, 4, 3, 4, 2, 1, 2, 7, 8, 7, 9, 10, 9, 5]\n    assert generate_gon_ring(5, perm) == expected\n\ndef test_is_magic_gon_true_case_1():\n    \"\"\"Test is_magic_gon for a known True case.\"\"\"\n    numbers = [4, 2, 3, 5, 3, 1, 6, 1, 2]\n    assert is_magic_gon(numbers) is True\n\ndef test_is_magic_gon_true_case_2():\n    \"\"\"Test is_magic_gon for another known True case.\"\"\"\n    numbers = [4, 3, 2, 6, 2, 1, 5, 1, 3]\n    assert is_magic_gon(numbers) is True\n\ndef test_is_magic_gon_true_case_3():\n    \"\"\"Test is_magic_gon for a third known True case.\"\"\"\n    numbers = [2, 3, 5, 4, 5, 1, 6, 1, 3]\n    assert is_magic_gon(numbers) is True\n\ndef test_is_magic_gon_false_case():\n    \"\"\"Test is_magic_gon for a known False case.\"\"\"\n    numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9]\n    assert is_magic_gon(numbers) is False\n\ndef test_is_magic_gon_edge_case_too_short():\n    \"\"\"Test is_magic_gon raises ValueError for length not multiple of 3.\"\"\"\n    with pytest.raises(ValueError, match=\"a gon ring should have a length that is a multiple of 3\"):\n        is_magic_gon([1, 2])\n\ndef test_is_magic_gon_edge_case_single_element():\n    \"\"\"Test is_magic_gon raises ValueError for length 1.\"\"\"\n    with pytest.raises(ValueError, match=\"a gon ring should have a length that is",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 13,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_solution_gon_side_3_known_value",
+              "test_solution_gon_side_4_known_value",
+              "test_solution_gon_side_5_known_value",
+              "test_solution_invalid_gon_side_too_small",
+              "test_solution_invalid_gon_side_too_large",
+              "test_generate_gon_ring_3_known_example",
+              "test_generate_gon_ring_5_known_example",
+              "test_is_magic_gon_true_case_1",
+              "test_is_magic_gon_true_case_2",
+              "test_is_magic_gon_true_case_3",
+              "test_is_magic_gon_false_case",
+              "test_is_magic_gon_edge_case_too_short",
+              "test_is_magic_gon_edge_case_single_element"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 93.1,
+            "branch_coverage": 91.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp77wq39do\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_solution_gon_side_3_known_value PASSED           [  7%]\ntest_generated.py::test_solution_gon_side_4_known_value PASSED           [ 15%]\ntest_generated.py::test_solution_gon_side_5_known_value PASSED           [ 23%]\ntest_generated.py::test_solution_invalid_gon_side_too_small PASSED       [ 30%]\ntest_generated.py::test_solution_invalid_gon_side_too_large PASSED       [ 38%]\ntest_generated.py::test_generate_gon_ring_3_known_example PASSED         [ 46%]\ntest_generated.py::test_generate_gon_ring_5_known_example PASSED         [ 53%]\ntest_generated.py::test_is_magic_gon_true_case_1",
+            "assertion_errors": "",
+            "missing_lines": [
+              73,
+              74
+            ],
+            "missing_branches": [
+              "68->73"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 90.14,
+            "killed": 64,
+            "survived": 5,
+            "timeout": 2,
+            "total_mutants": 71
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from itertools import permutations\nimport pytest\nfrom source_module import solution, generate_gon_ring, is_magic_gon\n\ndef test_solution_gon_side_3_known_value():\n    \"\"\"Test solution for gon_side=3 against known value.\"\"\"\n    assert solution(3) == 432621513\n\ndef test_solution_gon_side_4_known_value():\n    \"\"\"Test solution for gon_side=4 against known value.\"\"\"\n    assert solution(4) == 426561813732\n\ndef test_solution_gon_side_5_known_value():\n    \"\"\"Test solution for gon_side=5 against known value.\"\"\"\n    # Based on the docstring, solution() implies gon_side=5 if called without arguments\n    # The known value for solution() is 6531031914842725\n    assert solution() == 6531031914842725\n\ndef test_solution_invalid_gon_side_too_small():\n    \"\"\"Test that solution raises ValueError for gon_side < 3.\"\"\"\n    with pytest.raises(ValueError, match=\"gon_side must be in the range \\[3, 5\\]\"):\n        solution(2)\n\ndef test_solution_invalid_gon_side_too_large():\n    \"\"\"Test that solution raises ValueError for gon_side > 5.\"\"\"\n    with pytest.raises(ValueError, match=\"gon_side must be in the range \\[3, 5\\]\"):\n        solution(6)\n\ndef test_generate_gon_ring_3_known_example():\n    \"\"\"Test generate_gon_ring for gon_side=3 with a known permutation.\"\"\"\n    perm = [4, 2, 3, 5, 1, 6]\n    expected = [4, 2, 3, 5, 3, 1, 6, 1, 2]\n    assert generate_gon_ring(3, perm) == expected\n\ndef test_generate_gon_ring_5_known_example():\n    \"\"\"Test generate_gon_ring for gon_side=5 with a known permutation.\"\"\"\n    perm = [6, 5, 4, 3, 2, 1, 7, 8, 9, 10]\n    expected = [6, 5, 4, 3, 4, 2, 1, 2, 7, 8, 7, 9, 10, 9, 5]\n    assert generate_gon_ring(5, perm) == expected\n\ndef test_is_magic_gon_true_case_1():\n    \"\"\"Test is_magic_gon for a known True case.\"\"\"\n    numbers = [4, 2, 3, 5, 3, 1, 6, 1, 2]\n    assert is_magic_gon(numbers) is True\n\ndef test_is_magic_gon_true_case_2():\n    \"\"\"Test is_magic_gon for another known True case.\"\"\"\n    numbers = [4, 3, 2, 6, 2, 1, 5, 1, 3]\n    assert is_magic_gon(numbers) is True\n\ndef test_is_magic_gon_true_case_3():\n    \"\"\"Test is_magic_gon for a third known True case.\"\"\"\n    numbers = [2, 3, 5, 4, 5, 1, 6, 1, 3]\n    assert is_magic_gon(numbers) is True\n\ndef test_is_magic_gon_false_case():\n    \"\"\"Test is_magic_gon for a known False case.\"\"\"\n    numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9]\n    assert is_magic_gon(numbers) is False\n\ndef test_is_magic_gon_edge_case_too_short():\n    \"\"\"Test is_magic_gon raises ValueError for length not multiple of 3.\"\"\"\n    with pytest.raises(ValueError, match=\"a gon ring should have a length that is a multiple of 3\"):\n        is_magic_gon([1, 2])\n\ndef test_is_magic_gon_edge_case_single_element():\n    \"\"\"Test is_magic_gon raises ValueError for length 1.\"\"\"\n\n# --- New tests from Iteration 2 ---\nfrom itertools import permutations\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import solution, generate_gon_ring, is_magic_gon\n\ndef test_solution_edge_case_gon_side_3():\n    \"\"\"\n    Test solution for gon_side=3, checking against the known doctest value.\n    This ensures the main solution logic works for the smallest valid input.\n    \"\"\"\n    assert solution(3) == 432621513\n\ndef test_solution_edge_case_gon_side_4():\n    \"\"\"\n    Test solution for gon_side=4, checking against the known doctest value.\n    This ensures the main solution logic works for the next valid input.\n    \"\"\"\n    assert solution(4) == 426561813732\n\ndef test_solution_edge_case_gon_side_5():\n    \"\"\"\n    Test solution for gon_side=5, checking against the known doctest value.\n    This ensures the main solution logic works for the largest valid input.\n    \"\"\"\n    assert solution(5) == 6531031914842725\n\ndef test_solution_invalid_gon_side_too_small():\n    \"\"\"\n    Test that solution raises ValueError for gon_side < 3, as per docstring.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"gon_side must be in the range\"):\n        solution(2)\n\ndef test_solution_invalid_gon_side_too_large():\n    \"\"\"\n    Test that solution raises ValueError for gon_side > 5, as per docstring.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"gon_side must be in the range\"):\n        solution(6)\n\ndef test_generate_gon_ring_3_known_example():\n    \"\"\"\n    Test generate_gon_ring with the specific example from the docstring.\n    This verifies the core ring generation logic for gon_side=3.\n    \"\"\"\n    perm = [4, 2, 3, 5, 1, 6]\n    expected = [4, 2, 3, 5, 3, 1, 6, 1, 2]\n    assert generate_gon_ring(3, perm) == expected\n\ndef test_generate_gon_ring_5_known_example():\n    \"\"\"\n    Test generate_gon_ring with the specific example from the docstring.\n    This verifies the core ring generation logic for gon_side=5.\n    \"\"\"\n    perm = [6, 5, 4, 3, 2, 1, 7, 8, 9, 10]\n    expected = [6, 5, 4, 3, 4, 2, 1, 2, 7, 8, 7, 9, 10, 9, 5]\n    assert generate_gon_ring(5, perm) == expected\n\ndef test_is_magic_gon_true_case_1():\n    \"\"\"\n    Test is_magic_gon with the first known True case from the docstring.\n    This verifies the logic for a valid magic ring structure.\n    \"\"\"\n    numbers = [4, 2, 3, 5, 3, 1, 6, 1, 2]\n    assert is_magic_gon(numbers) is True\n\ndef test_is_magic_gon_true_case_2():\n    \"\"\"\n    Test is_magic_gon with the second known True case from the docstring.\n    This verifies the logic for another valid magic ring structure.\n    \"\"\"\n    numbers = [4, 3, 2, 6, 2, 1, 5, 1, 3]\n    assert is_magic_gon(numbers) is True\n\ndef test_is_magic_gon_true_case_3():\n    \"\"\"\n    Test is_magic_gon with the third known True case from the docstring.\n    This verifies the logic for a third valid magic ring structure.\n    \"\"\"\n    numbers = [2, 3, 5, 4, 5, 1, 6, 1, 3]\n    assert is_magic_gon(numbers) is True\n\ndef test_is_magic_gon_false_case():\n    \"\"\"\n    Test is_magic_gon with the known False case from the docstring.\n    This verifies the logic for an invalid ring structure.\n    \"\"\"",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import solution, generate_gon_ring, is_magic_gon\n\ndef test_solution_edge_case_gon_side_3():\n    \"\"\"\n    Test solution for gon_side=3, checking against the known doctest value.\n    This ensures the main solution logic works for the smallest valid input.\n    \"\"\"\n    assert solution(3) == 432621513\n\ndef test_solution_edge_case_gon_side_4():\n    \"\"\"\n    Test solution for gon_side=4, checking against the known doctest value.\n    This ensures the main solution logic works for the next valid input.\n    \"\"\"\n    assert solution(4) == 426561813732\n\ndef test_solution_edge_case_gon_side_5():\n    \"\"\"\n    Test solution for gon_side=5, checking against the known doctest value.\n    This ensures the main solution logic works for the largest valid input.\n    \"\"\"\n    assert solution(5) == 6531031914842725\n\ndef test_solution_invalid_gon_side_too_small():\n    \"\"\"\n    Test that solution raises ValueError for gon_side < 3, as per docstring.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"gon_side must be in the range\"):\n        solution(2)\n\ndef test_solution_invalid_gon_side_too_large():\n    \"\"\"\n    Test that solution raises ValueError for gon_side > 5, as per docstring.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"gon_side must be in the range\"):\n        solution(6)\n\ndef test_generate_gon_ring_3_known_example():\n    \"\"\"\n    Test generate_gon_ring with the specific example from the docstring.\n    This verifies the core ring generation logic for gon_side=3.\n    \"\"\"\n    perm = [4, 2, 3, 5, 1, 6]\n    expected = [4, 2, 3, 5, 3, 1, 6, 1, 2]\n    assert generate_gon_ring(3, perm) == expected\n\ndef test_generate_gon_ring_5_known_example():\n    \"\"\"\n    Test generate_gon_ring with the specific example from the docstring.\n    This verifies the core ring generation logic for gon_side=5.\n    \"\"\"\n    perm = [6, 5, 4, 3, 2, 1, 7, 8, 9, 10]\n    expected = [6, 5, 4, 3, 4, 2, 1, 2, 7, 8, 7, 9, 10, 9, 5]\n    assert generate_gon_ring(5, perm) == expected\n\ndef test_is_magic_gon_true_case_1():\n    \"\"\"\n    Test is_magic_gon with the first known True case from the docstring.\n    This verifies the logic for a valid magic ring structure.\n    \"\"\"\n    numbers = [4, 2, 3, 5, 3, 1, 6, 1, 2]\n    assert is_magic_gon(numbers) is True\n\ndef test_is_magic_gon_true_case_2():\n    \"\"\"\n    Test is_magic_gon with the second known True case from the docstring.\n    This verifies the logic for another valid magic ring structure.\n    \"\"\"\n    numbers = [4, 3, 2, 6, 2, 1, 5, 1, 3]\n    assert is_magic_gon(numbers) is True\n\ndef test_is_magic_gon_true_case_3():\n    \"\"\"\n    Test is_magic_gon with the third known True case from the docstring.\n    This verifies the logic for a third valid magic ring structure.\n    \"\"\"\n    numbers = [2, 3, 5, 4, 5, 1, 6, 1, 3]\n    assert is_magic_gon(numbers) is True\n\ndef test_is_magic_gon_false_case():\n    \"\"\"\n    Test is_magic_gon with the known False case from the docstring.\n    This verifies the logic for an invalid ring structure.\n    \"\"\"\n    ",
+          "metrics": {
+            "tests_run": 16,
+            "tests_passed": 16,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_solution_gon_side_3_known_value",
+              "test_solution_gon_side_4_known_value",
+              "test_solution_gon_side_5_known_value",
+              "test_solution_invalid_gon_side_too_small",
+              "test_solution_invalid_gon_side_too_large",
+              "test_generate_gon_ring_3_known_example",
+              "test_generate_gon_ring_5_known_example",
+              "test_is_magic_gon_true_case_1",
+              "test_is_magic_gon_true_case_2",
+              "test_is_magic_gon_true_case_3",
+              "test_is_magic_gon_false_case",
+              "test_is_magic_gon_edge_case_too_short",
+              "test_is_magic_gon_edge_case_single_element",
+              "test_solution_edge_case_gon_side_3",
+              "test_solution_edge_case_gon_side_4",
+              "test_solution_edge_case_gon_side_5"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 93.1,
+            "branch_coverage": 91.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpjvq_22d4\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 16 items\n\ntest_generated.py::test_solution_gon_side_3_known_value PASSED           [  6%]\ntest_generated.py::test_solution_gon_side_4_known_value PASSED           [ 12%]\ntest_generated.py::test_solution_gon_side_5_known_value PASSED           [ 18%]\ntest_generated.py::test_solution_invalid_gon_side_too_small PASSED       [ 25%]\ntest_generated.py::test_solution_invalid_gon_side_too_large PASSED       [ 31%]\ntest_generated.py::test_generate_gon_ring_3_known_example PASSED         [ 37%]\ntest_generated.py::test_generate_gon_ring_5_known_example PASSED         [ 43%]\ntest_generated.py::test_is_magic_gon_true_case_1",
+            "assertion_errors": "",
+            "missing_lines": [
+              73,
+              74
+            ],
+            "missing_branches": [
+              "68->73"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 80.77,
+            "killed": 63,
+            "survived": 5,
+            "timeout": 10,
+            "total_mutants": 78
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 13,
+          "it1_tests_passed": 13,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 13,
+          "cur_tests_passed": 13,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 93.1,
+          "cov_current": 93.1,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 13,
+          "it1_tests_passed": 13,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 16,
+          "cur_tests_passed": 16,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 3,
+          "cov_it1": 93.1,
+          "cov_current": 93.1,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

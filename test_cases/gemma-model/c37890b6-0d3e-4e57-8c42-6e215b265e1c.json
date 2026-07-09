@@ -1,0 +1,264 @@
+{
+  "code_id": "c37890b6-0d3e-4e57-8c42-6e215b265e1c",
+  "source_code": "# /// script\n# requires-python = \">=3.13\"\n# dependencies = [\n#     \"beautifulsoup4\",\n#     \"httpx\",\n# ]\n\nfrom datetime import UTC, datetime\n\nimport httpx\nfrom bs4 import BeautifulSoup\n\n\ndef download_image(url: str) -> str:\n    \"\"\"\n    Download an image from a given URL by scraping the 'og:image' meta tag.\n\n    Parameters:\n        url: The URL to scrape.\n\n    Returns:\n        A message indicating the result of the operation.\n    \"\"\"\n    try:\n        response = httpx.get(url, timeout=10)\n        response.raise_for_status()\n    except httpx.RequestError as e:\n        return f\"An error occurred during the HTTP request to {url}: {e!r}\"\n\n    soup = BeautifulSoup(response.text, \"html.parser\")\n    image_meta_tag = soup.find(\"meta\", {\"property\": \"og:image\"})\n    if not image_meta_tag:\n        return \"No meta tag with property 'og:image' was found.\"\n\n    image_url = image_meta_tag.get(\"content\")\n    if not image_url:\n        return f\"Image URL not found in meta tag {image_meta_tag}.\"\n\n    try:\n        image_data = httpx.get(image_url, timeout=10).content\n    except httpx.RequestError as e:\n        return f\"An error occurred during the HTTP request to {image_url}: {e!r}\"\n    if not image_data:\n        return f\"Failed to download the image from {image_url}.\"\n\n    file_name = f\"{datetime.now(tz=UTC).astimezone():%Y-%m-%d_%H-%M-%S}.jpg\"\n    with open(file_name, \"wb\") as out_file:\n        out_file.write(image_data)\n    return f\"Image downloaded and saved in the file {file_name}\"",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from unittest.mock import call\nfrom unittest.mock import Mock\nfrom unittest.mock import MagicMock\nimport pytest\nfrom datetime import datetime, timezone\nimport httpx\nfrom bs4 import BeautifulSoup\nfrom unittest.mock import patch, MagicMock\n\nfrom source_module import download_image\n\n@pytest.fixture\ndef mock_httpx_get():\n    \"\"\"Fixture to mock httpx.get for testing.\"\"\"\n    with patch('source_module.httpx.get') as mock_get:\n        yield mock_get\n\n@pytest.fixture\ndef mock_response():\n    \"\"\"Fixture to create a mock httpx response object.\"\"\"\n    mock_resp = MagicMock()\n    mock_resp.text = \"<html><body><meta property=\\\"og:image\\\" content=\\\"http://example.com/image.jpg\\\"></body></html>\"\n    mock_resp.status_code = 200\n    mock_resp.raise_for_status.return_value = None\n    return mock_resp\n\n@pytest.fixture\ndef mock_image_download_success(mock_httpx_get):\n    \"\"\"Fixture to mock successful image download.\"\"\"\n    # Setup the first call (for the main URL)\n    mock_httpx_get.side_effect = [\n        MagicMock(status_code=200, text=\"<html>...og:image...</html>\"),  # First call (main URL)\n        MagicMock(content=b\"dummy_image_data\")                         # Second call (image URL)\n    ]\n    return mock_httpx_get\n\ndef test_download_image_success(mock_image_download_success, tmp_path):\n    \"\"\"\n    Tests the successful path where both HTTP requests succeed and the image is saved.\n    Mocks the time to ensure deterministic file naming for testing purposes.\n    \"\"\"\n    test_url = \"http://example.com/page\"\n    image_url = \"http://example.com/image.jpg\"\n    \n    # Mock datetime.now to ensure a predictable filename for testing\n    fixed_time = datetime(2023, 10, 27, 10, 30, 0, tzinfo=timezone.utc)\n    with patch('source_module.datetime') as mock_dt:\n        mock_dt.now.return_value = fixed_time\n        \n        # Mock file operations to prevent actual file writing during test\n        with patch('builtins.open', new_callable=MagicMock) as mock_file:\n            result = download_image(test_url)\n\n            # Assertions on return value\n            expected_filename_prefix = \"2023-10-27_10-30-00.jpg\"\n            assert result == f\"Image downloaded and saved in the file {expected_filename_prefix}\"\n\n            # Assertions on HTTP calls\n            assert mock_image_download_success.call_count == 2\n            \n            # Check the first request (main page)\n            mock_image_download_success.assert_any_call(test_url, timeout=10)\n            \n            # Check the second request (image download)\n            mock_image_download_success.assert_any_call(image_url, timeout=10)\n            \n            # Check file writing\n            mock_file.assert_called_once_with(pytest.path.join(tmp_path, f\"{expected_filename_prefix}\"), \"wb\")\n\n\ndef test_download_image_http_request_error_on_initial_request(mock_httpx_get):\n    \"\"\"\n    Tests the scenario where the initial request to the main URL fails (e.g., 404, connection error).\n    \"\"\"\n    test_url = \"http://nonexistent.com\"\n    error_message = \"Connection timed out\"\n    \n    # Configure httpx.get to raise an exception on the first call\n    mock_httpx_get.side_effect = httpx.ConnectError(error_message)\n\n    result = download_image(test_url)\n    \n    expected_error = f\"An error occurred during the HTTP request to {test_url}: {httpx.ConnectError(error_message)!r}\"\n    assert result == expected_error\n\n\ndef test_download_image_no_og_image_tag(mock_response):\n    \"\"\"\n    Tests the case where the response is successful but lacks the 'og:image' meta tag.\n    \"\"\"\n    test_url = \"http://example.com/no_image\"\n    \n    # Configure mock_response to return HTML without the required meta tag",
+          "raw_output": "```python\nimport pytest\nfrom datetime import datetime, timezone\nimport httpx\nfrom bs4 import BeautifulSoup\nfrom unittest.mock import patch, MagicMock\n\nfrom source_module import download_image\n\n@pytest.fixture\ndef mock_httpx_get():\n    \"\"\"Fixture to mock httpx.get for testing.\"\"\"\n    with patch('source_module.httpx.get') as mock_get:\n        yield mock_get\n\n@pytest.fixture\ndef mock_response():\n    \"\"\"Fixture to create a mock httpx response object.\"\"\"\n    mock_resp = MagicMock()\n    mock_resp.text = \"<html><body><meta property=\\\"og:image\\\" content=\\\"http://example.com/image.jpg\\\"></body></html>\"\n    mock_resp.status_code = 200\n    mock_resp.raise_for_status.return_value = None\n    return mock_resp\n\n@pytest.fixture\ndef mock_image_download_success(mock_httpx_get):\n    \"\"\"Fixture to mock successful image download.\"\"\"\n    # Setup the first call (for the main URL)\n    mock_httpx_get.side_effect = [\n        MagicMock(status_code=200, text=\"<html>...og:image...</html>\"),  # First call (main URL)\n        MagicMock(content=b\"dummy_image_data\")                         # Second call (image URL)\n    ]\n    return mock_httpx_get\n\ndef test_download_image_success(mock_image_download_success, tmp_path):\n    \"\"\"\n    Tests the successful path where both HTTP requests succeed and the image is saved.\n    Mocks the time to ensure deterministic file naming for testing purposes.\n    \"\"\"\n    test_url = \"http://example.com/page\"\n    image_url = \"http://example.com/image.jpg\"\n    \n    # Mock datetime.now to ensure a predictable filename for testing\n    fixed_time = datetime(2023, 10, 27, 10, 30, 0, tzinfo=timezone.utc)\n    with patch('source_module.datetime') as mock_dt:\n        mock_dt.now.return_value = fixed_time\n        \n        # Mock file operations to prevent actual file writing during test\n        with patch('builtins.open', new_callable=MagicMock) as mock_file:\n            result = download_image(test_url)\n\n            # Assertions on return value\n            expected_filename_prefix = \"2023-10-27_10-30-00.jpg\"\n            assert result == f\"Image downloaded and saved in the file {expected_filename_prefix}\"\n\n            # Assertions on HTTP calls\n            assert mock_image_download_success.call_count == 2\n            \n            # Check the first request (main page)\n            mock_image_download_success.assert_any_call(test_url, timeout=10)\n            \n            # Check the second request (image download)\n            mock_image_download_success.assert_any_call(image_url, timeout=10)\n            \n            # Check file writing\n            mock_file.assert_called_once_with(pytest.path.join(tmp_path, f\"{expected_filename_prefix}\"), \"wb\")\n\n\ndef test_download_image_http_request_error_on_initial_request(mock_httpx_get):\n    \"\"\"\n    Tests the scenario where the initial request to the main URL fails (e.g., 404, connection error).\n    \"\"\"\n    test_url = \"http://nonexistent.com\"\n    error_message = \"Connection timed out\"\n    \n    # Configure httpx.get to raise an exception on the first call\n    mock_httpx_get.side_effect = httpx.ConnectError(error_message)\n\n    result = download_image(test_url)\n    \n    expected_error = f\"An error occurred during the HTTP request to {test_url}: {httpx.ConnectError(error_message)!r}\"\n    assert result == expected_error\n\n\ndef test_download_image_no_og_image_tag(mock_response):\n    \"\"\"\n    Tests the case where the response is successful but lacks the 'og:image' meta tag.\n    \"\"\"\n    test_url = \"http://example.com/no_image\"\n    \n    # Configure mock_response to return HTML without the required meta tag\n    mock_response.text =",
+          "metrics": {
+            "tests_run": 3,
+            "tests_passed": 2,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_download_image_http_request_error_on_initial_request",
+              "test_download_image_no_og_image_tag"
+            ],
+            "failed_test_names": [
+              "test_download_image_success"
+            ],
+            "line_coverage": 50.0,
+            "branch_coverage": 16.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpml0rq7re\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 3 items\n\ntest_generated.py::test_download_image_success FAILED                    [ 33%]\ntest_generated.py::test_download_image_http_request_error_on_initial_request PASSED [ 66%]\ntest_generated.py::test_download_image_no_og_image_tag PASSED            [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpml0rq7re/test_generated.py:56: assert \"No meta tag ...e' was found.\" == 'Image downlo..._10-30-00.jpg'\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCo",
+            "assertion_errors": "",
+            "missing_lines": [
+              35,
+              36,
+              37,
+              39,
+              40,
+              41,
+              42,
+              43,
+              44,
+              46,
+              47,
+              48,
+              49
+            ],
+            "missing_branches": [
+              "32->35",
+              "36->37",
+              "36->39",
+              "43->44",
+              "43->46"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 8.33,
+            "killed": 2,
+            "survived": 22,
+            "timeout": 0,
+            "total_mutants": 24
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from unittest.mock import call\nfrom unittest.mock import Mock\nfrom unittest.mock import MagicMock\nimport pytest\nfrom datetime import datetime, timezone\nimport httpx\nfrom bs4 import BeautifulSoup\nfrom unittest.mock import patch, MagicMock\n\nfrom source_module import download_image\n\n@pytest.fixture\ndef mock_httpx_get():\n    \"\"\"Fixture to mock httpx.get for testing.\"\"\"\n    with patch('source_module.httpx.get') as mock_get:\n        yield mock_get\n\n@pytest.fixture\ndef mock_response():\n    \"\"\"Fixture to create a mock httpx response object.\"\"\"\n    mock_resp = MagicMock()\n    mock_resp.text = \"<html><body><meta property=\\\"og:image\\\" content=\\\"http://example.com/image.jpg\\\"></body></html>\"\n    mock_resp.status_code = 200\n    mock_resp.raise_for_status.return_value = None\n    return mock_resp\n\n@pytest.fixture\ndef mock_image_download_success(mock_httpx_get):\n    \"\"\"Fixture to mock successful image download.\"\"\"\n    # Setup the first call (for the main URL)\n    mock_httpx_get.side_effect = [\n        MagicMock(status_code=200, text=\"<html>...og:image...</html>\"),  # First call (main URL)\n        MagicMock(content=b\"dummy_image_data\")                         # Second call (image URL)\n    ]\n    return mock_httpx_get\n\ndef test_download_image_success(mock_image_download_success, tmp_path):\n    \"\"\"\n    Tests the successful path where both HTTP requests succeed and the image is saved.\n    Mocks the time to ensure deterministic file naming for testing purposes.\n    \"\"\"\n    test_url = \"http://example.com/page\"\n    image_url = \"http://example.com/image.jpg\"\n    \n    # Mock datetime.now to ensure a predictable filename for testing\n    fixed_time = datetime(2023, 10, 27, 10, 30, 0, tzinfo=timezone.utc)\n    with patch('source_module.datetime') as mock_dt:\n        mock_dt.now.return_value = fixed_time\n        \n        # Mock file operations to prevent actual file writing during test\n        with patch('builtins.open', new_callable=MagicMock) as mock_file:\n            result = download_image(test_url)\n\n            # Assertions on return value\n            expected_filename_prefix = \"2023-10-27_10-30-00.jpg\"\n            assert result == f\"Image downloaded and saved in the file {expected_filename_prefix}\"\n\n            # Assertions on HTTP calls\n            assert mock_image_download_success.call_count == 2\n            \n            # Check the first request (main page)\n            mock_image_download_success.assert_any_call(test_url, timeout=10)\n            \n            # Check the second request (image download)\n            mock_image_download_success.assert_any_call(image_url, timeout=10)\n            \n            # Check file writing\n            mock_file.assert_called_once_with(pytest.path.join(tmp_path, f\"{expected_filename_prefix}\"), \"wb\")\n\n\ndef test_download_image_http_request_error_on_initial_request(mock_httpx_get):\n    \"\"\"\n    Tests the scenario where the initial request to the main URL fails (e.g., 404, connection error).\n    \"\"\"\n    test_url = \"http://nonexistent.com\"\n    error_message = \"Connection timed out\"\n    \n    # Configure httpx.get to raise an exception on the first call\n    mock_httpx_get.side_effect = httpx.ConnectError(error_message)\n\n    result = download_image(test_url)\n    \n    expected_error = f\"An error occurred during the HTTP request to {test_url}: {httpx.ConnectError(error_message)!r}\"\n    assert result == expected_error\n\n\ndef test_download_image_no_og_image_tag(mock_response):\n    \"\"\"\n    Tests the case where the response is successful but lacks the 'og:image' meta tag.\n    \"\"\"\n    test_url = \"http://example.com/no_image\"\n    \n    # Configure mock_response to return HTML without the required meta tag",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch, MagicMock\nfrom datetime import datetime, timezone\nfrom source_module import download_image\n\n@pytest.fixture\ndef mock_httpx_get():\n    \"\"\"Fixture to mock httpx.get for both initial request and image download.\"\"\"\n    with patch('source_module.httpx.get') as mock_get:\n        yield mock_get\n\n@pytest.fixture\ndef mock_bs4_soup():\n    \"\"\"Fixture to mock BeautifulSoup object.\"\"\"\n    with patch('source_module.BeautifulSoup') as MockBS:\n        yield MockBS\n\ndef test_download_image_success(mock_httpx_get, mock_bs4_soup):\n    \"\"\"\n    FIX: Test the successful path where all steps (initial request, finding meta tag, \n    downloading image, and saving file) succeed. This covers the main success branch.\n    \"\"\"\n    # Setup mocks for successful flow\n    # 1. Mock the initial response (for the main URL)\n    mock_response_initial = MagicMock()\n    mock_response_initial.raise_for_status.return_value = None\n    \n    # 2. Mock the BeautifulSoup parsing to find the 'og:image' tag\n    mock_soup_instance = MagicMock()\n    mock_soup_instance.find.return_value = MagicMock(get=lambda k: \"http://example.com/image.jpg\" if k == \"content\" else None)\n    mock_bs4_soup.return_value = mock_soup_instance\n\n    # 3. Mock the second request (for the image URL)\n    mock_response_image = MagicMock()\n    mock_response_image.content = b\"dummy_image_data\"\n    mock_response_image.raise_for_status.return_value = None\n    \n    # Configure httpx.get to return different responses based on the call\n    def side_effect(url, timeout=None):\n        if \"http://example.com/\" in url:\n            return mock_response_initial\n        elif \"http://example.com/image.jpg\" in url:\n            return mock_response_image\n        raise Exception(\"Unexpected URL called\")\n\n    mock_httpx_get.side_effect = side_effect\n\n    # Mock file operations to prevent actual file writing during test\n    with patch('builtins.open', new_callable=MagicMock) as mock_file:\n        result = download_image(\"http://example.com/page\")\n\n        # Assertions based on expected return value and side effects\n        assert result.startswith(\"Image downloaded and saved in the file\")\n        \n        # Check if the file was opened correctly (checking the filename format is complex, \n        # checking if open was called with write mode is sufficient for coverage)\n        mock_file.assert_called_once()\n        \n        # Check if the file was written to (checking if write was called on the file handle)\n        handle = mock_file.return_value.__enter__.return_value\n        handle.write.assert_called_once_with(b\"dummy_image_data\")\n\n\ndef test_download_image_http_request_error_on_initial_request(mock_httpx_get):\n    \"\"\"\n    FIX: This test was previously passing but ensures the specific branch for \n    httpx.RequestError during the initial GET request is covered.\n    \"\"\"\n    # Setup mock to raise RequestError on the first call\n    mock_httpx_get.side_effect = httpx.RequestError(\"Connection failed\")\n\n    url = \"http://badurl.com\"\n    expected_error_message = f\"An error occurred during the HTTP request to {url}: Connection failed\"\n    \n    result = download_image(url)\n    \n    assert result == expected_error_message\n\n\ndef test_download_image_no_og_image_tag(mock_httpx_get, mock_bs4_soup):\n    \"\"\"\n    FIX: This test was previously passing but ensures the branch where BeautifulSoup \n    finds no 'og:image' meta tag is explicitly tested.\n    \"\"\"\n    # Setup mocks: Initial request succeeds, but soup finds nothing\n    mock_response_initial = MagicMock()\n    mock_response_initial.raise_for_status.return_value = None\n    \n    mock_soup_instance = MagicMock()\n    # Simulate find returning None, which is the condition for this branch\n    mock_soup_instance.find.return_value = None \n    mock_bs4",
+          "metrics": {
+            "tests_run": 3,
+            "tests_passed": 2,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_download_image_http_request_error_on_initial_request",
+              "test_download_image_no_og_image_tag"
+            ],
+            "failed_test_names": [
+              "test_download_image_success"
+            ],
+            "line_coverage": 50.0,
+            "branch_coverage": 16.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpml0rq7re\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 3 items\n\ntest_generated.py::test_download_image_success FAILED                    [ 33%]\ntest_generated.py::test_download_image_http_request_error_on_initial_request PASSED [ 66%]\ntest_generated.py::test_download_image_no_og_image_tag PASSED            [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpml0rq7re/test_generated.py:56: assert \"No meta tag ...e' was found.\" == 'Image downlo..._10-30-00.jpg'\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCo",
+            "assertion_errors": "",
+            "missing_lines": [
+              35,
+              36,
+              37,
+              39,
+              40,
+              41,
+              42,
+              43,
+              44,
+              46,
+              47,
+              48,
+              49
+            ],
+            "missing_branches": [
+              "32->35",
+              "36->37",
+              "36->39",
+              "43->44",
+              "43->46"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 8.33,
+            "killed": 2,
+            "survived": 22,
+            "timeout": 0,
+            "total_mutants": 24
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 3,
+          "it1_tests_passed": 2,
+          "it1_pass_rate": 66.67,
+          "cur_tests_generated": 3,
+          "cur_tests_passed": 2,
+          "cur_pass_rate": 66.67,
+          "fixed_tests": 0,
+          "cov_it1": 50.0,
+          "cov_current": 50.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 3,
+          "it1_tests_passed": 2,
+          "it1_pass_rate": 66.67,
+          "cur_tests_generated": 3,
+          "cur_tests_passed": 2,
+          "cur_pass_rate": 66.67,
+          "fixed_tests": 0,
+          "cov_it1": 50.0,
+          "cov_current": 50.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from unittest.mock import call\nfrom unittest.mock import Mock\nfrom unittest.mock import patch\nimport pytest\nfrom source_module import download_image\nimport httpx\nfrom bs4 import BeautifulSoup\nfrom datetime import datetime, timezone\n\n@pytest.fixture\ndef mock_response_success(tmp_path):\n    \"\"\"Fixture to mock a successful HTTP response with a valid og:image tag.\"\"\"\n    # Create a dummy HTML response text\n    html_content = \"\"\"\n    <html>\n    <head>\n        <meta property=\"og:image\" content=\"http://example.com/actual_image.jpg\">\n    </head>\n    <body>\n        <h1>Test Page</h1>\n    </body>\n    </html>\n    \"\"\"\n    # Mock the httpx.get call behavior for the initial URL\n    def mock_get(url, timeout):\n        if url == \"http://example.com/test_page\":\n            class MockResponse:\n                def __init__(self, text, status_code=200):\n                    self.text = text\n                    self.status_code = status_code\n                def raise_for_status(self):\n                    if self.status_code >= 400:\n                        raise httpx.HTTPStatusError(f\"HTTP error {self.status_code}\", request=None, response=self)\n                @property\n                def content(self):\n                    return self.text.encode('utf-8')\n            return MockResponse(html_content)\n        raise httpx.ConnectError(\"Unexpected URL\")\n\n    with pytest.MonkeyPatch.context() as m:\n        m.setattr(httpx, 'get', mock_get)\n        yield tmp_path\n\n@pytest.fixture\ndef mock_response_no_image(tmp_path):\n    \"\"\"Fixture to mock a successful HTTP response missing the og:image tag.\"\"\"\n    html_content = \"\"\"\n    <html>\n    <head>\n        <meta property=\"og:title\" content=\"Test\">\n    </head>\n    <body>\n        <h1>Test Page</h1>\n    </body>\n    </html>\n    \"\"\"\n    def mock_get(url, timeout):\n        class MockResponse:\n            def __init__(self, text, status_code=200):\n                self.text = text\n                self.status_code = status_code\n            def raise_for_status(self):\n                if self.status_code >= 400:\n                    raise httpx.HTTPStatusError(f\"HTTP error {self.status_code}\", request=None, response=self)\n            @property\n            def content(self):\n                return self.text.encode('utf-8')\n        return MockResponse(html_content)\n\n    with pytest.MonkeyPatch.context() as m:\n        m.setattr(httpx, 'get', mock_get)\n        yield tmp_path\n\n@pytest.fixture\ndef mock_image_download_failure(tmp_path):\n    \"\"\"Fixture to mock the second httpx.get call (for the image) failing.\"\"\"\n    # This fixture will be used to mock the second download attempt failing\n    def mock_image_get(url, timeout):\n        raise httpx.ConnectError(\"Failed to connect to image server\")\n\n    with pytest.MonkeyPatch.context() as m:\n        # We need to patch httpx.get twice, once for the main URL, once for the image URL.\n        # For simplicity in this setup, we'll rely on the test setup to control which call fails.\n        # Since we cannot easily control the sequence of calls across two separate httpx.get calls\n        # within a single function execution using simple patching, we will structure tests\n        # to simulate the failure path explicitly if possible, or rely on mocking the whole flow.\n        # For this specific test, we will mock the initial call to succeed, but the second call to fail.\n        \n        # We will use a more complex setup in the test itself to ensure the second call fails.\n        # This fixture will just ensure the patching context is available.\n        yield\n\ndef test_download_image_success(mock_response_success, tmp_path):\n    \"\"\"Tests the successful download, saving the file, and returning the correct message.\"\"\"\n    test_url = \"http://example.com/test_page\"\n    \n    # The fixture mocks the first call to succeed and return a valid image URL\n    result = download_image(test_url)\n    \n    # Assert the return message format\n    assert result.startswith(\"Image downloaded and saved in the file\")\n    \n    # Assert a file was created in the temporary directory",
+          "raw_output": "```python\nimport pytest\nfrom source_module import download_image\nimport httpx\nfrom bs4 import BeautifulSoup\nfrom datetime import datetime, timezone\n\n@pytest.fixture\ndef mock_response_success(tmp_path):\n    \"\"\"Fixture to mock a successful HTTP response with a valid og:image tag.\"\"\"\n    # Create a dummy HTML response text\n    html_content = \"\"\"\n    <html>\n    <head>\n        <meta property=\"og:image\" content=\"http://example.com/actual_image.jpg\">\n    </head>\n    <body>\n        <h1>Test Page</h1>\n    </body>\n    </html>\n    \"\"\"\n    # Mock the httpx.get call behavior for the initial URL\n    def mock_get(url, timeout):\n        if url == \"http://example.com/test_page\":\n            class MockResponse:\n                def __init__(self, text, status_code=200):\n                    self.text = text\n                    self.status_code = status_code\n                def raise_for_status(self):\n                    if self.status_code >= 400:\n                        raise httpx.HTTPStatusError(f\"HTTP error {self.status_code}\", request=None, response=self)\n                @property\n                def content(self):\n                    return self.text.encode('utf-8')\n            return MockResponse(html_content)\n        raise httpx.ConnectError(\"Unexpected URL\")\n\n    with pytest.MonkeyPatch.context() as m:\n        m.setattr(httpx, 'get', mock_get)\n        yield tmp_path\n\n@pytest.fixture\ndef mock_response_no_image(tmp_path):\n    \"\"\"Fixture to mock a successful HTTP response missing the og:image tag.\"\"\"\n    html_content = \"\"\"\n    <html>\n    <head>\n        <meta property=\"og:title\" content=\"Test\">\n    </head>\n    <body>\n        <h1>Test Page</h1>\n    </body>\n    </html>\n    \"\"\"\n    def mock_get(url, timeout):\n        class MockResponse:\n            def __init__(self, text, status_code=200):\n                self.text = text\n                self.status_code = status_code\n            def raise_for_status(self):\n                if self.status_code >= 400:\n                    raise httpx.HTTPStatusError(f\"HTTP error {self.status_code}\", request=None, response=self)\n            @property\n            def content(self):\n                return self.text.encode('utf-8')\n        return MockResponse(html_content)\n\n    with pytest.MonkeyPatch.context() as m:\n        m.setattr(httpx, 'get', mock_get)\n        yield tmp_path\n\n@pytest.fixture\ndef mock_image_download_failure(tmp_path):\n    \"\"\"Fixture to mock the second httpx.get call (for the image) failing.\"\"\"\n    # This fixture will be used to mock the second download attempt failing\n    def mock_image_get(url, timeout):\n        raise httpx.ConnectError(\"Failed to connect to image server\")\n\n    with pytest.MonkeyPatch.context() as m:\n        # We need to patch httpx.get twice, once for the main URL, once for the image URL.\n        # For simplicity in this setup, we'll rely on the test setup to control which call fails.\n        # Since we cannot easily control the sequence of calls across two separate httpx.get calls\n        # within a single function execution using simple patching, we will structure tests\n        # to simulate the failure path explicitly if possible, or rely on mocking the whole flow.\n        # For this specific test, we will mock the initial call to succeed, but the second call to fail.\n        \n        # We will use a more complex setup in the test itself to ensure the second call fails.\n        # This fixture will just ensure the patching context is available.\n        yield\n\ndef test_download_image_success(mock_response_success, tmp_path):\n    \"\"\"Tests the successful download, saving the file, and returning the correct message.\"\"\"\n    test_url = \"http://example.com/test_page\"\n    \n    # The fixture mocks the first call to succeed and return a valid image URL\n    result = download_image(test_url)\n    \n    # Assert the return message format\n    assert result.startswith(\"Image downloaded and saved in the file\")\n    \n    # Assert a file was created in the temporary directory\n    downloaded_files = list(tmp_path.",
+          "metrics": {
+            "tests_run": 1,
+            "tests_passed": 0,
+            "tests_failed": 1,
+            "passed_test_names": [],
+            "failed_test_names": [
+              "test_download_image_success"
+            ],
+            "line_coverage": 61.54,
+            "branch_coverage": 33.33,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpgltxe4uw\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 1 item\n\ntest_generated.py::test_download_image_success FAILED                    [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpgltxe4uw/test_generated.py:101: assert False\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n=========================== short test summary info ============================\nFAILED test_generated.py::test_download_image_success - assert False\n============================== 1 faile",
+            "assertion_errors": "",
+            "missing_lines": [
+              27,
+              28,
+              33,
+              37,
+              43,
+              44,
+              46,
+              47,
+              48,
+              49
+            ],
+            "missing_branches": [
+              "32->33",
+              "36->37",
+              "43->44",
+              "43->46"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from unittest.mock import call\nfrom unittest.mock import Mock\nfrom unittest.mock import patch\nimport pytest\nfrom source_module import download_image\nimport httpx\nfrom bs4 import BeautifulSoup\nfrom datetime import datetime, timezone\n\n@pytest.fixture\ndef mock_response_success(tmp_path):\n    \"\"\"Fixture to mock a successful HTTP response with a valid og:image tag.\"\"\"\n    # Create a dummy HTML response text\n    html_content = \"\"\"\n    <html>\n    <head>\n        <meta property=\"og:image\" content=\"http://example.com/actual_image.jpg\">\n    </head>\n    <body>\n        <h1>Test Page</h1>\n    </body>\n    </html>\n    \"\"\"\n    # Mock the httpx.get call behavior for the initial URL\n    def mock_get(url, timeout):\n        if url == \"http://example.com/test_page\":\n            class MockResponse:\n                def __init__(self, text, status_code=200):\n                    self.text = text\n                    self.status_code = status_code\n                def raise_for_status(self):\n                    if self.status_code >= 400:\n                        raise httpx.HTTPStatusError(f\"HTTP error {self.status_code}\", request=None, response=self)\n                @property\n                def content(self):\n                    return self.text.encode('utf-8')\n            return MockResponse(html_content)\n        raise httpx.ConnectError(\"Unexpected URL\")\n\n    with pytest.MonkeyPatch.context() as m:\n        m.setattr(httpx, 'get', mock_get)\n        yield tmp_path\n\n@pytest.fixture\ndef mock_response_no_image(tmp_path):\n    \"\"\"Fixture to mock a successful HTTP response missing the og:image tag.\"\"\"\n    html_content = \"\"\"\n    <html>\n    <head>\n        <meta property=\"og:title\" content=\"Test\">\n    </head>\n    <body>\n        <h1>Test Page</h1>\n    </body>\n    </html>\n    \"\"\"\n    def mock_get(url, timeout):\n        class MockResponse:\n            def __init__(self, text, status_code=200):\n                self.text = text\n                self.status_code = status_code\n            def raise_for_status(self):\n                if self.status_code >= 400:\n                    raise httpx.HTTPStatusError(f\"HTTP error {self.status_code}\", request=None, response=self)\n            @property\n            def content(self):\n                return self.text.encode('utf-8')\n        return MockResponse(html_content)\n\n    with pytest.MonkeyPatch.context() as m:\n        m.setattr(httpx, 'get', mock_get)\n        yield tmp_path\n\n@pytest.fixture\ndef mock_image_download_failure(tmp_path):\n    \"\"\"Fixture to mock the second httpx.get call (for the image) failing.\"\"\"\n    # This fixture will be used to mock the second download attempt failing\n    def mock_image_get(url, timeout):\n        raise httpx.ConnectError(\"Failed to connect to image server\")\n\n    with pytest.MonkeyPatch.context() as m:\n        # We need to patch httpx.get twice, once for the main URL, once for the image URL.\n        # For simplicity in this setup, we'll rely on the test setup to control which call fails.\n        # Since we cannot easily control the sequence of calls across two separate httpx.get calls\n        # within a single function execution using simple patching, we will structure tests\n        # to simulate the failure path explicitly if possible, or rely on mocking the whole flow.\n        # For this specific test, we will mock the initial call to succeed, but the second call to fail.\n        \n        # We will use a more complex setup in the test itself to ensure the second call fails.\n        # This fixture will just ensure the patching context is available.\n        yield\n\ndef test_download_image_success(mock_response_success, tmp_path):\n    \"\"\"Tests the successful download, saving the file, and returning the correct message.\"\"\"\n    test_url = \"http://example.com/test_page\"\n    \n    # The fixture mocks the first call to succeed and return a valid image URL\n    result = download_image(test_url)\n    \n    # Assert the return message format\n    assert result.startswith(\"Image downloaded and saved in the file\")\n    \n    # Assert a file was created in the temporary directory\n\n# --- New tests from Iteration 2 ---\nfrom unittest.mock import call\nfrom unittest.mock import MagicMock\nfrom bs4 import BeautifulSoup\nimport pytest\nfrom unittest.mock import patch, MagicMock\nfrom datetime import datetime, timezone\nfrom source_module import download_image\n\n@pytest.fixture\ndef mock_httpx_get():\n    \"\"\"Fixture to mock httpx.get globally for testing.\"\"\"\n    with patch('source_module.httpx.get') as mock_get:\n        yield mock_get\n\n@pytest.fixture\ndef mock_response_get():\n    \"\"\"Fixture to mock the response object returned by httpx.get.\"\"\"\n    def _mock_response(text=\"<html><body><meta property=\\\"og:image\\\" content=\\\"http://example.com/image.jpg\\\"></body></html>\"):\n        mock_resp = MagicMock()\n        mock_resp.text = text\n        mock_resp.status_code = 200\n        mock_resp.raise_for_status.return_value = None\n        return mock_resp\n    return _mock_response\n\ndef test_download_image_success_path(mock_httpx_get, mock_response_get, tmp_path):\n    \"\"\"\n    FIX: Test the successful path where the initial request succeeds,\n    the og:image tag is found, and the subsequent image download succeeds.\n    This covers the main success flow.\n    \"\"\"\n    # Setup mocks for the two httpx calls\n    # 1. First call (for the main URL)\n    mock_get_instance_1 = mock_httpx_get.return_value\n    mock_get_instance_1.return_value = mock_response_get()\n\n    # 2. Second call (for the image URL)\n    mock_get_instance_2 = mock_httpx_get.return_value\n    mock_get_instance_2.return_value = MagicMock(content=b\"dummy_image_data\")\n\n    test_url = \"http://example.com/page\"\n    expected_filename_prefix = datetime.now(timezone.utc).strftime(\"%Y-%m-%d_%H-%M-%S\") + \".jpg\"\n\n    result = download_image(test_url)\n\n    # Assertions based on expected return value and side effects\n    assert result.startswith(f\"Image downloaded and saved in the file {expected_filename_prefix}\")\n\n    # Check that the file was written to (checking for existence is a good proxy)\n    # Since we cannot easily check the exact filename generated by datetime.now(),\n    # we check if *any* file was created in tmp_path, or rely on the return message structure.\n    # For robust testing, we check the return message which confirms the logic path.\n    assert \"Image downloaded and saved\" in result\n\n\ndef test_download_image_http_request_error_initial(mock_httpx_get):\n    \"\"\"\n    FIX: Test the branch where the initial httpx.get fails (e.g., connection error).\n    This covers the first exception block.\n    \"\"\"\n    # Configure the mock to raise an httpx.RequestError\n    mock_httpx_get.side_effect = httpx.RequestError(\"Connection failed\")\n\n    url = \"http://badurl.com\"\n    result = download_image(url)\n\n    assert f\"An error occurred during the HTTP request to {url}: Connection failed\" in result\n\n\ndef test_download_image_no_og_image_tag_found(mock_httpx_get, mock_response_get):\n    \"\"\"\n    FIX: Test the branch where the initial request succeeds, but the 'og:image' meta tag is missing.\n    This covers the check: if not image_meta_tag:\n    \"\"\"\n    # Setup mock response to return HTML without the required meta tag\n    response_text_no_tag = \"<html><body><title>Test</title></body></html>\"\n    mock_resp = MagicMock()\n    mock_resp.text = response_text_no_tag\n    mock_resp.status_code = 200\n    mock_resp.raise_for_status.return_value = None\n    mock_httpx_get.return_value = mock_resp\n\n    url = \"http://example.com/page\"\n    result = download_image(url)\n\n    assert \"No meta tag with property 'og:image' was found.\" == result",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch, MagicMock\nfrom datetime import datetime, timezone\nfrom source_module import download_image\n\n@pytest.fixture\ndef mock_httpx_get():\n    \"\"\"Fixture to mock httpx.get globally for testing.\"\"\"\n    with patch('source_module.httpx.get') as mock_get:\n        yield mock_get\n\n@pytest.fixture\ndef mock_response_get():\n    \"\"\"Fixture to mock the response object returned by httpx.get.\"\"\"\n    def _mock_response(text=\"<html><body><meta property=\\\"og:image\\\" content=\\\"http://example.com/image.jpg\\\"></body></html>\"):\n        mock_resp = MagicMock()\n        mock_resp.text = text\n        mock_resp.status_code = 200\n        mock_resp.raise_for_status.return_value = None\n        return mock_resp\n    return _mock_response\n\ndef test_download_image_success_path(mock_httpx_get, mock_response_get, tmp_path):\n    \"\"\"\n    FIX: Test the successful path where the initial request succeeds,\n    the og:image tag is found, and the subsequent image download succeeds.\n    This covers the main success flow.\n    \"\"\"\n    # Setup mocks for the two httpx calls\n    # 1. First call (for the main URL)\n    mock_get_instance_1 = mock_httpx_get.return_value\n    mock_get_instance_1.return_value = mock_response_get()\n\n    # 2. Second call (for the image URL)\n    mock_get_instance_2 = mock_httpx_get.return_value\n    mock_get_instance_2.return_value = MagicMock(content=b\"dummy_image_data\")\n\n    test_url = \"http://example.com/page\"\n    expected_filename_prefix = datetime.now(timezone.utc).strftime(\"%Y-%m-%d_%H-%M-%S\") + \".jpg\"\n\n    result = download_image(test_url)\n\n    # Assertions based on expected return value and side effects\n    assert result.startswith(f\"Image downloaded and saved in the file {expected_filename_prefix}\")\n\n    # Check that the file was written to (checking for existence is a good proxy)\n    # Since we cannot easily check the exact filename generated by datetime.now(),\n    # we check if *any* file was created in tmp_path, or rely on the return message structure.\n    # For robust testing, we check the return message which confirms the logic path.\n    assert \"Image downloaded and saved\" in result\n\n\ndef test_download_image_http_request_error_initial(mock_httpx_get):\n    \"\"\"\n    FIX: Test the branch where the initial httpx.get fails (e.g., connection error).\n    This covers the first exception block.\n    \"\"\"\n    # Configure the mock to raise an httpx.RequestError\n    mock_httpx_get.side_effect = httpx.RequestError(\"Connection failed\")\n\n    url = \"http://badurl.com\"\n    result = download_image(url)\n\n    assert f\"An error occurred during the HTTP request to {url}: Connection failed\" in result\n\n\ndef test_download_image_no_og_image_tag_found(mock_httpx_get, mock_response_get):\n    \"\"\"\n    FIX: Test the branch where the initial request succeeds, but the 'og:image' meta tag is missing.\n    This covers the check: if not image_meta_tag:\n    \"\"\"\n    # Setup mock response to return HTML without the required meta tag\n    response_text_no_tag = \"<html><body><title>Test</title></body></html>\"\n    mock_resp = MagicMock()\n    mock_resp.text = response_text_no_tag\n    mock_resp.status_code = 200\n    mock_resp.raise_for_status.return_value = None\n    mock_httpx_get.return_value = mock_resp\n\n    url = \"http://example.com/page\"\n    result = download_image(url)\n\n    assert \"No meta tag with property 'og:image' was found.\" == result\n\n\ndef test_download_image_image_url_not_found_in_tag(mock_httpx_get, mock_response_get):\n    \"\"\"\n    FIX: Test the branch where the 'og:image' tag exists, but the 'content' attribute",
+          "metrics": {
+            "tests_run": 4,
+            "tests_passed": 1,
+            "tests_failed": 3,
+            "passed_test_names": [
+              "test_download_image_no_og_image_tag_found"
+            ],
+            "failed_test_names": [
+              "test_download_image_success",
+              "test_download_image_success_path",
+              "test_download_image_http_request_error_initial"
+            ],
+            "line_coverage": 73.08,
+            "branch_coverage": 50.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp08z24fcj\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 4 items\n\ntest_generated.py::test_download_image_success FAILED                    [ 25%]\ntest_generated.py::test_download_image_success_path FAILED               [ 50%]\ntest_generated.py::test_download_image_http_request_error_initial FAILED [ 75%]\ntest_generated.py::test_download_image_no_og_image_tag_found PASSED      [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmp08z24fcj/test_generated.py:101: assert False\n/usr/local/lib/python3.12/dist-packages/bs4/dammit.py:722: TypeError: expected string or bytes-like object, got 'MagicMock'\n/tmp/tmp08z24fcj/test_generate",
+            "assertion_errors": "",
+            "missing_lines": [
+              37,
+              43,
+              44,
+              46,
+              47,
+              48,
+              49
+            ],
+            "missing_branches": [
+              "36->37",
+              "43->44",
+              "43->46"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 20.83,
+            "killed": 5,
+            "survived": 19,
+            "timeout": 0,
+            "total_mutants": 24
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 1,
+          "it1_tests_passed": 0,
+          "it1_pass_rate": 0.0,
+          "cur_tests_generated": 1,
+          "cur_tests_passed": 0,
+          "cur_pass_rate": 0.0,
+          "fixed_tests": 0,
+          "cov_it1": 61.54,
+          "cov_current": 61.54,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 1,
+          "it1_tests_passed": 0,
+          "it1_pass_rate": 0.0,
+          "cur_tests_generated": 4,
+          "cur_tests_passed": 1,
+          "cur_pass_rate": 25.0,
+          "fixed_tests": 1,
+          "cov_it1": 61.54,
+          "cov_current": 73.08,
+          "cov_improvement": 11.54
+        }
+      ]
+    }
+  }
+}

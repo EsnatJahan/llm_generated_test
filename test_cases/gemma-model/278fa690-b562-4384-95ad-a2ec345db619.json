@@ -1,0 +1,267 @@
+{
+  "code_id": "278fa690-b562-4384-95ad-a2ec345db619",
+  "source_code": "\"\"\"\nImplements an is valid email address algorithm\n\n@ https://en.wikipedia.org/wiki/Email_address\n\"\"\"\n\nimport string\n\nemail_tests: tuple[tuple[str, bool], ...] = (\n    (\"simple@example.com\", True),\n    (\"very.common@example.com\", True),\n    (\"disposable.style.email.with+symbol@example.com\", True),\n    (\"other-email-with-hyphen@and.subdomains.example.com\", True),\n    (\"fully-qualified-domain@example.com\", True),\n    (\"user.name+tag+sorting@example.com\", True),\n    (\"x@example.com\", True),\n    (\"example-indeed@strange-example.com\", True),\n    (\"test/test@test.com\", True),\n    (\n        \"123456789012345678901234567890123456789012345678901234567890123@example.com\",\n        True,\n    ),\n    (\"admin@mailserver1\", True),\n    (\"example@s.example\", True),\n    (\"Abc.example.com\", False),\n    (\"A@b@c@example.com\", False),\n    (\"abc@example..com\", False),\n    (\"a(c)d,e:f;g<h>i[j\\\\k]l@example.com\", False),\n    (\n        \"12345678901234567890123456789012345678901234567890123456789012345@example.com\",\n        False,\n    ),\n    (\"i.like.underscores@but_its_not_allowed_in_this_part\", False),\n    (\"\", False),\n)\n\n# The maximum octets (one character as a standard unicode character is one byte)\n# that the local part and the domain part can have\nMAX_LOCAL_PART_OCTETS = 64\nMAX_DOMAIN_OCTETS = 255\n\n\ndef is_valid_email_address(email: str) -> bool:\n    \"\"\"\n    Returns True if the passed email address is valid.\n\n    The local part of the email precedes the singular @ symbol and\n    is associated with a display-name. For example, \"john.smith\"\n    The domain is stricter than the local part and follows the @ symbol.\n\n    Global email checks:\n     1. There can only be one @ symbol in the email address. Technically if the\n        @ symbol is quoted in the local-part, then it is valid, however this\n        implementation ignores \"\" for now.\n        (See https://en.wikipedia.org/wiki/Email_address#:~:text=If%20quoted,)\n     2. The local-part and the domain are limited to a certain number of octets. With\n        unicode storing a single character in one byte, each octet is equivalent to\n        a character. Hence, we can just check the length of the string.\n    Checks for the local-part:\n     3. The local-part may contain: upper and lowercase latin letters, digits 0 to 9,\n        and printable characters (!#$%&'*+-/=?^_`{|}~)\n     4. The local-part may also contain a \".\" in any place that is not the first or\n        last character, and may not have more than one \".\" consecutively.\n\n    Checks for the domain:\n     5. The domain may contain: upper and lowercase latin letters and digits 0 to 9\n     6. Hyphen \"-\", provided that it is not the first or last character\n     7. The domain may also contain a \".\" in any place that is not the first or\n        last character, and may not have more than one \".\" consecutively.\n\n    >>> for email, valid in email_tests:\n    ...     assert is_valid_email_address(email) == valid\n    \"\"\"\n\n    # (1.) Make sure that there is only one @ symbol in the email address\n    if email.count(\"@\") != 1:\n        return False\n\n    local_part, domain = email.split(\"@\")\n    # (2.) Check octet length of the local part and domain\n    if len(local_part) > MAX_LOCAL_PART_OCTETS or len(domain) > MAX_DOMAIN_OCTETS:\n        return False\n\n    # (3.) Validate the characters in the local-part\n    if any(\n        char not in string.ascii_letters + string.digits + \".(!#$%&'*+-/=?^_`{|}~)\"\n        for char in local_part\n    ):\n        return False\n\n    # (4.) Validate the placement of \".\" characters in the local-part\n    if local_part.startswith(\".\") or local_part.endswith(\".\") or \"..\" in local_part:\n        return False\n\n    # (5.) Validate the characters in the domain\n    if any(char not in string.ascii_letters + string.digits + \".-\" for char in domain):\n        return False\n\n    # (6.) Validate the placement of \"-\" characters\n    if domain.startswith(\"-\") or domain.endswith(\".\"):\n        return False\n\n    # (7.) Validate the placement of \".\" characters\n    return not (domain.startswith(\".\") or domain.endswith(\".\") or \"..\" in domain)",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import is_valid_email_address\n\n@pytest.mark.parametrize(\"email, expected\", [\n    # Cases from the provided email_tests tuple\n    (\"simple@example.com\", True),\n    (\"very.common@example.com\", True),\n    (\"disposable.style.email.with+symbol@example.com\", True),\n    (\"other-email-with-hyphen@and.subdomains.example.com\", True),\n    (\"fully-qualified-domain@example.com\", True),\n    (\"user.name+tag+sorting@example.com\", True),\n    (\"x@example.com\", True),\n    (\"example-indeed@strange-example.com\", True),\n    (\"test/test@test.com\", True),\n    (\n        \"123456789012345678901234567890123456789012345678901234567890123@example.com\",\n        True,\n    ),\n    (\"admin@mailserver1\", True),\n    (\"example@s.example\", True),\n    (\"Abc.example.com\", False),  # Local part starts with uppercase letter, but the rules allow it. Let's check the implementation logic.\n    (\"A@b@c@example.com\", False),  # Multiple @ symbols\n    (\"abc@example..com\", False),  # Consecutive dots in domain\n    (\"a(c)d,e:f;g<h>i[j\\\\k]l@example.com\", False),  # Invalid characters in local part\n    (\n        \"12345678901234567890123456789012345678901234567890123456789012345@example.com\",\n        False,  # Local part too long (MAX_LOCAL_PART_OCTETS = 64)\n    ),\n    (\"i.like.underscores@but_its_not_allowed_in_this_part\", False),  # Underscore in local part\n    (\"\", False),  # Empty string\n    \n    # Additional boundary/edge cases based on rules\n    # Local part checks\n    (\"a.b@c.d\", True),  # Valid local part dot placement\n    (\".leading@domain.com\", False),  # Local part starts with '.'\n    (\"trailing.@domain.com\", False),  # Local part ends with '.'\n    (\"a..b@domain.com\", False),  # Consecutive dots in local part\n    (\"a@b.c\", True),\n    (\"a@b..c\", False),  # Consecutive dots in domain\n    \n    # Domain checks\n    (\"user@domain-name.com\", True),  # Hyphen in domain\n    (\"user@.domain.com\", False),  # Domain starts with '.'\n    (\"user@domain.com.\", False),  # Domain ends with '.'\n    (\"user@domain..com\", False),  # Consecutive dots in domain\n    (\"user@domain.com\", True),\n    \n    # Length boundary checks (assuming MAX_LOCAL_PART_OCTETS = 64, MAX_DOMAIN_OCTETS = 255)\n    # Local part length 64 (max allowed)\n    (\"a\" * 64 + \"@domain.com\", True),\n    # Local part length 65 (too long)\n    (\"a\" * 65 + \"@domain.com\", False),\n    # Domain part length 256 (too long)\n    (\"user@\" + \"b\" * 256, False),\n    # Domain part length 255 (max allowed)\n    (\"user@\" + \"b\" * 255, True),\n    # Domain part length 257 (too long)\n    (\"user@\" + \"b\" * 257, False),\n])\ndef test_is_valid_email_address_various_cases(email, expected):\n    \"\"\"Tests various valid and invalid email formats based on defined rules and doctests.\"\"\"\n    assert is_valid_email_address(email) == expected",
+          "raw_output": "```python\nimport pytest\nfrom source_module import is_valid_email_address\n\n@pytest.mark.parametrize(\"email, expected\", [\n    # Cases from the provided email_tests tuple\n    (\"simple@example.com\", True),\n    (\"very.common@example.com\", True),\n    (\"disposable.style.email.with+symbol@example.com\", True),\n    (\"other-email-with-hyphen@and.subdomains.example.com\", True),\n    (\"fully-qualified-domain@example.com\", True),\n    (\"user.name+tag+sorting@example.com\", True),\n    (\"x@example.com\", True),\n    (\"example-indeed@strange-example.com\", True),\n    (\"test/test@test.com\", True),\n    (\n        \"123456789012345678901234567890123456789012345678901234567890123@example.com\",\n        True,\n    ),\n    (\"admin@mailserver1\", True),\n    (\"example@s.example\", True),\n    (\"Abc.example.com\", False),  # Local part starts with uppercase letter, but the rules allow it. Let's check the implementation logic.\n    (\"A@b@c@example.com\", False),  # Multiple @ symbols\n    (\"abc@example..com\", False),  # Consecutive dots in domain\n    (\"a(c)d,e:f;g<h>i[j\\\\k]l@example.com\", False),  # Invalid characters in local part\n    (\n        \"12345678901234567890123456789012345678901234567890123456789012345@example.com\",\n        False,  # Local part too long (MAX_LOCAL_PART_OCTETS = 64)\n    ),\n    (\"i.like.underscores@but_its_not_allowed_in_this_part\", False),  # Underscore in local part\n    (\"\", False),  # Empty string\n    \n    # Additional boundary/edge cases based on rules\n    # Local part checks\n    (\"a.b@c.d\", True),  # Valid local part dot placement\n    (\".leading@domain.com\", False),  # Local part starts with '.'\n    (\"trailing.@domain.com\", False),  # Local part ends with '.'\n    (\"a..b@domain.com\", False),  # Consecutive dots in local part\n    (\"a@b.c\", True),\n    (\"a@b..c\", False),  # Consecutive dots in domain\n    \n    # Domain checks\n    (\"user@domain-name.com\", True),  # Hyphen in domain\n    (\"user@.domain.com\", False),  # Domain starts with '.'\n    (\"user@domain.com.\", False),  # Domain ends with '.'\n    (\"user@domain..com\", False),  # Consecutive dots in domain\n    (\"user@domain.com\", True),\n    \n    # Length boundary checks (assuming MAX_LOCAL_PART_OCTETS = 64, MAX_DOMAIN_OCTETS = 255)\n    # Local part length 64 (max allowed)\n    (\"a\" * 64 + \"@domain.com\", True),\n    # Local part length 65 (too long)\n    (\"a\" * 65 + \"@domain.com\", False),\n    # Domain part length 256 (too long)\n    (\"user@\" + \"b\" * 256, False),\n    # Domain part length 255 (max allowed)\n    (\"user@\" + \"b\" * 255, True),\n    # Domain part length 257 (too long)\n    (\"user@\" + \"b\" * 257, False),\n])\ndef test_is_valid_email_address_various_cases(email, expected):\n    \"\"\"Tests various valid and invalid email formats based on defined rules and doctests.\"\"\"\n    assert is_valid_email_address(email) == expected\n\ndef test_is_valid_email_address_multiple_at_symbols():\n    \"\"\"Tests that emails with more than one '@'",
+          "metrics": {
+            "tests_run": 35,
+            "tests_passed": 35,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_is_valid_email_address_various_cases[simple@example.com-True]",
+              "test_is_valid_email_address_various_cases[very.common@example.com-True]",
+              "test_is_valid_email_address_various_cases[disposable.style.email.with+symbol@example.com-True]",
+              "test_is_valid_email_address_various_cases[other-email-with-hyphen@and.subdomains.example.com-True]",
+              "test_is_valid_email_address_various_cases[fully-qualified-domain@example.com-True]",
+              "test_is_valid_email_address_various_cases[user.name+tag+sorting@example.com-True]",
+              "test_is_valid_email_address_various_cases[x@example.com-True]",
+              "test_is_valid_email_address_various_cases[example-indeed@strange-example.com-True]",
+              "test_is_valid_email_address_various_cases[test/test@test.com-True]",
+              "test_is_valid_email_address_various_cases[123456789012345678901234567890123456789012345678901234567890123@example.com-True]",
+              "test_is_valid_email_address_various_cases[admin@mailserver1-True]",
+              "test_is_valid_email_address_various_cases[example@s.example-True]",
+              "test_is_valid_email_address_various_cases[Abc.example.com-False]",
+              "test_is_valid_email_address_various_cases[A@b@c@example.com-False]",
+              "test_is_valid_email_address_various_cases[abc@example..com-False]",
+              "test_is_valid_email_address_various_cases[a(c)d,e:f;g<h>i[j\\\\k]l@example.com-False]",
+              "test_is_valid_email_address_various_cases[12345678901234567890123456789012345678901234567890123456789012345@example.com-False]",
+              "test_is_valid_email_address_various_cases[i.like.underscores@but_its_not_allowed_in_this_part-False]",
+              "test_is_valid_email_address_various_cases[-False]",
+              "test_is_valid_email_address_various_cases[a.b@c.d-True]",
+              "test_is_valid_email_address_various_cases[.leading@domain.com-False]",
+              "test_is_valid_email_address_various_cases[trailing.@domain.com-False]",
+              "test_is_valid_email_address_various_cases[a..b@domain.com-False]",
+              "test_is_valid_email_address_various_cases[a@b.c-True]",
+              "test_is_valid_email_address_various_cases[a@b..c-False]",
+              "test_is_valid_email_address_various_cases[user@domain-name.com-True]",
+              "test_is_valid_email_address_various_cases[user@.domain.com-False]",
+              "test_is_valid_email_address_various_cases[user@domain.com.-False]",
+              "test_is_valid_email_address_various_cases[user@domain..com-False]",
+              "test_is_valid_email_address_various_cases[user@domain.com-True]",
+              "test_is_valid_email_address_various_cases[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@domain.com-True]",
+              "test_is_valid_email_address_various_cases[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@domain.com-False]",
+              "test_is_valid_email_address_various_cases[user@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-False]",
+              "test_is_valid_email_address_various_cases[user@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-True]",
+              "test_is_valid_email_address_various_cases[user@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-False]"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpvd5sd716\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 35 items\n\ntest_generated.py::test_is_valid_email_address_various_cases[simple@example.com-True] PASSED [  2%]\ntest_generated.py::test_is_valid_email_address_various_cases[very.common@example.com-True] PASSED [  5%]\ntest_generated.py::test_is_valid_email_address_various_cases[disposable.style.email.with+symbol@example.com-True] PASSED [  8%]\ntest_generated.py::test_is_valid_email_address_various_cases[other-email-with-hyphen@and.subdomains.example.com-True] PASSED [ 11%]\ntest_generated.py::test_is_valid_email_address_various_cases[fully-qualified-domain@example.com-True] PASSED [ 14%]\ntest_generated.py::test_is_",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 43.04,
+            "killed": 34,
+            "survived": 45,
+            "timeout": 0,
+            "total_mutants": 79
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_early_stop_pad",
+          "generated_tests": "import pytest\nfrom source_module import is_valid_email_address\n\n@pytest.mark.parametrize(\"email, expected\", [\n    # Cases from the provided email_tests tuple\n    (\"simple@example.com\", True),\n    (\"very.common@example.com\", True),\n    (\"disposable.style.email.with+symbol@example.com\", True),\n    (\"other-email-with-hyphen@and.subdomains.example.com\", True),\n    (\"fully-qualified-domain@example.com\", True),\n    (\"user.name+tag+sorting@example.com\", True),\n    (\"x@example.com\", True),\n    (\"example-indeed@strange-example.com\", True),\n    (\"test/test@test.com\", True),\n    (\n        \"123456789012345678901234567890123456789012345678901234567890123@example.com\",\n        True,\n    ),\n    (\"admin@mailserver1\", True),\n    (\"example@s.example\", True),\n    (\"Abc.example.com\", False),  # Local part starts with uppercase letter, but the rules allow it. Let's check the implementation logic.\n    (\"A@b@c@example.com\", False),  # Multiple @ symbols\n    (\"abc@example..com\", False),  # Consecutive dots in domain\n    (\"a(c)d,e:f;g<h>i[j\\\\k]l@example.com\", False),  # Invalid characters in local part\n    (\n        \"12345678901234567890123456789012345678901234567890123456789012345@example.com\",\n        False,  # Local part too long (MAX_LOCAL_PART_OCTETS = 64)\n    ),\n    (\"i.like.underscores@but_its_not_allowed_in_this_part\", False),  # Underscore in local part\n    (\"\", False),  # Empty string\n    \n    # Additional boundary/edge cases based on rules\n    # Local part checks\n    (\"a.b@c.d\", True),  # Valid local part dot placement\n    (\".leading@domain.com\", False),  # Local part starts with '.'\n    (\"trailing.@domain.com\", False),  # Local part ends with '.'\n    (\"a..b@domain.com\", False),  # Consecutive dots in local part\n    (\"a@b.c\", True),\n    (\"a@b..c\", False),  # Consecutive dots in domain\n    \n    # Domain checks\n    (\"user@domain-name.com\", True),  # Hyphen in domain\n    (\"user@.domain.com\", False),  # Domain starts with '.'\n    (\"user@domain.com.\", False),  # Domain ends with '.'\n    (\"user@domain..com\", False),  # Consecutive dots in domain\n    (\"user@domain.com\", True),\n    \n    # Length boundary checks (assuming MAX_LOCAL_PART_OCTETS = 64, MAX_DOMAIN_OCTETS = 255)\n    # Local part length 64 (max allowed)\n    (\"a\" * 64 + \"@domain.com\", True),\n    # Local part length 65 (too long)\n    (\"a\" * 65 + \"@domain.com\", False),\n    # Domain part length 256 (too long)\n    (\"user@\" + \"b\" * 256, False),\n    # Domain part length 255 (max allowed)\n    (\"user@\" + \"b\" * 255, True),\n    # Domain part length 257 (too long)\n    (\"user@\" + \"b\" * 257, False),\n])\ndef test_is_valid_email_address_various_cases(email, expected):\n    \"\"\"Tests various valid and invalid email formats based on defined rules and doctests.\"\"\"\n    assert is_valid_email_address(email) == expected",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 35,
+            "tests_passed": 35,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_is_valid_email_address_various_cases[simple@example.com-True]",
+              "test_is_valid_email_address_various_cases[very.common@example.com-True]",
+              "test_is_valid_email_address_various_cases[disposable.style.email.with+symbol@example.com-True]",
+              "test_is_valid_email_address_various_cases[other-email-with-hyphen@and.subdomains.example.com-True]",
+              "test_is_valid_email_address_various_cases[fully-qualified-domain@example.com-True]",
+              "test_is_valid_email_address_various_cases[user.name+tag+sorting@example.com-True]",
+              "test_is_valid_email_address_various_cases[x@example.com-True]",
+              "test_is_valid_email_address_various_cases[example-indeed@strange-example.com-True]",
+              "test_is_valid_email_address_various_cases[test/test@test.com-True]",
+              "test_is_valid_email_address_various_cases[123456789012345678901234567890123456789012345678901234567890123@example.com-True]",
+              "test_is_valid_email_address_various_cases[admin@mailserver1-True]",
+              "test_is_valid_email_address_various_cases[example@s.example-True]",
+              "test_is_valid_email_address_various_cases[Abc.example.com-False]",
+              "test_is_valid_email_address_various_cases[A@b@c@example.com-False]",
+              "test_is_valid_email_address_various_cases[abc@example..com-False]",
+              "test_is_valid_email_address_various_cases[a(c)d,e:f;g<h>i[j\\\\k]l@example.com-False]",
+              "test_is_valid_email_address_various_cases[12345678901234567890123456789012345678901234567890123456789012345@example.com-False]",
+              "test_is_valid_email_address_various_cases[i.like.underscores@but_its_not_allowed_in_this_part-False]",
+              "test_is_valid_email_address_various_cases[-False]",
+              "test_is_valid_email_address_various_cases[a.b@c.d-True]",
+              "test_is_valid_email_address_various_cases[.leading@domain.com-False]",
+              "test_is_valid_email_address_various_cases[trailing.@domain.com-False]",
+              "test_is_valid_email_address_various_cases[a..b@domain.com-False]",
+              "test_is_valid_email_address_various_cases[a@b.c-True]",
+              "test_is_valid_email_address_various_cases[a@b..c-False]",
+              "test_is_valid_email_address_various_cases[user@domain-name.com-True]",
+              "test_is_valid_email_address_various_cases[user@.domain.com-False]",
+              "test_is_valid_email_address_various_cases[user@domain.com.-False]",
+              "test_is_valid_email_address_various_cases[user@domain..com-False]",
+              "test_is_valid_email_address_various_cases[user@domain.com-True]",
+              "test_is_valid_email_address_various_cases[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@domain.com-True]",
+              "test_is_valid_email_address_various_cases[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@domain.com-False]",
+              "test_is_valid_email_address_various_cases[user@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-False]",
+              "test_is_valid_email_address_various_cases[user@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-True]",
+              "test_is_valid_email_address_various_cases[user@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb-False]"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpvd5sd716\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 35 items\n\ntest_generated.py::test_is_valid_email_address_various_cases[simple@example.com-True] PASSED [  2%]\ntest_generated.py::test_is_valid_email_address_various_cases[very.common@example.com-True] PASSED [  5%]\ntest_generated.py::test_is_valid_email_address_various_cases[disposable.style.email.with+symbol@example.com-True] PASSED [  8%]\ntest_generated.py::test_is_valid_email_address_various_cases[other-email-with-hyphen@and.subdomains.example.com-True] PASSED [ 11%]\ntest_generated.py::test_is_valid_email_address_various_cases[fully-qualified-domain@example.com-True] PASSED [ 14%]\ntest_generated.py::test_is_",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 43.04,
+            "killed": 34,
+            "survived": 45,
+            "timeout": 0,
+            "total_mutants": 79
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 35,
+          "it1_tests_passed": 35,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 35,
+          "cur_tests_passed": 35,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import is_valid_email_address\nimport string\n\ndef test_valid_emails_from_doctests():\n    \"\"\"Tests emails provided in the internal email_tests tuple.\"\"\"\n    # Extracting the known correct values from the source code's docstring\n    email_tests = (\n        (\"simple@example.com\", True),\n        (\"very.common@example.com\", True),\n        (\"disposable.style.email.with+symbol@example.com\", True),\n        (\"other-email-with-hyphen@and.subdomains.example.com\", True),\n        (\"fully-qualified-domain@example.com\", True),\n        (\"user.name+tag+sorting@example.com\", True),\n        (\"x@example.com\", True),\n        (\"example-indeed@strange-example.com\", True),\n        (\"test/test@test.com\", True),\n        (\n            \"123456789012345678901234567890123456789012345678901234567890123@example.com\",\n            True,\n        ),\n        (\"admin@mailserver1\", True),\n        (\"example@s.example\", True),\n        (\"Abc.example.com\", False),\n        (\"A@b@c@example.com\", False),\n        (\"abc@example..com\", False),\n        (\"a(c)d,e:f;g<h>i[j\\\\k]l@example.com\", False),\n        (\n            \"12345678901234567890123456789012345678901234567890123456789012345@example.com\",\n            False,\n        ),\n        (\"i.like.underscores@but_its_not_allowed_in_this_part\", False),\n        (\"\", False),\n    )\n\n    for email, expected in email_tests:\n        with pytest.subTest(email=email):\n            assert is_valid_email_address(email) == expected\n\ndef test_valid_local_part_characters():\n    \"\"\"Tests local part validation against allowed characters.\"\"\"\n    # Allowed: upper/lower letters, digits, and !#$%&'*+-/=?^_`{|}~\n    valid_local = \"user!#$%&'*+-/=?^_`{|}~123\"\n    assert is_valid_email_address(f\"{valid_local}@domain.com\") is True\n\n    # Invalid character: space\n    invalid_local_space = \"user name@domain.com\"\n    assert is_valid_email_address(invalid_local_space) is False\n\n    # Invalid character: @ (should fail global check)\n    invalid_local_at = \"user@name@domain.com\"\n    assert is_valid_email_address(invalid_local_at) is False\n\ndef test_local_part_dot_placement():\n    \"\"\"Tests local part rules regarding '.' placement (not start/end, no consecutive).\"\"\"\n    # Valid: dot in middle\n    valid_dot_middle = \"user.name@domain.com\"\n    assert is_valid_email_address(valid_dot_middle) is True\n\n    # Invalid: starts with dot\n    invalid_dot_start = \".user@domain.com\"\n    assert is_valid_email_address(invalid_dot_start) is False\n\n    # Invalid: ends with dot\n    invalid_dot_end = \"user.@domain.com\"\n    assert is_valid_email_address(invalid_dot_end) is False\n\n    # Invalid: consecutive dots\n    invalid_dot_consecutive = \"user..name@domain.com\"\n    assert is_valid_email_address(invalid_dot_consecutive) is False\n\ndef test_domain_part_characters():\n    \"\"\"Tests domain part validation against allowed characters (letters, digits, hyphen, dot).\"\"\"\n    # Valid: standard domain\n    valid_domain = \"sub.domain-name.com\"\n    assert is_valid_email_address(\"local@sub.domain-name.com\") is True\n\n    # Invalid character in domain (e.g., underscore)\n    invalid_domain_char",
+          "raw_output": "```python\nimport pytest\nfrom source_module import is_valid_email_address\nimport string\n\ndef test_valid_emails_from_doctests():\n    \"\"\"Tests emails provided in the internal email_tests tuple.\"\"\"\n    # Extracting the known correct values from the source code's docstring\n    email_tests = (\n        (\"simple@example.com\", True),\n        (\"very.common@example.com\", True),\n        (\"disposable.style.email.with+symbol@example.com\", True),\n        (\"other-email-with-hyphen@and.subdomains.example.com\", True),\n        (\"fully-qualified-domain@example.com\", True),\n        (\"user.name+tag+sorting@example.com\", True),\n        (\"x@example.com\", True),\n        (\"example-indeed@strange-example.com\", True),\n        (\"test/test@test.com\", True),\n        (\n            \"123456789012345678901234567890123456789012345678901234567890123@example.com\",\n            True,\n        ),\n        (\"admin@mailserver1\", True),\n        (\"example@s.example\", True),\n        (\"Abc.example.com\", False),\n        (\"A@b@c@example.com\", False),\n        (\"abc@example..com\", False),\n        (\"a(c)d,e:f;g<h>i[j\\\\k]l@example.com\", False),\n        (\n            \"12345678901234567890123456789012345678901234567890123456789012345@example.com\",\n            False,\n        ),\n        (\"i.like.underscores@but_its_not_allowed_in_this_part\", False),\n        (\"\", False),\n    )\n\n    for email, expected in email_tests:\n        with pytest.subTest(email=email):\n            assert is_valid_email_address(email) == expected\n\ndef test_valid_local_part_characters():\n    \"\"\"Tests local part validation against allowed characters.\"\"\"\n    # Allowed: upper/lower letters, digits, and !#$%&'*+-/=?^_`{|}~\n    valid_local = \"user!#$%&'*+-/=?^_`{|}~123\"\n    assert is_valid_email_address(f\"{valid_local}@domain.com\") is True\n\n    # Invalid character: space\n    invalid_local_space = \"user name@domain.com\"\n    assert is_valid_email_address(invalid_local_space) is False\n\n    # Invalid character: @ (should fail global check)\n    invalid_local_at = \"user@name@domain.com\"\n    assert is_valid_email_address(invalid_local_at) is False\n\ndef test_local_part_dot_placement():\n    \"\"\"Tests local part rules regarding '.' placement (not start/end, no consecutive).\"\"\"\n    # Valid: dot in middle\n    valid_dot_middle = \"user.name@domain.com\"\n    assert is_valid_email_address(valid_dot_middle) is True\n\n    # Invalid: starts with dot\n    invalid_dot_start = \".user@domain.com\"\n    assert is_valid_email_address(invalid_dot_start) is False\n\n    # Invalid: ends with dot\n    invalid_dot_end = \"user.@domain.com\"\n    assert is_valid_email_address(invalid_dot_end) is False\n\n    # Invalid: consecutive dots\n    invalid_dot_consecutive = \"user..name@domain.com\"\n    assert is_valid_email_address(invalid_dot_consecutive) is False\n\ndef test_domain_part_characters():\n    \"\"\"Tests domain part validation against allowed characters (letters, digits, hyphen, dot).\"\"\"\n    # Valid: standard domain\n    valid_domain = \"sub.domain-name.com\"\n    assert is_valid_email_address(\"local@sub.domain-name.com\") is True\n\n    # Invalid character in domain (e.g., underscore)\n    invalid_domain_char",
+          "metrics": {
+            "tests_run": 4,
+            "tests_passed": 2,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_valid_local_part_characters",
+              "test_local_part_dot_placement"
+            ],
+            "failed_test_names": [
+              "test_valid_emails_from_doctests",
+              "test_domain_part_characters"
+            ],
+            "line_coverage": 84.21,
+            "branch_coverage": 75.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmplt3osuch\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 4 items\n\ntest_generated.py::test_valid_emails_from_doctests FAILED                [ 25%]\ntest_generated.py::test_valid_local_part_characters PASSED               [ 50%]\ntest_generated.py::test_local_part_dot_placement PASSED                  [ 75%]\ntest_generated.py::test_domain_part_characters FAILED                    [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmplt3osuch/test_generated.py:37: AttributeError: module 'pytest' has no attribute 'subTest'\n/tmp/tmplt3osuch/test_generated.py:79: NameError: name 'invalid_domain_char' is not defined\n=================",
+            "assertion_errors": "",
+            "missing_lines": [
+              82,
+              97,
+              101
+            ],
+            "missing_branches": [
+              "81->82",
+              "96->97",
+              "100->101"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 29.11,
+            "killed": 23,
+            "survived": 56,
+            "timeout": 0,
+            "total_mutants": 79
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import is_valid_email_address\nimport string\n\ndef test_valid_emails_from_doctests():\n    \"\"\"Tests emails provided in the internal email_tests tuple.\"\"\"\n    # Extracting the known correct values from the source code's docstring\n    email_tests = (\n        (\"simple@example.com\", True),\n        (\"very.common@example.com\", True),\n        (\"disposable.style.email.with+symbol@example.com\", True),\n        (\"other-email-with-hyphen@and.subdomains.example.com\", True),\n        (\"fully-qualified-domain@example.com\", True),\n        (\"user.name+tag+sorting@example.com\", True),\n        (\"x@example.com\", True),\n        (\"example-indeed@strange-example.com\", True),\n        (\"test/test@test.com\", True),\n        (\n            \"123456789012345678901234567890123456789012345678901234567890123@example.com\",\n            True,\n        ),\n        (\"admin@mailserver1\", True),\n        (\"example@s.example\", True),\n        (\"Abc.example.com\", False),\n        (\"A@b@c@example.com\", False),\n        (\"abc@example..com\", False),\n        (\"a(c)d,e:f;g<h>i[j\\\\k]l@example.com\", False),\n        (\n            \"12345678901234567890123456789012345678901234567890123456789012345@example.com\",\n            False,\n        ),\n        (\"i.like.underscores@but_its_not_allowed_in_this_part\", False),\n        (\"\", False),\n    )\n\n    for email, expected in email_tests:\n        with pytest.subTest(email=email):\n            assert is_valid_email_address(email) == expected\n\ndef test_valid_local_part_characters():\n    \"\"\"Tests local part validation against allowed characters.\"\"\"\n    # Allowed: upper/lower letters, digits, and !#$%&'*+-/=?^_`{|}~\n    valid_local = \"user!#$%&'*+-/=?^_`{|}~123\"\n    assert is_valid_email_address(f\"{valid_local}@domain.com\") is True\n\n    # Invalid character: space\n    invalid_local_space = \"user name@domain.com\"\n    assert is_valid_email_address(invalid_local_space) is False\n\n    # Invalid character: @ (should fail global check)\n    invalid_local_at = \"user@name@domain.com\"\n    assert is_valid_email_address(invalid_local_at) is False\n\ndef test_local_part_dot_placement():\n    \"\"\"Tests local part rules regarding '.' placement (not start/end, no consecutive).\"\"\"\n    # Valid: dot in middle\n    valid_dot_middle = \"user.name@domain.com\"\n    assert is_valid_email_address(valid_dot_middle) is True\n\n    # Invalid: starts with dot\n    invalid_dot_start = \".user@domain.com\"\n    assert is_valid_email_address(invalid_dot_start) is False\n\n    # Invalid: ends with dot\n    invalid_dot_end = \"user.@domain.com\"\n    assert is_valid_email_address(invalid_dot_end) is False\n\n    # Invalid: consecutive dots\n    invalid_dot_consecutive = \"user..name@domain.com\"\n    assert is_valid_email_address(invalid_dot_consecutive) is False\n\ndef test_domain_part_characters():\n    \"\"\"Tests domain part validation against allowed characters (letters, digits, hyphen, dot).\"\"\"\n    # Valid: standard domain\n    valid_domain = \"sub.domain-name.com\"\n    assert is_valid_email_address(\"local@sub.domain-name.com\") is True\n\n    # Invalid character in domain (e.g., underscore)\n    invalid_domain_char\n\n# --- New tests from Iteration 2 ---\nimport string\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import is_valid_email_address\n\ndef test_local_part_dot_placement_edge_cases():\n    \"\"\"\n    FIX: This test covers the branch related to local part dot placement checks,\n    specifically testing cases that should fail based on rules 4 (startswith/endswith/..)\n    and ensuring the logic handles boundary conditions correctly.\n    \"\"\"\n    # Test case: Local part starts with a dot\n    assert is_valid_email_address(\".test@example.com\") == False\n    # Test case: Local part ends with a dot\n    assert is_valid_email_address(\"test.@example.com\") == False\n    # Test case: Local part contains consecutive dots\n    assert is_valid_email_address(\"test..name@example.com\") == False\n\ndef test_domain_part_hyphen_placement_edge_cases():\n    \"\"\"\n    FIX: This test covers the branch related to domain part hyphen placement checks,\n    specifically testing cases that should fail based on rule 6 (startswith/endswith)\n    and rule 7 (consecutive dots).\n    \"\"\"\n    # Test case: Domain starts with a hyphen\n    assert is_valid_email_address(\"user@-example.com\") == False\n    # Test case: Domain ends with a hyphen (Rule 6 check: domain.endswith(\"-\") is not explicitly checked, but domain.endswith(\".\") is checked in rule 6, let's test domain ending with hyphen)\n    # Re-reading rule 6: \"Hyphen \"-\", provided that it is not the first or last character\"\n    # The code checks: if domain.startswith(\"-\") or domain.endswith(\".\"): return False\n    # It misses checking domain.endswith(\"-\"). Let's test that.\n    assert is_valid_email_address(\"user@example-.com\") == False # Should fail because '-' is the last character of the domain\n    \n    # Test case: Domain contains consecutive dots (Rule 7 check)\n    assert is_valid_email_address(\"user@example..com\") == False\n\ndef test_local_part_character_validation_failure():\n    \"\"\"\n    FIX: This test ensures that characters invalid for the local part (Rule 3) cause a failure.\n    This helps cover the logic inside the 'any(...)' check for local_part validation.\n    \"\"\"\n    # Test case: Local part contains an invalid character (e.g., space)\n    assert is_valid_email_address(\"user name@example.com\") == False\n\ndef test_domain_part_character_validation_failure():\n    \"\"\"\n    FIX: This test ensures that characters invalid for the domain part (Rule 5) cause a failure.\n    This helps cover the logic inside the 'any(...)' check for domain validation.\n    \"\"\"\n    # Test case: Domain contains an invalid character (e.g., underscore, which is not allowed in domain parts based on rule 5)\n    assert is_valid_email_address(\"user@example_domain.com\") == False\n\ndef test_local_part_length_boundary():\n    \"\"\"\n    Test boundary condition for local part length (MAX_LOCAL_PART_OCTETS = 64).\n    \"\"\"\n    # Test case: Local part exactly at the maximum allowed length (64 chars)\n    valid_local_part = \"a\" * 64\n    assert is_valid_email_address(f\"{valid_local_part}@example.com\") == True\n\n    # Test case: Local part one character over the maximum allowed length (65 chars)\n    invalid_local_part = \"a\" * 65\n    assert is_valid_email_address(f\"{invalid_local_part}@example.com\") == False\n\ndef test_domain_part_length_boundary():\n    \"\"\"\n    Test boundary condition for domain part length (MAX_DOMAIN_OCTETS = 255).\n    \"\"\"\n    # Test case: Domain exactly at the maximum allowed length (255 chars)\n    valid_domain = \"a\" * 255\n    assert is_valid_email_address(\"user@\" + valid_domain) == True\n\n    # Test case: Domain one character over the maximum allowed length (256 chars)\n    invalid_domain = \"a\" * 256\n    assert is_valid_email_address(\"user@\" + invalid_domain) == False",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import is_valid_email_address\n\ndef test_local_part_dot_placement_edge_cases():\n    \"\"\"\n    FIX: This test covers the branch related to local part dot placement checks,\n    specifically testing cases that should fail based on rules 4 (startswith/endswith/..)\n    and ensuring the logic handles boundary conditions correctly.\n    \"\"\"\n    # Test case: Local part starts with a dot\n    assert is_valid_email_address(\".test@example.com\") == False\n    # Test case: Local part ends with a dot\n    assert is_valid_email_address(\"test.@example.com\") == False\n    # Test case: Local part contains consecutive dots\n    assert is_valid_email_address(\"test..name@example.com\") == False\n\ndef test_domain_part_hyphen_placement_edge_cases():\n    \"\"\"\n    FIX: This test covers the branch related to domain part hyphen placement checks,\n    specifically testing cases that should fail based on rule 6 (startswith/endswith)\n    and rule 7 (consecutive dots).\n    \"\"\"\n    # Test case: Domain starts with a hyphen\n    assert is_valid_email_address(\"user@-example.com\") == False\n    # Test case: Domain ends with a hyphen (Rule 6 check: domain.endswith(\"-\") is not explicitly checked, but domain.endswith(\".\") is checked in rule 6, let's test domain ending with hyphen)\n    # Re-reading rule 6: \"Hyphen \"-\", provided that it is not the first or last character\"\n    # The code checks: if domain.startswith(\"-\") or domain.endswith(\".\"): return False\n    # It misses checking domain.endswith(\"-\"). Let's test that.\n    assert is_valid_email_address(\"user@example-.com\") == False # Should fail because '-' is the last character of the domain\n    \n    # Test case: Domain contains consecutive dots (Rule 7 check)\n    assert is_valid_email_address(\"user@example..com\") == False\n\ndef test_local_part_character_validation_failure():\n    \"\"\"\n    FIX: This test ensures that characters invalid for the local part (Rule 3) cause a failure.\n    This helps cover the logic inside the 'any(...)' check for local_part validation.\n    \"\"\"\n    # Test case: Local part contains an invalid character (e.g., space)\n    assert is_valid_email_address(\"user name@example.com\") == False\n\ndef test_domain_part_character_validation_failure():\n    \"\"\"\n    FIX: This test ensures that characters invalid for the domain part (Rule 5) cause a failure.\n    This helps cover the logic inside the 'any(...)' check for domain validation.\n    \"\"\"\n    # Test case: Domain contains an invalid character (e.g., underscore, which is not allowed in domain parts based on rule 5)\n    assert is_valid_email_address(\"user@example_domain.com\") == False\n\ndef test_local_part_length_boundary():\n    \"\"\"\n    Test boundary condition for local part length (MAX_LOCAL_PART_OCTETS = 64).\n    \"\"\"\n    # Test case: Local part exactly at the maximum allowed length (64 chars)\n    valid_local_part = \"a\" * 64\n    assert is_valid_email_address(f\"{valid_local_part}@example.com\") == True\n\n    # Test case: Local part one character over the maximum allowed length (65 chars)\n    invalid_local_part = \"a\" * 65\n    assert is_valid_email_address(f\"{invalid_local_part}@example.com\") == False\n\ndef test_domain_part_length_boundary():\n    \"\"\"\n    Test boundary condition for domain part length (MAX_DOMAIN_OCTETS = 255).\n    \"\"\"\n    # Test case: Domain exactly at the maximum allowed length (255 chars)\n    valid_domain = \"a\" * 255\n    assert is_valid_email_address(\"user@\" + valid_domain) == True\n\n    # Test case: Domain one character over the maximum allowed length (256 chars)\n    invalid_domain = \"a\" * 256\n    assert is_valid_email_address(\"user@\" + invalid_domain) == False\n\ndef test_global_check_multiple_at_symbols():\n    \"\"\"\n    Test the global check (Rule 1): must have exactly one '@' symbol.",
+          "metrics": {
+            "tests_run": 10,
+            "tests_passed": 7,
+            "tests_failed": 3,
+            "passed_test_names": [
+              "test_valid_local_part_characters",
+              "test_local_part_dot_placement",
+              "test_local_part_dot_placement_edge_cases",
+              "test_local_part_character_validation_failure",
+              "test_domain_part_character_validation_failure",
+              "test_local_part_length_boundary",
+              "test_domain_part_length_boundary"
+            ],
+            "failed_test_names": [
+              "test_valid_emails_from_doctests",
+              "test_domain_part_characters",
+              "test_domain_part_hyphen_placement_edge_cases"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp5sin6knh\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 10 items\n\ntest_generated.py::test_valid_emails_from_doctests FAILED                [ 10%]\ntest_generated.py::test_valid_local_part_characters PASSED               [ 20%]\ntest_generated.py::test_local_part_dot_placement PASSED                  [ 30%]\ntest_generated.py::test_domain_part_characters FAILED                    [ 40%]\ntest_generated.py::test_local_part_dot_placement_edge_cases PASSED       [ 50%]\ntest_generated.py::test_domain_part_hyphen_placement_edge_cases FAILED   [ 60%]\ntest_generated.py::test_local_part_character_validation_failure PASSED   [ 70%]\ntest_generated.py::test_domain_part_character_va",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 37.97,
+            "killed": 30,
+            "survived": 49,
+            "timeout": 0,
+            "total_mutants": 79
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 4,
+          "it1_tests_passed": 2,
+          "it1_pass_rate": 50.0,
+          "cur_tests_generated": 4,
+          "cur_tests_passed": 2,
+          "cur_pass_rate": 50.0,
+          "fixed_tests": 0,
+          "cov_it1": 84.21,
+          "cov_current": 84.21,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 4,
+          "it1_tests_passed": 2,
+          "it1_pass_rate": 50.0,
+          "cur_tests_generated": 10,
+          "cur_tests_passed": 7,
+          "cur_pass_rate": 70.0,
+          "fixed_tests": 5,
+          "cov_it1": 84.21,
+          "cov_current": 100.0,
+          "cov_improvement": 15.79
+        }
+      ]
+    }
+  }
+}

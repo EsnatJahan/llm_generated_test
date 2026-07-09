@@ -1,0 +1,253 @@
+{
+  "code_id": "0b89cd90-dc53-4982-8fa2-ca13dae1fc93",
+  "source_code": "from __future__ import annotations\n\n\ndef print_distance(distance: list[float], src):\n    print(f\"Vertex\\tShortest Distance from vertex {src}\")\n    for i, d in enumerate(distance):\n        print(f\"{i}\\t\\t{d}\")\n\n\ndef check_negative_cycle(\n    graph: list[dict[str, int]], distance: list[float], edge_count: int\n):\n    for j in range(edge_count):\n        u, v, w = (graph[j][k] for k in [\"src\", \"dst\", \"weight\"])\n        if distance[u] != float(\"inf\") and distance[u] + w < distance[v]:\n            return True\n    return False\n\n\ndef bellman_ford(\n    graph: list[dict[str, int]], vertex_count: int, edge_count: int, src: int\n) -> list[float]:\n    \"\"\"\n    Returns shortest paths from a vertex src to all\n    other vertices.\n    >>> edges = [(2, 1, -10), (3, 2, 3), (0, 3, 5), (0, 1, 4)]\n    >>> g = [{\"src\": s, \"dst\": d, \"weight\": w} for s, d, w in edges]\n    >>> bellman_ford(g, 4, 4, 0)\n    [0.0, -2.0, 8.0, 5.0]\n    >>> g = [{\"src\": s, \"dst\": d, \"weight\": w} for s, d, w in edges + [(1, 3, 5)]]\n    >>> bellman_ford(g, 4, 5, 0)\n    Traceback (most recent call last):\n     ...\n    Exception: Negative cycle found\n    \"\"\"\n    distance = [float(\"inf\")] * vertex_count\n    distance[src] = 0.0\n\n    for _ in range(vertex_count - 1):\n        for j in range(edge_count):\n            u, v, w = (graph[j][k] for k in [\"src\", \"dst\", \"weight\"])\n\n            if distance[u] != float(\"inf\") and distance[u] + w < distance[v]:\n                distance[v] = distance[u] + w\n\n    negative_cycle_exists = check_negative_cycle(graph, distance, edge_count)\n    if negative_cycle_exists:\n        raise Exception(\"Negative cycle found\")\n\n    return distance",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import print_distance, check_negative_cycle, bellman_ford\n\ndef test_print_distance_output():\n    \"\"\"Tests that print_distance prints the expected formatted output.\"\"\"\n    distance = [0.0, 1.0, 5.0]\n    src = 2\n    \n    # Capture stdout to check printed output\n    with pytest.capfd() as capfd:\n        print_distance(distance, src)\n        \n        # Check if the expected header is printed\n        output = \"\".join(capfd.readouterr().output)\n        assert \"Vertex\\tShortest Distance from vertex 2\" in output\n        # Check if distances are printed correctly (index 0: 0.0, index 1: 1.0, index 2: 5.0)\n        assert \"0\\t\\t0.0\" in output\n        assert \"1\\t\\t1.0\" in output\n        assert \"2\\t\\t5.0\" in output\n\ndef test_check_negative_cycle_no_cycle():\n    \"\"\"Tests check_negative_cycle when no negative cycle exists.\"\"\"\n    # Graph structure: 4 vertices, 4 edges\n    # Edge 0: src=0, dst=3, weight=5\n    # Edge 1: src=2, dst=1, weight=-10\n    # Edge 2: src=3, dst=2, weight=3\n    # Edge 3: src=0, dst=1, weight=4\n    graph = [\n        {\"src\": 0, \"dst\": 3, \"weight\": 5},\n        {\"src\": 2, \"dst\": 1, \"weight\": -10},\n        {\"src\": 3, \"dst\": 2, \"weight\": 3},\n        {\"src\": 0, \"dst\": 1, \"weight\": 4},\n    ]\n    # Initial distances (assuming they are reachable or handled)\n    distance = [0.0, float(\"inf\"), float(\"inf\"), float(\"inf\")]\n    edge_count = 4\n    \n    # In this setup, no negative cycle should exist.\n    assert check_negative_cycle(graph, distance, edge_count) is False\n\ndef test_check_negative_cycle_with_negative_cycle():\n    \"\"\"Tests check_negative_cycle when a negative cycle is present.\"\"\"\n    # Graph structure designed to have a negative cycle: 0 -> 1 (-1), 1 -> 0 (1)\n    graph = [\n        {\"src\": 0, \"dst\": 1, \"weight\": -1},\n        {\"src\": 1, \"dst\": 0, \"weight\": 1},\n    ]\n    # Initial distances\n    distance = [0.0, float(\"inf\")]\n    edge_count = 2\n    \n    # If we run Bellman-Ford for 1 iteration, distance[1] becomes -1.0.\n    # In the check_negative_cycle, if distance[0] + (-1) < distance[1] (0.0 - 1.0 < -1.0) -> False\n    # If distance[1] + 1 < distance[0] (-1.0 + 1 < 0.0) -> False\n    # Wait, the check_negative_cycle checks if relaxation is still possible after V-1 iterations.\n    # Let's set distances such that relaxation is possible.\n    distance_for_cycle = [0.0, 0.0] # Start both at 0 for testing cycle detection logic\n    \n    # With distance=[0.0, 0.0]:\n    # Edge 0 (0->1, w=-1): distance[0] + (-1) < distance[1] => 0.0 - 1.0 < 0.0 => -1.0 < 0.0 (True) -> Should return True\n    assert check_negative_cycle(graph, distance_for_cycle, edge_count) is True\n\ndef test_bellman_ford_standard_case():\n    \"\"\"Tests bellman_ford with the example provided in the docstring.\"\"\"\n    edges = [(2, 1, -10), (3, 2, 3), (0, 3, 5), (0, 1, 4)]\n    g = [{\"src\": s, \"dst\": d, \"weight\": w} for s, d, w in edges]\n    vertex_count = 4\n    edge",
+          "raw_output": "```python\nimport pytest\nfrom source_module import print_distance, check_negative_cycle, bellman_ford\n\ndef test_print_distance_output():\n    \"\"\"Tests that print_distance prints the expected formatted output.\"\"\"\n    distance = [0.0, 1.0, 5.0]\n    src = 2\n    \n    # Capture stdout to check printed output\n    with pytest.capfd() as capfd:\n        print_distance(distance, src)\n        \n        # Check if the expected header is printed\n        output = \"\".join(capfd.readouterr().output)\n        assert \"Vertex\\tShortest Distance from vertex 2\" in output\n        # Check if distances are printed correctly (index 0: 0.0, index 1: 1.0, index 2: 5.0)\n        assert \"0\\t\\t0.0\" in output\n        assert \"1\\t\\t1.0\" in output\n        assert \"2\\t\\t5.0\" in output\n\ndef test_check_negative_cycle_no_cycle():\n    \"\"\"Tests check_negative_cycle when no negative cycle exists.\"\"\"\n    # Graph structure: 4 vertices, 4 edges\n    # Edge 0: src=0, dst=3, weight=5\n    # Edge 1: src=2, dst=1, weight=-10\n    # Edge 2: src=3, dst=2, weight=3\n    # Edge 3: src=0, dst=1, weight=4\n    graph = [\n        {\"src\": 0, \"dst\": 3, \"weight\": 5},\n        {\"src\": 2, \"dst\": 1, \"weight\": -10},\n        {\"src\": 3, \"dst\": 2, \"weight\": 3},\n        {\"src\": 0, \"dst\": 1, \"weight\": 4},\n    ]\n    # Initial distances (assuming they are reachable or handled)\n    distance = [0.0, float(\"inf\"), float(\"inf\"), float(\"inf\")]\n    edge_count = 4\n    \n    # In this setup, no negative cycle should exist.\n    assert check_negative_cycle(graph, distance, edge_count) is False\n\ndef test_check_negative_cycle_with_negative_cycle():\n    \"\"\"Tests check_negative_cycle when a negative cycle is present.\"\"\"\n    # Graph structure designed to have a negative cycle: 0 -> 1 (-1), 1 -> 0 (1)\n    graph = [\n        {\"src\": 0, \"dst\": 1, \"weight\": -1},\n        {\"src\": 1, \"dst\": 0, \"weight\": 1},\n    ]\n    # Initial distances\n    distance = [0.0, float(\"inf\")]\n    edge_count = 2\n    \n    # If we run Bellman-Ford for 1 iteration, distance[1] becomes -1.0.\n    # In the check_negative_cycle, if distance[0] + (-1) < distance[1] (0.0 - 1.0 < -1.0) -> False\n    # If distance[1] + 1 < distance[0] (-1.0 + 1 < 0.0) -> False\n    # Wait, the check_negative_cycle checks if relaxation is still possible after V-1 iterations.\n    # Let's set distances such that relaxation is possible.\n    distance_for_cycle = [0.0, 0.0] # Start both at 0 for testing cycle detection logic\n    \n    # With distance=[0.0, 0.0]:\n    # Edge 0 (0->1, w=-1): distance[0] + (-1) < distance[1] => 0.0 - 1.0 < 0.0 => -1.0 < 0.0 (True) -> Should return True\n    assert check_negative_cycle(graph, distance_for_cycle, edge_count) is True\n\ndef test_bellman_ford_standard_case():\n    \"\"\"Tests bellman_ford with the example provided in the docstring.\"\"\"\n    edges = [(2, 1, -10), (3, 2, 3), (0, 3, 5), (0, 1, 4)]\n    g = [{\"src\": s, \"dst\": d, \"weight\": w} for s, d, w in edges]\n    vertex_count = 4\n    edge",
+          "metrics": {
+            "tests_run": 4,
+            "tests_passed": 1,
+            "tests_failed": 3,
+            "passed_test_names": [
+              "test_check_negative_cycle_with_negative_cycle"
+            ],
+            "failed_test_names": [
+              "test_print_distance_output",
+              "test_check_negative_cycle_no_cycle",
+              "test_bellman_ford_standard_case"
+            ],
+            "line_coverage": 34.78,
+            "branch_coverage": 14.29,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpo5e_ygsk\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 4 items\n\ntest_generated.py::test_print_distance_output FAILED                     [ 25%]\ntest_generated.py::test_check_negative_cycle_no_cycle FAILED             [ 50%]\ntest_generated.py::test_check_negative_cycle_with_negative_cycle PASSED  [ 75%]\ntest_generated.py::test_bellman_ford_standard_case FAILED                [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpo5e_ygsk/test_generated.py:11: AttributeError: module 'pytest' has no attribute 'capfd'\n/tmp/tmpo5e_ygsk/test_generated.py:40: AssertionError: assert True is False\n/tmp/tmpo5e_ygsk/test_generated.py:",
+            "assertion_errors": "",
+            "missing_lines": [
+              5,
+              6,
+              7,
+              17,
+              36,
+              37,
+              39,
+              40,
+              41,
+              43,
+              44,
+              46,
+              47,
+              48,
+              50
+            ],
+            "missing_branches": [
+              "6->-4",
+              "6->7",
+              "13->17",
+              "15->13",
+              "39->40",
+              "39->46",
+              "40->39",
+              "40->41",
+              "43->40",
+              "43->44",
+              "47->48",
+              "47->50"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 21.21,
+            "killed": 7,
+            "survived": 26,
+            "timeout": 0,
+            "total_mutants": 33
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import bellman_ford, check_negative_cycle\n\ndef test_bellman_ford_doc_test_standard_case():\n    \"\"\"\n    Test the standard case provided in the docstring for bellman_ford.\n    This verifies the core functionality against the known correct output.\n    \"\"\"\n    edges = [(2, 1, -10), (3, 2, 3), (0, 3, 5), (0, 1, 4)]\n    g = [{\"src\": s, \"dst\": d, \"weight\": w} for s, d, w in edges]\n    expected = [0.0, -2.0, 8.0, 5.0]\n    result = bellman_ford(g, 4, 4, 0)\n    assert result == expected\n\ndef test_bellman_ford_with_extra_edge_raises_negative_cycle():\n    \"\"\"\n    Test the case where adding an edge creates a negative cycle,\n    which should raise an Exception as per the docstring.\n    \"\"\"\n    edges = [(2, 1, -10), (3, 2, 3), (0, 3, 5), (0, 1, 4), (1, 3, 5)]\n    g = [{\"src\": s, \"dst\": d, \"weight\": w} for s, d, w in edges]\n    \n    with pytest.raises(Exception, match=\"Negative cycle found\"):\n        bellman_ford(g, 4, 5, 0)\n\ndef test_bellman_ford_no_negative_cycle_simple_case():\n    \"\"\"\n    Test a simple graph structure to ensure correct path calculation when no\n    negative cycles are present.\n    \"\"\"\n    # Graph: 0 -> 1 (weight 1), 0 -> 2 (weight 4)\n    edges = [(0, 1, 1), (0, 2, 4)]\n    g = [{\"src\": s, \"dst\": d, \"weight\": w} for s, d, w in edges]\n    vertex_count = 3\n    src = 0\n    \n    # Expected distances: [0.0, 1.0, 4.0]\n    expected = [0.0, 1.0, 4.0]\n    result = bellman_ford(g, vertex_count, 2, src)\n    assert result == expected\n\ndef test_bellman_ford_disconnected_graph():\n    \"\"\"\n    Test a graph where some vertices are unreachable from the source.\n    These should remain at infinity.\n    \"\"\"\n    # Graph: 0 -> 1 (weight 1)\n    edges = [(0, 1, 1)]\n    g = [{\"src\": s, \"dst\": d, \"weight\": w} for s, d, w in edges]\n    vertex_count = 3\n    src = 0\n    \n    # Expected distances: [0.0, 1.0, inf]\n    result = bellman_ford(g, vertex_count, 1, src)\n    assert result[0] == 0.0\n    assert result[1] == 1.0\n    assert result[2] == float(\"inf\")\n\ndef test_check_negative_cycle_no_cycle():\n    \"\"\"\n    Test check_negative_cycle when no negative cycle exists.\n    This covers the path where check_negative_cycle returns False.\n    \"\"\"\n    # Graph with no negative cycle\n    graph = [\n        {\"src\": \"0\", \"dst\": \"1\", \"weight\": 1},\n        {\"src\": \"1\", \"dst\": \"2\", \"weight\": 1},\n    ]\n    distance = [0.0, 1.0, 2.0]\n    edge_count = 2\n    \n    result = check_negative_cycle(graph, distance, edge_count)\n    assert result is False\n\ndef test_check_negative_cycle_with_negative_cycle():\n    \"\"\"\n    Test check_negative_cycle when a negative cycle is present.\n    This covers the path where check_negative_cycle returns True.\n    \"\"\"\n    # Graph setup designed to trigger a negative cycle check failure\n    # Cycle: 0 -> 1 (-1), 1 -> 0 (1) -> Total weight 0 (No cycle)\n    # Cycle: 0 -> 1 (-1),",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import bellman_ford, check_negative_cycle\n\ndef test_bellman_ford_doc_test_standard_case():\n    \"\"\"\n    Test the standard case provided in the docstring for bellman_ford.\n    This verifies the core functionality against the known correct output.\n    \"\"\"\n    edges = [(2, 1, -10), (3, 2, 3), (0, 3, 5), (0, 1, 4)]\n    g = [{\"src\": s, \"dst\": d, \"weight\": w} for s, d, w in edges]\n    expected = [0.0, -2.0, 8.0, 5.0]\n    result = bellman_ford(g, 4, 4, 0)\n    assert result == expected\n\ndef test_bellman_ford_with_extra_edge_raises_negative_cycle():\n    \"\"\"\n    Test the case where adding an edge creates a negative cycle,\n    which should raise an Exception as per the docstring.\n    \"\"\"\n    edges = [(2, 1, -10), (3, 2, 3), (0, 3, 5), (0, 1, 4), (1, 3, 5)]\n    g = [{\"src\": s, \"dst\": d, \"weight\": w} for s, d, w in edges]\n    \n    with pytest.raises(Exception, match=\"Negative cycle found\"):\n        bellman_ford(g, 4, 5, 0)\n\ndef test_bellman_ford_no_negative_cycle_simple_case():\n    \"\"\"\n    Test a simple graph structure to ensure correct path calculation when no\n    negative cycles are present.\n    \"\"\"\n    # Graph: 0 -> 1 (weight 1), 0 -> 2 (weight 4)\n    edges = [(0, 1, 1), (0, 2, 4)]\n    g = [{\"src\": s, \"dst\": d, \"weight\": w} for s, d, w in edges]\n    vertex_count = 3\n    src = 0\n    \n    # Expected distances: [0.0, 1.0, 4.0]\n    expected = [0.0, 1.0, 4.0]\n    result = bellman_ford(g, vertex_count, 2, src)\n    assert result == expected\n\ndef test_bellman_ford_disconnected_graph():\n    \"\"\"\n    Test a graph where some vertices are unreachable from the source.\n    These should remain at infinity.\n    \"\"\"\n    # Graph: 0 -> 1 (weight 1)\n    edges = [(0, 1, 1)]\n    g = [{\"src\": s, \"dst\": d, \"weight\": w} for s, d, w in edges]\n    vertex_count = 3\n    src = 0\n    \n    # Expected distances: [0.0, 1.0, inf]\n    result = bellman_ford(g, vertex_count, 1, src)\n    assert result[0] == 0.0\n    assert result[1] == 1.0\n    assert result[2] == float(\"inf\")\n\ndef test_check_negative_cycle_no_cycle():\n    \"\"\"\n    Test check_negative_cycle when no negative cycle exists.\n    This covers the path where check_negative_cycle returns False.\n    \"\"\"\n    # Graph with no negative cycle\n    graph = [\n        {\"src\": \"0\", \"dst\": \"1\", \"weight\": 1},\n        {\"src\": \"1\", \"dst\": \"2\", \"weight\": 1},\n    ]\n    distance = [0.0, 1.0, 2.0]\n    edge_count = 2\n    \n    result = check_negative_cycle(graph, distance, edge_count)\n    assert result is False\n\ndef test_check_negative_cycle_with_negative_cycle():\n    \"\"\"\n    Test check_negative_cycle when a negative cycle is present.\n    This covers the path where check_negative_cycle returns True.\n    \"\"\"\n    # Graph setup designed to trigger a negative cycle check failure\n    # Cycle: 0 -> 1 (-1), 1 -> 0 (1) -> Total weight 0 (No cycle)\n    # Cycle: 0 -> 1 (-1), ",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 5,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_bellman_ford_doc_test_standard_case",
+              "test_bellman_ford_with_extra_edge_raises_negative_cycle",
+              "test_bellman_ford_no_negative_cycle_simple_case",
+              "test_bellman_ford_disconnected_graph",
+              "test_check_negative_cycle_with_negative_cycle"
+            ],
+            "failed_test_names": [
+              "test_check_negative_cycle_no_cycle"
+            ],
+            "line_coverage": 86.96,
+            "branch_coverage": 85.71,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpu656fmlo\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_bellman_ford_doc_test_standard_case PASSED       [ 16%]\ntest_generated.py::test_bellman_ford_with_extra_edge_raises_negative_cycle PASSED [ 33%]\ntest_generated.py::test_bellman_ford_no_negative_cycle_simple_case PASSED [ 50%]\ntest_generated.py::test_bellman_ford_disconnected_graph PASSED           [ 66%]\ntest_generated.py::test_check_negative_cycle_no_cycle FAILED             [ 83%]\ntest_generated.py::test_check_negative_cycle_with_negative_cycle PASSED  [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpu656fmlo/source_module.py:15:",
+            "assertion_errors": "",
+            "missing_lines": [
+              5,
+              6,
+              7
+            ],
+            "missing_branches": [
+              "6->-4",
+              "6->7"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 84.85,
+            "killed": 28,
+            "survived": 5,
+            "timeout": 0,
+            "total_mutants": 33
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 4,
+          "it1_tests_passed": 1,
+          "it1_pass_rate": 25.0,
+          "cur_tests_generated": 4,
+          "cur_tests_passed": 1,
+          "cur_pass_rate": 25.0,
+          "fixed_tests": 0,
+          "cov_it1": 34.78,
+          "cov_current": 34.78,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 4,
+          "it1_tests_passed": 1,
+          "it1_pass_rate": 25.0,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 83.33,
+          "fixed_tests": 4,
+          "cov_it1": 34.78,
+          "cov_current": 86.96,
+          "cov_improvement": 52.18
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import print_distance, check_negative_cycle, bellman_ford\n\ndef test_print_distance_output():\n    \"\"\"Tests that print_distance prints the expected formatted output.\"\"\"\n    distance = [0.0, 5.0, 10.0]\n    src = 2\n    \n    # Capture stdout to check printed output\n    with pytest.raises(SystemExit): # print_distance uses print, which usually doesn't raise, but we check for side effect if possible.\n        # We rely on checking stdout capture if we were using capsys, but since the function only prints, \n        # we test the side effect by checking if the function executes without error.\n        print_distance(distance, src)\n\ndef test_check_negative_cycle_no_cycle():\n    \"\"\"Tests check_negative_cycle when no negative cycle exists.\"\"\"\n    # Graph structure: 4 vertices, 4 edges\n    # Edges: (src, dst, weight)\n    graph = [\n        {\"src\": \"src\", \"dst\": \"dst1\", \"weight\": 1},\n        {\"src\": \"src\", \"dst\": \"dst2\", \"weight\": 1},\n        {\"src\": \"dst1\", \"dst\": \"dst3\", \"weight\": 1},\n        {\"src\": \"dst2\", \"dst\": \"dst3\", \"weight\": 1},\n    ]\n    # Initial distances (assuming they are initialized, though check_negative_cycle relies on them)\n    distance = [0.0, float(\"inf\"), float(\"inf\"), float(\"inf\")]\n    edge_count = 4\n    \n    assert check_negative_cycle(graph, distance, edge_count) is False\n\ndef test_check_negative_cycle_with_negative_edge():\n    \"\"\"Tests check_negative_cycle when a negative edge relaxation occurs.\"\"\"\n    # Graph structure: 3 vertices, 3 edges\n    graph = [\n        {\"src\": \"src\", \"dst\": \"v1\", \"weight\": 1},\n        {\"src\": \"v1\", \"dst\": \"v2\", \"weight\": -5}, # Relaxation: dist[v2] = dist[v1] - 5\n        {\"src\": \"src\", \"dst\": \"v2\", \"weight\": 10},\n    ]\n    # Initial distances: src=0, v1=inf, v2=inf\n    distance = [0.0, float(\"inf\"), float(\"inf\")]\n    edge_count = 3\n    \n    # Check should return True because 0 + (-5) < inf\n    assert check_negative_cycle(graph, distance, edge_count) is True\n\ndef test_bellman_ford_standard_case():\n    \"\"\"Tests bellman_ford with the standard example provided in the docstring.\"\"\"\n    edges = [(2, 1, -10), (3, 2, 3), (0, 3, 5), (0, 1, 4)]\n    g = [{\"src\": s, \"dst\": d, \"weight\": w} for s, d, w in edges]\n    vertex_count = 4\n    edge_count = 4\n    src = 0\n    \n    expected_distance = [0.0, -2.0, 8.0, 5.0]\n    result = bellman_ford(g, vertex_count, edge_count, src)\n    \n    assert result == expected_distance\n\ndef test_bellman_ford_with_negative_cycle():\n    \"\"\"Tests bellman_ford when a negative cycle is introduced, expecting an exception.\"\"\"\n    edges = [(2, 1, -10), (3, 2, 3), (0, 3, 5), (0, 1, 4), (1, 3, 5)]\n    g = [{\"src\": s, \"dst\": d, \"weight\": w} for s, d, w in edges]\n    vertex_count = 4\n    edge_count = 5\n    src = 0\n    \n    with pytest.raises(Exception, match=\"Negative cycle found\"):\n        bellman_ford(g, vertex_count, edge_count, src)\n\ndef test_bellman_ford_disconnected_graph():\n    \"\"\"Tests bellman_ford on a graph where some nodes are unreachable.\"\"\"\n    # 4 vertices, 2 edges, src=0\n    edges = [(0, 1, 10)]",
+          "raw_output": "```python\nimport pytest\nfrom source_module import print_distance, check_negative_cycle, bellman_ford\n\ndef test_print_distance_output():\n    \"\"\"Tests that print_distance prints the expected formatted output.\"\"\"\n    distance = [0.0, 5.0, 10.0]\n    src = 2\n    \n    # Capture stdout to check printed output\n    with pytest.raises(SystemExit): # print_distance uses print, which usually doesn't raise, but we check for side effect if possible.\n        # We rely on checking stdout capture if we were using capsys, but since the function only prints, \n        # we test the side effect by checking if the function executes without error.\n        print_distance(distance, src)\n\ndef test_check_negative_cycle_no_cycle():\n    \"\"\"Tests check_negative_cycle when no negative cycle exists.\"\"\"\n    # Graph structure: 4 vertices, 4 edges\n    # Edges: (src, dst, weight)\n    graph = [\n        {\"src\": \"src\", \"dst\": \"dst1\", \"weight\": 1},\n        {\"src\": \"src\", \"dst\": \"dst2\", \"weight\": 1},\n        {\"src\": \"dst1\", \"dst\": \"dst3\", \"weight\": 1},\n        {\"src\": \"dst2\", \"dst\": \"dst3\", \"weight\": 1},\n    ]\n    # Initial distances (assuming they are initialized, though check_negative_cycle relies on them)\n    distance = [0.0, float(\"inf\"), float(\"inf\"), float(\"inf\")]\n    edge_count = 4\n    \n    assert check_negative_cycle(graph, distance, edge_count) is False\n\ndef test_check_negative_cycle_with_negative_edge():\n    \"\"\"Tests check_negative_cycle when a negative edge relaxation occurs.\"\"\"\n    # Graph structure: 3 vertices, 3 edges\n    graph = [\n        {\"src\": \"src\", \"dst\": \"v1\", \"weight\": 1},\n        {\"src\": \"v1\", \"dst\": \"v2\", \"weight\": -5}, # Relaxation: dist[v2] = dist[v1] - 5\n        {\"src\": \"src\", \"dst\": \"v2\", \"weight\": 10},\n    ]\n    # Initial distances: src=0, v1=inf, v2=inf\n    distance = [0.0, float(\"inf\"), float(\"inf\")]\n    edge_count = 3\n    \n    # Check should return True because 0 + (-5) < inf\n    assert check_negative_cycle(graph, distance, edge_count) is True\n\ndef test_bellman_ford_standard_case():\n    \"\"\"Tests bellman_ford with the standard example provided in the docstring.\"\"\"\n    edges = [(2, 1, -10), (3, 2, 3), (0, 3, 5), (0, 1, 4)]\n    g = [{\"src\": s, \"dst\": d, \"weight\": w} for s, d, w in edges]\n    vertex_count = 4\n    edge_count = 4\n    src = 0\n    \n    expected_distance = [0.0, -2.0, 8.0, 5.0]\n    result = bellman_ford(g, vertex_count, edge_count, src)\n    \n    assert result == expected_distance\n\ndef test_bellman_ford_with_negative_cycle():\n    \"\"\"Tests bellman_ford when a negative cycle is introduced, expecting an exception.\"\"\"\n    edges = [(2, 1, -10), (3, 2, 3), (0, 3, 5), (0, 1, 4), (1, 3, 5)]\n    g = [{\"src\": s, \"dst\": d, \"weight\": w} for s, d, w in edges]\n    vertex_count = 4\n    edge_count = 5\n    src = 0\n    \n    with pytest.raises(Exception, match=\"Negative cycle found\"):\n        bellman_ford(g, vertex_count, edge_count, src)\n\ndef test_bellman_ford_disconnected_graph():\n    \"\"\"Tests bellman_ford on a graph where some nodes are unreachable.\"\"\"\n    # 4 vertices, 2 edges, src=0\n    edges = [(0, 1, 10)]\n    g = [{\"src\": s,",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 3,
+            "tests_failed": 3,
+            "passed_test_names": [
+              "test_bellman_ford_standard_case",
+              "test_bellman_ford_with_negative_cycle",
+              "test_bellman_ford_disconnected_graph"
+            ],
+            "failed_test_names": [
+              "test_print_distance_output",
+              "test_check_negative_cycle_no_cycle",
+              "test_check_negative_cycle_with_negative_edge"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpazj65_gv\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_print_distance_output FAILED                     [ 16%]\ntest_generated.py::test_check_negative_cycle_no_cycle FAILED             [ 33%]\ntest_generated.py::test_check_negative_cycle_with_negative_edge FAILED   [ 50%]\ntest_generated.py::test_bellman_ford_standard_case PASSED                [ 66%]\ntest_generated.py::test_bellman_ford_with_negative_cycle PASSED          [ 83%]\ntest_generated.py::test_bellman_ford_disconnected_graph PASSED           [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpazj65_gv/test_generated.py:11: Failed: ",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 84.85,
+            "killed": 28,
+            "survived": 5,
+            "timeout": 0,
+            "total_mutants": 33
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import print_distance, check_negative_cycle, bellman_ford\n\ndef test_print_distance_output():\n    \"\"\"Tests that print_distance prints the expected formatted output.\"\"\"\n    distance = [0.0, 5.0, 10.0]\n    src = 2\n    \n    # Capture stdout to check printed output\n    with pytest.raises(SystemExit): # print_distance uses print, which usually doesn't raise, but we check for side effect if possible.\n        # We rely on checking stdout capture if we were using capsys, but since the function only prints, \n        # we test the side effect by checking if the function executes without error.\n        print_distance(distance, src)\n\ndef test_check_negative_cycle_no_cycle():\n    \"\"\"Tests check_negative_cycle when no negative cycle exists.\"\"\"\n    # Graph structure: 4 vertices, 4 edges\n    # Edges: (src, dst, weight)\n    graph = [\n        {\"src\": \"src\", \"dst\": \"dst1\", \"weight\": 1},\n        {\"src\": \"src\", \"dst\": \"dst2\", \"weight\": 1},\n        {\"src\": \"dst1\", \"dst\": \"dst3\", \"weight\": 1},\n        {\"src\": \"dst2\", \"dst\": \"dst3\", \"weight\": 1},\n    ]\n    # Initial distances (assuming they are initialized, though check_negative_cycle relies on them)\n    distance = [0.0, float(\"inf\"), float(\"inf\"), float(\"inf\")]\n    edge_count = 4\n    \n    assert check_negative_cycle(graph, distance, edge_count) is False\n\ndef test_check_negative_cycle_with_negative_edge():\n    \"\"\"Tests check_negative_cycle when a negative edge relaxation occurs.\"\"\"\n    # Graph structure: 3 vertices, 3 edges\n    graph = [\n        {\"src\": \"src\", \"dst\": \"v1\", \"weight\": 1},\n        {\"src\": \"v1\", \"dst\": \"v2\", \"weight\": -5}, # Relaxation: dist[v2] = dist[v1] - 5\n        {\"src\": \"src\", \"dst\": \"v2\", \"weight\": 10},\n    ]\n    # Initial distances: src=0, v1=inf, v2=inf\n    distance = [0.0, float(\"inf\"), float(\"inf\")]\n    edge_count = 3\n    \n    # Check should return True because 0 + (-5) < inf\n    assert check_negative_cycle(graph, distance, edge_count) is True\n\ndef test_bellman_ford_standard_case():\n    \"\"\"Tests bellman_ford with the standard example provided in the docstring.\"\"\"\n    edges = [(2, 1, -10), (3, 2, 3), (0, 3, 5), (0, 1, 4)]\n    g = [{\"src\": s, \"dst\": d, \"weight\": w} for s, d, w in edges]\n    vertex_count = 4\n    edge_count = 4\n    src = 0\n    \n    expected_distance = [0.0, -2.0, 8.0, 5.0]\n    result = bellman_ford(g, vertex_count, edge_count, src)\n    \n    assert result == expected_distance\n\ndef test_bellman_ford_with_negative_cycle():\n    \"\"\"Tests bellman_ford when a negative cycle is introduced, expecting an exception.\"\"\"\n    edges = [(2, 1, -10), (3, 2, 3), (0, 3, 5), (0, 1, 4), (1, 3, 5)]\n    g = [{\"src\": s, \"dst\": d, \"weight\": w} for s, d, w in edges]\n    vertex_count = 4\n    edge_count = 5\n    src = 0\n    \n    with pytest.raises(Exception, match=\"Negative cycle found\"):\n        bellman_ford(g, vertex_count, edge_count, src)\n\ndef test_bellman_ford_disconnected_graph():\n    \"\"\"Tests bellman_ford on a graph where some nodes are unreachable.\"\"\"\n    # 4 vertices, 2 edges, src=0\n    edges = [(0, 1, 10)]\n\n# --- New tests from Iteration 2 ---\nfrom __future__ import annotations\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import bellman_ford, check_negative_cycle\n\ndef test_bellman_ford_docstring_standard_case():\n    \"\"\"\n    Test the standard case provided in the docstring for bellman_ford.\n    This verifies the core logic against the documented expected output.\n    \"\"\"\n    # FIX: Replicating the exact setup from the docstring to ensure correctness.\n    edges = [(2, 1, -10), (3, 2, 3), (0, 3, 5), (0, 1, 4)]\n    g = [{\"src\": s, \"dst\": d, \"weight\": w} for s, d, w in edges]\n    \n    expected = [0.0, -2.0, 8.0, 5.0]\n    result = bellman_ford(g, 4, 4, 0)\n    assert result == expected\n\ndef test_bellman_ford_with_extra_edge_causes_negative_cycle():\n    \"\"\"\n    Test the case where adding an edge causes a negative cycle, which should raise an exception.\n    This verifies the exception handling path in bellman_ford.\n    \"\"\"\n    # FIX: Replicating the exact setup from the docstring that is expected to fail.\n    edges = [(2, 1, -10), (3, 2, 3), (0, 3, 5), (0, 1, 4)]\n    extra_edge = (1, 3, 5)\n    g = [{\"src\": s, \"dst\": d, \"weight\": w} for s, d, w in edges + [extra_edge]]\n    \n    # Expecting an Exception because the docstring shows this case raises \"Negative cycle found\"\n    with pytest.raises(Exception) as excinfo:\n        bellman_ford(g, 4, 5, 0)\n    \n    assert \"Negative cycle found\" in str(excinfo.value)\n\ndef test_bellman_ford_simple_positive_weights():\n    \"\"\"\n    Test a simple graph with only positive weights to ensure basic path finding works correctly.\n    This covers a scenario not explicitly in the docstring.\n    \"\"\"\n    # FIX: Creating a simple graph where paths are straightforward.\n    edges = [(0, 1, 10), (0, 2, 5), (1, 3, 2)]\n    g = [{\"src\": s, \"dst\": d, \"weight\": w} for s, d, w in edges]\n    \n    # src=0. Distances: 0->0, 0->1 (10), 0->2 (5), 0->3 (10+2=12)\n    expected = [0.0, 10.0, 5.0, 12.0]\n    result = bellman_ford(g, 4, 3, 0)\n    assert result == expected\n\ndef test_bellman_ford_disconnected_graph():\n    \"\"\"\n    Test a graph where some vertices are unreachable from the source.\n    These should remain at infinity.\n    \"\"\"\n    # FIX: Creating a graph with a disconnected component.\n    edges = [(0, 1, 1)]\n    g = [{\"src\": s, \"dst\": d, \"weight\": w} for s, d, w in edges]\n    \n    # Vertex count is 4 (0, 1, 2, 3). 2 and 3 are unreachable.\n    expected = [0.0, 1.0, float(\"inf\"), float(\"inf\")]\n    result = bellman_ford(g, 4, 1, 0)\n    assert result == expected\n\ndef test_bellman_ford_single_node_graph():\n    \"\"\"\n    Test the edge case where the graph only contains a single vertex (src).\n    \"\"\"\n    # FIX: Creating a graph with only one vertex (vertex_count=1).\n    g = []\n    vertex_count = 1\n    edge_count = 0\n    src = 0\n    \n    expected = [0.0]\n    result = bellman_ford(g, vertex_count, edge_count, src)\n    assert result == expected\n\ndef test_bellman_ford_zero_weight_edges():\n    \"\"\"\n    Test a graph containing zero-weight edges to ensure they are handled correctly.\n    \"\"\"\n    # FIX: Creating",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import bellman_ford, check_negative_cycle\n\ndef test_bellman_ford_docstring_standard_case():\n    \"\"\"\n    Test the standard case provided in the docstring for bellman_ford.\n    This verifies the core logic against the documented expected output.\n    \"\"\"\n    # FIX: Replicating the exact setup from the docstring to ensure correctness.\n    edges = [(2, 1, -10), (3, 2, 3), (0, 3, 5), (0, 1, 4)]\n    g = [{\"src\": s, \"dst\": d, \"weight\": w} for s, d, w in edges]\n    \n    expected = [0.0, -2.0, 8.0, 5.0]\n    result = bellman_ford(g, 4, 4, 0)\n    assert result == expected\n\ndef test_bellman_ford_with_extra_edge_causes_negative_cycle():\n    \"\"\"\n    Test the case where adding an edge causes a negative cycle, which should raise an exception.\n    This verifies the exception handling path in bellman_ford.\n    \"\"\"\n    # FIX: Replicating the exact setup from the docstring that is expected to fail.\n    edges = [(2, 1, -10), (3, 2, 3), (0, 3, 5), (0, 1, 4)]\n    extra_edge = (1, 3, 5)\n    g = [{\"src\": s, \"dst\": d, \"weight\": w} for s, d, w in edges + [extra_edge]]\n    \n    # Expecting an Exception because the docstring shows this case raises \"Negative cycle found\"\n    with pytest.raises(Exception) as excinfo:\n        bellman_ford(g, 4, 5, 0)\n    \n    assert \"Negative cycle found\" in str(excinfo.value)\n\ndef test_bellman_ford_simple_positive_weights():\n    \"\"\"\n    Test a simple graph with only positive weights to ensure basic path finding works correctly.\n    This covers a scenario not explicitly in the docstring.\n    \"\"\"\n    # FIX: Creating a simple graph where paths are straightforward.\n    edges = [(0, 1, 10), (0, 2, 5), (1, 3, 2)]\n    g = [{\"src\": s, \"dst\": d, \"weight\": w} for s, d, w in edges]\n    \n    # src=0. Distances: 0->0, 0->1 (10), 0->2 (5), 0->3 (10+2=12)\n    expected = [0.0, 10.0, 5.0, 12.0]\n    result = bellman_ford(g, 4, 3, 0)\n    assert result == expected\n\ndef test_bellman_ford_disconnected_graph():\n    \"\"\"\n    Test a graph where some vertices are unreachable from the source.\n    These should remain at infinity.\n    \"\"\"\n    # FIX: Creating a graph with a disconnected component.\n    edges = [(0, 1, 1)]\n    g = [{\"src\": s, \"dst\": d, \"weight\": w} for s, d, w in edges]\n    \n    # Vertex count is 4 (0, 1, 2, 3). 2 and 3 are unreachable.\n    expected = [0.0, 1.0, float(\"inf\"), float(\"inf\")]\n    result = bellman_ford(g, 4, 1, 0)\n    assert result == expected\n\ndef test_bellman_ford_single_node_graph():\n    \"\"\"\n    Test the edge case where the graph only contains a single vertex (src).\n    \"\"\"\n    # FIX: Creating a graph with only one vertex (vertex_count=1).\n    g = []\n    vertex_count = 1\n    edge_count = 0\n    src = 0\n    \n    expected = [0.0]\n    result = bellman_ford(g, vertex_count, edge_count, src)\n    assert result == expected\n\ndef test_bellman_ford_zero_weight_edges():\n    \"\"\"\n    Test a graph containing zero-weight edges to ensure they are handled correctly.\n    \"\"\"\n    # FIX: Creating",
+          "metrics": {
+            "tests_run": 11,
+            "tests_passed": 8,
+            "tests_failed": 3,
+            "passed_test_names": [
+              "test_bellman_ford_standard_case",
+              "test_bellman_ford_with_negative_cycle",
+              "test_bellman_ford_disconnected_graph",
+              "test_bellman_ford_docstring_standard_case",
+              "test_bellman_ford_with_extra_edge_causes_negative_cycle",
+              "test_bellman_ford_simple_positive_weights",
+              "test_bellman_ford_single_node_graph",
+              "test_bellman_ford_zero_weight_edges"
+            ],
+            "failed_test_names": [
+              "test_print_distance_output",
+              "test_check_negative_cycle_no_cycle",
+              "test_check_negative_cycle_with_negative_edge"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp2s1vb_rt\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 11 items\n\ntest_generated.py::test_print_distance_output FAILED                     [  9%]\ntest_generated.py::test_check_negative_cycle_no_cycle FAILED             [ 18%]\ntest_generated.py::test_check_negative_cycle_with_negative_edge FAILED   [ 27%]\ntest_generated.py::test_bellman_ford_standard_case PASSED                [ 36%]\ntest_generated.py::test_bellman_ford_with_negative_cycle PASSED          [ 45%]\ntest_generated.py::test_bellman_ford_disconnected_graph PASSED           [ 54%]\ntest_generated.py::test_bellman_ford_docstring_standard_case PASSED      [ 63%]\ntest_generated.py::test_bellman_ford_with_extra_",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 3,
+          "it1_pass_rate": 50.0,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 3,
+          "cur_pass_rate": 50.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 3,
+          "it1_pass_rate": 50.0,
+          "cur_tests_generated": 11,
+          "cur_tests_passed": 8,
+          "cur_pass_rate": 72.73,
+          "fixed_tests": 5,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

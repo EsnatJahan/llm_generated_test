@@ -1,0 +1,215 @@
+{
+  "code_id": "092a9ad8-5239-4b00-9e04-ae7a039b0d07",
+  "source_code": "\"\"\"\nWord Ladder is a classic problem in computer science.\nThe problem is to transform a start word into an end word\nby changing one letter at a time.\nEach intermediate word must be a valid word from a given list of words.\nThe goal is to find a transformation sequence\nfrom the start word to the end word.\n\nWikipedia: https://en.wikipedia.org/wiki/Word_ladder\n\"\"\"\n\nimport string\n\n\ndef backtrack(\n    current_word: str, path: list[str], end_word: str, word_set: set[str]\n) -> list[str]:\n    \"\"\"\n    Helper function to perform backtracking to find the transformation\n    from the current_word to the end_word.\n\n    Parameters:\n    current_word (str): The current word in the transformation sequence.\n    path (list[str]): The list of transformations from begin_word to current_word.\n    end_word (str): The target word for transformation.\n    word_set (set[str]): The set of valid words for transformation.\n\n    Returns:\n    list[str]: The list of transformations from begin_word to end_word.\n               Returns an empty list if there is no valid\n                transformation from current_word to end_word.\n\n    Example:\n    >>> backtrack(\"hit\", [\"hit\"], \"cog\", {\"hot\", \"dot\", \"dog\", \"lot\", \"log\", \"cog\"})\n    ['hit', 'hot', 'dot', 'lot', 'log', 'cog']\n\n    >>> backtrack(\"hit\", [\"hit\"], \"cog\", {\"hot\", \"dot\", \"dog\", \"lot\", \"log\"})\n    []\n\n    >>> backtrack(\"lead\", [\"lead\"], \"gold\", {\"load\", \"goad\", \"gold\", \"lead\", \"lord\"})\n    ['lead', 'lead', 'load', 'goad', 'gold']\n\n    >>> backtrack(\"game\", [\"game\"], \"code\", {\"came\", \"cage\", \"code\", \"cade\", \"gave\"})\n    ['game', 'came', 'cade', 'code']\n    \"\"\"\n\n    # Base case: If the current word is the end word, return the path\n    if current_word == end_word:\n        return path\n\n    # Try all possible single-letter transformations\n    for i in range(len(current_word)):\n        for c in string.ascii_lowercase:  # Try changing each letter\n            transformed_word = current_word[:i] + c + current_word[i + 1 :]\n            if transformed_word in word_set:\n                word_set.remove(transformed_word)\n                # Recur with the new word added to the path\n                result = backtrack(\n                    transformed_word, [*path, transformed_word], end_word, word_set\n                )\n                if result:  # valid transformation found\n                    return result\n                word_set.add(transformed_word)  # backtrack\n\n    return []  # No valid transformation found\n\n\ndef word_ladder(begin_word: str, end_word: str, word_set: set[str]) -> list[str]:\n    \"\"\"\n    Solve the Word Ladder problem using Backtracking and return\n    the list of transformations from begin_word to end_word.\n\n    Parameters:\n    begin_word (str): The word from which the transformation starts.\n    end_word (str): The target word for transformation.\n    word_list (list[str]): The list of valid words for transformation.\n\n    Returns:\n    list[str]: The list of transformations from begin_word to end_word.\n               Returns an empty list if there is no valid transformation.\n\n    Example:\n    >>> word_ladder(\"hit\", \"cog\", [\"hot\", \"dot\", \"dog\", \"lot\", \"log\", \"cog\"])\n    ['hit', 'hot', 'dot', 'lot', 'log', 'cog']\n\n    >>> word_ladder(\"hit\", \"cog\", [\"hot\", \"dot\", \"dog\", \"lot\", \"log\"])\n    []\n\n    >>> word_ladder(\"lead\", \"gold\", [\"load\", \"goad\", \"gold\", \"lead\", \"lord\"])\n    ['lead', 'lead', 'load', 'goad', 'gold']\n\n    >>> word_ladder(\"game\", \"code\", [\"came\", \"cage\", \"code\", \"cade\", \"gave\"])\n    ['game', 'came', 'cade', 'code']\n    \"\"\"\n\n    if end_word not in word_set:  # no valid transformation possible\n        return []\n\n    # Perform backtracking starting from the begin_word\n    return backtrack(begin_word, [begin_word], end_word, word_set)",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import string\nimport pytest\nfrom source_module import backtrack, word_ladder\n\ndef test_backtrack_successful_path_hit_to_cog():\n    \"\"\"Tests backtrack with a known successful path from 'hit' to 'cog'.\"\"\"\n    # Known correct output from documentation\n    expected = ['hit', 'hot', 'dot', 'lot', 'log', 'cog']\n    result = backtrack(\"hit\", [\"hit\"], \"cog\", {\"hot\", \"dot\", \"dog\", \"lot\", \"log\", \"cog\"})\n    assert result == expected\n\ndef test_backtrack_no_path_hit_to_cog_missing_cog():\n    \"\"\"Tests backtrack when no path exists from 'hit' to 'cog' because 'cog' is missing.\"\"\"\n    # Known correct output from documentation\n    expected = []\n    result = backtrack(\"hit\", [\"hit\"], \"cog\", {\"hot\", \"dot\", \"dog\", \"lot\", \"log\"})\n    assert result == expected\n\ndef test_backtrack_successful_path_lead_to_gold():\n    \"\"\"Tests backtrack with a known successful path from 'lead' to 'gold'.\"\"\"\n    # Known correct output from documentation\n    expected = ['lead', 'lead', 'load', 'goad', 'gold']\n    result = backtrack(\"lead\", [\"lead\"], \"gold\", {\"load\", \"goad\", \"gold\", \"lead\", \"lord\"})\n    assert result == expected\n\ndef test_backtrack_successful_path_game_to_code():\n    \"\"\"Tests backtrack with a known successful path from 'game' to 'code'.\"\"\"\n    # Known correct output from documentation\n    expected = ['game', 'came', 'cade', 'code']\n    result = backtrack(\"game\", [\"game\"], \"code\", {\"came\", \"cage\", \"code\", \"cade\", \"gave\"})\n    assert result == expected\n\ndef test_backtrack_no_path_failure():\n    \"\"\"Tests backtrack when no transformation path is possible.\"\"\"\n    # Test case where the end word is not reachable\n    result = backtrack(\"cat\", [\"cat\"], \"dog\", {\"dog\", \"bat\"})\n    assert result == []\n\ndef test_word_ladder_successful_case_hit_to_cog():\n    \"\"\"Tests word_ladder with the standard successful example.\"\"\"\n    # Known correct output from documentation\n    expected = ['hit', 'hot', 'dot', 'lot', 'log', 'cog']\n    result = word_ladder(\"hit\", \"cog\", [\"hot\", \"dot\", \"dog\", \"lot\", \"log\", \"cog\"])\n    assert result == expected\n\ndef test_word_ladder_failure_case_hit_to_cog_missing_cog():\n    \"\"\"Tests word_ladder when the end word is not in the word set.\"\"\"\n    # Known correct output from documentation\n    expected = []\n    result = word_ladder(\"hit\", \"cog\", [\"hot\", \"dot\", \"dog\", \"lot\", \"log\"])\n    assert result == expected\n\ndef test_word_ladder_successful_case_lead_to_gold():\n    \"\"\"Tests word_ladder with the lead to gold example.\"\"\"\n    # Known correct output from documentation\n    expected = ['lead', 'lead', 'load', 'goad', 'gold']\n    result = word_ladder(\"lead\", \"gold\", [\"load\", \"goad\", \"gold\", \"lead\", \"lord\"])\n    assert result == expected\n\ndef test_word_ladder_successful_case_game_to_code():\n    \"\"\"Tests word_ladder with the game to code example.\"\"\"\n    # Known correct output from documentation\n    expected = ['game', 'came', 'cade', 'code']\n    result = word_ladder(\"game\", \"code\", [\"came\", \"cage\", \"code\", \"cade\", \"gave\"])\n    assert result == expected\n\ndef test_word_ladder_failure_case_no_connection():\n    \"\"\"Tests word_ladder where no path exists between begin_word and end_word.\"\"\"\n    # Test case where begin_word and end_word are far apart or disconnected\n    result = word_ladder(\"apple\", \"zebra\", [\"apply\", \"apple\", \"zebra\"])\n    assert result == []\n\ndef test_word_ladder_failure_case_end_word_missing():\n    \"\"\"Tests word_ladder when the end_word is not present in the word set.\"\"\"\n    result = word_ladder(\"a\", \"z\", [\"a\", \"b\", \"c\"])\n    assert result == []",
+          "raw_output": "```python\nimport pytest\nfrom source_module import backtrack, word_ladder\n\ndef test_backtrack_successful_path_hit_to_cog():\n    \"\"\"Tests backtrack with a known successful path from 'hit' to 'cog'.\"\"\"\n    # Known correct output from documentation\n    expected = ['hit', 'hot', 'dot', 'lot', 'log', 'cog']\n    result = backtrack(\"hit\", [\"hit\"], \"cog\", {\"hot\", \"dot\", \"dog\", \"lot\", \"log\", \"cog\"})\n    assert result == expected\n\ndef test_backtrack_no_path_hit_to_cog_missing_cog():\n    \"\"\"Tests backtrack when no path exists from 'hit' to 'cog' because 'cog' is missing.\"\"\"\n    # Known correct output from documentation\n    expected = []\n    result = backtrack(\"hit\", [\"hit\"], \"cog\", {\"hot\", \"dot\", \"dog\", \"lot\", \"log\"})\n    assert result == expected\n\ndef test_backtrack_successful_path_lead_to_gold():\n    \"\"\"Tests backtrack with a known successful path from 'lead' to 'gold'.\"\"\"\n    # Known correct output from documentation\n    expected = ['lead', 'lead', 'load', 'goad', 'gold']\n    result = backtrack(\"lead\", [\"lead\"], \"gold\", {\"load\", \"goad\", \"gold\", \"lead\", \"lord\"})\n    assert result == expected\n\ndef test_backtrack_successful_path_game_to_code():\n    \"\"\"Tests backtrack with a known successful path from 'game' to 'code'.\"\"\"\n    # Known correct output from documentation\n    expected = ['game', 'came', 'cade', 'code']\n    result = backtrack(\"game\", [\"game\"], \"code\", {\"came\", \"cage\", \"code\", \"cade\", \"gave\"})\n    assert result == expected\n\ndef test_backtrack_no_path_failure():\n    \"\"\"Tests backtrack when no transformation path is possible.\"\"\"\n    # Test case where the end word is not reachable\n    result = backtrack(\"cat\", [\"cat\"], \"dog\", {\"dog\", \"bat\"})\n    assert result == []\n\ndef test_word_ladder_successful_case_hit_to_cog():\n    \"\"\"Tests word_ladder with the standard successful example.\"\"\"\n    # Known correct output from documentation\n    expected = ['hit', 'hot', 'dot', 'lot', 'log', 'cog']\n    result = word_ladder(\"hit\", \"cog\", [\"hot\", \"dot\", \"dog\", \"lot\", \"log\", \"cog\"])\n    assert result == expected\n\ndef test_word_ladder_failure_case_hit_to_cog_missing_cog():\n    \"\"\"Tests word_ladder when the end word is not in the word set.\"\"\"\n    # Known correct output from documentation\n    expected = []\n    result = word_ladder(\"hit\", \"cog\", [\"hot\", \"dot\", \"dog\", \"lot\", \"log\"])\n    assert result == expected\n\ndef test_word_ladder_successful_case_lead_to_gold():\n    \"\"\"Tests word_ladder with the lead to gold example.\"\"\"\n    # Known correct output from documentation\n    expected = ['lead', 'lead', 'load', 'goad', 'gold']\n    result = word_ladder(\"lead\", \"gold\", [\"load\", \"goad\", \"gold\", \"lead\", \"lord\"])\n    assert result == expected\n\ndef test_word_ladder_successful_case_game_to_code():\n    \"\"\"Tests word_ladder with the game to code example.\"\"\"\n    # Known correct output from documentation\n    expected = ['game', 'came', 'cade', 'code']\n    result = word_ladder(\"game\", \"code\", [\"came\", \"cage\", \"code\", \"cade\", \"gave\"])\n    assert result == expected\n\ndef test_word_ladder_failure_case_no_connection():\n    \"\"\"Tests word_ladder where no path exists between begin_word and end_word.\"\"\"\n    # Test case where begin_word and end_word are far apart or disconnected\n    result = word_ladder(\"apple\", \"zebra\", [\"apply\", \"apple\", \"zebra\"])\n    assert result == []\n\ndef test_word_ladder_failure_case_end_word_missing():\n    \"\"\"Tests word_ladder when the end_word is not present in the word set.\"\"\"\n    result = word_ladder(\"a\", \"z\", [\"a\", \"b\", \"c\"])\n    assert result == []\n\ndef test_word_ladder_edge_case_start_equals_end():\n    \"\"\"Tests word_ladder when begin_word is the same as end_",
+          "metrics": {
+            "tests_run": 11,
+            "tests_passed": 10,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_backtrack_successful_path_hit_to_cog",
+              "test_backtrack_no_path_hit_to_cog_missing_cog",
+              "test_backtrack_successful_path_lead_to_gold",
+              "test_backtrack_successful_path_game_to_code",
+              "test_backtrack_no_path_failure",
+              "test_word_ladder_successful_case_hit_to_cog",
+              "test_word_ladder_failure_case_hit_to_cog_missing_cog",
+              "test_word_ladder_successful_case_lead_to_gold",
+              "test_word_ladder_successful_case_game_to_code",
+              "test_word_ladder_failure_case_end_word_missing"
+            ],
+            "failed_test_names": [
+              "test_word_ladder_failure_case_no_connection"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpi89xl4px\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 11 items\n\ntest_generated.py::test_backtrack_successful_path_hit_to_cog PASSED      [  9%]\ntest_generated.py::test_backtrack_no_path_hit_to_cog_missing_cog PASSED  [ 18%]\ntest_generated.py::test_backtrack_successful_path_lead_to_gold PASSED    [ 27%]\ntest_generated.py::test_backtrack_successful_path_game_to_code PASSED    [ 36%]\ntest_generated.py::test_backtrack_no_path_failure PASSED                 [ 45%]\ntest_generated.py::test_word_ladder_successful_case_hit_to_cog PASSED    [ 54%]\ntest_generated.py::test_word_ladder_failure_case_hit_to_cog_missing_cog PASSED [ 63%]\ntest_generated.py::test_word_ladder_succes",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 90.0,
+            "killed": 9,
+            "survived": 1,
+            "timeout": 0,
+            "total_mutants": 10
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import string\nimport pytest\nfrom source_module import backtrack, word_ladder\n\ndef test_backtrack_successful_path_hit_to_cog():\n    \"\"\"Tests backtrack with a known successful path from 'hit' to 'cog'.\"\"\"\n    # Known correct output from documentation\n    expected = ['hit', 'hot', 'dot', 'lot', 'log', 'cog']\n    result = backtrack(\"hit\", [\"hit\"], \"cog\", {\"hot\", \"dot\", \"dog\", \"lot\", \"log\", \"cog\"})\n    assert result == expected\n\ndef test_backtrack_no_path_hit_to_cog_missing_cog():\n    \"\"\"Tests backtrack when no path exists from 'hit' to 'cog' because 'cog' is missing.\"\"\"\n    # Known correct output from documentation\n    expected = []\n    result = backtrack(\"hit\", [\"hit\"], \"cog\", {\"hot\", \"dot\", \"dog\", \"lot\", \"log\"})\n    assert result == expected\n\ndef test_backtrack_successful_path_lead_to_gold():\n    \"\"\"Tests backtrack with a known successful path from 'lead' to 'gold'.\"\"\"\n    # Known correct output from documentation\n    expected = ['lead', 'lead', 'load', 'goad', 'gold']\n    result = backtrack(\"lead\", [\"lead\"], \"gold\", {\"load\", \"goad\", \"gold\", \"lead\", \"lord\"})\n    assert result == expected\n\ndef test_backtrack_successful_path_game_to_code():\n    \"\"\"Tests backtrack with a known successful path from 'game' to 'code'.\"\"\"\n    # Known correct output from documentation\n    expected = ['game', 'came', 'cade', 'code']\n    result = backtrack(\"game\", [\"game\"], \"code\", {\"came\", \"cage\", \"code\", \"cade\", \"gave\"})\n    assert result == expected\n\ndef test_backtrack_no_path_failure():\n    \"\"\"Tests backtrack when no transformation path is possible.\"\"\"\n    # Test case where the end word is not reachable\n    result = backtrack(\"cat\", [\"cat\"], \"dog\", {\"dog\", \"bat\"})\n    assert result == []\n\ndef test_word_ladder_successful_case_hit_to_cog():\n    \"\"\"Tests word_ladder with the standard successful example.\"\"\"\n    # Known correct output from documentation\n    expected = ['hit', 'hot', 'dot', 'lot', 'log', 'cog']\n    result = word_ladder(\"hit\", \"cog\", [\"hot\", \"dot\", \"dog\", \"lot\", \"log\", \"cog\"])\n    assert result == expected\n\ndef test_word_ladder_failure_case_hit_to_cog_missing_cog():\n    \"\"\"Tests word_ladder when the end word is not in the word set.\"\"\"\n    # Known correct output from documentation\n    expected = []\n    result = word_ladder(\"hit\", \"cog\", [\"hot\", \"dot\", \"dog\", \"lot\", \"log\"])\n    assert result == expected\n\ndef test_word_ladder_successful_case_lead_to_gold():\n    \"\"\"Tests word_ladder with the lead to gold example.\"\"\"\n    # Known correct output from documentation\n    expected = ['lead', 'lead', 'load', 'goad', 'gold']\n    result = word_ladder(\"lead\", \"gold\", [\"load\", \"goad\", \"gold\", \"lead\", \"lord\"])\n    assert result == expected\n\ndef test_word_ladder_successful_case_game_to_code():\n    \"\"\"Tests word_ladder with the game to code example.\"\"\"\n    # Known correct output from documentation\n    expected = ['game', 'came', 'cade', 'code']\n    result = word_ladder(\"game\", \"code\", [\"came\", \"cage\", \"code\", \"cade\", \"gave\"])\n    assert result == expected\n\ndef test_word_ladder_failure_case_no_connection():\n    \"\"\"Tests word_ladder where no path exists between begin_word and end_word.\"\"\"\n    # Test case where begin_word and end_word are far apart or disconnected\n    result = word_ladder(\"apple\", \"zebra\", [\"apply\", \"apple\", \"zebra\"])\n    assert result == []\n\ndef test_word_ladder_failure_case_end_word_missing():\n    \"\"\"Tests word_ladder when the end_word is not present in the word set.\"\"\"\n    result = word_ladder(\"a\", \"z\", [\"a\", \"b\", \"c\"])\n    assert result == []",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import backtrack, word_ladder\n\ndef test_backtrack_successful_path_hit_to_cog():\n    \"\"\"Test backtrack with the known successful path for 'hit' to 'cog'.\"\"\"\n    # FIX: Re-testing the known successful case to ensure robustness.\n    word_set = {\"hot\", \"dot\", \"dog\", \"lot\", \"log\", \"cog\"}\n    expected = ['hit', 'hot', 'dot', 'lot', 'log', 'cog']\n    result = backtrack(\"hit\", [\"hit\"], \"cog\", word_set)\n    assert result == expected\n\ndef test_backtrack_no_path_hit_to_cog_missing_cog():\n    \"\"\"Test backtrack when the end_word is missing from the word set.\"\"\"\n    # FIX: Testing the known failure case where the target is not reachable.\n    word_set = {\"hot\", \"dot\", \"dog\", \"lot\", \"log\"}\n    expected = []\n    result = backtrack(\"hit\", [\"hit\"], \"cog\", word_set)\n    assert result == expected\n\ndef test_backtrack_successful_path_lead_to_gold():\n    \"\"\"Test backtrack with the known successful path for 'lead' to 'gold'.\"\"\"\n    # FIX: Re-testing the known successful case for 'lead'.\n    word_set = {\"load\", \"goad\", \"gold\", \"lead\", \"lord\"}\n    expected = ['lead', 'lead', 'load', 'goad', 'gold']\n    result = backtrack(\"lead\", [\"lead\"], \"gold\", word_set)\n    assert result == expected\n\ndef test_backtrack_successful_path_game_to_code():\n    \"\"\"Test backtrack with the known successful path for 'game' to 'code'.\"\"\"\n    # FIX: Re-testing the known successful case for 'game'.\n    word_set = {\"came\", \"cage\", \"code\", \"cade\", \"gave\"}\n    expected = ['game', 'came', 'cade', 'code']\n    result = backtrack(\"game\", [\"game\"], \"code\", word_set)\n    assert result == expected\n\ndef test_backtrack_no_path_failure():\n    \"\"\"Test backtrack when no path exists (e.g., start word is isolated).\"\"\"\n    # FIX: Creating a scenario where no transformation is possible from the start word.\n    word_set = {\"cat\", \"dog\"}\n    expected = []\n    result = backtrack(\"hit\", [\"hit\"], \"dog\", word_set)\n    assert result == expected\n\ndef test_backtrack_edge_case_single_letter_difference():\n    \"\"\"Test a case where the next step is a single letter change.\"\"\"\n    # FIX: Testing a minimal path scenario.\n    word_set = {\"cat\", \"cot\"}\n    expected = ['cat', 'cot']\n    result = backtrack(\"cat\", [\"cat\"], \"cot\", word_set)\n    assert result == expected\n\ndef test_backtrack_edge_case_no_valid_neighbors():\n    \"\"\"Test a case where the current word has no valid neighbors in the set.\"\"\"\n    # FIX: Testing a scenario where the current word is stuck.\n    word_set = {\"apple\", \"apply\"}\n    # Try to go from 'apple' to 'apply' but only allow changes that result in words in the set.\n    # If we start at 'apple' and try to change 'p' to 'x', 'axple' is not in the set.\n    expected = []\n    result = backtrack(\"apple\", [\"apple\"], \"apply\", word_set)\n    assert result == expected\n\ndef test_word_ladder_successful_case_hit_to_cog():\n    \"\"\"Test word_ladder with the known successful case.\"\"\"\n    # FIX: Testing the top-level function with the known successful case.\n    word_set = [\"hot\", \"dot\", \"dog\", \"lot\", \"log\", \"cog\"]\n    expected = ['hit', 'hot', 'dot', 'lot', 'log', 'cog']\n    result = word_ladder(\"hit\", \"cog\", set(word_set))\n    assert result == expected\n\ndef test_word_ladder_failure_case_hit_to_cog_missing_cog():\n    \"\"\"Test word_ladder when the end_word is missing from the word set.\"\"\"\n    # FIX: Testing the top-level function with the known failure case.\n    word_set = [\"hot\", \"dot\", \"dog\", \"lot\", \"log\"]\n    expected = []\n    result = word_ladder(\"hit\",",
+          "metrics": {
+            "tests_run": 11,
+            "tests_passed": 10,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_backtrack_successful_path_hit_to_cog",
+              "test_backtrack_no_path_hit_to_cog_missing_cog",
+              "test_backtrack_successful_path_lead_to_gold",
+              "test_backtrack_successful_path_game_to_code",
+              "test_backtrack_no_path_failure",
+              "test_word_ladder_successful_case_hit_to_cog",
+              "test_word_ladder_failure_case_hit_to_cog_missing_cog",
+              "test_word_ladder_successful_case_lead_to_gold",
+              "test_word_ladder_successful_case_game_to_code",
+              "test_word_ladder_failure_case_end_word_missing"
+            ],
+            "failed_test_names": [
+              "test_word_ladder_failure_case_no_connection"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpi89xl4px\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 11 items\n\ntest_generated.py::test_backtrack_successful_path_hit_to_cog PASSED      [  9%]\ntest_generated.py::test_backtrack_no_path_hit_to_cog_missing_cog PASSED  [ 18%]\ntest_generated.py::test_backtrack_successful_path_lead_to_gold PASSED    [ 27%]\ntest_generated.py::test_backtrack_successful_path_game_to_code PASSED    [ 36%]\ntest_generated.py::test_backtrack_no_path_failure PASSED                 [ 45%]\ntest_generated.py::test_word_ladder_successful_case_hit_to_cog PASSED    [ 54%]\ntest_generated.py::test_word_ladder_failure_case_hit_to_cog_missing_cog PASSED [ 63%]\ntest_generated.py::test_word_ladder_succes",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 90.0,
+            "killed": 9,
+            "survived": 1,
+            "timeout": 0,
+            "total_mutants": 10
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 11,
+          "it1_tests_passed": 10,
+          "it1_pass_rate": 90.91,
+          "cur_tests_generated": 11,
+          "cur_tests_passed": 10,
+          "cur_pass_rate": 90.91,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 11,
+          "it1_tests_passed": 10,
+          "it1_pass_rate": 90.91,
+          "cur_tests_generated": 11,
+          "cur_tests_passed": 10,
+          "cur_pass_rate": 90.91,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import backtrack, word_ladder\nimport string\n\ndef test_backtrack_known_case_hit_to_cog():\n    \"\"\"Tests backtrack with the known successful path for 'hit' to 'cog'.\"\"\"\n    word_set = {\"hot\", \"dot\", \"dog\", \"lot\", \"log\", \"cog\"}\n    expected = ['hit', 'hot', 'dot', 'lot', 'log', 'cog']\n    result = backtrack(\"hit\", [\"hit\"], \"cog\", word_set)\n    assert result == expected\n\ndef test_backtrack_known_case_hit_to_cog_failure():\n    \"\"\"Tests backtrack when no path exists for 'hit' to 'cog' (missing 'cog').\"\"\"\n    word_set = {\"hot\", \"dot\", \"dog\", \"lot\", \"log\"}\n    expected = []\n    result = backtrack(\"hit\", [\"hit\"], \"cog\", word_set)\n    assert result == expected\n\ndef test_backtrack_known_case_lead_to_gold():\n    \"\"\"Tests backtrack with the known successful path for 'lead' to 'gold'.\"\"\"\n    word_set = {\"load\", \"goad\", \"gold\", \"lead\", \"lord\"}\n    expected = ['lead', 'lead', 'load', 'goad', 'gold']\n    result = backtrack(\"lead\", [\"lead\"], \"gold\", word_set)\n    assert result == expected\n\ndef test_backtrack_known_case_game_to_code():\n    \"\"\"Tests backtrack with the known successful path for 'game' to 'code'.\"\"\"\n    word_set = {\"came\", \"cage\", \"code\", \"cade\", \"gave\"}\n    expected = ['game', 'came', 'cade', 'code']\n    result = backtrack(\"game\", [\"game\"], \"code\", word_set)\n    assert result == expected\n\ndef test_word_ladder_known_case_hit_to_cog():\n    \"\"\"Tests word_ladder with the known successful case.\"\"\"\n    begin_word = \"hit\"\n    end_word = \"cog\"\n    word_set = {\"hot\", \"dot\", \"dog\", \"lot\", \"log\", \"cog\"}\n    expected = ['hit', 'hot', 'dot', 'lot', 'log', 'cog']\n    result = word_ladder(begin_word, end_word, word_set)\n    assert result == expected\n\ndef test_word_ladder_known_case_hit_to_cog_failure():\n    \"\"\"Tests word_ladder when no path exists for 'hit' to 'cog'.\"\"\"\n    begin_word = \"hit\"\n    end_word = \"cog\"\n    word_set = {\"hot\", \"dot\", \"dog\", \"lot\", \"log\"}\n    expected = []\n    result = word_ladder(begin_word, end_word, word_set)\n    assert result == expected\n\ndef test_word_ladder_known_case_lead_to_gold():\n    \"\"\"Tests word_ladder with the known successful case for 'lead' to 'gold'.\"\"\"\n    begin_word = \"lead\"\n    end_word = \"gold\"\n    word_set = {\"load\", \"goad\", \"gold\", \"lead\", \"lord\"}\n    expected = ['lead', 'lead', 'load', 'goad', 'gold']\n    result = word_ladder(begin_word, end_word, word_set)\n    assert result == expected\n\ndef test_word_ladder_known_case_game_to_code():\n    \"\"\"Tests word_ladder with the known successful case for 'game' to 'code'.\"\"\"\n    begin_word = \"game\"\n    end_word = \"code\"\n    word_set = {\"came\", \"cage\", \"code\", \"cade\", \"gave\"}\n    expected = ['game', 'came', 'cade', 'code']\n    result = word_ladder(begin_word, end_word, word_set)\n    assert result == expected\n\ndef test_word_ladder_edge_case_end_word_not_in_set():\n    \"\"\"Tests word_ladder when the end_word is not in the word_set.\"\"\"\n    begin_word = \"hit\"\n    end_word = \"zebra\"\n    word_set = {\"hot\", \"dot\", \"dog\"}\n    expected = []\n    result = word_ladder(begin_word, end_word, word_set)\n    assert result == expected",
+          "raw_output": "```python\nimport pytest\nfrom source_module import backtrack, word_ladder\nimport string\n\ndef test_backtrack_known_case_hit_to_cog():\n    \"\"\"Tests backtrack with the known successful path for 'hit' to 'cog'.\"\"\"\n    word_set = {\"hot\", \"dot\", \"dog\", \"lot\", \"log\", \"cog\"}\n    expected = ['hit', 'hot', 'dot', 'lot', 'log', 'cog']\n    result = backtrack(\"hit\", [\"hit\"], \"cog\", word_set)\n    assert result == expected\n\ndef test_backtrack_known_case_hit_to_cog_failure():\n    \"\"\"Tests backtrack when no path exists for 'hit' to 'cog' (missing 'cog').\"\"\"\n    word_set = {\"hot\", \"dot\", \"dog\", \"lot\", \"log\"}\n    expected = []\n    result = backtrack(\"hit\", [\"hit\"], \"cog\", word_set)\n    assert result == expected\n\ndef test_backtrack_known_case_lead_to_gold():\n    \"\"\"Tests backtrack with the known successful path for 'lead' to 'gold'.\"\"\"\n    word_set = {\"load\", \"goad\", \"gold\", \"lead\", \"lord\"}\n    expected = ['lead', 'lead', 'load', 'goad', 'gold']\n    result = backtrack(\"lead\", [\"lead\"], \"gold\", word_set)\n    assert result == expected\n\ndef test_backtrack_known_case_game_to_code():\n    \"\"\"Tests backtrack with the known successful path for 'game' to 'code'.\"\"\"\n    word_set = {\"came\", \"cage\", \"code\", \"cade\", \"gave\"}\n    expected = ['game', 'came', 'cade', 'code']\n    result = backtrack(\"game\", [\"game\"], \"code\", word_set)\n    assert result == expected\n\ndef test_word_ladder_known_case_hit_to_cog():\n    \"\"\"Tests word_ladder with the known successful case.\"\"\"\n    begin_word = \"hit\"\n    end_word = \"cog\"\n    word_set = {\"hot\", \"dot\", \"dog\", \"lot\", \"log\", \"cog\"}\n    expected = ['hit', 'hot', 'dot', 'lot', 'log', 'cog']\n    result = word_ladder(begin_word, end_word, word_set)\n    assert result == expected\n\ndef test_word_ladder_known_case_hit_to_cog_failure():\n    \"\"\"Tests word_ladder when no path exists for 'hit' to 'cog'.\"\"\"\n    begin_word = \"hit\"\n    end_word = \"cog\"\n    word_set = {\"hot\", \"dot\", \"dog\", \"lot\", \"log\"}\n    expected = []\n    result = word_ladder(begin_word, end_word, word_set)\n    assert result == expected\n\ndef test_word_ladder_known_case_lead_to_gold():\n    \"\"\"Tests word_ladder with the known successful case for 'lead' to 'gold'.\"\"\"\n    begin_word = \"lead\"\n    end_word = \"gold\"\n    word_set = {\"load\", \"goad\", \"gold\", \"lead\", \"lord\"}\n    expected = ['lead', 'lead', 'load', 'goad', 'gold']\n    result = word_ladder(begin_word, end_word, word_set)\n    assert result == expected\n\ndef test_word_ladder_known_case_game_to_code():\n    \"\"\"Tests word_ladder with the known successful case for 'game' to 'code'.\"\"\"\n    begin_word = \"game\"\n    end_word = \"code\"\n    word_set = {\"came\", \"cage\", \"code\", \"cade\", \"gave\"}\n    expected = ['game', 'came', 'cade', 'code']\n    result = word_ladder(begin_word, end_word, word_set)\n    assert result == expected\n\ndef test_word_ladder_edge_case_end_word_not_in_set():\n    \"\"\"Tests word_ladder when the end_word is not in the word_set.\"\"\"\n    begin_word = \"hit\"\n    end_word = \"zebra\"\n    word_set = {\"hot\", \"dot\", \"dog\"}\n    expected = []\n    result = word_ladder(begin_word, end_word, word_set)\n    assert result == expected\n\ndef test_word_ladder_edge_case_no_connection():\n    \"\"\"Tests word_ladder where words exist",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 9,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_backtrack_known_case_hit_to_cog",
+              "test_backtrack_known_case_hit_to_cog_failure",
+              "test_backtrack_known_case_lead_to_gold",
+              "test_backtrack_known_case_game_to_code",
+              "test_word_ladder_known_case_hit_to_cog",
+              "test_word_ladder_known_case_hit_to_cog_failure",
+              "test_word_ladder_known_case_lead_to_gold",
+              "test_word_ladder_known_case_game_to_code",
+              "test_word_ladder_edge_case_end_word_not_in_set"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp5wg5gmjv\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_backtrack_known_case_hit_to_cog PASSED           [ 11%]\ntest_generated.py::test_backtrack_known_case_hit_to_cog_failure PASSED   [ 22%]\ntest_generated.py::test_backtrack_known_case_lead_to_gold PASSED         [ 33%]\ntest_generated.py::test_backtrack_known_case_game_to_code PASSED         [ 44%]\ntest_generated.py::test_word_ladder_known_case_hit_to_cog PASSED         [ 55%]\ntest_generated.py::test_word_ladder_known_case_hit_to_cog_failure PASSED [ 66%]\ntest_generated.py::test_word_ladder_known_case_lead_to_gold PASSED       [ 77%]\ntest_generated.py::test_word_ladder_known_case_ga",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 90.0,
+            "killed": 9,
+            "survived": 1,
+            "timeout": 0,
+            "total_mutants": 10
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_early_stop_pad",
+          "generated_tests": "import pytest\nfrom source_module import backtrack, word_ladder\nimport string\n\ndef test_backtrack_known_case_hit_to_cog():\n    \"\"\"Tests backtrack with the known successful path for 'hit' to 'cog'.\"\"\"\n    word_set = {\"hot\", \"dot\", \"dog\", \"lot\", \"log\", \"cog\"}\n    expected = ['hit', 'hot', 'dot', 'lot', 'log', 'cog']\n    result = backtrack(\"hit\", [\"hit\"], \"cog\", word_set)\n    assert result == expected\n\ndef test_backtrack_known_case_hit_to_cog_failure():\n    \"\"\"Tests backtrack when no path exists for 'hit' to 'cog' (missing 'cog').\"\"\"\n    word_set = {\"hot\", \"dot\", \"dog\", \"lot\", \"log\"}\n    expected = []\n    result = backtrack(\"hit\", [\"hit\"], \"cog\", word_set)\n    assert result == expected\n\ndef test_backtrack_known_case_lead_to_gold():\n    \"\"\"Tests backtrack with the known successful path for 'lead' to 'gold'.\"\"\"\n    word_set = {\"load\", \"goad\", \"gold\", \"lead\", \"lord\"}\n    expected = ['lead', 'lead', 'load', 'goad', 'gold']\n    result = backtrack(\"lead\", [\"lead\"], \"gold\", word_set)\n    assert result == expected\n\ndef test_backtrack_known_case_game_to_code():\n    \"\"\"Tests backtrack with the known successful path for 'game' to 'code'.\"\"\"\n    word_set = {\"came\", \"cage\", \"code\", \"cade\", \"gave\"}\n    expected = ['game', 'came', 'cade', 'code']\n    result = backtrack(\"game\", [\"game\"], \"code\", word_set)\n    assert result == expected\n\ndef test_word_ladder_known_case_hit_to_cog():\n    \"\"\"Tests word_ladder with the known successful case.\"\"\"\n    begin_word = \"hit\"\n    end_word = \"cog\"\n    word_set = {\"hot\", \"dot\", \"dog\", \"lot\", \"log\", \"cog\"}\n    expected = ['hit', 'hot', 'dot', 'lot', 'log', 'cog']\n    result = word_ladder(begin_word, end_word, word_set)\n    assert result == expected\n\ndef test_word_ladder_known_case_hit_to_cog_failure():\n    \"\"\"Tests word_ladder when no path exists for 'hit' to 'cog'.\"\"\"\n    begin_word = \"hit\"\n    end_word = \"cog\"\n    word_set = {\"hot\", \"dot\", \"dog\", \"lot\", \"log\"}\n    expected = []\n    result = word_ladder(begin_word, end_word, word_set)\n    assert result == expected\n\ndef test_word_ladder_known_case_lead_to_gold():\n    \"\"\"Tests word_ladder with the known successful case for 'lead' to 'gold'.\"\"\"\n    begin_word = \"lead\"\n    end_word = \"gold\"\n    word_set = {\"load\", \"goad\", \"gold\", \"lead\", \"lord\"}\n    expected = ['lead', 'lead', 'load', 'goad', 'gold']\n    result = word_ladder(begin_word, end_word, word_set)\n    assert result == expected\n\ndef test_word_ladder_known_case_game_to_code():\n    \"\"\"Tests word_ladder with the known successful case for 'game' to 'code'.\"\"\"\n    begin_word = \"game\"\n    end_word = \"code\"\n    word_set = {\"came\", \"cage\", \"code\", \"cade\", \"gave\"}\n    expected = ['game', 'came', 'cade', 'code']\n    result = word_ladder(begin_word, end_word, word_set)\n    assert result == expected\n\ndef test_word_ladder_edge_case_end_word_not_in_set():\n    \"\"\"Tests word_ladder when the end_word is not in the word_set.\"\"\"\n    begin_word = \"hit\"\n    end_word = \"zebra\"\n    word_set = {\"hot\", \"dot\", \"dog\"}\n    expected = []\n    result = word_ladder(begin_word, end_word, word_set)\n    assert result == expected",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 9,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_backtrack_known_case_hit_to_cog",
+              "test_backtrack_known_case_hit_to_cog_failure",
+              "test_backtrack_known_case_lead_to_gold",
+              "test_backtrack_known_case_game_to_code",
+              "test_word_ladder_known_case_hit_to_cog",
+              "test_word_ladder_known_case_hit_to_cog_failure",
+              "test_word_ladder_known_case_lead_to_gold",
+              "test_word_ladder_known_case_game_to_code",
+              "test_word_ladder_edge_case_end_word_not_in_set"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp5wg5gmjv\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_backtrack_known_case_hit_to_cog PASSED           [ 11%]\ntest_generated.py::test_backtrack_known_case_hit_to_cog_failure PASSED   [ 22%]\ntest_generated.py::test_backtrack_known_case_lead_to_gold PASSED         [ 33%]\ntest_generated.py::test_backtrack_known_case_game_to_code PASSED         [ 44%]\ntest_generated.py::test_word_ladder_known_case_hit_to_cog PASSED         [ 55%]\ntest_generated.py::test_word_ladder_known_case_hit_to_cog_failure PASSED [ 66%]\ntest_generated.py::test_word_ladder_known_case_lead_to_gold PASSED       [ 77%]\ntest_generated.py::test_word_ladder_known_case_ga",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 90.0,
+            "killed": 9,
+            "survived": 1,
+            "timeout": 0,
+            "total_mutants": 10
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 9,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 9,
+          "cur_tests_passed": 9,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

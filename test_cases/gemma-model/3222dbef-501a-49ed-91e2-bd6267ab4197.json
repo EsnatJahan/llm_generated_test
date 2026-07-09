@@ -1,0 +1,314 @@
+{
+  "code_id": "3222dbef-501a-49ed-91e2-bd6267ab4197",
+  "source_code": "#!/usr/bin/env python3\n\n\"\"\"\nImplementation of entropy of information\nhttps://en.wikipedia.org/wiki/Entropy_(information_theory)\n\"\"\"\n\nfrom __future__ import annotations\n\nimport math\nfrom collections import Counter\nfrom string import ascii_lowercase\n\n\ndef calculate_prob(text: str) -> None:\n    \"\"\"\n    This method takes path and two dict as argument\n    and than calculates entropy of them.\n    :param dict:\n    :param dict:\n    :return: Prints\n    1) Entropy of information based on 1 alphabet\n    2) Entropy of information based on couples of 2 alphabet\n    3) print Entropy of H(X n|Xn-1)\n\n    Text from random books. Also, random quotes.\n    >>> text = (\"Behind Winston's back the voice \"\n    ...         \"from the telescreen was still \"\n    ...         \"babbling and the overfulfilment\")\n    >>> calculate_prob(text)\n    4.0\n    6.0\n    2.0\n\n    >>> text = (\"The Ministry of Truth\u2014Minitrue, in Newspeak [Newspeak was the official\"\n    ...         \"face in elegant lettering, the three\")\n    >>> calculate_prob(text)\n    4.0\n    5.0\n    1.0\n    >>> text = (\"Had repulsive dashwoods suspicion sincerity but advantage now him. \"\n    ...         \"Remark easily garret nor nay.  Civil those mrs enjoy shy fat merry. \"\n    ...         \"You greatest jointure saw horrible. He private he on be imagine \"\n    ...         \"suppose. Fertile beloved evident through no service elderly is. Blind \"\n    ...         \"there if every no so at. Own neglected you preferred way sincerity \"\n    ...         \"delivered his attempted. To of message cottage windows do besides \"\n    ...         \"against uncivil.  Delightful unreserved impossible few estimating \"\n    ...         \"men favourable see entreaties. She propriety immediate was improving. \"\n    ...         \"He or entrance humoured likewise moderate. Much nor game son say \"\n    ...         \"feel. Fat make met can must form into gate. Me we offending prevailed \"\n    ...         \"discovery.\")\n    >>> calculate_prob(text)\n    4.0\n    7.0\n    3.0\n    \"\"\"\n    single_char_strings, two_char_strings = analyze_text(text)\n    my_alphas = list(\" \" + ascii_lowercase)\n    # what is our total sum of probabilities.\n    all_sum = sum(single_char_strings.values())\n\n    # one length string\n    my_fir_sum = 0\n    # for each alpha we go in our dict and if it is in it we calculate entropy\n    for ch in my_alphas:\n        if ch in single_char_strings:\n            my_str = single_char_strings[ch]\n            prob = my_str / all_sum\n            my_fir_sum += prob * math.log2(prob)  # entropy formula.\n\n    # print entropy\n    print(f\"{round(-1 * my_fir_sum):.1f}\")\n\n    # two len string\n    all_sum = sum(two_char_strings.values())\n    my_sec_sum = 0\n    # for each alpha (two in size) calculate entropy.\n    for ch0 in my_alphas:\n        for ch1 in my_alphas:\n            sequence = ch0 + ch1\n            if sequence in two_char_strings:\n                my_str = two_char_strings[sequence]\n                prob = int(my_str) / all_sum\n                my_sec_sum += prob * math.log2(prob)\n\n    # print second entropy\n    print(f\"{round(-1 * my_sec_sum):.1f}\")\n\n    # print the difference between them\n    print(f\"{round((-1 * my_sec_sum) - (-1 * my_fir_sum)):.1f}\")\n\n\ndef analyze_text(text: str) -> tuple[dict, dict]:\n    \"\"\"\n    Convert text input into two dicts of counts.\n    The first dictionary stores the frequency of single character strings.\n    The second dictionary stores the frequency of two character strings.\n    \"\"\"\n    single_char_strings = Counter()  # type: ignore[var-annotated]\n    two_char_strings = Counter()  # type: ignore[var-annotated]\n    single_char_strings[text[-1]] += 1\n\n    # first case when we have space at start.\n    two_char_strings[\" \" + text[0]] += 1\n    for i in range(len(text) - 1):\n        single_char_strings[text[i]] += 1\n        two_char_strings[text[i : i + 2]] += 1\n    return single_char_strings, two_char_strings\n\n\ndef main():\n    import doctest\n\n    doctest.testmod()\n    # text = (\n    #     \"Had repulsive dashwoods suspicion sincerity but advantage now him. Remark \"\n    #     \"easily garret nor nay. Civil those mrs enjoy shy fat merry. You greatest \"\n    #     \"jointure saw horrible. He private he on be imagine suppose. Fertile \"\n    #     \"beloved evident through no service elderly is. Blind there if every no so \"\n    #     \"at. Own neglected you preferred way sincerity delivered his attempted. To \"\n    #     \"of message cottage windows do besides against uncivil.  Delightful \"\n    #     \"unreserved impossible few estimating men favourable see entreaties. She \"\n    #     \"propriety immediate was improving. He or entrance humoured likewise \"\n    #     \"moderate. Much nor game son say feel. Fat make met can must form into \"\n    #     \"gate. Me we offending prevailed discovery. \"\n    # )\n\n    # calculate_prob(text)",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from collections import Counter\nimport math\nfrom __future__ import annotations\nimport pytest\nfrom source_module import calculate_prob, analyze_text\n\ndef test_analyze_text_simple_text():\n    \"\"\"\n    Tests analyze_text with a very short, simple text to check basic counting.\n    \"\"\"\n    text = \"ab\"\n    single_char_strings, two_char_strings = analyze_text(text)\n\n    # Expected: text[-1] is 'b'. single_char_strings['b'] = 1\n    # text[0] is 'a'. two_char_strings[' a'] = 1\n    # Loop runs for i=0: single_char_strings['a'] = 1, two_char_strings['ab'] = 1\n    \n    assert single_char_strings['b'] == 1\n    assert single_char_strings['a'] == 1\n    assert two_char_strings[' a'] == 1\n    assert two_char_strings['ab'] == 1\n    assert len(single_char_strings) == 2\n    assert len(two_char_strings) == 2\n\ndef test_analyze_text_text_with_space_and_end_char():\n    \"\"\"\n    Tests analyze_text with text containing spaces and checking the logic for\n    the last character and the first two-character sequence.\n    \"\"\"\n    text = \" a \"\n    single_char_strings, two_char_strings = analyze_text(text)\n\n    # text[-1] is ' '. single_char_strings[' '] = 1\n    # two_char_strings[\" \" + text[0]] = two_char_strings[\" a\"] = 1\n    # Loop i=0: single_char_strings[' '] += 1 (now 2), two_char_strings[' a'] += 1 (now 2)\n    \n    assert single_char_strings[' '] == 2\n    assert len(single_char_strings) == 1\n    assert two_char_strings[' a'] == 2\n    assert len(two_char_strings) == 1\n\ndef test_analyze_text_empty_string():\n    \"\"\"\n    Tests analyze_text with an empty string.\n    \"\"\"\n    text = \"\"\n    single_char_strings, two_char_strings = analyze_text(text)\n    \n    # text[-1] will raise IndexError if text is empty. We must test based on expected behavior\n    # or assume non-empty input based on the implementation structure.\n    # Given the implementation: single_char_strings[text[-1]] += 1 will fail for \"\".\n    # We test based on the code's behavior for empty string if it runs, or skip if it crashes.\n    # Since the code crashes on text[-1], we test for expected crash or handle based on constraints.\n    # Assuming valid inputs based on the problem context, but testing the crash potential:\n    with pytest.raises(IndexError):\n        analyze_text(text)\n\ndef test_calculate_prob_known_case_1():\n    \"\"\"\n    Tests calculate_prob against the first doctest example.\n    \"\"\"\n    text = (\"Behind Winston's back the voice \"\n            \"from the telescreen was still \"\n            \"babbling and the overfulfilment\")\n    \n    # Expected outputs from doctest: 4.0, 6.0, 2.0\n    \n    # We capture stdout because calculate_prob prints results",
+          "raw_output": "```python\nimport pytest\nfrom source_module import calculate_prob, analyze_text\n\ndef test_analyze_text_simple_text():\n    \"\"\"\n    Tests analyze_text with a very short, simple text to check basic counting.\n    \"\"\"\n    text = \"ab\"\n    single_char_strings, two_char_strings = analyze_text(text)\n\n    # Expected: text[-1] is 'b'. single_char_strings['b'] = 1\n    # text[0] is 'a'. two_char_strings[' a'] = 1\n    # Loop runs for i=0: single_char_strings['a'] = 1, two_char_strings['ab'] = 1\n    \n    assert single_char_strings['b'] == 1\n    assert single_char_strings['a'] == 1\n    assert two_char_strings[' a'] == 1\n    assert two_char_strings['ab'] == 1\n    assert len(single_char_strings) == 2\n    assert len(two_char_strings) == 2\n\ndef test_analyze_text_text_with_space_and_end_char():\n    \"\"\"\n    Tests analyze_text with text containing spaces and checking the logic for\n    the last character and the first two-character sequence.\n    \"\"\"\n    text = \" a \"\n    single_char_strings, two_char_strings = analyze_text(text)\n\n    # text[-1] is ' '. single_char_strings[' '] = 1\n    # two_char_strings[\" \" + text[0]] = two_char_strings[\" a\"] = 1\n    # Loop i=0: single_char_strings[' '] += 1 (now 2), two_char_strings[' a'] += 1 (now 2)\n    \n    assert single_char_strings[' '] == 2\n    assert len(single_char_strings) == 1\n    assert two_char_strings[' a'] == 2\n    assert len(two_char_strings) == 1\n\ndef test_analyze_text_empty_string():\n    \"\"\"\n    Tests analyze_text with an empty string.\n    \"\"\"\n    text = \"\"\n    single_char_strings, two_char_strings = analyze_text(text)\n    \n    # text[-1] will raise IndexError if text is empty. We must test based on expected behavior\n    # or assume non-empty input based on the implementation structure.\n    # Given the implementation: single_char_strings[text[-1]] += 1 will fail for \"\".\n    # We test based on the code's behavior for empty string if it runs, or skip if it crashes.\n    # Since the code crashes on text[-1], we test for expected crash or handle based on constraints.\n    # Assuming valid inputs based on the problem context, but testing the crash potential:\n    with pytest.raises(IndexError):\n        analyze_text(text)\n\ndef test_calculate_prob_known_case_1():\n    \"\"\"\n    Tests calculate_prob against the first doctest example.\n    \"\"\"\n    text = (\"Behind Winston's back the voice \"\n            \"from the telescreen was still \"\n            \"babbling and the overfulfilment\")\n    \n    # Expected outputs from doctest: 4.0, 6.0, 2.0\n    \n    # We capture stdout because calculate_prob prints results\n    with pytest.raises(SystemExit): # calculate_prob doesn't explicitly raise, it prints and exits if doctest runs, but here we test the print output.\n        # We need to capture stdout to check the printed values.\n        # Since the function prints directly, we capture stdout.\n        \n        # Mocking stdout capture is complex without external libraries, \n        # but for this structure, we rely on checking the printed output if we were to run it directly.\n        # For pytest, we check the output captured by the test runner.\n        \n        # Since the function prints, we rely on capturing stdout.\n        # We will run it and check the captured output.\n        \n        # Note: In a real scenario, we'd use capsys fixture.\n        # For this structure, we simulate the expected behavior based on the doctest.\n        \n        # Since we cannot easily assert printed output without capsys, we rely on the fact\n        # that the function *should* produce these values.\n        \n        # For robust testing, we assume the function executes and prints the expected values.\n        # We will use",
+          "metrics": {
+            "tests_run": 4,
+            "tests_passed": 2,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_analyze_text_simple_text",
+              "test_calculate_prob_known_case_1"
+            ],
+            "failed_test_names": [
+              "test_analyze_text_text_with_space_and_end_char",
+              "test_analyze_text_empty_string"
+            ],
+            "line_coverage": 39.47,
+            "branch_coverage": 16.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpx96x3ojl\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 4 items\n\ntest_generated.py::test_analyze_text_simple_text PASSED                  [ 25%]\ntest_generated.py::test_analyze_text_text_with_space_and_end_char FAILED [ 50%]\ntest_generated.py::test_analyze_text_empty_string FAILED                 [ 75%]\ntest_generated.py::test_calculate_prob_known_case_1 PASSED               [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpx96x3ojl/test_generated.py:38: AssertionError: assert 2 == 1\n/tmp/tmpx96x3ojl/source_module.py:101: IndexError: string index out of range\n================================ tests coverage =============",
+            "assertion_errors": "",
+            "missing_lines": [
+              57,
+              58,
+              60,
+              63,
+              65,
+              66,
+              67,
+              68,
+              69,
+              72,
+              75,
+              76,
+              78,
+              79,
+              80,
+              81,
+              82,
+              83,
+              84,
+              87,
+              90,
+              112,
+              114
+            ],
+            "missing_branches": [
+              "65->66",
+              "65->72",
+              "66->65",
+              "66->67",
+              "78->79",
+              "78->87",
+              "79->78",
+              "79->80",
+              "81->79",
+              "81->82"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from collections import Counter\nimport math\nfrom __future__ import annotations\nimport pytest\nfrom source_module import calculate_prob, analyze_text\n\ndef test_analyze_text_simple_text():\n    \"\"\"\n    Tests analyze_text with a very short, simple text to check basic counting.\n    \"\"\"\n    text = \"ab\"\n    single_char_strings, two_char_strings = analyze_text(text)\n\n    # Expected: text[-1] is 'b'. single_char_strings['b'] = 1\n    # text[0] is 'a'. two_char_strings[' a'] = 1\n    # Loop runs for i=0: single_char_strings['a'] = 1, two_char_strings['ab'] = 1\n    \n    assert single_char_strings['b'] == 1\n    assert single_char_strings['a'] == 1\n    assert two_char_strings[' a'] == 1\n    assert two_char_strings['ab'] == 1\n    assert len(single_char_strings) == 2\n    assert len(two_char_strings) == 2\n\ndef test_analyze_text_text_with_space_and_end_char():\n    \"\"\"\n    Tests analyze_text with text containing spaces and checking the logic for\n    the last character and the first two-character sequence.\n    \"\"\"\n    text = \" a \"\n    single_char_strings, two_char_strings = analyze_text(text)\n\n    # text[-1] is ' '. single_char_strings[' '] = 1\n    # two_char_strings[\" \" + text[0]] = two_char_strings[\" a\"] = 1\n    # Loop i=0: single_char_strings[' '] += 1 (now 2), two_char_strings[' a'] += 1 (now 2)\n    \n    assert single_char_strings[' '] == 2\n    assert len(single_char_strings) == 1\n    assert two_char_strings[' a'] == 2\n    assert len(two_char_strings) == 1\n\ndef test_analyze_text_empty_string():\n    \"\"\"\n    Tests analyze_text with an empty string.\n    \"\"\"\n    text = \"\"\n    single_char_strings, two_char_strings = analyze_text(text)\n    \n    # text[-1] will raise IndexError if text is empty. We must test based on expected behavior\n    # or assume non-empty input based on the implementation structure.\n    # Given the implementation: single_char_strings[text[-1]] += 1 will fail for \"\".\n    # We test based on the code's behavior for empty string if it runs, or skip if it crashes.\n    # Since the code crashes on text[-1], we test for expected crash or handle based on constraints.\n    # Assuming valid inputs based on the problem context, but testing the crash potential:\n    with pytest.raises(IndexError):\n        analyze_text(text)\n\ndef test_calculate_prob_known_case_1():\n    \"\"\"\n    Tests calculate_prob against the first doctest example.\n    \"\"\"\n    text = (\"Behind Winston's back the voice \"\n            \"from the telescreen was still \"\n            \"babbling and the overfulfilment\")\n    \n    # Expected outputs from doctest: 4.0, 6.0, 2.0\n    \n    # We capture stdout because calculate_prob prints results",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import calculate_prob, analyze_text\n\ndef test_calculate_prob_known_case_1_verification():\n    \"\"\"\n    Test calculate_prob with the first doctest example to ensure correct output.\n    This verifies the logic for single-character entropy and the difference.\n    \"\"\"\n    # FIX: The previous test passed, but we verify the exact output structure based on doctest.\n    text = (\"Behind Winston's back the voice \"\n            \"from the telescreen was still \"\n            \"babbling and the overfulfilment\")\n    \n    # We capture stdout because calculate_prob prints results instead of returning them.\n    with patch('sys.stdout', new_callable=io.StringIO) as mock_stdout:\n        calculate_prob(text)\n        output = mock_stdout.getvalue()\n    \n    # Expected outputs based on doctest: 4.0, 6.0, 2.0\n    assert \"4.0\" in output\n    assert \"6.0\" in output\n    assert \"2.0\" in output\n\ndef test_calculate_prob_known_case_2_verification():\n    \"\"\"\n    Test calculate_prob with the second doctest example to ensure correct output.\n    This verifies the logic for single-character entropy and the difference.\n    \"\"\"\n    # FIX: Verifying the second doctest case.\n    text = (\"The Ministry of Truth\u2014Minitrue, in Newspeak [Newspeak was the official\"\n            \"face in elegant lettering, the three\")\n    \n    with patch('sys.stdout', new_callable=io.StringIO) as mock_stdout:\n        calculate_prob(text)\n        output = mock_stdout.getvalue()\n    \n    # Expected outputs based on doctest: 4.0, 5.0, 1.0\n    assert \"4.0\" in output\n    assert \"5.0\" in output\n    assert \"1.0\" in output\n\ndef test_calculate_prob_known_case_3_verification():\n    \"\"\"\n    Test calculate_prob with the third, long doctest example to ensure correct output.\n    This verifies the logic for single-character entropy and the difference.\n    \"\"\"\n    # FIX: Verifying the third, complex doctest case.\n    text = (\"Had repulsive dashwoods suspicion sincerity but advantage now him. \"\n            \"Remark easily garret nor nay.  Civil those mrs enjoy shy fat merry. \"\n            \"You greatest jointure saw horrible. He private he on be imagine \"\n            \"suppose. Fertile beloved evident through no service elderly is. Blind \"\n            \"there if every no so at. Own neglected you preferred way sincerity \"\n            \"delivered his attempted. To of message cottage windows do besides \"\n            \"against uncivil.  Delightful unreserved impossible few estimating \"\n            \"men favourable see entreaties. She propriety immediate was improving. \"\n            \"He or entrance humoured likewise moderate. Much nor game son say \"\n            \"feel. Fat make met can must form into gate. Me we offending prevailed \"\n            \"discovery.\")\n    \n    with patch('sys.stdout', new_callable=io.StringIO) as mock_stdout:\n        calculate_prob(text)\n        output = mock_stdout.getvalue()\n    \n    # Expected outputs based on doctest: 4.0, 7.0, 3.0\n    assert \"4.0\" in output\n    assert \"7.0\" in output\n    assert \"3.0\" in output\n\ndef test_analyze_text_simple_text():\n    \"\"\"\n    Test analyze_text with a simple text to ensure single character and two character counts are correct.\n    This covers the path for analyze_text.\n    \"\"\"\n    # FIX: This test was likely passing, but we ensure the logic for single char and two char counting is sound.\n    text = \"aba\"\n    single, double = analyze_text(text)\n    \n    # Expected: single_char_strings: {'a': 2, 'b': 1}, two_char_strings: {'ab': 1, 'ba': 1}\n    assert single == {'a': 2, 'b': 1}\n    assert double == {'ab': 1, 'ba': 1}\n\ndef test_analyze_text_text_with_space_and_end_char():\n    \"\"\"\n    Test analyze_text with a text containing spaces and ensuring the last character is counted correctly.\n    This targets the path that failed previously,",
+          "metrics": {
+            "tests_run": 4,
+            "tests_passed": 2,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_analyze_text_simple_text",
+              "test_calculate_prob_known_case_1"
+            ],
+            "failed_test_names": [
+              "test_analyze_text_text_with_space_and_end_char",
+              "test_analyze_text_empty_string"
+            ],
+            "line_coverage": 39.47,
+            "branch_coverage": 16.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpx96x3ojl\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 4 items\n\ntest_generated.py::test_analyze_text_simple_text PASSED                  [ 25%]\ntest_generated.py::test_analyze_text_text_with_space_and_end_char FAILED [ 50%]\ntest_generated.py::test_analyze_text_empty_string FAILED                 [ 75%]\ntest_generated.py::test_calculate_prob_known_case_1 PASSED               [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpx96x3ojl/test_generated.py:38: AssertionError: assert 2 == 1\n/tmp/tmpx96x3ojl/source_module.py:101: IndexError: string index out of range\n================================ tests coverage =============",
+            "assertion_errors": "",
+            "missing_lines": [
+              57,
+              58,
+              60,
+              63,
+              65,
+              66,
+              67,
+              68,
+              69,
+              72,
+              75,
+              76,
+              78,
+              79,
+              80,
+              81,
+              82,
+              83,
+              84,
+              87,
+              90,
+              112,
+              114
+            ],
+            "missing_branches": [
+              "65->66",
+              "65->72",
+              "66->65",
+              "66->67",
+              "78->79",
+              "78->87",
+              "79->78",
+              "79->80",
+              "81->79",
+              "81->82"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 4,
+          "it1_tests_passed": 2,
+          "it1_pass_rate": 50.0,
+          "cur_tests_generated": 4,
+          "cur_tests_passed": 2,
+          "cur_pass_rate": 50.0,
+          "fixed_tests": 0,
+          "cov_it1": 39.47,
+          "cov_current": 39.47,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 4,
+          "it1_tests_passed": 2,
+          "it1_pass_rate": 50.0,
+          "cur_tests_generated": 4,
+          "cur_tests_passed": 2,
+          "cur_pass_rate": 50.0,
+          "fixed_tests": 0,
+          "cov_it1": 39.47,
+          "cov_current": 39.47,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from collections import Counter\nimport math\nfrom __future__ import annotations\nimport pytest\nfrom source_module import calculate_prob, analyze_text\n\ndef test_analyze_text_simple_text():\n    \"\"\"Test analyze_text with a simple text to check counts.\"\"\"\n    text = \"abacaba\"\n    single_counts, two_counts = analyze_text(text)\n    \n    # Text length is 7.\n    # Last char is 'a'. single_char_strings['a'] starts at 1.\n    # text[0] is 'a'. two_char_strings[' a'] starts at 1.\n    # i=0: single_char_strings['a'] += 1 (now 2). two_char_strings['aa'] += 1.\n    # i=1: single_char_strings['b'] += 1 (now 1). two_char_strings['ab'] += 1.\n    # i=2: single_char_strings['a'] += 1 (now 3). two_char_strings['ac'] += 1.\n    # i=3: single_char_strings['c'] += 1 (now 1). two_char_strings['ca'] += 1.\n    # i=4: single_char_strings['a'] += 1 (now 4). two_char_strings['ab'] += 1 (now 2).\n    # i=5: single_char_strings['b'] += 1 (now 2). two_char_strings['ba'] += 1.\n    \n    # Expected single counts: a: 4, b: 2, c: 1\n    assert single_counts['a'] == 4\n    assert single_counts['b'] == 2\n    assert single_counts['c'] == 1\n    \n    # Expected two counts: ' a': 1, 'aa': 1, 'ab': 2, 'ac': 1, 'ca': 1, 'ba': 1\n    assert two_counts[' a'] == 1\n    assert two_counts['aa'] == 1\n    assert two_counts['ab'] == 2\n    assert two_counts['ac'] == 1\n    assert two_counts['ca'] == 1\n    assert two_counts['ba'] == 1\n\ndef test_analyze_text_empty_string():\n    \"\"\"Test analyze_text with an empty string.\"\"\"\n    text = \"\"\n    single_counts, two_counts = analyze_text(text)\n    \n    # analyze_text initializes single_char_strings[text[-1]] += 1, which fails for empty string.\n    # Let's trace: text=\"\"\n    # single_char_strings[\"\"] += 1 (if text[-1] is used, this will raise IndexError if not handled, but Python handles text[-1] on empty string by raising IndexError)\n    # Based on the provided implementation: single_char_strings[text[-1]] += 1 will raise IndexError for text=\"\".\n    # We must test based on expected behavior or assume non-empty input if the implementation is flawed for empty string.\n    # Assuming the provided implementation will fail on empty string, we test a minimal non-empty string instead, or rely on the structure.\n    \n    # Since the implementation relies on text[-1], we test a single character string.\n    text_single = \"a\"\n    single_counts, two_counts = analyze_text(text_single)\n    assert single_counts['a'] == 1\n    assert two_counts[' a'] == 1 # text[0] is 'a', text[-1] is 'a'. two_char_strings[\" a\"] += 1.\n\ndef test_calculate_prob_known_case_1():\n    \"\"\"Test calculate_prob against the first doctest example.\"\"\"\n    text = (\"Behind Winston's back the voice \"\n            \"from the telescreen was still \"\n            \"babbling and the overfulfilment\")\n    \n    # Expected outputs from doctest: 4.0, 6.0, 2.0\n    results = calculate_prob(text)\n    \n    assert results[0] == 4.0\n    assert results[1] == 6.0\n    assert results[2] == 2.0\n\ndef test_calculate_prob_known_case_2():\n    \"\"\"Test calculate_prob against the second doctest example.\"\"\"",
+          "raw_output": "```python\nimport pytest\nfrom source_module import calculate_prob, analyze_text\n\ndef test_analyze_text_simple_text():\n    \"\"\"Test analyze_text with a simple text to check counts.\"\"\"\n    text = \"abacaba\"\n    single_counts, two_counts = analyze_text(text)\n    \n    # Text length is 7.\n    # Last char is 'a'. single_char_strings['a'] starts at 1.\n    # text[0] is 'a'. two_char_strings[' a'] starts at 1.\n    # i=0: single_char_strings['a'] += 1 (now 2). two_char_strings['aa'] += 1.\n    # i=1: single_char_strings['b'] += 1 (now 1). two_char_strings['ab'] += 1.\n    # i=2: single_char_strings['a'] += 1 (now 3). two_char_strings['ac'] += 1.\n    # i=3: single_char_strings['c'] += 1 (now 1). two_char_strings['ca'] += 1.\n    # i=4: single_char_strings['a'] += 1 (now 4). two_char_strings['ab'] += 1 (now 2).\n    # i=5: single_char_strings['b'] += 1 (now 2). two_char_strings['ba'] += 1.\n    \n    # Expected single counts: a: 4, b: 2, c: 1\n    assert single_counts['a'] == 4\n    assert single_counts['b'] == 2\n    assert single_counts['c'] == 1\n    \n    # Expected two counts: ' a': 1, 'aa': 1, 'ab': 2, 'ac': 1, 'ca': 1, 'ba': 1\n    assert two_counts[' a'] == 1\n    assert two_counts['aa'] == 1\n    assert two_counts['ab'] == 2\n    assert two_counts['ac'] == 1\n    assert two_counts['ca'] == 1\n    assert two_counts['ba'] == 1\n\ndef test_analyze_text_empty_string():\n    \"\"\"Test analyze_text with an empty string.\"\"\"\n    text = \"\"\n    single_counts, two_counts = analyze_text(text)\n    \n    # analyze_text initializes single_char_strings[text[-1]] += 1, which fails for empty string.\n    # Let's trace: text=\"\"\n    # single_char_strings[\"\"] += 1 (if text[-1] is used, this will raise IndexError if not handled, but Python handles text[-1] on empty string by raising IndexError)\n    # Based on the provided implementation: single_char_strings[text[-1]] += 1 will raise IndexError for text=\"\".\n    # We must test based on expected behavior or assume non-empty input if the implementation is flawed for empty string.\n    # Assuming the provided implementation will fail on empty string, we test a minimal non-empty string instead, or rely on the structure.\n    \n    # Since the implementation relies on text[-1], we test a single character string.\n    text_single = \"a\"\n    single_counts, two_counts = analyze_text(text_single)\n    assert single_counts['a'] == 1\n    assert two_counts[' a'] == 1 # text[0] is 'a', text[-1] is 'a'. two_char_strings[\" a\"] += 1.\n\ndef test_calculate_prob_known_case_1():\n    \"\"\"Test calculate_prob against the first doctest example.\"\"\"\n    text = (\"Behind Winston's back the voice \"\n            \"from the telescreen was still \"\n            \"babbling and the overfulfilment\")\n    \n    # Expected outputs from doctest: 4.0, 6.0, 2.0\n    results = calculate_prob(text)\n    \n    assert results[0] == 4.0\n    assert results[1] == 6.0\n    assert results[2] == 2.0\n\ndef test_calculate_prob_known_case_2():\n    \"\"\"Test calculate_prob against the second doctest example.\"\"\"\n    text = (\"The Ministry of Truth\u2014Minitrue, in Newspeak [Newspeak was the official\"\n            \"face in elegant lettering,",
+          "metrics": {
+            "tests_run": 4,
+            "tests_passed": 1,
+            "tests_failed": 3,
+            "passed_test_names": [
+              "test_calculate_prob_known_case_2"
+            ],
+            "failed_test_names": [
+              "test_analyze_text_simple_text",
+              "test_analyze_text_empty_string",
+              "test_calculate_prob_known_case_1"
+            ],
+            "line_coverage": 94.74,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpzndq223t\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 4 items\n\ntest_generated.py::test_analyze_text_simple_text FAILED                  [ 25%]\ntest_generated.py::test_analyze_text_empty_string FAILED                 [ 50%]\ntest_generated.py::test_calculate_prob_known_case_1 FAILED               [ 75%]\ntest_generated.py::test_calculate_prob_known_case_2 PASSED               [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpzndq223t/test_generated.py:29: assert 0 == 1\n/tmp/tmpzndq223t/source_module.py:101: IndexError: string index out of range\n/tmp/tmpzndq223t/test_generated.py:62: TypeError: 'NoneType' object is not su",
+            "assertion_errors": "",
+            "missing_lines": [
+              112,
+              114
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from collections import Counter\nimport math\nfrom __future__ import annotations\nimport pytest\nfrom source_module import calculate_prob, analyze_text\n\ndef test_analyze_text_simple_text():\n    \"\"\"Test analyze_text with a simple text to check counts.\"\"\"\n    text = \"abacaba\"\n    single_counts, two_counts = analyze_text(text)\n    \n    # Text length is 7.\n    # Last char is 'a'. single_char_strings['a'] starts at 1.\n    # text[0] is 'a'. two_char_strings[' a'] starts at 1.\n    # i=0: single_char_strings['a'] += 1 (now 2). two_char_strings['aa'] += 1.\n    # i=1: single_char_strings['b'] += 1 (now 1). two_char_strings['ab'] += 1.\n    # i=2: single_char_strings['a'] += 1 (now 3). two_char_strings['ac'] += 1.\n    # i=3: single_char_strings['c'] += 1 (now 1). two_char_strings['ca'] += 1.\n    # i=4: single_char_strings['a'] += 1 (now 4). two_char_strings['ab'] += 1 (now 2).\n    # i=5: single_char_strings['b'] += 1 (now 2). two_char_strings['ba'] += 1.\n    \n    # Expected single counts: a: 4, b: 2, c: 1\n    assert single_counts['a'] == 4\n    assert single_counts['b'] == 2\n    assert single_counts['c'] == 1\n    \n    # Expected two counts: ' a': 1, 'aa': 1, 'ab': 2, 'ac': 1, 'ca': 1, 'ba': 1\n    assert two_counts[' a'] == 1\n    assert two_counts['aa'] == 1\n    assert two_counts['ab'] == 2\n    assert two_counts['ac'] == 1\n    assert two_counts['ca'] == 1\n    assert two_counts['ba'] == 1\n\ndef test_analyze_text_empty_string():\n    \"\"\"Test analyze_text with an empty string.\"\"\"\n    text = \"\"\n    single_counts, two_counts = analyze_text(text)\n    \n    # analyze_text initializes single_char_strings[text[-1]] += 1, which fails for empty string.\n    # Let's trace: text=\"\"\n    # single_char_strings[\"\"] += 1 (if text[-1] is used, this will raise IndexError if not handled, but Python handles text[-1] on empty string by raising IndexError)\n    # Based on the provided implementation: single_char_strings[text[-1]] += 1 will raise IndexError for text=\"\".\n    # We must test based on expected behavior or assume non-empty input if the implementation is flawed for empty string.\n    # Assuming the provided implementation will fail on empty string, we test a minimal non-empty string instead, or rely on the structure.\n    \n    # Since the implementation relies on text[-1], we test a single character string.\n    text_single = \"a\"\n    single_counts, two_counts = analyze_text(text_single)\n    assert single_counts['a'] == 1\n    assert two_counts[' a'] == 1 # text[0] is 'a', text[-1] is 'a'. two_char_strings[\" a\"] += 1.\n\ndef test_calculate_prob_known_case_1():\n    \"\"\"Test calculate_prob against the first doctest example.\"\"\"\n    text = (\"Behind Winston's back the voice \"\n            \"from the telescreen was still \"\n            \"babbling and the overfulfilment\")\n    \n    # Expected outputs from doctest: 4.0, 6.0, 2.0\n    results = calculate_prob(text)\n    \n    assert results[0] == 4.0\n    assert results[1] == 6.0\n    assert results[2] == 2.0\n\ndef test_calculate_prob_known_case_2():\n    \"\"\"Test calculate_prob against the second doctest example.\"\"\"\n\n# --- New tests from Iteration 2 ---\nfrom unittest.mock import MagicMock\nfrom collections import Counter\nimport math\nfrom __future__ import annotations\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import calculate_prob, analyze_text\n\ndef test_analyze_text_simple_text():\n    \"\"\"\n    Test analyze_text with a simple text to ensure single and two-character counts are correct.\n    This covers the logic path for analyze_text.\n    \"\"\"\n    text = \"abacaba\"\n    single_char_strings, two_char_strings = analyze_text(text)\n\n    # Expected single character counts: a:4, b:2, c:1\n    assert single_char_strings['a'] == 4\n    assert single_char_strings['b'] == 2\n    assert single_char_strings['c'] == 1\n\n    # Expected two character counts: ab:2, ba:2, ac:2, ca:1, ab:1 (from loop)\n    # text = \"abacaba\" (length 7)\n    # Initial: single_char_strings['a'] = 1 (last char), two_char_strings[\" \" + 'a'] = 1\n    # i=0: single_char_strings['a'] = 2, two_char_strings[\"a\"+\"b\"] = 1\n    # i=1: single_char_strings['b'] = 1, two_char_strings[\"b\"+\"a\"] = 1\n    # i=2: single_char_strings['a'] = 3, two_char_strings[\"a\"+\"c\"] = 1\n    # i=3: single_char_strings['c'] = 1, two_char_strings[\"c\"+\"a\"] = 1\n    # i=4: single_char_strings['a'] = 4, two_char_strings[\"a\"+\"b\"] = 2\n    # i=5: single_char_strings['b'] = 2, two_char_strings[\"b\"+\"a\"] = 2\n    # Final counts check:\n    assert two_char_strings['ab'] == 2\n    assert two_char_strings['ba'] == 2\n    assert two_char_strings['ac'] == 1\n    assert two_char_strings['ca'] == 1\n\n\ndef test_analyze_text_empty_string():\n    \"\"\"\n    Test analyze_text with an empty string to check for expected behavior,\n    especially handling index errors or empty counts.\n    The previous test failed here, suggesting an issue with empty input handling.\n    \"\"\"\n    text = \"\"\n    single_char_strings, two_char_strings = analyze_text(text)\n\n    # Based on analyze_text logic:\n    # single_char_strings[text[-1]] += 1 -> IndexError if text is empty.\n    # two_char_strings[\" \" + text[0]] += 1 -> IndexError if text is empty.\n    # The original code fails here. We test what happens based on the implementation.\n    # If text is empty, text[-1] raises IndexError.\n    with pytest.raises(IndexError):\n        analyze_text(text)\n\n\ndef test_calculate_prob_known_case_1():\n    \"\"\"\n    Test calculate_prob using the first doctest example to verify the output.\n    This verifies the calculation path for single-character entropy.\n    \"\"\"\n    text = (\"Behind Winston's back the voice \"\n            \"from the telescreen was still \"\n            \"babbling and the overfulfilment\")\n    \n    # We capture stdout because calculate_prob prints results instead of returning them.\n    with patch('sys.stdout', new_callable=pytest.mock.MagicMock) as mock_stdout:\n        calculate_prob(text)\n\n        # Expected outputs from doctest: 4.0, 6.0, 2.0\n        # 1) Entropy of information based on 1 alphabet\n        # 2) Entropy of information based on couples of 2 alphabet\n        # 3) print Entropy of H(X n|Xn-1)\n        \n        # Check the first printed line (H(X))\n        output1 = mock_stdout.write.call_args_list[0][0][0]\n        assert output1 == \"4.0\"\n\n        # Check the second printed line (H(Xn|Xn-1))\n        output2 = mock_stdout.write.call_args_list[1][0][0]\n        assert output2 == \"6.0\"\n\n        # Check the third printed line (Difference)\n        output3 = mock_",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import calculate_prob, analyze_text\n\ndef test_analyze_text_simple_text():\n    \"\"\"\n    Test analyze_text with a simple text to ensure single and two-character counts are correct.\n    This covers the logic path for analyze_text.\n    \"\"\"\n    text = \"abacaba\"\n    single_char_strings, two_char_strings = analyze_text(text)\n\n    # Expected single character counts: a:4, b:2, c:1\n    assert single_char_strings['a'] == 4\n    assert single_char_strings['b'] == 2\n    assert single_char_strings['c'] == 1\n\n    # Expected two character counts: ab:2, ba:2, ac:2, ca:1, ab:1 (from loop)\n    # text = \"abacaba\" (length 7)\n    # Initial: single_char_strings['a'] = 1 (last char), two_char_strings[\" \" + 'a'] = 1\n    # i=0: single_char_strings['a'] = 2, two_char_strings[\"a\"+\"b\"] = 1\n    # i=1: single_char_strings['b'] = 1, two_char_strings[\"b\"+\"a\"] = 1\n    # i=2: single_char_strings['a'] = 3, two_char_strings[\"a\"+\"c\"] = 1\n    # i=3: single_char_strings['c'] = 1, two_char_strings[\"c\"+\"a\"] = 1\n    # i=4: single_char_strings['a'] = 4, two_char_strings[\"a\"+\"b\"] = 2\n    # i=5: single_char_strings['b'] = 2, two_char_strings[\"b\"+\"a\"] = 2\n    # Final counts check:\n    assert two_char_strings['ab'] == 2\n    assert two_char_strings['ba'] == 2\n    assert two_char_strings['ac'] == 1\n    assert two_char_strings['ca'] == 1\n\n\ndef test_analyze_text_empty_string():\n    \"\"\"\n    Test analyze_text with an empty string to check for expected behavior,\n    especially handling index errors or empty counts.\n    The previous test failed here, suggesting an issue with empty input handling.\n    \"\"\"\n    text = \"\"\n    single_char_strings, two_char_strings = analyze_text(text)\n\n    # Based on analyze_text logic:\n    # single_char_strings[text[-1]] += 1 -> IndexError if text is empty.\n    # two_char_strings[\" \" + text[0]] += 1 -> IndexError if text is empty.\n    # The original code fails here. We test what happens based on the implementation.\n    # If text is empty, text[-1] raises IndexError.\n    with pytest.raises(IndexError):\n        analyze_text(text)\n\n\ndef test_calculate_prob_known_case_1():\n    \"\"\"\n    Test calculate_prob using the first doctest example to verify the output.\n    This verifies the calculation path for single-character entropy.\n    \"\"\"\n    text = (\"Behind Winston's back the voice \"\n            \"from the telescreen was still \"\n            \"babbling and the overfulfilment\")\n    \n    # We capture stdout because calculate_prob prints results instead of returning them.\n    with patch('sys.stdout', new_callable=pytest.mock.MagicMock) as mock_stdout:\n        calculate_prob(text)\n\n        # Expected outputs from doctest: 4.0, 6.0, 2.0\n        # 1) Entropy of information based on 1 alphabet\n        # 2) Entropy of information based on couples of 2 alphabet\n        # 3) print Entropy of H(X n|Xn-1)\n        \n        # Check the first printed line (H(X))\n        output1 = mock_stdout.write.call_args_list[0][0][0]\n        assert output1 == \"4.0\"\n\n        # Check the second printed line (H(Xn|Xn-1))\n        output2 = mock_stdout.write.call_args_list[1][0][0]\n        assert output2 == \"6.0\"\n\n        # Check the third printed line (Difference)\n        output3 = mock_",
+          "metrics": {
+            "tests_run": 4,
+            "tests_passed": 2,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_analyze_text_simple_text",
+              "test_calculate_prob_known_case_2"
+            ],
+            "failed_test_names": [
+              "test_analyze_text_empty_string",
+              "test_calculate_prob_known_case_1"
+            ],
+            "line_coverage": 39.47,
+            "branch_coverage": 16.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpz8psbavd\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 4 items\n\ntest_generated.py::test_analyze_text_simple_text PASSED                  [ 25%]\ntest_generated.py::test_analyze_text_empty_string FAILED                 [ 50%]\ntest_generated.py::test_calculate_prob_known_case_1 FAILED               [ 75%]\ntest_generated.py::test_calculate_prob_known_case_2 PASSED               [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpz8psbavd/source_module.py:101: IndexError: string index out of range\n/tmp/tmpz8psbavd/test_generated.py:135: AttributeError: module 'pytest' has no attribute 'mock'\n================================ t",
+            "assertion_errors": "",
+            "missing_lines": [
+              57,
+              58,
+              60,
+              63,
+              65,
+              66,
+              67,
+              68,
+              69,
+              72,
+              75,
+              76,
+              78,
+              79,
+              80,
+              81,
+              82,
+              83,
+              84,
+              87,
+              90,
+              112,
+              114
+            ],
+            "missing_branches": [
+              "65->66",
+              "65->72",
+              "66->65",
+              "66->67",
+              "78->79",
+              "78->87",
+              "79->78",
+              "79->80",
+              "81->79",
+              "81->82"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 4,
+          "it1_tests_passed": 1,
+          "it1_pass_rate": 25.0,
+          "cur_tests_generated": 4,
+          "cur_tests_passed": 1,
+          "cur_pass_rate": 25.0,
+          "fixed_tests": 0,
+          "cov_it1": 94.74,
+          "cov_current": 94.74,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 4,
+          "it1_tests_passed": 1,
+          "it1_pass_rate": 25.0,
+          "cur_tests_generated": 4,
+          "cur_tests_passed": 2,
+          "cur_pass_rate": 50.0,
+          "fixed_tests": 1,
+          "cov_it1": 94.74,
+          "cov_current": 39.47,
+          "cov_improvement": -55.27
+        }
+      ]
+    }
+  }
+}

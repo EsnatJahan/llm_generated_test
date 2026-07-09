@@ -1,0 +1,254 @@
+{
+  "code_id": "02148a66-6393-46f6-b124-612518c6ec59",
+  "source_code": "\"\"\"\nGraph Coloring also called \"m coloring problem\"\nconsists of coloring a given graph with at most m colors\nsuch that no adjacent vertices are assigned the same color\n\nWikipedia: https://en.wikipedia.org/wiki/Graph_coloring\n\"\"\"\n\n\ndef valid_coloring(\n    neighbours: list[int], colored_vertices: list[int], color: int\n) -> bool:\n    \"\"\"\n    For each neighbour check if the coloring constraint is satisfied\n    If any of the neighbours fail the constraint return False\n    If all neighbours validate the constraint return True\n\n    >>> neighbours = [0,1,0,1,0]\n    >>> colored_vertices = [0, 2, 1, 2, 0]\n\n    >>> color = 1\n    >>> valid_coloring(neighbours, colored_vertices, color)\n    True\n\n    >>> color = 2\n    >>> valid_coloring(neighbours, colored_vertices, color)\n    False\n    \"\"\"\n    # Does any neighbour not satisfy the constraints\n    return not any(\n        neighbour == 1 and colored_vertices[i] == color\n        for i, neighbour in enumerate(neighbours)\n    )\n\n\ndef util_color(\n    graph: list[list[int]], max_colors: int, colored_vertices: list[int], index: int\n) -> bool:\n    \"\"\"\n    Pseudo-Code\n\n    Base Case:\n    1. Check if coloring is complete\n        1.1 If complete return True (meaning that we successfully colored the graph)\n\n    Recursive Step:\n    2. Iterates over each color:\n        Check if the current coloring is valid:\n            2.1. Color given vertex\n            2.2. Do recursive call, check if this coloring leads to a solution\n            2.4. if current coloring leads to a solution return\n            2.5. Uncolor given vertex\n\n    >>> graph = [[0, 1, 0, 0, 0],\n    ...          [1, 0, 1, 0, 1],\n    ...          [0, 1, 0, 1, 0],\n    ...          [0, 1, 1, 0, 0],\n    ...          [0, 1, 0, 0, 0]]\n    >>> max_colors = 3\n    >>> colored_vertices = [0, 1, 0, 0, 0]\n    >>> index = 3\n\n    >>> util_color(graph, max_colors, colored_vertices, index)\n    True\n\n    >>> max_colors = 2\n    >>> util_color(graph, max_colors, colored_vertices, index)\n    False\n    \"\"\"\n\n    # Base Case\n    if index == len(graph):\n        return True\n\n    # Recursive Step\n    for i in range(max_colors):\n        if valid_coloring(graph[index], colored_vertices, i):\n            # Color current vertex\n            colored_vertices[index] = i\n            # Validate coloring\n            if util_color(graph, max_colors, colored_vertices, index + 1):\n                return True\n            # Backtrack\n            colored_vertices[index] = -1\n    return False\n\n\ndef color(graph: list[list[int]], max_colors: int) -> list[int]:\n    \"\"\"\n    Wrapper function to call subroutine called util_color\n    which will either return True or False.\n    If True is returned colored_vertices list is filled with correct colorings\n\n    >>> graph = [[0, 1, 0, 0, 0],\n    ...          [1, 0, 1, 0, 1],\n    ...          [0, 1, 0, 1, 0],\n    ...          [0, 1, 1, 0, 0],\n    ...          [0, 1, 0, 0, 0]]\n\n    >>> max_colors = 3\n    >>> color(graph, max_colors)\n    [0, 1, 0, 2, 0]\n\n    >>> max_colors = 2\n    >>> color(graph, max_colors)\n    []\n    \"\"\"\n    colored_vertices = [-1] * len(graph)\n\n    if util_color(graph, max_colors, colored_vertices, 0):\n        return colored_vertices\n\n    return []",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import valid_coloring, util_color, color\n\ndef test_valid_coloring_true_case_from_doctest():\n    \"\"\"Tests valid_coloring when the coloring constraint is satisfied.\"\"\"\n    neighbours = [0, 1, 0, 1, 0]\n    colored_vertices = [0, 2, 1, 2, 0]\n    color = 1\n    assert valid_coloring(neighbours, colored_vertices, color) is True\n\ndef test_valid_coloring_false_case_from_doctest():\n    \"\"\"Tests valid_coloring when the coloring constraint is violated.\"\"\"\n    neighbours = [0, 1, 0, 1, 0]\n    colored_vertices = [0, 2, 1, 2, 0]\n    color = 2\n    assert valid_coloring(neighbours, colored_vertices, color) is False\n\ndef test_valid_coloring_no_conflicts():\n    \"\"\"Tests valid_coloring where no neighbor has the same color.\"\"\"\n    neighbours = [0, 1, 0]\n    colored_vertices = [0, 1, 0]\n    \n    # Test with color 0 (should be valid)\n    assert valid_coloring(neighbours, colored_vertices, 0) is True\n    \n    # Test with color 1 (should be valid)\n    assert valid_coloring(neighbours, colored_vertices, 1) is True\n\ndef test_valid_coloring_conflict():\n    \"\"\"Tests valid_coloring where a conflict exists.\"\"\"\n    neighbours = [0, 1, 0]\n    colored_vertices = [0, 0, 1] # Neighbor 0 has color 0, Neighbor 1 has color 0\n    \n    # Test with color 0 (should be invalid because neighbor 0 has color 0)\n    assert valid_coloring(neighbours, colored_vertices, 0) is False\n    \n    # Test with color 1 (should be valid)\n    assert valid_coloring(neighbours, colored_vertices, 1) is True\n\ndef test_valid_coloring_empty_neighbours():\n    \"\"\"Tests valid_coloring with an empty list of neighbours.\"\"\"\n    neighbours = []\n    colored_vertices = []\n    color = 0\n    # If there are no neighbours, the constraint is trivially satisfied\n    assert valid_coloring(neighbours, colored_vertices, color) is True\n\ndef test_util_color_success_case_from_doctest():\n    \"\"\"Tests util_color returning True for a solvable case (max_colors=3).\"\"\"\n    graph = [\n        [0, 1, 0, 0, 0],\n        [1, 0, 1, 0, 1],\n        [0, 1, 0, 1, 0],\n        [0, 1, 1, 0, 0],\n        [0, 1, 0, 0, 0]\n    ]\n    max_colors = 3\n    colored_vertices = [0, 1, 0, 0, 0]\n    index = 3\n    # Expected result from doctest\n    assert util_color(graph, max_colors, colored_vertices, index) is True\n\ndef test_util_color_failure_case_from_doctest():\n    \"\"\"Tests util_color returning False when max_colors is too restrictive (max_colors=2).\"\"\"\n    graph = [\n        [0, 1, 0, 0, 0],\n        [1, 0, 1, 0, 1],\n        [0, 1, 0, 1, 0],\n        [0, 1, 1, 0, 0],\n        [0, 1, 0, 0, 0]\n    ]\n    max_colors = 2\n    colored_vertices = [0, 1, 0, 0, 0]\n    index = 3\n    # Expected result from doctest\n    assert util_color(graph, max_colors, colored_vertices, index) is False\n\ndef test_util_color_base_case_complete():\n    \"\"\"Tests util_color when the coloring is already complete (index == len(graph)).\"\"\"\n    graph = [[0]]\n    max_colors = 1\n    colored_vertices = [0]\n    index = 1",
+          "raw_output": "```python\nimport pytest\nfrom source_module import valid_coloring, util_color, color\n\ndef test_valid_coloring_true_case_from_doctest():\n    \"\"\"Tests valid_coloring when the coloring constraint is satisfied.\"\"\"\n    neighbours = [0, 1, 0, 1, 0]\n    colored_vertices = [0, 2, 1, 2, 0]\n    color = 1\n    assert valid_coloring(neighbours, colored_vertices, color) is True\n\ndef test_valid_coloring_false_case_from_doctest():\n    \"\"\"Tests valid_coloring when the coloring constraint is violated.\"\"\"\n    neighbours = [0, 1, 0, 1, 0]\n    colored_vertices = [0, 2, 1, 2, 0]\n    color = 2\n    assert valid_coloring(neighbours, colored_vertices, color) is False\n\ndef test_valid_coloring_no_conflicts():\n    \"\"\"Tests valid_coloring where no neighbor has the same color.\"\"\"\n    neighbours = [0, 1, 0]\n    colored_vertices = [0, 1, 0]\n    \n    # Test with color 0 (should be valid)\n    assert valid_coloring(neighbours, colored_vertices, 0) is True\n    \n    # Test with color 1 (should be valid)\n    assert valid_coloring(neighbours, colored_vertices, 1) is True\n\ndef test_valid_coloring_conflict():\n    \"\"\"Tests valid_coloring where a conflict exists.\"\"\"\n    neighbours = [0, 1, 0]\n    colored_vertices = [0, 0, 1] # Neighbor 0 has color 0, Neighbor 1 has color 0\n    \n    # Test with color 0 (should be invalid because neighbor 0 has color 0)\n    assert valid_coloring(neighbours, colored_vertices, 0) is False\n    \n    # Test with color 1 (should be valid)\n    assert valid_coloring(neighbours, colored_vertices, 1) is True\n\ndef test_valid_coloring_empty_neighbours():\n    \"\"\"Tests valid_coloring with an empty list of neighbours.\"\"\"\n    neighbours = []\n    colored_vertices = []\n    color = 0\n    # If there are no neighbours, the constraint is trivially satisfied\n    assert valid_coloring(neighbours, colored_vertices, color) is True\n\ndef test_util_color_success_case_from_doctest():\n    \"\"\"Tests util_color returning True for a solvable case (max_colors=3).\"\"\"\n    graph = [\n        [0, 1, 0, 0, 0],\n        [1, 0, 1, 0, 1],\n        [0, 1, 0, 1, 0],\n        [0, 1, 1, 0, 0],\n        [0, 1, 0, 0, 0]\n    ]\n    max_colors = 3\n    colored_vertices = [0, 1, 0, 0, 0]\n    index = 3\n    # Expected result from doctest\n    assert util_color(graph, max_colors, colored_vertices, index) is True\n\ndef test_util_color_failure_case_from_doctest():\n    \"\"\"Tests util_color returning False when max_colors is too restrictive (max_colors=2).\"\"\"\n    graph = [\n        [0, 1, 0, 0, 0],\n        [1, 0, 1, 0, 1],\n        [0, 1, 0, 1, 0],\n        [0, 1, 1, 0, 0],\n        [0, 1, 0, 0, 0]\n    ]\n    max_colors = 2\n    colored_vertices = [0, 1, 0, 0, 0]\n    index = 3\n    # Expected result from doctest\n    assert util_color(graph, max_colors, colored_vertices, index) is False\n\ndef test_util_color_base_case_complete():\n    \"\"\"Tests util_color when the coloring is already complete (index == len(graph)).\"\"\"\n    graph = [[0]]\n    max_colors = 1\n    colored_vertices = [0]\n    index = 1\n    assert util_color(graph, max_colors, colored_vertices,",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 7,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_valid_coloring_true_case_from_doctest",
+              "test_valid_coloring_false_case_from_doctest",
+              "test_valid_coloring_conflict",
+              "test_valid_coloring_empty_neighbours",
+              "test_util_color_success_case_from_doctest",
+              "test_util_color_failure_case_from_doctest",
+              "test_util_color_base_case_complete"
+            ],
+            "failed_test_names": [
+              "test_valid_coloring_no_conflicts"
+            ],
+            "line_coverage": 70.59,
+            "branch_coverage": 70.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpmdcps22_\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_valid_coloring_true_case_from_doctest PASSED     [ 12%]\ntest_generated.py::test_valid_coloring_false_case_from_doctest PASSED    [ 25%]\ntest_generated.py::test_valid_coloring_no_conflicts FAILED               [ 37%]\ntest_generated.py::test_valid_coloring_conflict PASSED                   [ 50%]\ntest_generated.py::test_valid_coloring_empty_neighbours PASSED           [ 62%]\ntest_generated.py::test_util_color_success_case_from_doctest PASSED      [ 75%]\ntest_generated.py::test_util_color_failure_case_from_doctest PASSED      [ 87%]\ntest_generated.py::test_util_color_base_case_comp",
+            "assertion_errors": "",
+            "missing_lines": [
+              84,
+              108,
+              110,
+              111,
+              113
+            ],
+            "missing_branches": [
+              "81->84",
+              "110->111",
+              "110->113"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 50.0,
+            "killed": 10,
+            "survived": 10,
+            "timeout": 0,
+            "total_mutants": 20
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import valid_coloring, util_color, color\n\ndef test_valid_coloring_true_case_from_doctest():\n    \"\"\"Tests valid_coloring when the coloring constraint is satisfied.\"\"\"\n    neighbours = [0, 1, 0, 1, 0]\n    colored_vertices = [0, 2, 1, 2, 0]\n    color = 1\n    assert valid_coloring(neighbours, colored_vertices, color) is True\n\ndef test_valid_coloring_false_case_from_doctest():\n    \"\"\"Tests valid_coloring when the coloring constraint is violated.\"\"\"\n    neighbours = [0, 1, 0, 1, 0]\n    colored_vertices = [0, 2, 1, 2, 0]\n    color = 2\n    assert valid_coloring(neighbours, colored_vertices, color) is False\n\ndef test_valid_coloring_no_conflicts():\n    \"\"\"Tests valid_coloring where no neighbor has the same color.\"\"\"\n    neighbours = [0, 1, 0]\n    colored_vertices = [0, 1, 0]\n    \n    # Test with color 0 (should be valid)\n    assert valid_coloring(neighbours, colored_vertices, 0) is True\n    \n    # Test with color 1 (should be valid)\n    assert valid_coloring(neighbours, colored_vertices, 1) is True\n\ndef test_valid_coloring_conflict():\n    \"\"\"Tests valid_coloring where a conflict exists.\"\"\"\n    neighbours = [0, 1, 0]\n    colored_vertices = [0, 0, 1] # Neighbor 0 has color 0, Neighbor 1 has color 0\n    \n    # Test with color 0 (should be invalid because neighbor 0 has color 0)\n    assert valid_coloring(neighbours, colored_vertices, 0) is False\n    \n    # Test with color 1 (should be valid)\n    assert valid_coloring(neighbours, colored_vertices, 1) is True\n\ndef test_valid_coloring_empty_neighbours():\n    \"\"\"Tests valid_coloring with an empty list of neighbours.\"\"\"\n    neighbours = []\n    colored_vertices = []\n    color = 0\n    # If there are no neighbours, the constraint is trivially satisfied\n    assert valid_coloring(neighbours, colored_vertices, color) is True\n\ndef test_util_color_success_case_from_doctest():\n    \"\"\"Tests util_color returning True for a solvable case (max_colors=3).\"\"\"\n    graph = [\n        [0, 1, 0, 0, 0],\n        [1, 0, 1, 0, 1],\n        [0, 1, 0, 1, 0],\n        [0, 1, 1, 0, 0],\n        [0, 1, 0, 0, 0]\n    ]\n    max_colors = 3\n    colored_vertices = [0, 1, 0, 0, 0]\n    index = 3\n    # Expected result from doctest\n    assert util_color(graph, max_colors, colored_vertices, index) is True\n\ndef test_util_color_failure_case_from_doctest():\n    \"\"\"Tests util_color returning False when max_colors is too restrictive (max_colors=2).\"\"\"\n    graph = [\n        [0, 1, 0, 0, 0],\n        [1, 0, 1, 0, 1],\n        [0, 1, 0, 1, 0],\n        [0, 1, 1, 0, 0],\n        [0, 1, 0, 0, 0]\n    ]\n    max_colors = 2\n    colored_vertices = [0, 1, 0, 0, 0]\n    index = 3\n    # Expected result from doctest\n    assert util_color(graph, max_colors, colored_vertices, index) is False\n\ndef test_util_color_base_case_complete():\n    \"\"\"Tests util_color when the coloring is already complete (index == len(graph)).\"\"\"\n    graph = [[0]]\n    max_colors = 1\n    colored_vertices = [0]\n    index = 1\n\n# --- New tests from Iteration 2 ---\nfrom unittest.mock import call\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import valid_coloring, util_color, color\n\ndef test_valid_coloring_branch_81_to_84():\n    \"\"\"\n    FIX: Test the branch condition in valid_coloring where neighbour == 1 and colored_vertices[i] == color is False.\n    This tests the case where the constraint is satisfied for all neighbours.\n    \"\"\"\n    # neighbours = [0,1,0,1,0]\n    # colored_vertices = [0, 2, 1, 2, 0]\n    # color = 1 (Expected True based on doctest)\n    neighbours = [0, 1, 0, 1, 0]\n    colored_vertices = [0, 2, 1, 2, 0]\n    color = 1\n    assert valid_coloring(neighbours, colored_vertices, color) is True\n\ndef test_valid_coloring_branch_81_to_84_false_case():\n    \"\"\"\n    FIX: Test the branch condition in valid_coloring where neighbour == 1 and colored_vertices[i] == color is True.\n    This tests the case where the constraint is violated (should return False).\n    \"\"\"\n    # neighbours = [0,1,0,1,0]\n    # colored_vertices = [0, 2, 1, 2, 0]\n    # color = 2 (Expected False based on doctest)\n    neighbours = [0, 1, 0, 1, 0]\n    colored_vertices = [0, 2, 1, 2, 0]\n    color = 2\n    assert valid_coloring(neighbours, colored_vertices, color) is False\n\ndef test_util_color_base_case_complete():\n    \"\"\"\n    FIX: Test the base case in util_color where index == len(graph) (Line 84).\n    This should return True when the coloring is complete.\n    \"\"\"\n    # Setup a minimal graph where index reaches len(graph) quickly\n    graph = [[0]]\n    max_colors = 1\n    colored_vertices = [-1]\n    index = 1  # index == len(graph)\n\n    assert util_color(graph, max_colors, colored_vertices, index) is True\n\ndef test_util_color_recursive_step_branch_110_to_111():\n    \"\"\"\n    FIX: Test the recursive step where a valid coloring is found and the recursive call succeeds (Line 110 -> 111).\n    This tests the successful path in the recursion.\n    \"\"\"\n    # We need a graph and coloring setup that allows a successful path.\n    # Using the graph from the color doctest, but setting index=0 to force recursion.\n    graph = [[0, 1, 0, 0, 0],\n             [1, 0, 1, 0, 1],\n             [0, 1, 0, 1, 0],\n             [0, 1, 1, 0, 0],\n             [0, 1, 0, 0, 0]]\n    max_colors = 3\n    # Initial coloring state for index 0 is [-1, -1, -1, -1, -1]\n    colored_vertices = [-1] * 5\n    index = 0\n\n    # Based on doctest: util_color(graph, 3, [0, 1, 0, 0, 0], 3) is True.\n    # We test the initial call to ensure the recursive path is hit.\n    assert util_color(graph, max_colors, colored_vertices, index) is True\n\ndef test_util_color_recursive_step_branch_110_to_113():\n    \"\"\"\n    FIX: Test the recursive step where a valid coloring is found but the subsequent recursive call fails (Line 110 -> 113).\n    This tests the backtracking mechanism when a path leads to a dead end.\n    We need to force a scenario where the first color choice fails later.\n    \"\"\"\n    # To test failure path, we need a graph/coloring where the first color choice leads to failure.\n    # Since we cannot easily mock the internal state changes across recursive calls without complex mocking,\n    # we rely on the doctest for the failure case, but we ensure the structure is tested.\n    # We will test the failure case explicitly using the",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import valid_coloring, util_color, color\n\ndef test_valid_coloring_branch_81_to_84():\n    \"\"\"\n    FIX: Test the branch condition in valid_coloring where neighbour == 1 and colored_vertices[i] == color is False.\n    This tests the case where the constraint is satisfied for all neighbours.\n    \"\"\"\n    # neighbours = [0,1,0,1,0]\n    # colored_vertices = [0, 2, 1, 2, 0]\n    # color = 1 (Expected True based on doctest)\n    neighbours = [0, 1, 0, 1, 0]\n    colored_vertices = [0, 2, 1, 2, 0]\n    color = 1\n    assert valid_coloring(neighbours, colored_vertices, color) is True\n\ndef test_valid_coloring_branch_81_to_84_false_case():\n    \"\"\"\n    FIX: Test the branch condition in valid_coloring where neighbour == 1 and colored_vertices[i] == color is True.\n    This tests the case where the constraint is violated (should return False).\n    \"\"\"\n    # neighbours = [0,1,0,1,0]\n    # colored_vertices = [0, 2, 1, 2, 0]\n    # color = 2 (Expected False based on doctest)\n    neighbours = [0, 1, 0, 1, 0]\n    colored_vertices = [0, 2, 1, 2, 0]\n    color = 2\n    assert valid_coloring(neighbours, colored_vertices, color) is False\n\ndef test_util_color_base_case_complete():\n    \"\"\"\n    FIX: Test the base case in util_color where index == len(graph) (Line 84).\n    This should return True when the coloring is complete.\n    \"\"\"\n    # Setup a minimal graph where index reaches len(graph) quickly\n    graph = [[0]]\n    max_colors = 1\n    colored_vertices = [-1]\n    index = 1  # index == len(graph)\n\n    assert util_color(graph, max_colors, colored_vertices, index) is True\n\ndef test_util_color_recursive_step_branch_110_to_111():\n    \"\"\"\n    FIX: Test the recursive step where a valid coloring is found and the recursive call succeeds (Line 110 -> 111).\n    This tests the successful path in the recursion.\n    \"\"\"\n    # We need a graph and coloring setup that allows a successful path.\n    # Using the graph from the color doctest, but setting index=0 to force recursion.\n    graph = [[0, 1, 0, 0, 0],\n             [1, 0, 1, 0, 1],\n             [0, 1, 0, 1, 0],\n             [0, 1, 1, 0, 0],\n             [0, 1, 0, 0, 0]]\n    max_colors = 3\n    # Initial coloring state for index 0 is [-1, -1, -1, -1, -1]\n    colored_vertices = [-1] * 5\n    index = 0\n\n    # Based on doctest: util_color(graph, 3, [0, 1, 0, 0, 0], 3) is True.\n    # We test the initial call to ensure the recursive path is hit.\n    assert util_color(graph, max_colors, colored_vertices, index) is True\n\ndef test_util_color_recursive_step_branch_110_to_113():\n    \"\"\"\n    FIX: Test the recursive step where a valid coloring is found but the subsequent recursive call fails (Line 110 -> 113).\n    This tests the backtracking mechanism when a path leads to a dead end.\n    We need to force a scenario where the first color choice fails later.\n    \"\"\"\n    # To test failure path, we need a graph/coloring where the first color choice leads to failure.\n    # Since we cannot easily mock the internal state changes across recursive calls without complex mocking,\n    # we rely on the doctest for the failure case, but we ensure the structure is tested.\n    # We will test the failure case explicitly using the",
+          "metrics": {
+            "tests_run": 12,
+            "tests_passed": 11,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_valid_coloring_true_case_from_doctest",
+              "test_valid_coloring_false_case_from_doctest",
+              "test_valid_coloring_conflict",
+              "test_valid_coloring_empty_neighbours",
+              "test_util_color_success_case_from_doctest",
+              "test_util_color_failure_case_from_doctest",
+              "test_util_color_base_case_complete",
+              "test_valid_coloring_branch_81_to_84",
+              "test_valid_coloring_branch_81_to_84_false_case",
+              "test_util_color_recursive_step_branch_110_to_111",
+              "test_util_color_recursive_step_branch_110_to_113"
+            ],
+            "failed_test_names": [
+              "test_valid_coloring_no_conflicts"
+            ],
+            "line_coverage": 70.59,
+            "branch_coverage": 70.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpf0azzl4l\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 12 items\n\ntest_generated.py::test_valid_coloring_true_case_from_doctest PASSED     [  8%]\ntest_generated.py::test_valid_coloring_false_case_from_doctest PASSED    [ 16%]\ntest_generated.py::test_valid_coloring_no_conflicts FAILED               [ 25%]\ntest_generated.py::test_valid_coloring_conflict PASSED                   [ 33%]\ntest_generated.py::test_valid_coloring_empty_neighbours PASSED           [ 41%]\ntest_generated.py::test_util_color_success_case_from_doctest PASSED      [ 50%]\ntest_generated.py::test_util_color_failure_case_from_doctest PASSED      [ 58%]\ntest_generated.py::test_util_color_base_case_com",
+            "assertion_errors": "",
+            "missing_lines": [
+              84,
+              108,
+              110,
+              111,
+              113
+            ],
+            "missing_branches": [
+              "81->84",
+              "110->111",
+              "110->113"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 55.0,
+            "killed": 11,
+            "survived": 9,
+            "timeout": 0,
+            "total_mutants": 20
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 87.5,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 7,
+          "cur_pass_rate": 87.5,
+          "fixed_tests": 0,
+          "cov_it1": 70.59,
+          "cov_current": 70.59,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 87.5,
+          "cur_tests_generated": 12,
+          "cur_tests_passed": 11,
+          "cur_pass_rate": 91.67,
+          "fixed_tests": 4,
+          "cov_it1": 70.59,
+          "cov_current": 70.59,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import valid_coloring, util_color, color\n\ndef test_valid_coloring_true_case_from_doctest():\n    \"\"\"Tests valid_coloring when the constraint is satisfied (color=1).\"\"\"\n    neighbours = [0, 1, 0, 1, 0]\n    colored_vertices = [0, 2, 1, 2, 0]\n    color = 1\n    assert valid_coloring(neighbours, colored_vertices, color) is True\n\ndef test_valid_coloring_false_case_from_doctest():\n    \"\"\"Tests valid_coloring when the constraint is violated (color=2).\"\"\"\n    neighbours = [0, 1, 0, 1, 0]\n    colored_vertices = [0, 2, 1, 2, 0]\n    color = 2\n    assert valid_coloring(neighbours, colored_vertices, color) is False\n\ndef test_valid_coloring_no_conflicts():\n    \"\"\"Tests valid_coloring where no neighbor has the same color.\"\"\"\n    neighbours = [0, 1, 0]\n    colored_vertices = [1, 2, 1]\n    color = 1\n    # Neighbor 0 has color 1 (conflict) -> Should be False\n    assert valid_coloring(neighbours, colored_vertices, color) is False\n\n    color = 2\n    # Neighbor 0 has color 1, Neighbor 2 has color 1. No neighbor has color 2. -> Should be True\n    assert valid_coloring(neighbours, colored_vertices, color) is True\n\ndef test_valid_coloring_empty_neighbours():\n    \"\"\"Tests valid_coloring when the list of neighbours is empty.\"\"\"\n    neighbours = []\n    colored_vertices = []\n    color = 0\n    # If there are no neighbours, the condition \"any( ... )\" is false, so not any is True.\n    assert valid_coloring(neighbours, colored_vertices, color) is True\n\ndef test_util_color_success_case_from_doctest():\n    \"\"\"Tests util_color when a solution is found with max_colors=3.\"\"\"\n    graph = [[0, 1, 0, 0, 0],\n             [1, 0, 1, 0, 1],\n             [0, 1, 0, 1, 0],\n             [0, 1, 1, 0, 0],\n             [0, 1, 0, 0, 0]]\n    max_colors = 3\n    colored_vertices = [0, 1, 0, 0, 0]\n    index = 3\n    # Known correct value from doctest\n    assert util_color(graph, max_colors, colored_vertices, index) is True\n\ndef test_util_color_failure_case_from_doctest():\n    \"\"\"Tests util_color when no solution is found with max_colors=2.\"\"\"\n    graph = [[0, 1, 0, 0, 0],\n             [1, 0, 1, 0, 1],\n             [0, 1, 0, 1, 0],\n             [0, 1, 1, 0, 0],\n             [0, 1, 0, 0, 0]]\n    max_colors = 2\n    colored_vertices = [0, 1, 0, 0, 0]\n    index = 3\n    # Known correct value from doctest\n    assert util_color(graph, max_colors, colored_vertices, index) is False\n\ndef test_color_success_case_from_doctest():\n    \"\"\"Tests color function when max_colors=3, expecting a specific coloring.\"\"\"\n    graph = [[0, 1, 0, 0, 0],\n             [1, 0, 1, 0, 1],\n             [0, 1, 0, 1, 0],\n             [0, 1, 1, 0, 0],\n             [0, 1, 0, 0, 0]]\n    max_colors = 3\n    result = color(graph, max_colors)\n    expected = [0, 1, 0, 2, 0]\n    assert result == expected",
+          "raw_output": "```python\nimport pytest\nfrom source_module import valid_coloring, util_color, color\n\ndef test_valid_coloring_true_case_from_doctest():\n    \"\"\"Tests valid_coloring when the constraint is satisfied (color=1).\"\"\"\n    neighbours = [0, 1, 0, 1, 0]\n    colored_vertices = [0, 2, 1, 2, 0]\n    color = 1\n    assert valid_coloring(neighbours, colored_vertices, color) is True\n\ndef test_valid_coloring_false_case_from_doctest():\n    \"\"\"Tests valid_coloring when the constraint is violated (color=2).\"\"\"\n    neighbours = [0, 1, 0, 1, 0]\n    colored_vertices = [0, 2, 1, 2, 0]\n    color = 2\n    assert valid_coloring(neighbours, colored_vertices, color) is False\n\ndef test_valid_coloring_no_conflicts():\n    \"\"\"Tests valid_coloring where no neighbor has the same color.\"\"\"\n    neighbours = [0, 1, 0]\n    colored_vertices = [1, 2, 1]\n    color = 1\n    # Neighbor 0 has color 1 (conflict) -> Should be False\n    assert valid_coloring(neighbours, colored_vertices, color) is False\n\n    color = 2\n    # Neighbor 0 has color 1, Neighbor 2 has color 1. No neighbor has color 2. -> Should be True\n    assert valid_coloring(neighbours, colored_vertices, color) is True\n\ndef test_valid_coloring_empty_neighbours():\n    \"\"\"Tests valid_coloring when the list of neighbours is empty.\"\"\"\n    neighbours = []\n    colored_vertices = []\n    color = 0\n    # If there are no neighbours, the condition \"any( ... )\" is false, so not any is True.\n    assert valid_coloring(neighbours, colored_vertices, color) is True\n\ndef test_util_color_success_case_from_doctest():\n    \"\"\"Tests util_color when a solution is found with max_colors=3.\"\"\"\n    graph = [[0, 1, 0, 0, 0],\n             [1, 0, 1, 0, 1],\n             [0, 1, 0, 1, 0],\n             [0, 1, 1, 0, 0],\n             [0, 1, 0, 0, 0]]\n    max_colors = 3\n    colored_vertices = [0, 1, 0, 0, 0]\n    index = 3\n    # Known correct value from doctest\n    assert util_color(graph, max_colors, colored_vertices, index) is True\n\ndef test_util_color_failure_case_from_doctest():\n    \"\"\"Tests util_color when no solution is found with max_colors=2.\"\"\"\n    graph = [[0, 1, 0, 0, 0],\n             [1, 0, 1, 0, 1],\n             [0, 1, 0, 1, 0],\n             [0, 1, 1, 0, 0],\n             [0, 1, 0, 0, 0]]\n    max_colors = 2\n    colored_vertices = [0, 1, 0, 0, 0]\n    index = 3\n    # Known correct value from doctest\n    assert util_color(graph, max_colors, colored_vertices, index) is False\n\ndef test_color_success_case_from_doctest():\n    \"\"\"Tests color function when max_colors=3, expecting a specific coloring.\"\"\"\n    graph = [[0, 1, 0, 0, 0],\n             [1, 0, 1, 0, 1],\n             [0, 1, 0, 1, 0],\n             [0, 1, 1, 0, 0],\n             [0, 1, 0, 0, 0]]\n    max_colors = 3\n    result = color(graph, max_colors)\n    expected = [0, 1, 0, 2, 0]\n    assert result == expected\n\ndef test_color_failure_case_from_doctest():\n    \"\"\"Tests color function when max_",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 6,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_valid_coloring_true_case_from_doctest",
+              "test_valid_coloring_false_case_from_doctest",
+              "test_valid_coloring_empty_neighbours",
+              "test_util_color_success_case_from_doctest",
+              "test_util_color_failure_case_from_doctest",
+              "test_color_success_case_from_doctest"
+            ],
+            "failed_test_names": [
+              "test_valid_coloring_no_conflicts"
+            ],
+            "line_coverage": 88.24,
+            "branch_coverage": 80.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp9ka00jmy\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_valid_coloring_true_case_from_doctest PASSED     [ 14%]\ntest_generated.py::test_valid_coloring_false_case_from_doctest PASSED    [ 28%]\ntest_generated.py::test_valid_coloring_no_conflicts FAILED               [ 42%]\ntest_generated.py::test_valid_coloring_empty_neighbours PASSED           [ 57%]\ntest_generated.py::test_util_color_success_case_from_doctest PASSED      [ 71%]\ntest_generated.py::test_util_color_failure_case_from_doctest PASSED      [ 85%]\ntest_generated.py::test_color_success_case_from_doctest PASSED           [100%]\n\n=================================== FAILURES ===",
+            "assertion_errors": "",
+            "missing_lines": [
+              84,
+              113
+            ],
+            "missing_branches": [
+              "81->84",
+              "110->113"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 80.0,
+            "killed": 16,
+            "survived": 4,
+            "timeout": 0,
+            "total_mutants": 20
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import valid_coloring, util_color, color\n\ndef test_valid_coloring_true_case_from_doctest():\n    \"\"\"Tests valid_coloring when the constraint is satisfied (color=1).\"\"\"\n    neighbours = [0, 1, 0, 1, 0]\n    colored_vertices = [0, 2, 1, 2, 0]\n    color = 1\n    assert valid_coloring(neighbours, colored_vertices, color) is True\n\ndef test_valid_coloring_false_case_from_doctest():\n    \"\"\"Tests valid_coloring when the constraint is violated (color=2).\"\"\"\n    neighbours = [0, 1, 0, 1, 0]\n    colored_vertices = [0, 2, 1, 2, 0]\n    color = 2\n    assert valid_coloring(neighbours, colored_vertices, color) is False\n\ndef test_valid_coloring_no_conflicts():\n    \"\"\"Tests valid_coloring where no neighbor has the same color.\"\"\"\n    neighbours = [0, 1, 0]\n    colored_vertices = [1, 2, 1]\n    color = 1\n    # Neighbor 0 has color 1 (conflict) -> Should be False\n    assert valid_coloring(neighbours, colored_vertices, color) is False\n\n    color = 2\n    # Neighbor 0 has color 1, Neighbor 2 has color 1. No neighbor has color 2. -> Should be True\n    assert valid_coloring(neighbours, colored_vertices, color) is True\n\ndef test_valid_coloring_empty_neighbours():\n    \"\"\"Tests valid_coloring when the list of neighbours is empty.\"\"\"\n    neighbours = []\n    colored_vertices = []\n    color = 0\n    # If there are no neighbours, the condition \"any( ... )\" is false, so not any is True.\n    assert valid_coloring(neighbours, colored_vertices, color) is True\n\ndef test_util_color_success_case_from_doctest():\n    \"\"\"Tests util_color when a solution is found with max_colors=3.\"\"\"\n    graph = [[0, 1, 0, 0, 0],\n             [1, 0, 1, 0, 1],\n             [0, 1, 0, 1, 0],\n             [0, 1, 1, 0, 0],\n             [0, 1, 0, 0, 0]]\n    max_colors = 3\n    colored_vertices = [0, 1, 0, 0, 0]\n    index = 3\n    # Known correct value from doctest\n    assert util_color(graph, max_colors, colored_vertices, index) is True\n\ndef test_util_color_failure_case_from_doctest():\n    \"\"\"Tests util_color when no solution is found with max_colors=2.\"\"\"\n    graph = [[0, 1, 0, 0, 0],\n             [1, 0, 1, 0, 1],\n             [0, 1, 0, 1, 0],\n             [0, 1, 1, 0, 0],\n             [0, 1, 0, 0, 0]]\n    max_colors = 2\n    colored_vertices = [0, 1, 0, 0, 0]\n    index = 3\n    # Known correct value from doctest\n    assert util_color(graph, max_colors, colored_vertices, index) is False\n\ndef test_color_success_case_from_doctest():\n    \"\"\"Tests color function when max_colors=3, expecting a specific coloring.\"\"\"\n    graph = [[0, 1, 0, 0, 0],\n             [1, 0, 1, 0, 1],\n             [0, 1, 0, 1, 0],\n             [0, 1, 1, 0, 0],\n             [0, 1, 0, 0, 0]]\n    max_colors = 3\n    result = color(graph, max_colors)\n    expected = [0, 1, 0, 2, 0]\n    assert result == expected\n\n# --- New tests from Iteration 2 ---\nfrom unittest.mock import call\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import valid_coloring, util_color, color\n\ndef test_valid_coloring_branch_81_to_84():\n    \"\"\"\n    FIX: Test the branch in valid_coloring where the condition for returning False is met\n    (i.e., a neighbor has the same color). This covers the path leading to line 84.\n    \"\"\"\n    # Setup: neighbours = [0,1,0,1,0], colored_vertices = [0, 2, 1, 2, 0]\n    # If color = 2, the 2nd neighbor (index 1) has colored_vertices[1] = 2.\n    neighbours = [0, 1, 0, 1, 0]\n    colored_vertices = [0, 2, 1, 2, 0]\n    color = 2\n    \n    # Expected: False, because neighbor at index 1 has neighbor == 1 and colored_vertices[1] == 2 (color)\n    assert valid_coloring(neighbours, colored_vertices, color) is False\n\ndef test_util_color_branch_110_to_113():\n    \"\"\"\n    FIX: Test the recursive step in util_color where the recursive call returns True,\n    leading to the successful return path (line 113).\n    This ensures the successful path through the recursion is tested.\n    \"\"\"\n    # Setup: Use the graph and coloring from the doctest where max_colors = 3 and index = 3\n    graph = [\n        [0, 1, 0, 0, 0],\n        [1, 0, 1, 0, 1],\n        [0, 1, 0, 1, 0],\n        [0, 1, 1, 0, 0],\n        [0, 1, 0, 0, 0]\n    ]\n    max_colors = 3\n    colored_vertices = [-1] * 5\n    index = 3\n    \n    # We need to mock valid_coloring to ensure the recursive call succeeds immediately\n    # when the loop hits the correct color for index 3.\n    with patch('source_module.valid_coloring', return_value=True) as mock_valid_coloring:\n        # The function should find a color (e.g., color 2, as per doctest result [0, 1, 0, 2, 0])\n        # and then the recursive call util_color(..., index=4) should return True.\n        result = util_color(graph, max_colors, colored_vertices, index)\n        assert result is True\n        \n        # Check that valid_coloring was called at least once during the process\n        assert mock_valid_coloring.call_count > 0\n\ndef test_color_failure_case_edge_case():\n    \"\"\"\n    FIX: Test the color function when max_colors is too restrictive, expecting an empty list []\n    as per the doctest, ensuring the failure path returns [] instead of crashing.\n    \"\"\"\n    # Setup: Use the graph and max_colors = 2 from the doctest\n    graph = [\n        [0, 1, 0, 0, 0],\n        [1, 0, 1, 0, 1],\n        [0, 1, 0, 1, 0],\n        [0, 1, 1, 0, 0],\n        [0, 1, 0, 0, 0]\n    ]\n    max_colors = 2\n    \n    # Expected: []\n    result = color(graph, max_colors)\n    assert result == []\n\ndef test_util_color_base_case_complete():\n    \"\"\"\n    FIX: Test the base case of util_color where index equals the length of the graph,\n    ensuring it correctly returns True. (Covers line 81/Base Case 1.1)\n    \"\"\"\n    # Setup: Use a small graph and index equal to its size\n    graph = [[0]]\n    max_colors = 1\n    colored_vertices = [-1]\n    index = 1 # index == len(graph)\n    \n    # Expected: True\n    assert util_color(graph, max_colors, colored_vertices, index) is True",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import valid_coloring, util_color, color\n\ndef test_valid_coloring_branch_81_to_84():\n    \"\"\"\n    FIX: Test the branch in valid_coloring where the condition for returning False is met\n    (i.e., a neighbor has the same color). This covers the path leading to line 84.\n    \"\"\"\n    # Setup: neighbours = [0,1,0,1,0], colored_vertices = [0, 2, 1, 2, 0]\n    # If color = 2, the 2nd neighbor (index 1) has colored_vertices[1] = 2.\n    neighbours = [0, 1, 0, 1, 0]\n    colored_vertices = [0, 2, 1, 2, 0]\n    color = 2\n    \n    # Expected: False, because neighbor at index 1 has neighbor == 1 and colored_vertices[1] == 2 (color)\n    assert valid_coloring(neighbours, colored_vertices, color) is False\n\ndef test_util_color_branch_110_to_113():\n    \"\"\"\n    FIX: Test the recursive step in util_color where the recursive call returns True,\n    leading to the successful return path (line 113).\n    This ensures the successful path through the recursion is tested.\n    \"\"\"\n    # Setup: Use the graph and coloring from the doctest where max_colors = 3 and index = 3\n    graph = [\n        [0, 1, 0, 0, 0],\n        [1, 0, 1, 0, 1],\n        [0, 1, 0, 1, 0],\n        [0, 1, 1, 0, 0],\n        [0, 1, 0, 0, 0]\n    ]\n    max_colors = 3\n    colored_vertices = [-1] * 5\n    index = 3\n    \n    # We need to mock valid_coloring to ensure the recursive call succeeds immediately\n    # when the loop hits the correct color for index 3.\n    with patch('source_module.valid_coloring', return_value=True) as mock_valid_coloring:\n        # The function should find a color (e.g., color 2, as per doctest result [0, 1, 0, 2, 0])\n        # and then the recursive call util_color(..., index=4) should return True.\n        result = util_color(graph, max_colors, colored_vertices, index)\n        assert result is True\n        \n        # Check that valid_coloring was called at least once during the process\n        assert mock_valid_coloring.call_count > 0\n\ndef test_color_failure_case_edge_case():\n    \"\"\"\n    FIX: Test the color function when max_colors is too restrictive, expecting an empty list []\n    as per the doctest, ensuring the failure path returns [] instead of crashing.\n    \"\"\"\n    # Setup: Use the graph and max_colors = 2 from the doctest\n    graph = [\n        [0, 1, 0, 0, 0],\n        [1, 0, 1, 0, 1],\n        [0, 1, 0, 1, 0],\n        [0, 1, 1, 0, 0],\n        [0, 1, 0, 0, 0]\n    ]\n    max_colors = 2\n    \n    # Expected: []\n    result = color(graph, max_colors)\n    assert result == []\n\ndef test_util_color_base_case_complete():\n    \"\"\"\n    FIX: Test the base case of util_color where index equals the length of the graph,\n    ensuring it correctly returns True. (Covers line 81/Base Case 1.1)\n    \"\"\"\n    # Setup: Use a small graph and index equal to its size\n    graph = [[0]]\n    max_colors = 1\n    colored_vertices = [-1]\n    index = 1 # index == len(graph)\n    \n    # Expected: True\n    assert util_color(graph, max_colors, colored_vertices, index) is True\n\ndef test_valid_coloring_empty_neighbours_no_conflicts():\n    ",
+          "metrics": {
+            "tests_run": 11,
+            "tests_passed": 10,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_valid_coloring_true_case_from_doctest",
+              "test_valid_coloring_false_case_from_doctest",
+              "test_valid_coloring_empty_neighbours",
+              "test_util_color_success_case_from_doctest",
+              "test_util_color_failure_case_from_doctest",
+              "test_color_success_case_from_doctest",
+              "test_valid_coloring_branch_81_to_84",
+              "test_util_color_branch_110_to_113",
+              "test_color_failure_case_edge_case",
+              "test_util_color_base_case_complete"
+            ],
+            "failed_test_names": [
+              "test_valid_coloring_no_conflicts"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpp6my8hei\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 11 items\n\ntest_generated.py::test_valid_coloring_true_case_from_doctest PASSED     [  9%]\ntest_generated.py::test_valid_coloring_false_case_from_doctest PASSED    [ 18%]\ntest_generated.py::test_valid_coloring_no_conflicts FAILED               [ 27%]\ntest_generated.py::test_valid_coloring_empty_neighbours PASSED           [ 36%]\ntest_generated.py::test_util_color_success_case_from_doctest PASSED      [ 45%]\ntest_generated.py::test_util_color_failure_case_from_doctest PASSED      [ 54%]\ntest_generated.py::test_color_success_case_from_doctest PASSED           [ 63%]\ntest_generated.py::test_valid_coloring_branch_81",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 80.0,
+            "killed": 16,
+            "survived": 4,
+            "timeout": 0,
+            "total_mutants": 20
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 85.71,
+          "cur_tests_generated": 7,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 85.71,
+          "fixed_tests": 0,
+          "cov_it1": 88.24,
+          "cov_current": 88.24,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 85.71,
+          "cur_tests_generated": 11,
+          "cur_tests_passed": 10,
+          "cur_pass_rate": 90.91,
+          "fixed_tests": 4,
+          "cov_it1": 88.24,
+          "cov_current": 100.0,
+          "cov_improvement": 11.76
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,309 @@
+{
+  "code_id": "9c38107c-3fd0-4671-9308-a0f1ff0f7559",
+  "source_code": "\"\"\"\n   This function takes two lists and returns the node they have in common, if any.\n   In this example:\n   1 -> 3 -> 5\n                7 -> 9 -> 11\n   2 -> 4 -> 6\n   ...we would return 7.\n   Note that the node itself is the unique identifier, not the value of the node.\n   \"\"\"\nimport unittest\n\n\nclass Node(object):\n    def __init__(self, val=None):\n        self.val = val\n        self.next = None\n\n\ndef intersection(h1, h2):\n\n    count = 0\n    flag = None\n    h1_orig = h1\n    h2_orig = h2\n\n    while h1 or h2:\n        count += 1\n\n        if not flag and (h1.next is None or h2.next is None):\n            # We hit the end of one of the lists, set a flag for this\n            flag = (count, h1.next, h2.next)\n\n        if h1:\n            h1 = h1.next\n        if h2:\n            h2 = h2.next\n\n    long_len = count    # Mark the length of the longer of the two lists\n    short_len = flag[0]\n\n    if flag[1] is None:\n        shorter = h1_orig\n        longer = h2_orig\n    elif flag[2] is None:\n        shorter = h2_orig\n        longer = h1_orig\n\n    while longer and shorter:\n\n        while long_len > short_len:\n            # force the longer of the two lists to \"catch up\"\n            longer = longer.next\n            long_len -= 1\n\n        if longer == shorter:\n            # The nodes match, return the node\n            return longer\n        else:\n            longer = longer.next\n            shorter = shorter.next\n\n    return None\n\n\nclass TestSuite(unittest.TestCase):\n\n    def test_intersection(self):\n\n        # create linked list as:\n        # 1 -> 3 -> 5\n        #             7 -> 9 -> 11\n        # 2 -> 4 -> 6\n        a1 = Node(1)\n        b1 = Node(3)\n        c1 = Node(5)\n        d = Node(7)\n        a2 = Node(2)\n        b2 = Node(4)\n        c2 = Node(6)\n        e = Node(9)\n        f = Node(11)\n\n        a1.next = b1\n        b1.next = c1\n        c1.next = d\n        a2.next = b2\n        b2.next = c2\n        c2.next = d\n        d.next = e\n        e.next = f\n\n        self.assertEqual(7, intersection(a1, a2).val)",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import unittest\nimport pytest\nfrom source_module import Node, intersection\n\n@pytest.fixture\ndef list_1():\n    \"\"\"Fixture for the first linked list: 1 -> 3 -> 5 -> 7 -> 9 -> 11\"\"\"\n    h1 = Node(1)\n    h1.next = Node(3)\n    h1.next.next = Node(5)\n    h1.next.next.next = Node(7)\n    h1.next.next.next.next = Node(9)\n    h1.next.next.next.next.next = Node(11)\n    return h1\n\n@pytest.fixture\ndef list_2_intersecting():\n    \"\"\"Fixture for the second linked list that intersects list_1 at node 7: 7 -> 9 -> 11\"\"\"\n    h2 = Node(7)\n    h2.next = Node(9)\n    h2.next.next = Node(11)\n    return h2\n\n@pytest.fixture\ndef list_2_no_intersect():\n    \"\"\"Fixture for a second list with no intersection: 2 -> 4 -> 6\"\"\"\n    h2 = Node(2)\n    h2.next = Node(4)\n    h2.next.next = Node(6)\n    return h2\n\n@pytest.fixture\ndef list_2_empty():\n    \"\"\"Fixture for an empty list\"\"\"\n    return None\n\ndef test_intersection_standard_case(list_1, list_2_intersecting):\n    \"\"\"Test intersection when a common node exists (Node 7).\"\"\"\n    # list_1: 1 -> 3 -> 5 -> 7 -> 9 -> 11\n    # list_2: 7 -> 9 -> 11\n    # Expected intersection node value is 7\n    result_node = intersection(list_1, list_2_intersecting)\n    assert result_node is not None\n    assert result_node.val == 7\n\ndef test_intersection_no_intersection(list_1, list_2_no_intersect):\n    \"\"\"Test intersection when no common nodes exist.\"\"\"\n    # list_1: 1 -> 3 -> 5 -> 7 -> 9 -> 11\n    # list_2: 2 -> 4 -> 6\n    result_node = intersection(list_1, list_2_no_intersect)\n    assert result_node is None\n\ndef test_intersection_one_list_empty(list_1, list_2_empty):\n    \"\"\"Test intersection when the second list is empty.\"\"\"\n    # list_1: 1 -> 3 -> 5 -> 7 -> 9 -> 11\n    # list_2: None\n    result_node = intersection(list_1, list_2_empty)\n    assert result_node is None\n\ndef test_intersection_other_list_empty(list_2_empty, list_1):\n    \"\"\"Test intersection when the first list is empty.\"\"\"\n    # list_1: None\n    # list_2: 2 -> 4 -> 6\n    result_node = intersection(list_2_empty, list_1)\n    assert result_node is None\n\ndef test_intersection_identical_lists(list_1):\n    \"\"\"Test intersection when both lists are identical.\"\"\"\n    # list_1: 1 -> 3 -> 5 -> 7 -> 9 -> 11\n    result_node = intersection(list_1, list_1)\n    assert result_node is not None\n    # The first common node encountered during traversal should be returned.\n    # Since they are identical, the first node (1) should be the first match if traversal starts from the head.\n    # However, the logic seems designed to find the *first* node where the paths merge or where the shorter list catches up.\n    # Given the structure, the first node of list_1 (1) will be compared against list_1 (1).\n    # Let's trace:\n    # count=1. h1=3, h2=3.\n    # ... eventually, when h1=7 and h2=7, it should return 7.\n    # Since list_1 is 1->3->5->7->9->11, and list_1 is the second argument, the logic should find the first node present in both.\n    # Since they are identical, the first node (1) is present.\n    # Let's rely on the logic finding the first node that exists in",
+          "raw_output": "```python\nimport pytest\nfrom source_module import Node, intersection\n\n@pytest.fixture\ndef list_1():\n    \"\"\"Fixture for the first linked list: 1 -> 3 -> 5 -> 7 -> 9 -> 11\"\"\"\n    h1 = Node(1)\n    h1.next = Node(3)\n    h1.next.next = Node(5)\n    h1.next.next.next = Node(7)\n    h1.next.next.next.next = Node(9)\n    h1.next.next.next.next.next = Node(11)\n    return h1\n\n@pytest.fixture\ndef list_2_intersecting():\n    \"\"\"Fixture for the second linked list that intersects list_1 at node 7: 7 -> 9 -> 11\"\"\"\n    h2 = Node(7)\n    h2.next = Node(9)\n    h2.next.next = Node(11)\n    return h2\n\n@pytest.fixture\ndef list_2_no_intersect():\n    \"\"\"Fixture for a second list with no intersection: 2 -> 4 -> 6\"\"\"\n    h2 = Node(2)\n    h2.next = Node(4)\n    h2.next.next = Node(6)\n    return h2\n\n@pytest.fixture\ndef list_2_empty():\n    \"\"\"Fixture for an empty list\"\"\"\n    return None\n\ndef test_intersection_standard_case(list_1, list_2_intersecting):\n    \"\"\"Test intersection when a common node exists (Node 7).\"\"\"\n    # list_1: 1 -> 3 -> 5 -> 7 -> 9 -> 11\n    # list_2: 7 -> 9 -> 11\n    # Expected intersection node value is 7\n    result_node = intersection(list_1, list_2_intersecting)\n    assert result_node is not None\n    assert result_node.val == 7\n\ndef test_intersection_no_intersection(list_1, list_2_no_intersect):\n    \"\"\"Test intersection when no common nodes exist.\"\"\"\n    # list_1: 1 -> 3 -> 5 -> 7 -> 9 -> 11\n    # list_2: 2 -> 4 -> 6\n    result_node = intersection(list_1, list_2_no_intersect)\n    assert result_node is None\n\ndef test_intersection_one_list_empty(list_1, list_2_empty):\n    \"\"\"Test intersection when the second list is empty.\"\"\"\n    # list_1: 1 -> 3 -> 5 -> 7 -> 9 -> 11\n    # list_2: None\n    result_node = intersection(list_1, list_2_empty)\n    assert result_node is None\n\ndef test_intersection_other_list_empty(list_2_empty, list_1):\n    \"\"\"Test intersection when the first list is empty.\"\"\"\n    # list_1: None\n    # list_2: 2 -> 4 -> 6\n    result_node = intersection(list_2_empty, list_1)\n    assert result_node is None\n\ndef test_intersection_identical_lists(list_1):\n    \"\"\"Test intersection when both lists are identical.\"\"\"\n    # list_1: 1 -> 3 -> 5 -> 7 -> 9 -> 11\n    result_node = intersection(list_1, list_1)\n    assert result_node is not None\n    # The first common node encountered during traversal should be returned.\n    # Since they are identical, the first node (1) should be the first match if traversal starts from the head.\n    # However, the logic seems designed to find the *first* node where the paths merge or where the shorter list catches up.\n    # Given the structure, the first node of list_1 (1) will be compared against list_1 (1).\n    # Let's trace:\n    # count=1. h1=3, h2=3.\n    # ... eventually, when h1=7 and h2=7, it should return 7.\n    # Since list_1 is 1->3->5->7->9->11, and list_1 is the second argument, the logic should find the first node present in both.\n    # Since they are identical, the first node (1) is present.\n    # Let's rely on the logic finding the first node that exists in",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 2,
+            "tests_failed": 3,
+            "passed_test_names": [
+              "test_intersection_no_intersection",
+              "test_intersection_identical_lists"
+            ],
+            "failed_test_names": [
+              "test_intersection_standard_case",
+              "test_intersection_one_list_empty",
+              "test_intersection_other_list_empty"
+            ],
+            "line_coverage": 67.27,
+            "branch_coverage": 88.89,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp1v702sme\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_intersection_standard_case FAILED                [ 20%]\ntest_generated.py::test_intersection_no_intersection PASSED              [ 40%]\ntest_generated.py::test_intersection_one_list_empty FAILED               [ 60%]\ntest_generated.py::test_intersection_other_list_empty FAILED             [ 80%]\ntest_generated.py::test_intersection_identical_lists PASSED              [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmp1v702sme/test_generated.py:43: assert None is not None\n/tmp/tmp1v702sme/source_module.py:29: AttributeError: 'NoneType'",
+            "assertion_errors": "",
+            "missing_lines": [
+              73,
+              74,
+              75,
+              76,
+              77,
+              78,
+              79,
+              80,
+              81,
+              83,
+              84,
+              85,
+              86,
+              87,
+              88,
+              89,
+              90,
+              92
+            ],
+            "missing_branches": [
+              "33->35",
+              "44->48"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 39.39,
+            "killed": 26,
+            "survived": 40,
+            "timeout": 0,
+            "total_mutants": 66
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import unittest\nimport pytest\nfrom source_module import Node, intersection\n\n@pytest.fixture\ndef list_1():\n    \"\"\"Fixture for the first linked list: 1 -> 3 -> 5 -> 7 -> 9 -> 11\"\"\"\n    h1 = Node(1)\n    h1.next = Node(3)\n    h1.next.next = Node(5)\n    h1.next.next.next = Node(7)\n    h1.next.next.next.next = Node(9)\n    h1.next.next.next.next.next = Node(11)\n    return h1\n\n@pytest.fixture\ndef list_2_intersecting():\n    \"\"\"Fixture for the second linked list that intersects list_1 at node 7: 7 -> 9 -> 11\"\"\"\n    h2 = Node(7)\n    h2.next = Node(9)\n    h2.next.next = Node(11)\n    return h2\n\n@pytest.fixture\ndef list_2_no_intersect():\n    \"\"\"Fixture for a second list with no intersection: 2 -> 4 -> 6\"\"\"\n    h2 = Node(2)\n    h2.next = Node(4)\n    h2.next.next = Node(6)\n    return h2\n\n@pytest.fixture\ndef list_2_empty():\n    \"\"\"Fixture for an empty list\"\"\"\n    return None\n\ndef test_intersection_standard_case(list_1, list_2_intersecting):\n    \"\"\"Test intersection when a common node exists (Node 7).\"\"\"\n    # list_1: 1 -> 3 -> 5 -> 7 -> 9 -> 11\n    # list_2: 7 -> 9 -> 11\n    # Expected intersection node value is 7\n    result_node = intersection(list_1, list_2_intersecting)\n    assert result_node is not None\n    assert result_node.val == 7\n\ndef test_intersection_no_intersection(list_1, list_2_no_intersect):\n    \"\"\"Test intersection when no common nodes exist.\"\"\"\n    # list_1: 1 -> 3 -> 5 -> 7 -> 9 -> 11\n    # list_2: 2 -> 4 -> 6\n    result_node = intersection(list_1, list_2_no_intersect)\n    assert result_node is None\n\ndef test_intersection_one_list_empty(list_1, list_2_empty):\n    \"\"\"Test intersection when the second list is empty.\"\"\"\n    # list_1: 1 -> 3 -> 5 -> 7 -> 9 -> 11\n    # list_2: None\n    result_node = intersection(list_1, list_2_empty)\n    assert result_node is None\n\ndef test_intersection_other_list_empty(list_2_empty, list_1):\n    \"\"\"Test intersection when the first list is empty.\"\"\"\n    # list_1: None\n    # list_2: 2 -> 4 -> 6\n    result_node = intersection(list_2_empty, list_1)\n    assert result_node is None\n\ndef test_intersection_identical_lists(list_1):\n    \"\"\"Test intersection when both lists are identical.\"\"\"\n    # list_1: 1 -> 3 -> 5 -> 7 -> 9 -> 11\n    result_node = intersection(list_1, list_1)\n    assert result_node is not None\n    # The first common node encountered during traversal should be returned.\n    # Since they are identical, the first node (1) should be the first match if traversal starts from the head.\n    # However, the logic seems designed to find the *first* node where the paths merge or where the shorter list catches up.\n    # Given the structure, the first node of list_1 (1) will be compared against list_1 (1).\n    # Let's trace:\n    # count=1. h1=3, h2=3.\n    # ... eventually, when h1=7 and h2=7, it should return 7.\n    # Since list_1 is 1->3->5->7->9->11, and list_1 is the second argument, the logic should find the first node present in both.\n    # Since they are identical, the first node (1) is present.\n    # Let's rely on the logic finding the first node that exists in",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import MagicMock\nfrom source_module import Node, intersection\n\n# FIX: The previous test failed because the logic for handling list lengths and\n# determining shorter/longer lists when one list is exhausted was incomplete or\n# led to an incorrect state when comparing. I will write a specific test case\n# to cover the logic around flag setting and subsequent list comparison.\ndef test_intersection_standard_case_revisited():\n    \"\"\"Tests the primary example case described in the docstring.\"\"\"\n    # Setup:\n    # List 1: 1 -> 3 -> 5 -> 7 -> 9 -> 11\n    # List 2: 2 -> 4 -> 6 -> 7 -> 9 -> 11\n    \n    a1 = Node(1)\n    b1 = Node(3)\n    c1 = Node(5)\n    d1 = Node(7)\n    e1 = Node(9)\n    f1 = Node(11)\n\n    a2 = Node(2)\n    b2 = Node(4)\n    c2 = Node(6)\n    d2 = Node(7)\n    e2 = Node(9)\n    f2 = Node(11)\n\n    a1.next = b1\n    b1.next = c1\n    c1.next = d1\n    d1.next = e1\n    e1.next = f1\n\n    a2.next = b2\n    b2.next = c2\n    c2.next = d2\n    d2.next = e2\n    e2.next = f2\n\n    # Expected intersection is Node(7)\n    result_node = intersection(a1, a2)\n    assert result_node is not None\n    assert result_node.val == 7\n\n# FIX: The previous test failed when one list was empty. I need to test the case\n# where one list is empty to ensure the initial loop handles it correctly and\n# the subsequent logic correctly identifies the shorter/longer lists.\ndef test_intersection_one_list_empty():\n    \"\"\"Tests intersection when the first list is empty.\"\"\"\n    h1 = None\n    h2 = Node(1)\n    \n    # Expected: count = 1. flag will be set when h1 is None.\n    # h1_orig = None, h2_orig = Node(1)\n    # flag = (1, None, Node(3)) (since h1.next is None)\n    # short_len = 1\n    # longer = h2_orig (Node(1))\n    # shorter = h1_orig (None)\n    # The loop `while longer and shorter:` should not execute if shorter is None.\n    \n    result = intersection(h1, h2)\n    assert result is None\n\ndef test_intersection_other_list_empty():\n    \"\"\"Tests intersection when the second list is empty.\"\"\"\n    h1 = Node(1)\n    h2 = None\n    \n    # Expected: count = 1. flag will be set when h2 is None.\n    # h1_orig = Node(1), h2_orig = None\n    # flag = (1, Node(3), None) (since h2.next is None)\n    # short_len = 1\n    # longer = h1_orig (Node(1))\n    # shorter = h2_orig (None)\n    # The loop `while longer and shorter:` should not execute if shorter is None.\n    \n    result = intersection(h1, h2)\n    assert result is None\n\n# FIX: This test covers the case where both lists are exhausted simultaneously\n# or when the intersection logic relies heavily on the flag mechanism.\ndef test_intersection_identical_lists():\n    \"\"\"Tests intersection when both lists are identical.\"\"\"\n    # Setup: 1 -> 2 -> 3\n    #        1 -> 2 -> 3\n    \n    a1 = Node(1)\n    b1 = Node(2)\n    c1 = Node(3)\n\n    a2 = Node(1)\n    b2 = Node(2)\n    c2 = Node(3)\n\n    a1.next = b1\n    b1.next = c1\n\n    a2.next = b2\n    b2.next = c2\n\n    result_node = intersection(a1, a2)\n    assert result_node is not None\n    assert result_node.val == 1\n\n# FIX: This test specifically targets the logic",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 2,
+            "tests_failed": 3,
+            "passed_test_names": [
+              "test_intersection_no_intersection",
+              "test_intersection_identical_lists"
+            ],
+            "failed_test_names": [
+              "test_intersection_standard_case",
+              "test_intersection_one_list_empty",
+              "test_intersection_other_list_empty"
+            ],
+            "line_coverage": 67.27,
+            "branch_coverage": 88.89,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp1v702sme\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_intersection_standard_case FAILED                [ 20%]\ntest_generated.py::test_intersection_no_intersection PASSED              [ 40%]\ntest_generated.py::test_intersection_one_list_empty FAILED               [ 60%]\ntest_generated.py::test_intersection_other_list_empty FAILED             [ 80%]\ntest_generated.py::test_intersection_identical_lists PASSED              [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmp1v702sme/test_generated.py:43: assert None is not None\n/tmp/tmp1v702sme/source_module.py:29: AttributeError: 'NoneType'",
+            "assertion_errors": "",
+            "missing_lines": [
+              73,
+              74,
+              75,
+              76,
+              77,
+              78,
+              79,
+              80,
+              81,
+              83,
+              84,
+              85,
+              86,
+              87,
+              88,
+              89,
+              90,
+              92
+            ],
+            "missing_branches": [
+              "33->35",
+              "44->48"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 39.39,
+            "killed": 26,
+            "survived": 40,
+            "timeout": 0,
+            "total_mutants": 66
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 2,
+          "it1_pass_rate": 40.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 2,
+          "cur_pass_rate": 40.0,
+          "fixed_tests": 0,
+          "cov_it1": 67.27,
+          "cov_current": 67.27,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 2,
+          "it1_pass_rate": 40.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 2,
+          "cur_pass_rate": 40.0,
+          "fixed_tests": 0,
+          "cov_it1": 67.27,
+          "cov_current": 67.27,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import unittest\nimport pytest\nfrom source_module import Node, intersection\n\ndef create_list_1():\n    \"\"\"Helper to create the first linked list: 1 -> 3 -> 5 -> 7 -> 9 -> 11\"\"\"\n    n1 = Node(1)\n    n3 = Node(3)\n    n5 = Node(5)\n    n7 = Node(7)\n    n9 = Node(9)\n    n11 = Node(11)\n    n1.next = n3\n    n3.next = n5\n    n5.next = n7\n    n7.next = n9\n    n9.next = n11\n    return n1\n\ndef create_list_2_intersecting():\n    \"\"\"Helper to create the second linked list: 2 -> 4 -> 6 -> 7 -> 9 -> 11\"\"\"\n    n2 = Node(2)\n    n4 = Node(4)\n    n6 = Node(6)\n    n7 = Node(7)\n    n9 = Node(9)\n    n11 = Node(11)\n    n2.next = n4\n    n4.next = n6\n    n6.next = n7\n    n7.next = n9\n    n9.next = n11\n    return n2\n\ndef create_list_2_no_intersect():\n    \"\"\"Helper to create a second list with no intersection: 8 -> 10 -> 12\"\"\"\n    n8 = Node(8)\n    n10 = Node(10)\n    n12 = Node(12)\n    n8.next = n10\n    n10.next = n12\n    return n8\n\ndef create_list_2_partial_intersect():\n    \"\"\"Helper to create a second list that partially intersects: 1 -> 3 -> 5\"\"\"\n    n1 = Node(1)\n    n3 = Node(3)\n    n5 = Node(5)\n    n1.next = n3\n    n3.next = n5\n    return n1\n\ndef test_node_initialization():\n    \"\"\"Test the __init__ method of the Node class.\"\"\"\n    node = Node(100)\n    assert node.val == 100\n    assert node.next is None\n\n    node_none = Node()\n    assert node_none.val is None\n    assert node_none.next is None\n\ndef test_intersection_full_overlap():\n    \"\"\"Test intersection when lists have a significant overlap (e.g., 7, 9, 11).\"\"\"\n    h1 = create_list_1()  # 1 -> 3 -> 5 -> 7 -> 9 -> 11\n    h2 = create_list_2_intersecting() # 2 -> 4 -> 6 -> 7 -> 9 -> 11\n    \n    # The expected intersection node is the first match encountered during the merge phase.\n    # Based on the provided example structure, the intersection logic seems designed to find *a* common node.\n    # The example in the source code implies the result should be the Node object itself, \n    # but the test asserts against .val.\n    result_node = intersection(h1, h2)\n    assert result_node is not None\n    assert result_node.val == 7\n\ndef test_intersection_no_overlap():\n    \"\"\"Test intersection when the lists have no common nodes.\"\"\"\n    h1 = create_list_1()  # 1, 3, 5, 7, 9, 11\n    h2 = create_list_2_no_intersect() # 8, 10, 12\n    \n    result = intersection(h1, h2)\n    assert result is None\n\ndef test_intersection_one_list_is_empty():\n    \"\"\"Test intersection when one list is empty (h2 is None).\"\"\"\n    h1 = create_list_1()\n    h2 = None\n    \n    # The loop condition `while h1 or h2:` handles this. If h2 is None, it proceeds with h1.\n    # The logic relies on flag setting when one list ends.\n    result = intersection(h1, h2)\n    assert result is None\n\ndef test_intersection_one_list_is_single_node_match():\n    \"\"\"Test intersection where one list is a prefix of the other, and the end node matches.\"\"\"",
+          "raw_output": "```python\nimport pytest\nfrom source_module import Node, intersection\n\ndef create_list_1():\n    \"\"\"Helper to create the first linked list: 1 -> 3 -> 5 -> 7 -> 9 -> 11\"\"\"\n    n1 = Node(1)\n    n3 = Node(3)\n    n5 = Node(5)\n    n7 = Node(7)\n    n9 = Node(9)\n    n11 = Node(11)\n    n1.next = n3\n    n3.next = n5\n    n5.next = n7\n    n7.next = n9\n    n9.next = n11\n    return n1\n\ndef create_list_2_intersecting():\n    \"\"\"Helper to create the second linked list: 2 -> 4 -> 6 -> 7 -> 9 -> 11\"\"\"\n    n2 = Node(2)\n    n4 = Node(4)\n    n6 = Node(6)\n    n7 = Node(7)\n    n9 = Node(9)\n    n11 = Node(11)\n    n2.next = n4\n    n4.next = n6\n    n6.next = n7\n    n7.next = n9\n    n9.next = n11\n    return n2\n\ndef create_list_2_no_intersect():\n    \"\"\"Helper to create a second list with no intersection: 8 -> 10 -> 12\"\"\"\n    n8 = Node(8)\n    n10 = Node(10)\n    n12 = Node(12)\n    n8.next = n10\n    n10.next = n12\n    return n8\n\ndef create_list_2_partial_intersect():\n    \"\"\"Helper to create a second list that partially intersects: 1 -> 3 -> 5\"\"\"\n    n1 = Node(1)\n    n3 = Node(3)\n    n5 = Node(5)\n    n1.next = n3\n    n3.next = n5\n    return n1\n\ndef test_node_initialization():\n    \"\"\"Test the __init__ method of the Node class.\"\"\"\n    node = Node(100)\n    assert node.val == 100\n    assert node.next is None\n\n    node_none = Node()\n    assert node_none.val is None\n    assert node_none.next is None\n\ndef test_intersection_full_overlap():\n    \"\"\"Test intersection when lists have a significant overlap (e.g., 7, 9, 11).\"\"\"\n    h1 = create_list_1()  # 1 -> 3 -> 5 -> 7 -> 9 -> 11\n    h2 = create_list_2_intersecting() # 2 -> 4 -> 6 -> 7 -> 9 -> 11\n    \n    # The expected intersection node is the first match encountered during the merge phase.\n    # Based on the provided example structure, the intersection logic seems designed to find *a* common node.\n    # The example in the source code implies the result should be the Node object itself, \n    # but the test asserts against .val.\n    result_node = intersection(h1, h2)\n    assert result_node is not None\n    assert result_node.val == 7\n\ndef test_intersection_no_overlap():\n    \"\"\"Test intersection when the lists have no common nodes.\"\"\"\n    h1 = create_list_1()  # 1, 3, 5, 7, 9, 11\n    h2 = create_list_2_no_intersect() # 8, 10, 12\n    \n    result = intersection(h1, h2)\n    assert result is None\n\ndef test_intersection_one_list_is_empty():\n    \"\"\"Test intersection when one list is empty (h2 is None).\"\"\"\n    h1 = create_list_1()\n    h2 = None\n    \n    # The loop condition `while h1 or h2:` handles this. If h2 is None, it proceeds with h1.\n    # The logic relies on flag setting when one list ends.\n    result = intersection(h1, h2)\n    assert result is None\n\ndef test_intersection_one_list_is_single_node_match():\n    \"\"\"Test intersection where one list is a prefix of the other, and the end node matches.\"\"\"\n    ",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 3,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_node_initialization",
+              "test_intersection_no_overlap",
+              "test_intersection_one_list_is_single_node_match"
+            ],
+            "failed_test_names": [
+              "test_intersection_full_overlap",
+              "test_intersection_one_list_is_empty"
+            ],
+            "line_coverage": 65.45,
+            "branch_coverage": 83.33,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpd6pgurco\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_node_initialization PASSED                       [ 20%]\ntest_generated.py::test_intersection_full_overlap FAILED                 [ 40%]\ntest_generated.py::test_intersection_no_overlap PASSED                   [ 60%]\ntest_generated.py::test_intersection_one_list_is_empty FAILED            [ 80%]\ntest_generated.py::test_intersection_one_list_is_single_node_match PASSED [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpd6pgurco/test_generated.py:73: assert None is not None\n/tmp/tmpd6pgurco/source_module.py:29: AttributeError: 'NoneType",
+            "assertion_errors": "",
+            "missing_lines": [
+              57,
+              73,
+              74,
+              75,
+              76,
+              77,
+              78,
+              79,
+              80,
+              81,
+              83,
+              84,
+              85,
+              86,
+              87,
+              88,
+              89,
+              90,
+              92
+            ],
+            "missing_branches": [
+              "33->35",
+              "44->48",
+              "55->57"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 33.33,
+            "killed": 22,
+            "survived": 44,
+            "timeout": 0,
+            "total_mutants": 66
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import unittest\nimport pytest\nfrom source_module import Node, intersection\n\ndef create_list_1():\n    \"\"\"Helper to create the first linked list: 1 -> 3 -> 5 -> 7 -> 9 -> 11\"\"\"\n    n1 = Node(1)\n    n3 = Node(3)\n    n5 = Node(5)\n    n7 = Node(7)\n    n9 = Node(9)\n    n11 = Node(11)\n    n1.next = n3\n    n3.next = n5\n    n5.next = n7\n    n7.next = n9\n    n9.next = n11\n    return n1\n\ndef create_list_2_intersecting():\n    \"\"\"Helper to create the second linked list: 2 -> 4 -> 6 -> 7 -> 9 -> 11\"\"\"\n    n2 = Node(2)\n    n4 = Node(4)\n    n6 = Node(6)\n    n7 = Node(7)\n    n9 = Node(9)\n    n11 = Node(11)\n    n2.next = n4\n    n4.next = n6\n    n6.next = n7\n    n7.next = n9\n    n9.next = n11\n    return n2\n\ndef create_list_2_no_intersect():\n    \"\"\"Helper to create a second list with no intersection: 8 -> 10 -> 12\"\"\"\n    n8 = Node(8)\n    n10 = Node(10)\n    n12 = Node(12)\n    n8.next = n10\n    n10.next = n12\n    return n8\n\ndef create_list_2_partial_intersect():\n    \"\"\"Helper to create a second list that partially intersects: 1 -> 3 -> 5\"\"\"\n    n1 = Node(1)\n    n3 = Node(3)\n    n5 = Node(5)\n    n1.next = n3\n    n3.next = n5\n    return n1\n\ndef test_node_initialization():\n    \"\"\"Test the __init__ method of the Node class.\"\"\"\n    node = Node(100)\n    assert node.val == 100\n    assert node.next is None\n\n    node_none = Node()\n    assert node_none.val is None\n    assert node_none.next is None\n\ndef test_intersection_full_overlap():\n    \"\"\"Test intersection when lists have a significant overlap (e.g., 7, 9, 11).\"\"\"\n    h1 = create_list_1()  # 1 -> 3 -> 5 -> 7 -> 9 -> 11\n    h2 = create_list_2_intersecting() # 2 -> 4 -> 6 -> 7 -> 9 -> 11\n    \n    # The expected intersection node is the first match encountered during the merge phase.\n    # Based on the provided example structure, the intersection logic seems designed to find *a* common node.\n    # The example in the source code implies the result should be the Node object itself, \n    # but the test asserts against .val.\n    result_node = intersection(h1, h2)\n    assert result_node is not None\n    assert result_node.val == 7\n\ndef test_intersection_no_overlap():\n    \"\"\"Test intersection when the lists have no common nodes.\"\"\"\n    h1 = create_list_1()  # 1, 3, 5, 7, 9, 11\n    h2 = create_list_2_no_intersect() # 8, 10, 12\n    \n    result = intersection(h1, h2)\n    assert result is None\n\ndef test_intersection_one_list_is_empty():\n    \"\"\"Test intersection when one list is empty (h2 is None).\"\"\"\n    h1 = create_list_1()\n    h2 = None\n    \n    # The loop condition `while h1 or h2:` handles this. If h2 is None, it proceeds with h1.\n    # The logic relies on flag setting when one list ends.\n    result = intersection(h1, h2)\n    assert result is None\n\ndef test_intersection_one_list_is_single_node_match():\n    \"\"\"Test intersection where one list is a prefix of the other, and the end node matches.\"\"\"\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import MagicMock\nfrom source_module import Node, intersection\n\n# FIX: The previous test failed with AttributeError: 'NoneType' on line 29.\n# This likely happened when one list was empty, leading to issues when accessing\n# .next on None or when flag handling was incorrect for empty lists.\n# I will write specific tests for empty lists and edge cases.\n\ndef test_intersection_no_overlap_empty_lists():\n    \"\"\"Test case where both lists are empty.\"\"\"\n    # FIX: Test case for two empty lists. Expected result is None.\n    h1 = None\n    h2 = None\n    assert intersection(h1, h2) is None\n\ndef test_intersection_one_list_empty():\n    \"\"\"Test case where the first list is empty.\"\"\"\n    # FIX: Test case where one list is empty. Expected result is None.\n    h1 = None\n    h2 = Node(1)\n    assert intersection(h1, h2) is None\n\ndef test_intersection_one_list_is_single_node_match():\n    \"\"\"Test case where one list has a single node that is not in the other.\"\"\"\n    # This test is kept for coverage, ensuring single node logic is robust.\n    h1 = Node(1)\n    h2 = Node(2)\n    assert intersection(h1, h2) is None\n\ndef test_intersection_one_list_is_single_node_match_found():\n    \"\"\"Test case where a single node exists in the other list.\"\"\"\n    # This test is kept for coverage, ensuring single node match logic is robust.\n    h1 = Node(1)\n    h2 = Node(1)\n    assert intersection(h1, h2) is h1\n\ndef test_intersection_full_overlap_example():\n    \"\"\"Test case replicating the example from the docstring (1->3->5, 7->9->11, 2->4->6).\"\"\"\n    # FIX: Replicating the complex example from the docstring to ensure core logic works.\n    # List 1: 1 -> 3 -> 5 -> 7 -> 9 -> 11\n    # List 2: 2 -> 4 -> 6 -> 7 -> 9 -> 11\n    # Expected intersection node is 7.\n    a1 = Node(1)\n    b1 = Node(3)\n    c1 = Node(5)\n    d = Node(7)\n    e = Node(9)\n    f = Node(11)\n\n    a1.next = b1\n    b1.next = c1\n    c1.next = d\n    d.next = e\n    e.next = f\n\n    a2 = Node(2)\n    b2 = Node(4)\n    c2 = Node(6)\n    d2 = Node(7)\n    e2 = Node(9)\n    f2 = Node(11)\n\n    a2.next = b2\n    b2.next = c2\n    c2.next = d2\n    d2.next = e2\n    e2.next = f2\n\n    # The intersection should be the node object 'd' (value 7) or 'd2' (value 7)\n    # Since the function returns the node object itself, we check its value.\n    result_node = intersection(a1, a2)\n    assert result_node is not None\n    assert result_node.val == 7\n\ndef test_intersection_no_overlap_different_lists():\n    \"\"\"Test case where lists have no common nodes.\"\"\"\n    # FIX: Test case for lists with no intersection.\n    h1 = Node(1)\n    h1.next = Node(2)\n    h2 = Node(3)\n    h2.next = Node(4)\n    assert intersection(h1, h2) is None\n\ndef test_intersection_one_list_is_longer():\n    \"\"\"Test case where one list is significantly longer than the other.\"\"\"\n    # FIX: Test case focusing on the logic where one list is much longer,\n    # ensuring the 'catch up' mechanism works correctly.\n    # List 1 (Shorter): 1 -> 2\n    # List 2 (Longer): 1 -> 3 -> 4 -> 5 -> 6\n    h1 = Node(1)\n    h1.next = Node(2)\n\n    h2 = Node(1)\n    h2.next = Node",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import MagicMock\nfrom source_module import Node, intersection\n\n# FIX: The previous test failed with AttributeError: 'NoneType' on line 29.\n# This likely happened when one list was empty, leading to issues when accessing\n# .next on None or when flag handling was incorrect for empty lists.\n# I will write specific tests for empty lists and edge cases.\n\ndef test_intersection_no_overlap_empty_lists():\n    \"\"\"Test case where both lists are empty.\"\"\"\n    # FIX: Test case for two empty lists. Expected result is None.\n    h1 = None\n    h2 = None\n    assert intersection(h1, h2) is None\n\ndef test_intersection_one_list_empty():\n    \"\"\"Test case where the first list is empty.\"\"\"\n    # FIX: Test case where one list is empty. Expected result is None.\n    h1 = None\n    h2 = Node(1)\n    assert intersection(h1, h2) is None\n\ndef test_intersection_one_list_is_single_node_match():\n    \"\"\"Test case where one list has a single node that is not in the other.\"\"\"\n    # This test is kept for coverage, ensuring single node logic is robust.\n    h1 = Node(1)\n    h2 = Node(2)\n    assert intersection(h1, h2) is None\n\ndef test_intersection_one_list_is_single_node_match_found():\n    \"\"\"Test case where a single node exists in the other list.\"\"\"\n    # This test is kept for coverage, ensuring single node match logic is robust.\n    h1 = Node(1)\n    h2 = Node(1)\n    assert intersection(h1, h2) is h1\n\ndef test_intersection_full_overlap_example():\n    \"\"\"Test case replicating the example from the docstring (1->3->5, 7->9->11, 2->4->6).\"\"\"\n    # FIX: Replicating the complex example from the docstring to ensure core logic works.\n    # List 1: 1 -> 3 -> 5 -> 7 -> 9 -> 11\n    # List 2: 2 -> 4 -> 6 -> 7 -> 9 -> 11\n    # Expected intersection node is 7.\n    a1 = Node(1)\n    b1 = Node(3)\n    c1 = Node(5)\n    d = Node(7)\n    e = Node(9)\n    f = Node(11)\n\n    a1.next = b1\n    b1.next = c1\n    c1.next = d\n    d.next = e\n    e.next = f\n\n    a2 = Node(2)\n    b2 = Node(4)\n    c2 = Node(6)\n    d2 = Node(7)\n    e2 = Node(9)\n    f2 = Node(11)\n\n    a2.next = b2\n    b2.next = c2\n    c2.next = d2\n    d2.next = e2\n    e2.next = f2\n\n    # The intersection should be the node object 'd' (value 7) or 'd2' (value 7)\n    # Since the function returns the node object itself, we check its value.\n    result_node = intersection(a1, a2)\n    assert result_node is not None\n    assert result_node.val == 7\n\ndef test_intersection_no_overlap_different_lists():\n    \"\"\"Test case where lists have no common nodes.\"\"\"\n    # FIX: Test case for lists with no intersection.\n    h1 = Node(1)\n    h1.next = Node(2)\n    h2 = Node(3)\n    h2.next = Node(4)\n    assert intersection(h1, h2) is None\n\ndef test_intersection_one_list_is_longer():\n    \"\"\"Test case where one list is significantly longer than the other.\"\"\"\n    # FIX: Test case focusing on the logic where one list is much longer,\n    # ensuring the 'catch up' mechanism works correctly.\n    # List 1 (Shorter): 1 -> 2\n    # List 2 (Longer): 1 -> 3 -> 4 -> 5 -> 6\n    h1 = Node(1)\n    h1.next = Node(2)\n\n    h2 = Node(1)\n    h2.next = Node",
+          "metrics": {
+            "tests_run": 11,
+            "tests_passed": 5,
+            "tests_failed": 6,
+            "passed_test_names": [
+              "test_node_initialization",
+              "test_intersection_no_overlap",
+              "test_intersection_one_list_is_single_node_match",
+              "test_intersection_no_overlap_different_lists",
+              "test_intersection_one_list_is_longer"
+            ],
+            "failed_test_names": [
+              "test_intersection_full_overlap",
+              "test_intersection_one_list_is_empty",
+              "test_intersection_no_overlap_empty_lists",
+              "test_intersection_one_list_empty",
+              "test_intersection_one_list_is_single_node_match_found",
+              "test_intersection_full_overlap_example",
+              "test_intersection_one_list_is_single_node_match_found"
+            ],
+            "line_coverage": 65.45,
+            "branch_coverage": 83.33,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp9sltlcc5\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 11 items\n\ntest_generated.py::test_node_initialization PASSED                       [  9%]\ntest_generated.py::test_intersection_full_overlap FAILED                 [ 18%]\ntest_generated.py::test_intersection_no_overlap PASSED                   [ 27%]\ntest_generated.py::test_intersection_one_list_is_empty FAILED            [ 36%]\ntest_generated.py::test_intersection_one_list_is_single_node_match PASSED [ 45%]\ntest_generated.py::test_intersection_no_overlap_empty_lists FAILED       [ 54%]\ntest_generated.py::test_intersection_one_list_empty FAILED               [ 63%]\ntest_generated.py::test_intersection_one_list_i",
+            "assertion_errors": "",
+            "missing_lines": [
+              57,
+              73,
+              74,
+              75,
+              76,
+              77,
+              78,
+              79,
+              80,
+              81,
+              83,
+              84,
+              85,
+              86,
+              87,
+              88,
+              89,
+              90,
+              92
+            ],
+            "missing_branches": [
+              "33->35",
+              "44->48",
+              "55->57"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 34.85,
+            "killed": 23,
+            "survived": 43,
+            "timeout": 0,
+            "total_mutants": 66
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 3,
+          "it1_pass_rate": 60.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 3,
+          "cur_pass_rate": 60.0,
+          "fixed_tests": 0,
+          "cov_it1": 65.45,
+          "cov_current": 65.45,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 3,
+          "it1_pass_rate": 60.0,
+          "cur_tests_generated": 11,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 45.45,
+          "fixed_tests": 2,
+          "cov_it1": 65.45,
+          "cov_current": 65.45,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,251 @@
+{
+  "code_id": "2361e401-049b-4407-bf9a-c2ff9349401f",
+  "source_code": "\"\"\"Queue represented by a Python list\"\"\"\n\nfrom collections.abc import Iterable\n\n\nclass QueueByList[T]:\n    def __init__(self, iterable: Iterable[T] | None = None) -> None:\n        \"\"\"\n        >>> QueueByList()\n        Queue(())\n        >>> QueueByList([10, 20, 30])\n        Queue((10, 20, 30))\n        >>> QueueByList((i**2 for i in range(1, 4)))\n        Queue((1, 4, 9))\n        \"\"\"\n        self.entries: list[T] = list(iterable or [])\n\n    def __len__(self) -> int:\n        \"\"\"\n        >>> len(QueueByList())\n        0\n        >>> from string import ascii_lowercase\n        >>> len(QueueByList(ascii_lowercase))\n        26\n        >>> queue = QueueByList()\n        >>> for i in range(1, 11):\n        ...     queue.put(i)\n        >>> len(queue)\n        10\n        >>> for i in range(2):\n        ...   queue.get()\n        1\n        2\n        >>> len(queue)\n        8\n        \"\"\"\n\n        return len(self.entries)\n\n    def __repr__(self) -> str:\n        \"\"\"\n        >>> queue = QueueByList()\n        >>> queue\n        Queue(())\n        >>> str(queue)\n        'Queue(())'\n        >>> queue.put(10)\n        >>> queue\n        Queue((10,))\n        >>> queue.put(20)\n        >>> queue.put(30)\n        >>> queue\n        Queue((10, 20, 30))\n        \"\"\"\n\n        return f\"Queue({tuple(self.entries)})\"\n\n    def put(self, item: T) -> None:\n        \"\"\"Put `item` to the Queue\n\n        >>> queue = QueueByList()\n        >>> queue.put(10)\n        >>> queue.put(20)\n        >>> len(queue)\n        2\n        >>> queue\n        Queue((10, 20))\n        \"\"\"\n\n        self.entries.append(item)\n\n    def get(self) -> T:\n        \"\"\"\n        Get `item` from the Queue\n\n        >>> queue = QueueByList((10, 20, 30))\n        >>> queue.get()\n        10\n        >>> queue.put(40)\n        >>> queue.get()\n        20\n        >>> queue.get()\n        30\n        >>> len(queue)\n        1\n        >>> queue.get()\n        40\n        >>> queue.get()\n        Traceback (most recent call last):\n            ...\n        IndexError: Queue is empty\n        \"\"\"\n\n        if not self.entries:\n            raise IndexError(\"Queue is empty\")\n        return self.entries.pop(0)\n\n    def rotate(self, rotation: int) -> None:\n        \"\"\"Rotate the items of the Queue `rotation` times\n\n        >>> queue = QueueByList([10, 20, 30, 40])\n        >>> queue\n        Queue((10, 20, 30, 40))\n        >>> queue.rotate(1)\n        >>> queue\n        Queue((20, 30, 40, 10))\n        >>> queue.rotate(2)\n        >>> queue\n        Queue((40, 10, 20, 30))\n        \"\"\"\n\n        put = self.entries.append\n        get = self.entries.pop\n\n        for _ in range(rotation):\n            put(get(0))\n\n    def get_front(self) -> T:\n        \"\"\"Get the front item from the Queue\n\n        >>> queue = QueueByList((10, 20, 30))\n        >>> queue.get_front()\n        10\n        >>> queue\n        Queue((10, 20, 30))\n        >>> queue.get()\n        10\n        >>> queue.get_front()\n        20\n        \"\"\"\n\n        return self.entries[0]",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from collections.abc import Iterable\nimport pytest\nfrom source_module import QueueByList\n\nclass TestQueueByList:\n    \"\"\"Tests for the QueueByList class.\"\"\"\n\n    def test_init_empty_iterable(self):\n        \"\"\"Test initialization with no iterable provided.\"\"\"\n        queue = QueueByList()\n        assert queue.__repr__() == 'Queue(())'\n        assert len(queue) == 0\n\n    def test_init_list_iterable(self):\n        \"\"\"Test initialization with a list.\"\"\"\n        data = [10, 20, 30]\n        queue = QueueByList(data)\n        assert queue.__repr__() == 'Queue((10, 20, 30))'\n        assert len(queue) == 3\n\n    def test_init_tuple_generator_iterable(self):\n        \"\"\"Test initialization with a generator expression.\"\"\"\n        # (i**2 for i in range(1, 4)) yields 1, 4, 9\n        data = (i**2 for i in range(1, 4))\n        queue = QueueByList(data)\n        assert queue.__repr__() == 'Queue((1, 4, 9))'\n        assert len(queue) == 3\n\n    def test_len_empty_queue(self):\n        \"\"\"Test __len__ for an empty queue.\"\"\"\n        queue = QueueByList()\n        assert len(queue) == 0\n\n    def test_len_populated_queue(self):\n        \"\"\"Test __len__ for a queue populated via put operations.\"\"\"\n        queue = QueueByList()\n        queue.put(1)\n        queue.put(2)\n        assert len(queue) == 2\n\n    def test_len_after_get_operations(self):\n        \"\"\"Test __len__ behavior after get operations.\"\"\"\n        initial_data = [10, 20, 30]\n        queue = QueueByList(initial_data)\n        \n        # Get 10\n        assert queue.get() == 10\n        assert len(queue) == 2\n        \n        # Get 20\n        assert queue.get() == 20\n        assert len(queue) == 1\n\n    def test_repr_empty_queue(self):\n        \"\"\"Test __repr__ for an empty queue.\"\"\"\n        queue = QueueByList()\n        assert repr(queue) == 'Queue(())'\n\n    def test_repr_populated_queue(self):\n        \"\"\"Test __repr__ for a queue with multiple elements.\"\"\"\n        data = [10, 20, 30]\n        queue = QueueByList(data)\n        assert repr(queue) == 'Queue((10, 20, 30))'\n\n    def test_put_single_item(self):\n        \"\"\"Test the put method adds a single item to the end of the queue.\"\"\"\n        queue = QueueByList()\n        queue.put(10)\n        assert len(queue) == 1\n        assert repr(queue) == 'Queue((10,))'\n\n    def test_put_multiple_items(self):\n        \"\"\"Test putting multiple items sequentially.\"\"\"\n        queue = QueueByList()\n        queue.put(10)\n        queue.put(20)\n        assert len(queue) == 2\n        assert repr(queue) == 'Queue((10, 20))'\n\n    def test_get_from_populated_queue(self):\n        \"\"\"Test the get method retrieves and removes the front item.\"\"\"\n        initial_data = [10, 20, 30]\n        queue = QueueByList(initial_data)\n        \n        # First get\n        assert queue.get() == 10\n        assert repr(queue) == 'Queue((20, 30))'\n        \n        # Second get\n        assert queue.get() == 20\n        assert repr(queue) == 'Queue((30,))'\n\n    def test_get_from_queue_with_put(self):\n        \"\"\"Test get behavior after a put operation.\"\"\"\n        queue = QueueByList((10, 20, 30))\n        queue.put(40)\n        \n        # Should return the original front element (10)\n        assert queue.get() == 10\n        assert repr(queue) == 'Queue((20, 30, 40))'",
+          "raw_output": "```python\nimport pytest\nfrom source_module import QueueByList\n\nclass TestQueueByList:\n    \"\"\"Tests for the QueueByList class.\"\"\"\n\n    def test_init_empty_iterable(self):\n        \"\"\"Test initialization with no iterable provided.\"\"\"\n        queue = QueueByList()\n        assert queue.__repr__() == 'Queue(())'\n        assert len(queue) == 0\n\n    def test_init_list_iterable(self):\n        \"\"\"Test initialization with a list.\"\"\"\n        data = [10, 20, 30]\n        queue = QueueByList(data)\n        assert queue.__repr__() == 'Queue((10, 20, 30))'\n        assert len(queue) == 3\n\n    def test_init_tuple_generator_iterable(self):\n        \"\"\"Test initialization with a generator expression.\"\"\"\n        # (i**2 for i in range(1, 4)) yields 1, 4, 9\n        data = (i**2 for i in range(1, 4))\n        queue = QueueByList(data)\n        assert queue.__repr__() == 'Queue((1, 4, 9))'\n        assert len(queue) == 3\n\n    def test_len_empty_queue(self):\n        \"\"\"Test __len__ for an empty queue.\"\"\"\n        queue = QueueByList()\n        assert len(queue) == 0\n\n    def test_len_populated_queue(self):\n        \"\"\"Test __len__ for a queue populated via put operations.\"\"\"\n        queue = QueueByList()\n        queue.put(1)\n        queue.put(2)\n        assert len(queue) == 2\n\n    def test_len_after_get_operations(self):\n        \"\"\"Test __len__ behavior after get operations.\"\"\"\n        initial_data = [10, 20, 30]\n        queue = QueueByList(initial_data)\n        \n        # Get 10\n        assert queue.get() == 10\n        assert len(queue) == 2\n        \n        # Get 20\n        assert queue.get() == 20\n        assert len(queue) == 1\n\n    def test_repr_empty_queue(self):\n        \"\"\"Test __repr__ for an empty queue.\"\"\"\n        queue = QueueByList()\n        assert repr(queue) == 'Queue(())'\n\n    def test_repr_populated_queue(self):\n        \"\"\"Test __repr__ for a queue with multiple elements.\"\"\"\n        data = [10, 20, 30]\n        queue = QueueByList(data)\n        assert repr(queue) == 'Queue((10, 20, 30))'\n\n    def test_put_single_item(self):\n        \"\"\"Test the put method adds a single item to the end of the queue.\"\"\"\n        queue = QueueByList()\n        queue.put(10)\n        assert len(queue) == 1\n        assert repr(queue) == 'Queue((10,))'\n\n    def test_put_multiple_items(self):\n        \"\"\"Test putting multiple items sequentially.\"\"\"\n        queue = QueueByList()\n        queue.put(10)\n        queue.put(20)\n        assert len(queue) == 2\n        assert repr(queue) == 'Queue((10, 20))'\n\n    def test_get_from_populated_queue(self):\n        \"\"\"Test the get method retrieves and removes the front item.\"\"\"\n        initial_data = [10, 20, 30]\n        queue = QueueByList(initial_data)\n        \n        # First get\n        assert queue.get() == 10\n        assert repr(queue) == 'Queue((20, 30))'\n        \n        # Second get\n        assert queue.get() == 20\n        assert repr(queue) == 'Queue((30,))'\n\n    def test_get_from_queue_with_put(self):\n        \"\"\"Test get behavior after a put operation.\"\"\"\n        queue = QueueByList((10, 20, 30))\n        queue.put(40)\n        \n        # Should return the original front element (10)\n        assert queue.get() == 10\n        assert repr(queue) == 'Queue((20, 30, 40))'\n\n    def test_get_raises_index_error_on_empty_queue(self):\n",
+          "metrics": {
+            "tests_run": 12,
+            "tests_passed": 12,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "TestQueueByList::test_init_empty_iterable",
+              "TestQueueByList::test_init_list_iterable",
+              "TestQueueByList::test_init_tuple_generator_iterable",
+              "TestQueueByList::test_len_empty_queue",
+              "TestQueueByList::test_len_populated_queue",
+              "TestQueueByList::test_len_after_get_operations",
+              "TestQueueByList::test_repr_empty_queue",
+              "TestQueueByList::test_repr_populated_queue",
+              "TestQueueByList::test_put_single_item",
+              "TestQueueByList::test_put_multiple_items",
+              "TestQueueByList::test_get_from_populated_queue",
+              "TestQueueByList::test_get_from_queue_with_put"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 71.43,
+            "branch_coverage": 25.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpo5jpu_8k\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 12 items\n\ntest_generated.py::TestQueueByList::test_init_empty_iterable PASSED      [  8%]\ntest_generated.py::TestQueueByList::test_init_list_iterable PASSED       [ 16%]\ntest_generated.py::TestQueueByList::test_init_tuple_generator_iterable PASSED [ 25%]\ntest_generated.py::TestQueueByList::test_len_empty_queue PASSED          [ 33%]\ntest_generated.py::TestQueueByList::test_len_populated_queue PASSED      [ 41%]\ntest_generated.py::TestQueueByList::test_len_after_get_operations PASSED [ 50%]\ntest_generated.py::TestQueueByList::test_repr_empty_queue PASSED         [ 58%]\ntest_generated.py::TestQueueByList::test_re",
+            "assertion_errors": "",
+            "missing_lines": [
+              95,
+              112,
+              113,
+              115,
+              116,
+              132
+            ],
+            "missing_branches": [
+              "94->95",
+              "115->-98",
+              "115->116"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 50.0,
+            "killed": 5,
+            "survived": 5,
+            "timeout": 0,
+            "total_mutants": 10
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from collections.abc import Iterable\nimport pytest\nfrom source_module import QueueByList\n\nclass TestQueueByList:\n    \"\"\"Tests for the QueueByList class.\"\"\"\n\n    def test_init_empty_iterable(self):\n        \"\"\"Test initialization with no iterable provided.\"\"\"\n        queue = QueueByList()\n        assert queue.__repr__() == 'Queue(())'\n        assert len(queue) == 0\n\n    def test_init_list_iterable(self):\n        \"\"\"Test initialization with a list.\"\"\"\n        data = [10, 20, 30]\n        queue = QueueByList(data)\n        assert queue.__repr__() == 'Queue((10, 20, 30))'\n        assert len(queue) == 3\n\n    def test_init_tuple_generator_iterable(self):\n        \"\"\"Test initialization with a generator expression.\"\"\"\n        # (i**2 for i in range(1, 4)) yields 1, 4, 9\n        data = (i**2 for i in range(1, 4))\n        queue = QueueByList(data)\n        assert queue.__repr__() == 'Queue((1, 4, 9))'\n        assert len(queue) == 3\n\n    def test_len_empty_queue(self):\n        \"\"\"Test __len__ for an empty queue.\"\"\"\n        queue = QueueByList()\n        assert len(queue) == 0\n\n    def test_len_populated_queue(self):\n        \"\"\"Test __len__ for a queue populated via put operations.\"\"\"\n        queue = QueueByList()\n        queue.put(1)\n        queue.put(2)\n        assert len(queue) == 2\n\n    def test_len_after_get_operations(self):\n        \"\"\"Test __len__ behavior after get operations.\"\"\"\n        initial_data = [10, 20, 30]\n        queue = QueueByList(initial_data)\n        \n        # Get 10\n        assert queue.get() == 10\n        assert len(queue) == 2\n        \n        # Get 20\n        assert queue.get() == 20\n        assert len(queue) == 1\n\n    def test_repr_empty_queue(self):\n        \"\"\"Test __repr__ for an empty queue.\"\"\"\n        queue = QueueByList()\n        assert repr(queue) == 'Queue(())'\n\n    def test_repr_populated_queue(self):\n        \"\"\"Test __repr__ for a queue with multiple elements.\"\"\"\n        data = [10, 20, 30]\n        queue = QueueByList(data)\n        assert repr(queue) == 'Queue((10, 20, 30))'\n\n    def test_put_single_item(self):\n        \"\"\"Test the put method adds a single item to the end of the queue.\"\"\"\n        queue = QueueByList()\n        queue.put(10)\n        assert len(queue) == 1\n        assert repr(queue) == 'Queue((10,))'\n\n    def test_put_multiple_items(self):\n        \"\"\"Test putting multiple items sequentially.\"\"\"\n        queue = QueueByList()\n        queue.put(10)\n        queue.put(20)\n        assert len(queue) == 2\n        assert repr(queue) == 'Queue((10, 20))'\n\n    def test_get_from_populated_queue(self):\n        \"\"\"Test the get method retrieves and removes the front item.\"\"\"\n        initial_data = [10, 20, 30]\n        queue = QueueByList(initial_data)\n        \n        # First get\n        assert queue.get() == 10\n        assert repr(queue) == 'Queue((20, 30))'\n        \n        # Second get\n        assert queue.get() == 20\n        assert repr(queue) == 'Queue((30,))'\n\n    def test_get_from_queue_with_put(self):\n        \"\"\"Test get behavior after a put operation.\"\"\"\n        queue = QueueByList((10, 20, 30))\n        queue.put(40)\n        \n        # Should return the original front element (10)\n        assert queue.get() == 10\n        assert repr(queue) == 'Queue((20, 30, 40))'\n\n# --- New tests from Iteration 2 ---\nfrom unittest.mock import call\nfrom collections.abc import Iterable\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import QueueByList\n\ndef test_rotate_zero_times():\n    \"\"\"Test that rotating by zero times does not change the queue order.\"\"\"\n    # FIX: Test the edge case where rotation is 0, ensuring the internal list remains unchanged.\n    queue = QueueByList([10, 20, 30, 40])\n    initial_state = queue\n    queue.rotate(0)\n    assert queue == initial_state\n\ndef test_rotate_with_negative_rotation_is_not_implemented():\n    \"\"\"\n    Test behavior for negative rotation.\n    # FIX: The source code only iterates for positive rotation counts. \n    # We test that a negative rotation does nothing, as the loop range(rotation) will be empty or behave unexpectedly if rotation is negative.\n    \"\"\"\n    queue = QueueByList([10, 20, 30, 40])\n    initial_state = queue\n    # Based on the implementation `for _ in range(rotation):`, if rotation is negative, the loop won't run.\n    queue.rotate(-1)\n    assert queue == initial_state\n\ndef test_get_front_after_get():\n    \"\"\"\n    Test the sequence of get_front() followed by get() to ensure correct indexing behavior.\n    # FIX: This test explicitly covers the sequence shown in the doctest: get_front() returns the first element, \n    # and subsequent get() operations operate on the remaining queue structure.\n    \"\"\"\n    queue = QueueByList((10, 20, 30))\n    # queue.get_front() returns 10, queue remains (10, 20, 30)\n    front_item = queue.get_front()\n    assert front_item == 10\n    assert queue == Queue((10, 20, 30))\n\n    # queue.get() removes the front element (10)\n    assert queue.get() == 10\n    assert queue == Queue((20, 30))\n\n    # queue.get_front() returns the new front element (20)\n    assert queue.get_front() == 20\n    assert queue == Queue((20, 30))\n\ndef test_get_front_on_single_element():\n    \"\"\"\n    Test get_front when the queue contains only one element.\n    # FIX: Ensure get_front works correctly when the queue size is 1.\n    \"\"\"\n    queue = QueueByList([50])\n    assert queue.get_front() == 50\n    assert queue == Queue((50,))\n\ndef test_get_front_on_populated_queue():\n    \"\"\"\n    Test get_front on a standard populated queue.\n    # FIX: Verify get_front returns the first element correctly.\n    \"\"\"\n    queue = QueueByList((10, 20, 30))\n    assert queue.get_front() == 10\n    assert queue == Queue((10, 20, 30))\n\ndef test_get_front_after_get_on_multi_element():\n    \"\"\"\n    Test get_front after one element has been removed by get().\n    # FIX: Verify that get_front correctly points to the new first element after a standard get() call.\n    \"\"\"\n    queue = QueueByList((10, 20, 30))\n    queue.get()  # Removes 10. Queue is now (20, 30)\n    assert queue.get_front() == 20\n    assert queue == Queue((20, 30))\n\ndef test_put_and_len_check():\n    \"\"\"\n    Test putting multiple items and checking the length.\n    # FIX: Explicitly test the sequence described in the doctest for put operations.\n    \"\"\"\n    queue = QueueByList()\n    queue.put(10)\n    queue.put(20)\n    assert len(queue) == 2\n    assert queue == Queue((10, 20))\n\ndef test_get_raises_index_error_on_empty_queue():\n    \"\"\"\n    Test that calling get() on an empty queue raises an IndexError.\n    # FIX: Test the specific exception raised when self.entries is empty in get().\n    \"\"\"\n    queue = QueueByList()\n    with pytest.raises(IndexError, match=\"Queue is empty\"):\n        queue.get()",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import QueueByList\n\ndef test_rotate_zero_times():\n    \"\"\"Test that rotating by zero times does not change the queue order.\"\"\"\n    # FIX: Test the edge case where rotation is 0, ensuring the internal list remains unchanged.\n    queue = QueueByList([10, 20, 30, 40])\n    initial_state = queue\n    queue.rotate(0)\n    assert queue == initial_state\n\ndef test_rotate_with_negative_rotation_is_not_implemented():\n    \"\"\"\n    Test behavior for negative rotation.\n    # FIX: The source code only iterates for positive rotation counts. \n    # We test that a negative rotation does nothing, as the loop range(rotation) will be empty or behave unexpectedly if rotation is negative.\n    \"\"\"\n    queue = QueueByList([10, 20, 30, 40])\n    initial_state = queue\n    # Based on the implementation `for _ in range(rotation):`, if rotation is negative, the loop won't run.\n    queue.rotate(-1)\n    assert queue == initial_state\n\ndef test_get_front_after_get():\n    \"\"\"\n    Test the sequence of get_front() followed by get() to ensure correct indexing behavior.\n    # FIX: This test explicitly covers the sequence shown in the doctest: get_front() returns the first element, \n    # and subsequent get() operations operate on the remaining queue structure.\n    \"\"\"\n    queue = QueueByList((10, 20, 30))\n    # queue.get_front() returns 10, queue remains (10, 20, 30)\n    front_item = queue.get_front()\n    assert front_item == 10\n    assert queue == Queue((10, 20, 30))\n\n    # queue.get() removes the front element (10)\n    assert queue.get() == 10\n    assert queue == Queue((20, 30))\n\n    # queue.get_front() returns the new front element (20)\n    assert queue.get_front() == 20\n    assert queue == Queue((20, 30))\n\ndef test_get_front_on_single_element():\n    \"\"\"\n    Test get_front when the queue contains only one element.\n    # FIX: Ensure get_front works correctly when the queue size is 1.\n    \"\"\"\n    queue = QueueByList([50])\n    assert queue.get_front() == 50\n    assert queue == Queue((50,))\n\ndef test_get_front_on_populated_queue():\n    \"\"\"\n    Test get_front on a standard populated queue.\n    # FIX: Verify get_front returns the first element correctly.\n    \"\"\"\n    queue = QueueByList((10, 20, 30))\n    assert queue.get_front() == 10\n    assert queue == Queue((10, 20, 30))\n\ndef test_get_front_after_get_on_multi_element():\n    \"\"\"\n    Test get_front after one element has been removed by get().\n    # FIX: Verify that get_front correctly points to the new first element after a standard get() call.\n    \"\"\"\n    queue = QueueByList((10, 20, 30))\n    queue.get()  # Removes 10. Queue is now (20, 30)\n    assert queue.get_front() == 20\n    assert queue == Queue((20, 30))\n\ndef test_put_and_len_check():\n    \"\"\"\n    Test putting multiple items and checking the length.\n    # FIX: Explicitly test the sequence described in the doctest for put operations.\n    \"\"\"\n    queue = QueueByList()\n    queue.put(10)\n    queue.put(20)\n    assert len(queue) == 2\n    assert queue == Queue((10, 20))\n\ndef test_get_raises_index_error_on_empty_queue():\n    \"\"\"\n    Test that calling get() on an empty queue raises an IndexError.\n    # FIX: Test the specific exception raised when self.entries is empty in get().\n    \"\"\"\n    queue = QueueByList()\n    with pytest.raises(IndexError, match=\"Queue is empty\"):\n        queue.get()\n\ndef",
+          "metrics": {
+            "tests_run": 20,
+            "tests_passed": 15,
+            "tests_failed": 5,
+            "passed_test_names": [
+              "TestQueueByList::test_init_empty_iterable",
+              "TestQueueByList::test_init_list_iterable",
+              "TestQueueByList::test_init_tuple_generator_iterable",
+              "TestQueueByList::test_len_empty_queue",
+              "TestQueueByList::test_len_populated_queue",
+              "TestQueueByList::test_len_after_get_operations",
+              "TestQueueByList::test_repr_empty_queue",
+              "TestQueueByList::test_repr_populated_queue",
+              "TestQueueByList::test_put_single_item",
+              "TestQueueByList::test_put_multiple_items",
+              "TestQueueByList::test_get_from_populated_queue",
+              "TestQueueByList::test_get_from_queue_with_put",
+              "test_rotate_zero_times",
+              "test_rotate_with_negative_rotation_is_not_implemented",
+              "test_get_raises_index_error_on_empty_queue"
+            ],
+            "failed_test_names": [
+              "test_get_front_after_get",
+              "test_get_front_on_single_element",
+              "test_get_front_on_populated_queue",
+              "test_get_front_after_get_on_multi_element",
+              "test_put_and_len_check"
+            ],
+            "line_coverage": 95.24,
+            "branch_coverage": 75.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpt6vstxrd\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 20 items\n\ntest_generated.py::TestQueueByList::test_init_empty_iterable PASSED      [  5%]\ntest_generated.py::TestQueueByList::test_init_list_iterable PASSED       [ 10%]\ntest_generated.py::TestQueueByList::test_init_tuple_generator_iterable PASSED [ 15%]\ntest_generated.py::TestQueueByList::test_len_empty_queue PASSED          [ 20%]\ntest_generated.py::TestQueueByList::test_len_populated_queue PASSED      [ 25%]\ntest_generated.py::TestQueueByList::test_len_after_get_operations PASSED [ 30%]\ntest_generated.py::TestQueueByList::test_repr_empty_queue PASSED         [ 35%]\ntest_generated.py::TestQueueByList::test_re",
+            "assertion_errors": "",
+            "missing_lines": [
+              116
+            ],
+            "missing_branches": [
+              "115->116"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 50.0,
+            "killed": 5,
+            "survived": 5,
+            "timeout": 0,
+            "total_mutants": 10
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 12,
+          "it1_tests_passed": 12,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 12,
+          "cur_tests_passed": 12,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 71.43,
+          "cov_current": 71.43,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 12,
+          "it1_tests_passed": 12,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 20,
+          "cur_tests_passed": 15,
+          "cur_pass_rate": 75.0,
+          "fixed_tests": 3,
+          "cov_it1": 71.43,
+          "cov_current": 95.24,
+          "cov_improvement": 23.81
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from collections.abc import Iterable\nimport pytest\nfrom source_module import QueueByList\n\ndef test_queue_by_list_initialization_empty():\n    \"\"\"Test initialization with no iterable.\"\"\"\n    queue = QueueByList()\n    assert queue.__repr__() == 'Queue(())'\n    assert len(queue) == 0\n\ndef test_queue_by_list_initialization_list():\n    \"\"\"Test initialization with a list of integers.\"\"\"\n    initial_list = [10, 20, 30]\n    queue = QueueByList(initial_list)\n    assert queue.__repr__() == 'Queue((10, 20, 30))'\n    assert len(queue) == 3\n\ndef test_queue_by_list_initialization_generator():\n    \"\"\"Test initialization with a generator expression.\"\"\"\n    generator = (i**2 for i in range(1, 4))  # (1, 4, 9)\n    queue = QueueByList(generator)\n    assert queue.__repr__() == 'Queue((1, 4, 9))'\n    assert len(queue) == 3\n\ndef test_len_empty_queue():\n    \"\"\"Test __len__ for an empty queue.\"\"\"\n    queue = QueueByList()\n    assert len(queue) == 0\n\ndef test_len_populated_queue():\n    \"\"\"Test __len__ after putting items.\"\"\"\n    queue = QueueByList()\n    queue.put(1)\n    queue.put(2)\n    assert len(queue) == 2\n\ndef test_len_after_getting_items():\n    \"\"\"Test __len__ after getting some items.\"\"\"\n    initial_data = [10, 20, 30]\n    queue = QueueByList(initial_data)\n    \n    # Get 10\n    queue.get()\n    assert len(queue) == 2\n    \n    # Get 20\n    queue.get()\n    assert len(queue) == 1\n\ndef test_repr_empty_queue():\n    \"\"\"Test __repr__ for an empty queue.\"\"\"\n    queue = QueueByList()\n    assert str(queue) == 'Queue(())'\n\ndef test_repr_populated_queue():\n    \"\"\"Test __repr__ for a queue with multiple items.\"\"\"\n    initial_data = [10, 20, 30]\n    queue = QueueByList(initial_data)\n    assert str(queue) == 'Queue((10, 20, 30))'\n\ndef test_put_single_item():\n    \"\"\"Test the put method adds a single item correctly.\"\"\"\n    queue = QueueByList()\n    queue.put(10)\n    assert len(queue) == 1\n    assert queue.__repr__() == 'Queue((10,))'\n\ndef test_put_multiple_items():\n    \"\"\"Test putting multiple items in sequence.\"\"\"\n    queue = QueueByList()\n    queue.put(10)\n    queue.put(20)\n    assert len(queue) == 2\n    assert queue.__repr__() == 'Queue((10, 20))'\n\ndef test_get_from_populated_queue():\n    \"\"\"Test the get method retrieves the front item.\"\"\"\n    initial_data = [10, 20, 30]\n    queue = QueueByList(initial_data)\n    \n    # Test first get\n    assert queue.get() == 10\n    assert queue.__repr__() == 'Queue((20, 30))'\n    \n    # Test second get\n    assert queue.get() == 20\n    assert queue.__repr__() == 'Queue((30,))'\n\ndef test_get_from_empty_queue_raises_index_error():\n    \"\"\"Test that get raises IndexError when the queue is empty.\"\"\"\n    queue = QueueByList()\n    with pytest.raises(IndexError, match=\"Queue is empty\"):\n        queue.get()\n\ndef test_rotate_once():\n    \"\"\"Test rotate method with a single rotation.\"\"\"\n    initial_data = [10, 20, 30, 40]\n    queue = QueueByList(initial_data)\n    \n    queue.rotate(1)\n    # Expected: (20, 30, 40, 10)\n    assert queue.__repr__() == 'Queue((20, 30, 40, 10))'\n    \n    # Verify order by getting elements\n    assert queue.get",
+          "raw_output": "```python\nimport pytest\nfrom source_module import QueueByList\n\ndef test_queue_by_list_initialization_empty():\n    \"\"\"Test initialization with no iterable.\"\"\"\n    queue = QueueByList()\n    assert queue.__repr__() == 'Queue(())'\n    assert len(queue) == 0\n\ndef test_queue_by_list_initialization_list():\n    \"\"\"Test initialization with a list of integers.\"\"\"\n    initial_list = [10, 20, 30]\n    queue = QueueByList(initial_list)\n    assert queue.__repr__() == 'Queue((10, 20, 30))'\n    assert len(queue) == 3\n\ndef test_queue_by_list_initialization_generator():\n    \"\"\"Test initialization with a generator expression.\"\"\"\n    generator = (i**2 for i in range(1, 4))  # (1, 4, 9)\n    queue = QueueByList(generator)\n    assert queue.__repr__() == 'Queue((1, 4, 9))'\n    assert len(queue) == 3\n\ndef test_len_empty_queue():\n    \"\"\"Test __len__ for an empty queue.\"\"\"\n    queue = QueueByList()\n    assert len(queue) == 0\n\ndef test_len_populated_queue():\n    \"\"\"Test __len__ after putting items.\"\"\"\n    queue = QueueByList()\n    queue.put(1)\n    queue.put(2)\n    assert len(queue) == 2\n\ndef test_len_after_getting_items():\n    \"\"\"Test __len__ after getting some items.\"\"\"\n    initial_data = [10, 20, 30]\n    queue = QueueByList(initial_data)\n    \n    # Get 10\n    queue.get()\n    assert len(queue) == 2\n    \n    # Get 20\n    queue.get()\n    assert len(queue) == 1\n\ndef test_repr_empty_queue():\n    \"\"\"Test __repr__ for an empty queue.\"\"\"\n    queue = QueueByList()\n    assert str(queue) == 'Queue(())'\n\ndef test_repr_populated_queue():\n    \"\"\"Test __repr__ for a queue with multiple items.\"\"\"\n    initial_data = [10, 20, 30]\n    queue = QueueByList(initial_data)\n    assert str(queue) == 'Queue((10, 20, 30))'\n\ndef test_put_single_item():\n    \"\"\"Test the put method adds a single item correctly.\"\"\"\n    queue = QueueByList()\n    queue.put(10)\n    assert len(queue) == 1\n    assert queue.__repr__() == 'Queue((10,))'\n\ndef test_put_multiple_items():\n    \"\"\"Test putting multiple items in sequence.\"\"\"\n    queue = QueueByList()\n    queue.put(10)\n    queue.put(20)\n    assert len(queue) == 2\n    assert queue.__repr__() == 'Queue((10, 20))'\n\ndef test_get_from_populated_queue():\n    \"\"\"Test the get method retrieves the front item.\"\"\"\n    initial_data = [10, 20, 30]\n    queue = QueueByList(initial_data)\n    \n    # Test first get\n    assert queue.get() == 10\n    assert queue.__repr__() == 'Queue((20, 30))'\n    \n    # Test second get\n    assert queue.get() == 20\n    assert queue.__repr__() == 'Queue((30,))'\n\ndef test_get_from_empty_queue_raises_index_error():\n    \"\"\"Test that get raises IndexError when the queue is empty.\"\"\"\n    queue = QueueByList()\n    with pytest.raises(IndexError, match=\"Queue is empty\"):\n        queue.get()\n\ndef test_rotate_once():\n    \"\"\"Test rotate method with a single rotation.\"\"\"\n    initial_data = [10, 20, 30, 40]\n    queue = QueueByList(initial_data)\n    \n    queue.rotate(1)\n    # Expected: (20, 30, 40, 10)\n    assert queue.__repr__() == 'Queue((20, 30, 40, 10))'\n    \n    # Verify order by getting elements\n    assert queue.get",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 13,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_queue_by_list_initialization_empty",
+              "test_queue_by_list_initialization_list",
+              "test_queue_by_list_initialization_generator",
+              "test_len_empty_queue",
+              "test_len_populated_queue",
+              "test_len_after_getting_items",
+              "test_repr_empty_queue",
+              "test_repr_populated_queue",
+              "test_put_single_item",
+              "test_put_multiple_items",
+              "test_get_from_populated_queue",
+              "test_get_from_empty_queue_raises_index_error",
+              "test_rotate_once"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 95.24,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpr2h6xop5\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_queue_by_list_initialization_empty PASSED        [  7%]\ntest_generated.py::test_queue_by_list_initialization_list PASSED         [ 15%]\ntest_generated.py::test_queue_by_list_initialization_generator PASSED    [ 23%]\ntest_generated.py::test_len_empty_queue PASSED                           [ 30%]\ntest_generated.py::test_len_populated_queue PASSED                       [ 38%]\ntest_generated.py::test_len_after_getting_items PASSED                   [ 46%]\ntest_generated.py::test_repr_empty_queue PASSED                          [ 53%]\ntest_generated.py::test_repr_populated_queue PAS",
+            "assertion_errors": "",
+            "missing_lines": [
+              132
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 80.0,
+            "killed": 8,
+            "survived": 2,
+            "timeout": 0,
+            "total_mutants": 10
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_early_stop_pad",
+          "generated_tests": "from collections.abc import Iterable\nimport pytest\nfrom source_module import QueueByList\n\ndef test_queue_by_list_initialization_empty():\n    \"\"\"Test initialization with no iterable.\"\"\"\n    queue = QueueByList()\n    assert queue.__repr__() == 'Queue(())'\n    assert len(queue) == 0\n\ndef test_queue_by_list_initialization_list():\n    \"\"\"Test initialization with a list of integers.\"\"\"\n    initial_list = [10, 20, 30]\n    queue = QueueByList(initial_list)\n    assert queue.__repr__() == 'Queue((10, 20, 30))'\n    assert len(queue) == 3\n\ndef test_queue_by_list_initialization_generator():\n    \"\"\"Test initialization with a generator expression.\"\"\"\n    generator = (i**2 for i in range(1, 4))  # (1, 4, 9)\n    queue = QueueByList(generator)\n    assert queue.__repr__() == 'Queue((1, 4, 9))'\n    assert len(queue) == 3\n\ndef test_len_empty_queue():\n    \"\"\"Test __len__ for an empty queue.\"\"\"\n    queue = QueueByList()\n    assert len(queue) == 0\n\ndef test_len_populated_queue():\n    \"\"\"Test __len__ after putting items.\"\"\"\n    queue = QueueByList()\n    queue.put(1)\n    queue.put(2)\n    assert len(queue) == 2\n\ndef test_len_after_getting_items():\n    \"\"\"Test __len__ after getting some items.\"\"\"\n    initial_data = [10, 20, 30]\n    queue = QueueByList(initial_data)\n    \n    # Get 10\n    queue.get()\n    assert len(queue) == 2\n    \n    # Get 20\n    queue.get()\n    assert len(queue) == 1\n\ndef test_repr_empty_queue():\n    \"\"\"Test __repr__ for an empty queue.\"\"\"\n    queue = QueueByList()\n    assert str(queue) == 'Queue(())'\n\ndef test_repr_populated_queue():\n    \"\"\"Test __repr__ for a queue with multiple items.\"\"\"\n    initial_data = [10, 20, 30]\n    queue = QueueByList(initial_data)\n    assert str(queue) == 'Queue((10, 20, 30))'\n\ndef test_put_single_item():\n    \"\"\"Test the put method adds a single item correctly.\"\"\"\n    queue = QueueByList()\n    queue.put(10)\n    assert len(queue) == 1\n    assert queue.__repr__() == 'Queue((10,))'\n\ndef test_put_multiple_items():\n    \"\"\"Test putting multiple items in sequence.\"\"\"\n    queue = QueueByList()\n    queue.put(10)\n    queue.put(20)\n    assert len(queue) == 2\n    assert queue.__repr__() == 'Queue((10, 20))'\n\ndef test_get_from_populated_queue():\n    \"\"\"Test the get method retrieves the front item.\"\"\"\n    initial_data = [10, 20, 30]\n    queue = QueueByList(initial_data)\n    \n    # Test first get\n    assert queue.get() == 10\n    assert queue.__repr__() == 'Queue((20, 30))'\n    \n    # Test second get\n    assert queue.get() == 20\n    assert queue.__repr__() == 'Queue((30,))'\n\ndef test_get_from_empty_queue_raises_index_error():\n    \"\"\"Test that get raises IndexError when the queue is empty.\"\"\"\n    queue = QueueByList()\n    with pytest.raises(IndexError, match=\"Queue is empty\"):\n        queue.get()\n\ndef test_rotate_once():\n    \"\"\"Test rotate method with a single rotation.\"\"\"\n    initial_data = [10, 20, 30, 40]\n    queue = QueueByList(initial_data)\n    \n    queue.rotate(1)\n    # Expected: (20, 30, 40, 10)\n    assert queue.__repr__() == 'Queue((20, 30, 40, 10))'\n    \n    # Verify order by getting elements\n    assert queue.get",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 13,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_queue_by_list_initialization_empty",
+              "test_queue_by_list_initialization_list",
+              "test_queue_by_list_initialization_generator",
+              "test_len_empty_queue",
+              "test_len_populated_queue",
+              "test_len_after_getting_items",
+              "test_repr_empty_queue",
+              "test_repr_populated_queue",
+              "test_put_single_item",
+              "test_put_multiple_items",
+              "test_get_from_populated_queue",
+              "test_get_from_empty_queue_raises_index_error",
+              "test_rotate_once"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 95.24,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpr2h6xop5\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_queue_by_list_initialization_empty PASSED        [  7%]\ntest_generated.py::test_queue_by_list_initialization_list PASSED         [ 15%]\ntest_generated.py::test_queue_by_list_initialization_generator PASSED    [ 23%]\ntest_generated.py::test_len_empty_queue PASSED                           [ 30%]\ntest_generated.py::test_len_populated_queue PASSED                       [ 38%]\ntest_generated.py::test_len_after_getting_items PASSED                   [ 46%]\ntest_generated.py::test_repr_empty_queue PASSED                          [ 53%]\ntest_generated.py::test_repr_populated_queue PAS",
+            "assertion_errors": "",
+            "missing_lines": [
+              132
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 80.0,
+            "killed": 8,
+            "survived": 2,
+            "timeout": 0,
+            "total_mutants": 10
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 13,
+          "it1_tests_passed": 13,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 13,
+          "cur_tests_passed": 13,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 95.24,
+          "cov_current": 95.24,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,229 @@
+{
+  "code_id": "1c181e91-6d5c-4ff3-b1b2-2a247a3312ad",
+  "source_code": "\"\"\"\nThe root-mean-square, average and most probable speeds of gas molecules are\nderived from the Maxwell-Boltzmann distribution. The Maxwell-Boltzmann\ndistribution is a probability distribution that describes the distribution of\nspeeds of particles in an ideal gas.\n\nThe distribution is given by the following equation::\n\n        | f(v) = (M/2\u03c0RT)^(3/2) * 4\u03c0v^2 * e^(-Mv^2/2RT) |\n\nwhere:\n    * ``f(v)`` is the fraction of molecules with a speed ``v``\n    * ``M`` is the molar mass of the gas in kg/mol\n    * ``R`` is the gas constant\n    * ``T`` is the absolute temperature\n\nMore information about the Maxwell-Boltzmann distribution can be found here:\nhttps://en.wikipedia.org/wiki/Maxwell%E2%80%93Boltzmann_distribution\n\nThe average speed can be calculated by integrating the Maxwell-Boltzmann distribution\nfrom 0 to infinity and dividing by the total number of molecules. The result is::\n\n        | v_avg = \u221a(8RT/\u03c0M)  |\n\nThe most probable speed is the speed at which the Maxwell-Boltzmann distribution\nis at its maximum. This can be found by differentiating the Maxwell-Boltzmann\ndistribution with respect to ``v`` and setting the result equal to zero. The result is::\n\n        | v_mp = \u221a(2RT/M)    |\n\nThe root-mean-square speed is another measure of the average speed\nof the molecules in a gas. It is calculated by taking the square root\nof the average of the squares of the speeds of the molecules. The result is::\n\n        | v_rms = \u221a(3RT/M)   |\n\nHere we have defined functions to calculate the average and\nmost probable speeds of molecules in a gas given the\ntemperature and molar mass of the gas.\n\"\"\"\n\n# import the constants R and pi from the scipy.constants library\nfrom scipy.constants import R, pi\n\n\ndef avg_speed_of_molecule(temperature: float, molar_mass: float) -> float:\n    \"\"\"\n    Takes the temperature (in K) and molar mass (in kg/mol) of a gas\n    and returns the average speed of a molecule in the gas (in m/s).\n\n    Examples:\n\n    >>> avg_speed_of_molecule(273, 0.028) # nitrogen at 273 K\n    454.3488755062257\n    >>> avg_speed_of_molecule(300, 0.032) # oxygen at 300 K\n    445.5257273433045\n    >>> avg_speed_of_molecule(-273, 0.028) # invalid temperature\n    Traceback (most recent call last):\n        ...\n    Exception: Absolute temperature cannot be less than 0 K\n    >>> avg_speed_of_molecule(273, 0) # invalid molar mass\n    Traceback (most recent call last):\n        ...\n    Exception: Molar mass should be greater than 0 kg/mol\n    \"\"\"\n\n    if temperature < 0:\n        raise Exception(\"Absolute temperature cannot be less than 0 K\")\n    if molar_mass <= 0:\n        raise Exception(\"Molar mass should be greater than 0 kg/mol\")\n    return (8 * R * temperature / (pi * molar_mass)) ** 0.5\n\n\ndef mps_speed_of_molecule(temperature: float, molar_mass: float) -> float:\n    \"\"\"\n    Takes the temperature (in K) and molar mass (in kg/mol) of a gas\n    and returns the most probable speed of a molecule in the gas (in m/s).\n\n    Examples:\n\n    >>> mps_speed_of_molecule(273, 0.028) # nitrogen at 273 K\n    402.65620702280023\n    >>> mps_speed_of_molecule(300, 0.032) # oxygen at 300 K\n    394.8368955535605\n    >>> mps_speed_of_molecule(-273, 0.028) # invalid temperature\n    Traceback (most recent call last):\n        ...\n    Exception: Absolute temperature cannot be less than 0 K\n    >>> mps_speed_of_molecule(273, 0) # invalid molar mass\n    Traceback (most recent call last):\n        ...\n    Exception: Molar mass should be greater than 0 kg/mol\n    \"\"\"\n\n    if temperature < 0:\n        raise Exception(\"Absolute temperature cannot be less than 0 K\")\n    if molar_mass <= 0:\n        raise Exception(\"Molar mass should be greater than 0 kg/mol\")\n    return (2 * R * temperature / molar_mass) ** 0.5",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import avg_speed_of_molecule, mps_speed_of_molecule\nfrom scipy.constants import R, pi\n\ndef test_avg_speed_of_molecule_normal_case():\n    \"\"\"Tests the average speed calculation with standard valid inputs.\"\"\"\n    # Known correct value: avg_speed_of_molecule(273, 0.028) == 454.3488755062257\n    expected_value = 454.3488755062257\n    result = avg_speed_of_molecule(273, 0.028)\n    assert result == pytest.approx(expected_value)\n\ndef test_avg_speed_of_molecule_another_normal_case():\n    \"\"\"Tests the average speed calculation with another standard valid input.\"\"\"\n    # Known correct value: avg_speed_of_molecule(300, 0.032) == 445.5257273433045\n    expected_value = 445.5257273433045\n    result = avg_speed_of_molecule(300, 0.032)\n    assert result == pytest.approx(expected_value)\n\ndef test_avg_speed_of_molecule_boundary_temperature_zero():\n    \"\"\"Tests the boundary condition where temperature is exactly 0 K (should pass).\"\"\"\n    # If T=0, v_avg = sqrt(8RT/pi*M) = 0.\n    result = avg_speed_of_molecule(0.0, 0.028)\n    assert result == 0.0\n\ndef test_avg_speed_of_molecule_boundary_molar_mass_positive_small():\n    \"\"\"Tests the boundary condition with a very small positive molar mass.\"\"\"\n    # Test with a small positive molar mass\n    temp = 300.0\n    molar_mass = 1e-10  # Small positive value\n    result = avg_speed_of_molecule(temp, molar_mass)\n    assert result > 0.0\n\ndef test_avg_speed_of_molecule_invalid_negative_temperature():\n    \"\"\"Tests that an exception is raised for negative temperatures.\"\"\"\n    with pytest.raises(Exception, match=\"Absolute temperature cannot be less than 0 K\"):\n        avg_speed_of_molecule(-273, 0.028)\n\ndef test_avg_speed_of_molecule_invalid_zero_molar_mass():\n    \"\"\"Tests that an exception is raised for zero molar mass.\"\"\"\n    with pytest.raises(Exception, match=\"Molar mass should be greater than 0 kg/mol\"):\n        avg_speed_of_molecule(273, 0.0)\n\ndef test_avg_speed_of_molecule_invalid_negative_molar_mass():\n    \"\"\"Tests that an exception is raised for negative molar mass.\"\"\"\n    with pytest.raises(Exception, match=\"Molar mass should be greater than 0 kg/mol\"):\n        avg_speed_of_molecule(273, -0.028)\n\ndef test_mps_speed_of_molecule_normal_case():\n    \"\"\"Tests the most probable speed calculation with standard valid inputs.\"\"\"\n    # Known correct value: mps_speed_of_molecule(273, 0.028) == 402.65620702280023\n    expected_value = 402.65620702280023\n    result = mps_speed_of_molecule(273, 0.028)\n    assert result == pytest.approx(expected_value)\n\ndef test_mps_speed_of_molecule_another_normal_case():\n    \"\"\"Tests the most probable speed calculation with another standard valid input.\"\"\"\n    # Known correct value: mps_speed_of_molecule(300, 0.032) == 394.8368955535605\n    expected_value = 394.8368955535605\n    result = mps_speed_of_molecule(300, 0.032)\n    assert result == pytest.approx(expected_value)",
+          "raw_output": "```python\nimport pytest\nfrom source_module import avg_speed_of_molecule, mps_speed_of_molecule\nfrom scipy.constants import R, pi\n\ndef test_avg_speed_of_molecule_normal_case():\n    \"\"\"Tests the average speed calculation with standard valid inputs.\"\"\"\n    # Known correct value: avg_speed_of_molecule(273, 0.028) == 454.3488755062257\n    expected_value = 454.3488755062257\n    result = avg_speed_of_molecule(273, 0.028)\n    assert result == pytest.approx(expected_value)\n\ndef test_avg_speed_of_molecule_another_normal_case():\n    \"\"\"Tests the average speed calculation with another standard valid input.\"\"\"\n    # Known correct value: avg_speed_of_molecule(300, 0.032) == 445.5257273433045\n    expected_value = 445.5257273433045\n    result = avg_speed_of_molecule(300, 0.032)\n    assert result == pytest.approx(expected_value)\n\ndef test_avg_speed_of_molecule_boundary_temperature_zero():\n    \"\"\"Tests the boundary condition where temperature is exactly 0 K (should pass).\"\"\"\n    # If T=0, v_avg = sqrt(8RT/pi*M) = 0.\n    result = avg_speed_of_molecule(0.0, 0.028)\n    assert result == 0.0\n\ndef test_avg_speed_of_molecule_boundary_molar_mass_positive_small():\n    \"\"\"Tests the boundary condition with a very small positive molar mass.\"\"\"\n    # Test with a small positive molar mass\n    temp = 300.0\n    molar_mass = 1e-10  # Small positive value\n    result = avg_speed_of_molecule(temp, molar_mass)\n    assert result > 0.0\n\ndef test_avg_speed_of_molecule_invalid_negative_temperature():\n    \"\"\"Tests that an exception is raised for negative temperatures.\"\"\"\n    with pytest.raises(Exception, match=\"Absolute temperature cannot be less than 0 K\"):\n        avg_speed_of_molecule(-273, 0.028)\n\ndef test_avg_speed_of_molecule_invalid_zero_molar_mass():\n    \"\"\"Tests that an exception is raised for zero molar mass.\"\"\"\n    with pytest.raises(Exception, match=\"Molar mass should be greater than 0 kg/mol\"):\n        avg_speed_of_molecule(273, 0.0)\n\ndef test_avg_speed_of_molecule_invalid_negative_molar_mass():\n    \"\"\"Tests that an exception is raised for negative molar mass.\"\"\"\n    with pytest.raises(Exception, match=\"Molar mass should be greater than 0 kg/mol\"):\n        avg_speed_of_molecule(273, -0.028)\n\ndef test_mps_speed_of_molecule_normal_case():\n    \"\"\"Tests the most probable speed calculation with standard valid inputs.\"\"\"\n    # Known correct value: mps_speed_of_molecule(273, 0.028) == 402.65620702280023\n    expected_value = 402.65620702280023\n    result = mps_speed_of_molecule(273, 0.028)\n    assert result == pytest.approx(expected_value)\n\ndef test_mps_speed_of_molecule_another_normal_case():\n    \"\"\"Tests the most probable speed calculation with another standard valid input.\"\"\"\n    # Known correct value: mps_speed_of_molecule(300, 0.032) == 394.8368955535605\n    expected_value = 394.8368955535605\n    result = mps_speed_of_molecule(300, 0.032)\n    assert result == pytest.approx(expected_value)\n\ndef test_mps_speed_of_",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 9,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_avg_speed_of_molecule_normal_case",
+              "test_avg_speed_of_molecule_another_normal_case",
+              "test_avg_speed_of_molecule_boundary_temperature_zero",
+              "test_avg_speed_of_molecule_boundary_molar_mass_positive_small",
+              "test_avg_speed_of_molecule_invalid_negative_temperature",
+              "test_avg_speed_of_molecule_invalid_zero_molar_mass",
+              "test_avg_speed_of_molecule_invalid_negative_molar_mass",
+              "test_mps_speed_of_molecule_normal_case",
+              "test_mps_speed_of_molecule_another_normal_case"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 84.62,
+            "branch_coverage": 75.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp2zqwmp85\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_avg_speed_of_molecule_normal_case PASSED         [ 11%]\ntest_generated.py::test_avg_speed_of_molecule_another_normal_case PASSED [ 22%]\ntest_generated.py::test_avg_speed_of_molecule_boundary_temperature_zero PASSED [ 33%]\ntest_generated.py::test_avg_speed_of_molecule_boundary_molar_mass_positive_small PASSED [ 44%]\ntest_generated.py::test_avg_speed_of_molecule_invalid_negative_temperature PASSED [ 55%]\ntest_generated.py::test_avg_speed_of_molecule_invalid_zero_molar_mass PASSED [ 66%]\ntest_generated.py::test_avg_speed_of_molecule_invalid_negative_molar_mass PASSED [ 77%]\ntest_ge",
+            "assertion_errors": "",
+            "missing_lines": [
+              96,
+              98
+            ],
+            "missing_branches": [
+              "95->96",
+              "97->98"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 72.0,
+            "killed": 18,
+            "survived": 7,
+            "timeout": 0,
+            "total_mutants": 25
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import avg_speed_of_molecule, mps_speed_of_molecule\nfrom scipy.constants import R, pi\n\ndef test_avg_speed_of_molecule_normal_case():\n    \"\"\"Tests the average speed calculation with standard valid inputs.\"\"\"\n    # Known correct value: avg_speed_of_molecule(273, 0.028) == 454.3488755062257\n    expected_value = 454.3488755062257\n    result = avg_speed_of_molecule(273, 0.028)\n    assert result == pytest.approx(expected_value)\n\ndef test_avg_speed_of_molecule_another_normal_case():\n    \"\"\"Tests the average speed calculation with another standard valid input.\"\"\"\n    # Known correct value: avg_speed_of_molecule(300, 0.032) == 445.5257273433045\n    expected_value = 445.5257273433045\n    result = avg_speed_of_molecule(300, 0.032)\n    assert result == pytest.approx(expected_value)\n\ndef test_avg_speed_of_molecule_boundary_temperature_zero():\n    \"\"\"Tests the boundary condition where temperature is exactly 0 K (should pass).\"\"\"\n    # If T=0, v_avg = sqrt(8RT/pi*M) = 0.\n    result = avg_speed_of_molecule(0.0, 0.028)\n    assert result == 0.0\n\ndef test_avg_speed_of_molecule_boundary_molar_mass_positive_small():\n    \"\"\"Tests the boundary condition with a very small positive molar mass.\"\"\"\n    # Test with a small positive molar mass\n    temp = 300.0\n    molar_mass = 1e-10  # Small positive value\n    result = avg_speed_of_molecule(temp, molar_mass)\n    assert result > 0.0\n\ndef test_avg_speed_of_molecule_invalid_negative_temperature():\n    \"\"\"Tests that an exception is raised for negative temperatures.\"\"\"\n    with pytest.raises(Exception, match=\"Absolute temperature cannot be less than 0 K\"):\n        avg_speed_of_molecule(-273, 0.028)\n\ndef test_avg_speed_of_molecule_invalid_zero_molar_mass():\n    \"\"\"Tests that an exception is raised for zero molar mass.\"\"\"\n    with pytest.raises(Exception, match=\"Molar mass should be greater than 0 kg/mol\"):\n        avg_speed_of_molecule(273, 0.0)\n\ndef test_avg_speed_of_molecule_invalid_negative_molar_mass():\n    \"\"\"Tests that an exception is raised for negative molar mass.\"\"\"\n    with pytest.raises(Exception, match=\"Molar mass should be greater than 0 kg/mol\"):\n        avg_speed_of_molecule(273, -0.028)\n\ndef test_mps_speed_of_molecule_normal_case():\n    \"\"\"Tests the most probable speed calculation with standard valid inputs.\"\"\"\n    # Known correct value: mps_speed_of_molecule(273, 0.028) == 402.65620702280023\n    expected_value = 402.65620702280023\n    result = mps_speed_of_molecule(273, 0.028)\n    assert result == pytest.approx(expected_value)\n\ndef test_mps_speed_of_molecule_another_normal_case():\n    \"\"\"Tests the most probable speed calculation with another standard valid input.\"\"\"\n    # Known correct value: mps_speed_of_molecule(300, 0.032) == 394.8368955535605\n    expected_value = 394.8368955535605\n    result = mps_speed_of_molecule(300, 0.032)\n    assert result == pytest.approx(expected_value)\n\n# --- New tests from Iteration 2 ---\nfrom scipy.constants import R, pi\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import avg_speed_of_molecule, mps_speed_of_molecule\n\n# FIX: Test the specific return value for avg_speed_of_molecule using the docstring example.\ndef test_avg_speed_of_molecule_docstring_case():\n    \"\"\"Tests avg_speed_of_molecule with the first example from the docstring.\"\"\"\n    expected_value = 454.3488755062257\n    assert avg_speed_of_molecule(273, 0.028) == expected_value\n\n# FIX: Test the specific return value for avg_speed_of_molecule using the second docstring example.\ndef test_avg_speed_of_molecule_second_docstring_case():\n    \"\"\"Tests avg_speed_of_molecule with the second example from the docstring.\"\"\"\n    expected_value = 445.5257273433045\n    assert avg_speed_of_molecule(300, 0.032) == expected_value\n\n# FIX: Test the specific return value for mps_speed_of_molecule using the first example from the docstring.\ndef test_mps_speed_of_molecule_docstring_case():\n    \"\"\"Tests mps_speed_of_molecule with the first example from the docstring.\"\"\"\n    expected_value = 402.65620702280023\n    assert mps_speed_of_molecule(273, 0.028) == expected_value\n\n# FIX: Test the specific return value for mps_speed_of_molecule using the second example from the docstring.\ndef test_mps_speed_of_molecule_second_docstring_case():\n    \"\"\"Tests mps_speed_of_molecule with the second example from the docstring.\"\"\"\n    expected_value = 394.8368955535605\n    assert mps_speed_of_molecule(300, 0.032) == expected_value\n\n# FIX: Test the branch where temperature < 0 is true for avg_speed_of_molecule (Line 95).\ndef test_avg_speed_of_molecule_negative_temperature_raises_exception():\n    \"\"\"Tests that avg_speed_of_molecule raises an Exception when temperature is negative.\"\"\"\n    with pytest.raises(Exception, match=\"Absolute temperature cannot be less than 0 K\"):\n        avg_speed_of_molecule(-273, 0.028)\n\n# FIX: Test the branch where molar_mass <= 0 is true for avg_speed_of_molecule (Line 97).\ndef test_avg_speed_of_molecule_zero_molar_mass_raises_exception():\n    \"\"\"Tests that avg_speed_of_molecule raises an Exception when molar_mass is zero.\"\"\"\n    with pytest.raises(Exception, match=\"Molar mass should be greater than 0 kg/mol\"):\n        avg_speed_of_molecule(273, 0.0)\n\n# FIX: Test the branch where molar_mass <= 0 is true for avg_speed_of_molecule (Line 97, negative case).\ndef test_avg_speed_of_molecule_negative_molar_mass_raises_exception():\n    \"\"\"Tests that avg_speed_of_molecule raises an Exception when molar_mass is negative.\"\"\"\n    with pytest.raises(Exception, match=\"Molar mass should be greater than 0 kg/mol\"):\n        avg_speed_of_molecule(273, -0.028)\n\n# FIX: Test the branch where temperature < 0 is true for mps_speed_of_molecule (Line 105).\ndef test_mps_speed_of_molecule_negative_temperature_raises_exception():\n    \"\"\"Tests that mps_speed_of_molecule raises an Exception when temperature is negative.\"\"\"\n    with pytest.raises(Exception, match=\"Absolute temperature cannot be less than 0 K\"):\n        mps_speed_of_molecule(-273, 0.028)\n\n# FIX: Test the branch where molar_mass <= 0 is true for mps_speed_of_molecule (Line 107).",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import avg_speed_of_molecule, mps_speed_of_molecule\n\n# FIX: Test the specific return value for avg_speed_of_molecule using the docstring example.\ndef test_avg_speed_of_molecule_docstring_case():\n    \"\"\"Tests avg_speed_of_molecule with the first example from the docstring.\"\"\"\n    expected_value = 454.3488755062257\n    assert avg_speed_of_molecule(273, 0.028) == expected_value\n\n# FIX: Test the specific return value for avg_speed_of_molecule using the second docstring example.\ndef test_avg_speed_of_molecule_second_docstring_case():\n    \"\"\"Tests avg_speed_of_molecule with the second example from the docstring.\"\"\"\n    expected_value = 445.5257273433045\n    assert avg_speed_of_molecule(300, 0.032) == expected_value\n\n# FIX: Test the specific return value for mps_speed_of_molecule using the first example from the docstring.\ndef test_mps_speed_of_molecule_docstring_case():\n    \"\"\"Tests mps_speed_of_molecule with the first example from the docstring.\"\"\"\n    expected_value = 402.65620702280023\n    assert mps_speed_of_molecule(273, 0.028) == expected_value\n\n# FIX: Test the specific return value for mps_speed_of_molecule using the second example from the docstring.\ndef test_mps_speed_of_molecule_second_docstring_case():\n    \"\"\"Tests mps_speed_of_molecule with the second example from the docstring.\"\"\"\n    expected_value = 394.8368955535605\n    assert mps_speed_of_molecule(300, 0.032) == expected_value\n\n# FIX: Test the branch where temperature < 0 is true for avg_speed_of_molecule (Line 95).\ndef test_avg_speed_of_molecule_negative_temperature_raises_exception():\n    \"\"\"Tests that avg_speed_of_molecule raises an Exception when temperature is negative.\"\"\"\n    with pytest.raises(Exception, match=\"Absolute temperature cannot be less than 0 K\"):\n        avg_speed_of_molecule(-273, 0.028)\n\n# FIX: Test the branch where molar_mass <= 0 is true for avg_speed_of_molecule (Line 97).\ndef test_avg_speed_of_molecule_zero_molar_mass_raises_exception():\n    \"\"\"Tests that avg_speed_of_molecule raises an Exception when molar_mass is zero.\"\"\"\n    with pytest.raises(Exception, match=\"Molar mass should be greater than 0 kg/mol\"):\n        avg_speed_of_molecule(273, 0.0)\n\n# FIX: Test the branch where molar_mass <= 0 is true for avg_speed_of_molecule (Line 97, negative case).\ndef test_avg_speed_of_molecule_negative_molar_mass_raises_exception():\n    \"\"\"Tests that avg_speed_of_molecule raises an Exception when molar_mass is negative.\"\"\"\n    with pytest.raises(Exception, match=\"Molar mass should be greater than 0 kg/mol\"):\n        avg_speed_of_molecule(273, -0.028)\n\n# FIX: Test the branch where temperature < 0 is true for mps_speed_of_molecule (Line 105).\ndef test_mps_speed_of_molecule_negative_temperature_raises_exception():\n    \"\"\"Tests that mps_speed_of_molecule raises an Exception when temperature is negative.\"\"\"\n    with pytest.raises(Exception, match=\"Absolute temperature cannot be less than 0 K\"):\n        mps_speed_of_molecule(-273, 0.028)\n\n# FIX: Test the branch where molar_mass <= 0 is true for mps_speed_of_molecule (Line 107).\ndef test_mps_speed_of_molecule_zero_molar_mass_raises_exception():\n    \"\"\"Tests that mps_speed_of_molecule",
+          "metrics": {
+            "tests_run": 17,
+            "tests_passed": 17,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_avg_speed_of_molecule_normal_case",
+              "test_avg_speed_of_molecule_another_normal_case",
+              "test_avg_speed_of_molecule_boundary_temperature_zero",
+              "test_avg_speed_of_molecule_boundary_molar_mass_positive_small",
+              "test_avg_speed_of_molecule_invalid_negative_temperature",
+              "test_avg_speed_of_molecule_invalid_zero_molar_mass",
+              "test_avg_speed_of_molecule_invalid_negative_molar_mass",
+              "test_mps_speed_of_molecule_normal_case",
+              "test_mps_speed_of_molecule_another_normal_case",
+              "test_avg_speed_of_molecule_docstring_case",
+              "test_avg_speed_of_molecule_second_docstring_case",
+              "test_mps_speed_of_molecule_docstring_case",
+              "test_mps_speed_of_molecule_second_docstring_case",
+              "test_avg_speed_of_molecule_negative_temperature_raises_exception",
+              "test_avg_speed_of_molecule_zero_molar_mass_raises_exception",
+              "test_avg_speed_of_molecule_negative_molar_mass_raises_exception",
+              "test_mps_speed_of_molecule_negative_temperature_raises_exception"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 92.31,
+            "branch_coverage": 87.5,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp9j7htkvz\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 17 items\n\ntest_generated.py::test_avg_speed_of_molecule_normal_case PASSED         [  5%]\ntest_generated.py::test_avg_speed_of_molecule_another_normal_case PASSED [ 11%]\ntest_generated.py::test_avg_speed_of_molecule_boundary_temperature_zero PASSED [ 17%]\ntest_generated.py::test_avg_speed_of_molecule_boundary_molar_mass_positive_small PASSED [ 23%]\ntest_generated.py::test_avg_speed_of_molecule_invalid_negative_temperature PASSED [ 29%]\ntest_generated.py::test_avg_speed_of_molecule_invalid_zero_molar_mass PASSED [ 35%]\ntest_generated.py::test_avg_speed_of_molecule_invalid_negative_molar_mass PASSED [ 41%]\ntest_g",
+            "assertion_errors": "",
+            "missing_lines": [
+              98
+            ],
+            "missing_branches": [
+              "97->98"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 72.0,
+            "killed": 18,
+            "survived": 7,
+            "timeout": 0,
+            "total_mutants": 25
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 9,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 9,
+          "cur_tests_passed": 9,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 84.62,
+          "cov_current": 84.62,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 9,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 17,
+          "cur_tests_passed": 17,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 8,
+          "cov_it1": 84.62,
+          "cov_current": 92.31,
+          "cov_improvement": 7.69
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import avg_speed_of_molecule, mps_speed_of_molecule\nfrom scipy.constants import R, pi\n\ndef test_avg_speed_of_molecule_normal_case_nitrogen():\n    \"\"\"Tests avg_speed_of_molecule with standard values for Nitrogen at 273 K.\"\"\"\n    expected_value = 454.3488755062257\n    result = avg_speed_of_molecule(273, 0.028)\n    assert result == pytest.approx(expected_value)\n\ndef test_avg_speed_of_molecule_normal_case_oxygen():\n    \"\"\"Tests avg_speed_of_molecule with standard values for Oxygen at 300 K.\"\"\"\n    expected_value = 445.5257273433045\n    result = avg_speed_of_molecule(300, 0.032)\n    assert result == pytest.approx(expected_value)\n\ndef test_avg_speed_of_molecule_boundary_case_zero_temperature():\n    \"\"\"Tests that avg_speed_of_molecule raises an exception for negative temperature.\"\"\"\n    with pytest.raises(Exception, match=\"Absolute temperature cannot be less than 0 K\"):\n        avg_speed_of_molecule(-273, 0.028)\n\ndef test_avg_speed_of_molecule_boundary_case_zero_molar_mass():\n    \"\"\"Tests that avg_speed_of_molecule raises an exception for zero molar mass.\"\"\"\n    with pytest.raises(Exception, match=\"Molar mass should be greater than 0 kg/mol\"):\n        avg_speed_of_molecule(273, 0)\n\ndef test_avg_speed_of_molecule_positive_inputs():\n    \"\"\"Tests avg_speed_of_molecule with positive, non-standard inputs.\"\"\"\n    # Test with a different temperature and molar mass\n    temp = 500.0\n    mass = 0.04\n    result = avg_speed_of_molecule(temp, mass)\n    assert isinstance(result, float)\n    assert result > 0\n\ndef test_mps_speed_of_molecule_normal_case_nitrogen():\n    \"\"\"Tests mps_speed_of_molecule with standard values for Nitrogen at 273 K.\"\"\"\n    expected_value = 402.65620702280023\n    result = mps_speed_of_molecule(273, 0.028)\n    assert result == pytest.approx(expected_value)\n\ndef test_mps_speed_of_molecule_normal_case_oxygen():\n    \"\"\"Tests mps_speed_of_molecule with standard values for Oxygen at 300 K.\"\"\"\n    expected_value = 394.8368955535605\n    result = mps_speed_of_molecule(300, 0.032)\n    assert result == pytest.approx(expected_value)\n\ndef test_mps_speed_of_molecule_boundary_case_zero_temperature():\n    \"\"\"Tests that mps_speed_of_molecule raises an exception for negative temperature.\"\"\"\n    with pytest.raises(Exception, match=\"Absolute temperature cannot be less than 0 K\"):\n        mps_speed_of_molecule(-273, 0.028)\n\ndef test_mps_speed_of_molecule_boundary_case_zero_molar_mass():\n    \"\"\"Tests that mps_speed_of_molecule raises an exception for zero molar mass.\"\"\"\n    with pytest.raises(Exception, match=\"Molar mass should be greater than 0 kg/mol\"):\n        mps_speed_of_molecule(273, 0)\n\ndef test_mps_speed_of_molecule_positive_inputs():\n    \"\"\"Tests mps_speed_of_molecule with positive, non-standard inputs.\"\"\"\n    # Test with a different temperature and molar mass\n    temp = 400.0\n    mass = 0.03\n    result = mps_speed_of_molecule(temp, mass)\n    assert isinstance(result, float)\n    assert result > 0",
+          "raw_output": "```python\nimport pytest\nfrom source_module import avg_speed_of_molecule, mps_speed_of_molecule\nfrom scipy.constants import R, pi\n\ndef test_avg_speed_of_molecule_normal_case_nitrogen():\n    \"\"\"Tests avg_speed_of_molecule with standard values for Nitrogen at 273 K.\"\"\"\n    expected_value = 454.3488755062257\n    result = avg_speed_of_molecule(273, 0.028)\n    assert result == pytest.approx(expected_value)\n\ndef test_avg_speed_of_molecule_normal_case_oxygen():\n    \"\"\"Tests avg_speed_of_molecule with standard values for Oxygen at 300 K.\"\"\"\n    expected_value = 445.5257273433045\n    result = avg_speed_of_molecule(300, 0.032)\n    assert result == pytest.approx(expected_value)\n\ndef test_avg_speed_of_molecule_boundary_case_zero_temperature():\n    \"\"\"Tests that avg_speed_of_molecule raises an exception for negative temperature.\"\"\"\n    with pytest.raises(Exception, match=\"Absolute temperature cannot be less than 0 K\"):\n        avg_speed_of_molecule(-273, 0.028)\n\ndef test_avg_speed_of_molecule_boundary_case_zero_molar_mass():\n    \"\"\"Tests that avg_speed_of_molecule raises an exception for zero molar mass.\"\"\"\n    with pytest.raises(Exception, match=\"Molar mass should be greater than 0 kg/mol\"):\n        avg_speed_of_molecule(273, 0)\n\ndef test_avg_speed_of_molecule_positive_inputs():\n    \"\"\"Tests avg_speed_of_molecule with positive, non-standard inputs.\"\"\"\n    # Test with a different temperature and molar mass\n    temp = 500.0\n    mass = 0.04\n    result = avg_speed_of_molecule(temp, mass)\n    assert isinstance(result, float)\n    assert result > 0\n\ndef test_mps_speed_of_molecule_normal_case_nitrogen():\n    \"\"\"Tests mps_speed_of_molecule with standard values for Nitrogen at 273 K.\"\"\"\n    expected_value = 402.65620702280023\n    result = mps_speed_of_molecule(273, 0.028)\n    assert result == pytest.approx(expected_value)\n\ndef test_mps_speed_of_molecule_normal_case_oxygen():\n    \"\"\"Tests mps_speed_of_molecule with standard values for Oxygen at 300 K.\"\"\"\n    expected_value = 394.8368955535605\n    result = mps_speed_of_molecule(300, 0.032)\n    assert result == pytest.approx(expected_value)\n\ndef test_mps_speed_of_molecule_boundary_case_zero_temperature():\n    \"\"\"Tests that mps_speed_of_molecule raises an exception for negative temperature.\"\"\"\n    with pytest.raises(Exception, match=\"Absolute temperature cannot be less than 0 K\"):\n        mps_speed_of_molecule(-273, 0.028)\n\ndef test_mps_speed_of_molecule_boundary_case_zero_molar_mass():\n    \"\"\"Tests that mps_speed_of_molecule raises an exception for zero molar mass.\"\"\"\n    with pytest.raises(Exception, match=\"Molar mass should be greater than 0 kg/mol\"):\n        mps_speed_of_molecule(273, 0)\n\ndef test_mps_speed_of_molecule_positive_inputs():\n    \"\"\"Tests mps_speed_of_molecule with positive, non-standard inputs.\"\"\"\n    # Test with a different temperature and molar mass\n    temp = 400.0\n    mass = 0.03\n    result = mps_speed_of_molecule(temp, mass)\n    assert isinstance(result, float)\n    assert result > 0\n```",
+          "metrics": {
+            "tests_run": 10,
+            "tests_passed": 10,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_avg_speed_of_molecule_normal_case_nitrogen",
+              "test_avg_speed_of_molecule_normal_case_oxygen",
+              "test_avg_speed_of_molecule_boundary_case_zero_temperature",
+              "test_avg_speed_of_molecule_boundary_case_zero_molar_mass",
+              "test_avg_speed_of_molecule_positive_inputs",
+              "test_mps_speed_of_molecule_normal_case_nitrogen",
+              "test_mps_speed_of_molecule_normal_case_oxygen",
+              "test_mps_speed_of_molecule_boundary_case_zero_temperature",
+              "test_mps_speed_of_molecule_boundary_case_zero_molar_mass",
+              "test_mps_speed_of_molecule_positive_inputs"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpne474i67\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 10 items\n\ntest_generated.py::test_avg_speed_of_molecule_normal_case_nitrogen PASSED [ 10%]\ntest_generated.py::test_avg_speed_of_molecule_normal_case_oxygen PASSED  [ 20%]\ntest_generated.py::test_avg_speed_of_molecule_boundary_case_zero_temperature PASSED [ 30%]\ntest_generated.py::test_avg_speed_of_molecule_boundary_case_zero_molar_mass PASSED [ 40%]\ntest_generated.py::test_avg_speed_of_molecule_positive_inputs PASSED     [ 50%]\ntest_generated.py::test_mps_speed_of_molecule_normal_case_nitrogen PASSED [ 60%]\ntest_generated.py::test_mps_speed_of_molecule_normal_case_oxygen PASSED  [ 70%]\ntest_generated.py::test_m",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 68.0,
+            "killed": 17,
+            "survived": 8,
+            "timeout": 0,
+            "total_mutants": 25
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_early_stop_pad",
+          "generated_tests": "import pytest\nfrom source_module import avg_speed_of_molecule, mps_speed_of_molecule\nfrom scipy.constants import R, pi\n\ndef test_avg_speed_of_molecule_normal_case_nitrogen():\n    \"\"\"Tests avg_speed_of_molecule with standard values for Nitrogen at 273 K.\"\"\"\n    expected_value = 454.3488755062257\n    result = avg_speed_of_molecule(273, 0.028)\n    assert result == pytest.approx(expected_value)\n\ndef test_avg_speed_of_molecule_normal_case_oxygen():\n    \"\"\"Tests avg_speed_of_molecule with standard values for Oxygen at 300 K.\"\"\"\n    expected_value = 445.5257273433045\n    result = avg_speed_of_molecule(300, 0.032)\n    assert result == pytest.approx(expected_value)\n\ndef test_avg_speed_of_molecule_boundary_case_zero_temperature():\n    \"\"\"Tests that avg_speed_of_molecule raises an exception for negative temperature.\"\"\"\n    with pytest.raises(Exception, match=\"Absolute temperature cannot be less than 0 K\"):\n        avg_speed_of_molecule(-273, 0.028)\n\ndef test_avg_speed_of_molecule_boundary_case_zero_molar_mass():\n    \"\"\"Tests that avg_speed_of_molecule raises an exception for zero molar mass.\"\"\"\n    with pytest.raises(Exception, match=\"Molar mass should be greater than 0 kg/mol\"):\n        avg_speed_of_molecule(273, 0)\n\ndef test_avg_speed_of_molecule_positive_inputs():\n    \"\"\"Tests avg_speed_of_molecule with positive, non-standard inputs.\"\"\"\n    # Test with a different temperature and molar mass\n    temp = 500.0\n    mass = 0.04\n    result = avg_speed_of_molecule(temp, mass)\n    assert isinstance(result, float)\n    assert result > 0\n\ndef test_mps_speed_of_molecule_normal_case_nitrogen():\n    \"\"\"Tests mps_speed_of_molecule with standard values for Nitrogen at 273 K.\"\"\"\n    expected_value = 402.65620702280023\n    result = mps_speed_of_molecule(273, 0.028)\n    assert result == pytest.approx(expected_value)\n\ndef test_mps_speed_of_molecule_normal_case_oxygen():\n    \"\"\"Tests mps_speed_of_molecule with standard values for Oxygen at 300 K.\"\"\"\n    expected_value = 394.8368955535605\n    result = mps_speed_of_molecule(300, 0.032)\n    assert result == pytest.approx(expected_value)\n\ndef test_mps_speed_of_molecule_boundary_case_zero_temperature():\n    \"\"\"Tests that mps_speed_of_molecule raises an exception for negative temperature.\"\"\"\n    with pytest.raises(Exception, match=\"Absolute temperature cannot be less than 0 K\"):\n        mps_speed_of_molecule(-273, 0.028)\n\ndef test_mps_speed_of_molecule_boundary_case_zero_molar_mass():\n    \"\"\"Tests that mps_speed_of_molecule raises an exception for zero molar mass.\"\"\"\n    with pytest.raises(Exception, match=\"Molar mass should be greater than 0 kg/mol\"):\n        mps_speed_of_molecule(273, 0)\n\ndef test_mps_speed_of_molecule_positive_inputs():\n    \"\"\"Tests mps_speed_of_molecule with positive, non-standard inputs.\"\"\"\n    # Test with a different temperature and molar mass\n    temp = 400.0\n    mass = 0.03\n    result = mps_speed_of_molecule(temp, mass)\n    assert isinstance(result, float)\n    assert result > 0",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 10,
+            "tests_passed": 10,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_avg_speed_of_molecule_normal_case_nitrogen",
+              "test_avg_speed_of_molecule_normal_case_oxygen",
+              "test_avg_speed_of_molecule_boundary_case_zero_temperature",
+              "test_avg_speed_of_molecule_boundary_case_zero_molar_mass",
+              "test_avg_speed_of_molecule_positive_inputs",
+              "test_mps_speed_of_molecule_normal_case_nitrogen",
+              "test_mps_speed_of_molecule_normal_case_oxygen",
+              "test_mps_speed_of_molecule_boundary_case_zero_temperature",
+              "test_mps_speed_of_molecule_boundary_case_zero_molar_mass",
+              "test_mps_speed_of_molecule_positive_inputs"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpne474i67\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 10 items\n\ntest_generated.py::test_avg_speed_of_molecule_normal_case_nitrogen PASSED [ 10%]\ntest_generated.py::test_avg_speed_of_molecule_normal_case_oxygen PASSED  [ 20%]\ntest_generated.py::test_avg_speed_of_molecule_boundary_case_zero_temperature PASSED [ 30%]\ntest_generated.py::test_avg_speed_of_molecule_boundary_case_zero_molar_mass PASSED [ 40%]\ntest_generated.py::test_avg_speed_of_molecule_positive_inputs PASSED     [ 50%]\ntest_generated.py::test_mps_speed_of_molecule_normal_case_nitrogen PASSED [ 60%]\ntest_generated.py::test_mps_speed_of_molecule_normal_case_oxygen PASSED  [ 70%]\ntest_generated.py::test_m",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 68.0,
+            "killed": 17,
+            "survived": 8,
+            "timeout": 0,
+            "total_mutants": 25
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 10,
+          "it1_tests_passed": 10,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 10,
+          "cur_tests_passed": 10,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

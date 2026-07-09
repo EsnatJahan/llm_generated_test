@@ -1,0 +1,250 @@
+{
+  "code_id": "82554170-147f-4c39-bde5-04f1a212fbaa",
+  "source_code": "#!/usr/bin/python\n\n\"\"\"Author: OMKAR PATHAK\"\"\"\n\nfrom __future__ import annotations\n\nfrom queue import Queue\n\n\nclass Graph:\n    def __init__(self) -> None:\n        self.vertices: dict[int, list[int]] = {}\n\n    def print_graph(self) -> None:\n        \"\"\"\n        prints adjacency list representation of graaph\n        >>> g = Graph()\n        >>> g.print_graph()\n        >>> g.add_edge(0, 1)\n        >>> g.print_graph()\n        0  :  1\n        \"\"\"\n        for i in self.vertices:\n            print(i, \" : \", \" -> \".join([str(j) for j in self.vertices[i]]))\n\n    def add_edge(self, from_vertex: int, to_vertex: int) -> None:\n        \"\"\"\n        adding the edge between two vertices\n        >>> g = Graph()\n        >>> g.print_graph()\n        >>> g.add_edge(0, 1)\n        >>> g.print_graph()\n        0  :  1\n        \"\"\"\n        if from_vertex in self.vertices:\n            self.vertices[from_vertex].append(to_vertex)\n        else:\n            self.vertices[from_vertex] = [to_vertex]\n\n    def bfs(self, start_vertex: int) -> set[int]:\n        \"\"\"\n        >>> g = Graph()\n        >>> g.add_edge(0, 1)\n        >>> g.add_edge(0, 1)\n        >>> g.add_edge(0, 2)\n        >>> g.add_edge(1, 2)\n        >>> g.add_edge(2, 0)\n        >>> g.add_edge(2, 3)\n        >>> g.add_edge(3, 3)\n        >>> sorted(g.bfs(2))\n        [0, 1, 2, 3]\n        \"\"\"\n        # initialize set for storing already visited vertices\n        visited = set()\n\n        # create a first in first out queue to store all the vertices for BFS\n        queue: Queue = Queue()\n\n        # mark the source node as visited and enqueue it\n        visited.add(start_vertex)\n        queue.put(start_vertex)\n\n        while not queue.empty():\n            vertex = queue.get()\n\n            # loop through all adjacent vertex and enqueue it if not yet visited\n            for adjacent_vertex in self.vertices[vertex]:\n                if adjacent_vertex not in visited:\n                    queue.put(adjacent_vertex)\n                    visited.add(adjacent_vertex)\n        return visited",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom queue import Queue\nfrom source_module import Graph\n\ndef test_graph_initialization():\n    \"\"\"Test that a newly created Graph has an empty vertex dictionary.\"\"\"\n    g = Graph()\n    assert g.vertices == {}\n\ndef test_add_edge_new_vertex():\n    \"\"\"Test adding an edge where the 'from_vertex' does not exist yet.\"\"\"\n    g = Graph()\n    g.add_edge(5, 10)\n    # Check if 5 is in vertices and points to [10]\n    assert g.vertices == {5: [10]}\n\ndef test_add_edge_existing_vertex():\n    \"\"\"Test adding an edge where the 'from_vertex' already exists.\"\"\"\n    g = Graph()\n    g.add_edge(0, 1)\n    g.add_edge(0, 2)\n    # Check if 0 points to [1, 2]\n    assert g.vertices == {0: [1, 2]}\n\ndef test_add_edge_multiple_edges_to_same_vertex():\n    \"\"\"Test adding multiple edges from the same vertex to the same target vertex.\"\"\"\n    g = Graph()\n    g.add_edge(1, 2)\n    g.add_edge(1, 2)\n    assert g.vertices == {1: [2, 2]}\n\ndef test_print_graph_empty():\n    \"\"\"Test printing the graph when it is empty.\"\"\"\n    g = Graph()\n    # We capture stdout to check the printed output\n    with pytest.capfd() as capfd:\n        g.print_graph()\n        # Should print nothing if vertices is empty\n        assert capfd.read() == \"\"\n\ndef test_print_graph_single_edge():\n    \"\"\"Test printing the graph after adding a single edge (0 -> 1).\"\"\"\n    g = Graph()\n    g.add_edge(0, 1)\n    \n    expected_output = \"0  :  1\"\n    with pytest.capfd() as capfd:\n        g.print_graph()\n        assert capfd.read() == expected_output\n\ndef test_print_graph_multiple_edges():\n    \"\"\"Test printing the graph after adding multiple edges.\"\"\"\n    g = Graph()\n    g.add_edge(0, 1)\n    g.add_edge(0, 2)\n    g.add_edge(1, 3)\n    \n    # The order of vertices in the output depends on dict iteration order, \n    # but we check the structure.\n    expected_output_parts = [\n        \"0  :  1 -> 2\",\n        \"1  :  3\"\n    ]\n    \n    with pytest.capfd() as capfd:\n        g.print_graph()\n        output = capfd.read().strip()\n        # Check if all expected parts are present (order might vary slightly based on Python version/dict implementation, \n        # but for simple keys 0, 1, it should be consistent)\n        assert all(part in output for part in expected_output_parts)\n\ndef test_bfs_known_example():\n    \"\"\"Test BFS functionality using the complex example provided in the docstring.\"\"\"\n    g = Graph()\n    g.add_edge(0, 1)\n    g.add_edge(0, 1)\n    g.add_edge(0, 2)\n    g.add_edge(1, 2)\n    g.add_edge(2, 0)\n    g.add_edge(2, 3)\n    g.add_edge(3, 3)\n    \n    result = g.bfs(2)\n    assert sorted(list(result)) == [0, 1, 2, 3]\n\ndef test_bfs_disconnected_graph():\n    \"\"\"Test BFS on a graph with disconnected components.\"\"\"\n    g = Graph()\n    # Component 1: 0 -> 1\n    g.add_edge(0, 1)\n    # Component 2: 2 -> 3\n    g.add_edge(2, 3)\n    \n    # Start BFS from 0\n    result_from_0 = g.bfs(0)\n    assert sorted(list(result_from_0)) == [0, 1]\n\n    # Start BFS from 2\n    result_from_2 = g.bfs(2)\n    assert sorted(list(result_from_2))",
+          "raw_output": "```python\nimport pytest\nfrom queue import Queue\nfrom source_module import Graph\n\ndef test_graph_initialization():\n    \"\"\"Test that a newly created Graph has an empty vertex dictionary.\"\"\"\n    g = Graph()\n    assert g.vertices == {}\n\ndef test_add_edge_new_vertex():\n    \"\"\"Test adding an edge where the 'from_vertex' does not exist yet.\"\"\"\n    g = Graph()\n    g.add_edge(5, 10)\n    # Check if 5 is in vertices and points to [10]\n    assert g.vertices == {5: [10]}\n\ndef test_add_edge_existing_vertex():\n    \"\"\"Test adding an edge where the 'from_vertex' already exists.\"\"\"\n    g = Graph()\n    g.add_edge(0, 1)\n    g.add_edge(0, 2)\n    # Check if 0 points to [1, 2]\n    assert g.vertices == {0: [1, 2]}\n\ndef test_add_edge_multiple_edges_to_same_vertex():\n    \"\"\"Test adding multiple edges from the same vertex to the same target vertex.\"\"\"\n    g = Graph()\n    g.add_edge(1, 2)\n    g.add_edge(1, 2)\n    assert g.vertices == {1: [2, 2]}\n\ndef test_print_graph_empty():\n    \"\"\"Test printing the graph when it is empty.\"\"\"\n    g = Graph()\n    # We capture stdout to check the printed output\n    with pytest.capfd() as capfd:\n        g.print_graph()\n        # Should print nothing if vertices is empty\n        assert capfd.read() == \"\"\n\ndef test_print_graph_single_edge():\n    \"\"\"Test printing the graph after adding a single edge (0 -> 1).\"\"\"\n    g = Graph()\n    g.add_edge(0, 1)\n    \n    expected_output = \"0  :  1\"\n    with pytest.capfd() as capfd:\n        g.print_graph()\n        assert capfd.read() == expected_output\n\ndef test_print_graph_multiple_edges():\n    \"\"\"Test printing the graph after adding multiple edges.\"\"\"\n    g = Graph()\n    g.add_edge(0, 1)\n    g.add_edge(0, 2)\n    g.add_edge(1, 3)\n    \n    # The order of vertices in the output depends on dict iteration order, \n    # but we check the structure.\n    expected_output_parts = [\n        \"0  :  1 -> 2\",\n        \"1  :  3\"\n    ]\n    \n    with pytest.capfd() as capfd:\n        g.print_graph()\n        output = capfd.read().strip()\n        # Check if all expected parts are present (order might vary slightly based on Python version/dict implementation, \n        # but for simple keys 0, 1, it should be consistent)\n        assert all(part in output for part in expected_output_parts)\n\ndef test_bfs_known_example():\n    \"\"\"Test BFS functionality using the complex example provided in the docstring.\"\"\"\n    g = Graph()\n    g.add_edge(0, 1)\n    g.add_edge(0, 1)\n    g.add_edge(0, 2)\n    g.add_edge(1, 2)\n    g.add_edge(2, 0)\n    g.add_edge(2, 3)\n    g.add_edge(3, 3)\n    \n    result = g.bfs(2)\n    assert sorted(list(result)) == [0, 1, 2, 3]\n\ndef test_bfs_disconnected_graph():\n    \"\"\"Test BFS on a graph with disconnected components.\"\"\"\n    g = Graph()\n    # Component 1: 0 -> 1\n    g.add_edge(0, 1)\n    # Component 2: 2 -> 3\n    g.add_edge(2, 3)\n    \n    # Start BFS from 0\n    result_from_0 = g.bfs(0)\n    assert sorted(list(result_from_0)) == [0, 1]\n\n    # Start BFS from 2\n    result_from_2 = g.bfs(2)\n    assert sorted(list(result_from_2))",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 5,
+            "tests_failed": 4,
+            "passed_test_names": [
+              "test_graph_initialization",
+              "test_add_edge_new_vertex",
+              "test_add_edge_existing_vertex",
+              "test_add_edge_multiple_edges_to_same_vertex",
+              "test_bfs_known_example"
+            ],
+            "failed_test_names": [
+              "test_print_graph_empty",
+              "test_print_graph_single_edge",
+              "test_print_graph_multiple_edges",
+              "test_bfs_disconnected_graph"
+            ],
+            "line_coverage": 91.67,
+            "branch_coverage": 80.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpyd4v13bg\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_graph_initialization PASSED                      [ 11%]\ntest_generated.py::test_add_edge_new_vertex PASSED                       [ 22%]\ntest_generated.py::test_add_edge_existing_vertex PASSED                  [ 33%]\ntest_generated.py::test_add_edge_multiple_edges_to_same_vertex PASSED    [ 44%]\ntest_generated.py::test_print_graph_empty FAILED                         [ 55%]\ntest_generated.py::test_print_graph_single_edge FAILED                   [ 66%]\ntest_generated.py::test_print_graph_multiple_edges FAILED                [ 77%]\ntest_generated.py::test_bfs_known_example PASSED ",
+            "assertion_errors": "",
+            "missing_lines": [
+              23,
+              24
+            ],
+            "missing_branches": [
+              "23->-14",
+              "23->24"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 80.0,
+            "killed": 8,
+            "survived": 2,
+            "timeout": 0,
+            "total_mutants": 10
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom queue import Queue\nfrom source_module import Graph\n\ndef test_graph_initialization():\n    \"\"\"Test that a newly created Graph has an empty vertex dictionary.\"\"\"\n    g = Graph()\n    assert g.vertices == {}\n\ndef test_add_edge_new_vertex():\n    \"\"\"Test adding an edge where the 'from_vertex' does not exist yet.\"\"\"\n    g = Graph()\n    g.add_edge(5, 10)\n    # Check if 5 is in vertices and points to [10]\n    assert g.vertices == {5: [10]}\n\ndef test_add_edge_existing_vertex():\n    \"\"\"Test adding an edge where the 'from_vertex' already exists.\"\"\"\n    g = Graph()\n    g.add_edge(0, 1)\n    g.add_edge(0, 2)\n    # Check if 0 points to [1, 2]\n    assert g.vertices == {0: [1, 2]}\n\ndef test_add_edge_multiple_edges_to_same_vertex():\n    \"\"\"Test adding multiple edges from the same vertex to the same target vertex.\"\"\"\n    g = Graph()\n    g.add_edge(1, 2)\n    g.add_edge(1, 2)\n    assert g.vertices == {1: [2, 2]}\n\ndef test_print_graph_empty():\n    \"\"\"Test printing the graph when it is empty.\"\"\"\n    g = Graph()\n    # We capture stdout to check the printed output\n    with pytest.capfd() as capfd:\n        g.print_graph()\n        # Should print nothing if vertices is empty\n        assert capfd.read() == \"\"\n\ndef test_print_graph_single_edge():\n    \"\"\"Test printing the graph after adding a single edge (0 -> 1).\"\"\"\n    g = Graph()\n    g.add_edge(0, 1)\n    \n    expected_output = \"0  :  1\"\n    with pytest.capfd() as capfd:\n        g.print_graph()\n        assert capfd.read() == expected_output\n\ndef test_print_graph_multiple_edges():\n    \"\"\"Test printing the graph after adding multiple edges.\"\"\"\n    g = Graph()\n    g.add_edge(0, 1)\n    g.add_edge(0, 2)\n    g.add_edge(1, 3)\n    \n    # The order of vertices in the output depends on dict iteration order, \n    # but we check the structure.\n    expected_output_parts = [\n        \"0  :  1 -> 2\",\n        \"1  :  3\"\n    ]\n    \n    with pytest.capfd() as capfd:\n        g.print_graph()\n        output = capfd.read().strip()\n        # Check if all expected parts are present (order might vary slightly based on Python version/dict implementation, \n        # but for simple keys 0, 1, it should be consistent)\n        assert all(part in output for part in expected_output_parts)\n\ndef test_bfs_known_example():\n    \"\"\"Test BFS functionality using the complex example provided in the docstring.\"\"\"\n    g = Graph()\n    g.add_edge(0, 1)\n    g.add_edge(0, 1)\n    g.add_edge(0, 2)\n    g.add_edge(1, 2)\n    g.add_edge(2, 0)\n    g.add_edge(2, 3)\n    g.add_edge(3, 3)\n    \n    result = g.bfs(2)\n    assert sorted(list(result)) == [0, 1, 2, 3]\n\ndef test_bfs_disconnected_graph():\n    \"\"\"Test BFS on a graph with disconnected components.\"\"\"\n    g = Graph()\n    # Component 1: 0 -> 1\n    g.add_edge(0, 1)\n    # Component 2: 2 -> 3\n    g.add_edge(2, 3)\n    \n    # Start BFS from 0\n    result_from_0 = g.bfs(0)\n    assert sorted(list(result_from_0)) == [0, 1]\n\n    # Start BFS from 2\n    result_from_2 = g.bfs(2)\n    assert sorted(list(result_from_2))",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import Graph\n\ndef test_print_graph_empty():\n    \"\"\"\n    Test case for print_graph when the graph has no vertices.\n    This covers the case where self.vertices is empty.\n    \"\"\"\n    g = Graph()\n    # We capture stdout to ensure print_graph does nothing (or prints nothing meaningful)\n    with patch('sys.stdout', new_callable=pytest.mock.MagicMock) as mock_stdout:\n        g.print_graph()\n        # Assert that nothing was printed if the dictionary is empty\n        mock_stdout.write.assert_not_called()\n\ndef test_print_graph_single_edge():\n    \"\"\"\n    Test case for print_graph after adding a single edge (0 -> 1).\n    This verifies the output format matches the doctest: '0 : 1'.\n    \"\"\"\n    g = Graph()\n    g.add_edge(0, 1)\n    \n    # Capture stdout to check the printed output\n    with patch('sys.stdout', new_callable=pytest.mock.MagicMock) as mock_stdout:\n        g.print_graph()\n        \n        # Expected output format based on doctest: \"0  :  1\"\n        expected_output = \"0  :  1\\n\"\n        mock_stdout.write.assert_called_with(expected_output)\n\ndef test_print_graph_multiple_edges():\n    \"\"\"\n    Test case for print_graph with multiple edges originating from the same vertex.\n    This ensures the ' -> '.join logic works correctly for adjacency lists.\n    \"\"\"\n    g = Graph()\n    g.add_edge(0, 1)\n    g.add_edge(0, 2)\n    g.add_edge(0, 3)\n    \n    with patch('sys.stdout', new_callable=pytest.mock.MagicMock) as mock_stdout:\n        g.print_graph()\n        \n        # Expected output: \"0 : 1 -> 2 -> 3\" (order depends on dict iteration, but content must match)\n        # We check if the line starting with '0' contains the correct neighbors.\n        output = \"\".join([call[0][0] for call in mock_stdout.write.call_args_list])\n        assert \"0  :  1 -> 2 -> 3\" in output or \"0  :  2 -> 1 -> 3\" in output or \"0  :  1 -> 3 -> 2\" in output\n\ndef test_add_edge_new_vertex():\n    \"\"\"\n    Test case for add_edge when the 'from_vertex' does not exist yet.\n    This tests the 'else' branch where a new key is created in self.vertices.\n    \"\"\"\n    g = Graph()\n    g.add_edge(5, 10) # Should create vertex 5\n    \n    # Verify the internal structure directly as a sanity check for the logic path\n    assert 5 in g.vertices\n    assert g.vertices[5] == [10]\n\ndef test_add_edge_existing_vertex():\n    \"\"\"\n    Test case for add_edge when the 'from_vertex' already exists.\n    This tests the 'if' branch where the new vertex is appended to the existing list.\n    \"\"\"\n    g = Graph()\n    g.add_edge(0, 1)\n    g.add_edge(0, 2) # Add another edge from 0\n    \n    # Verify the internal structure directly\n    assert 0 in g.vertices\n    assert g.vertices[0] == [1, 2]\n\ndef test_bfs_known_example():\n    \"\"\"\n    Test case verifying the complex BFS path described in the doctest.\n    This ensures all graph traversal logic (queue management, visited set) is correct.\n    \"\"\"\n    g = Graph()\n    g.add_edge(0, 1)\n    g.add_edge(0, 1) # Duplicate edge, should be handled by list append\n    g.add_edge(0, 2)\n    g.add_edge(1, 2)\n    g.add_edge(2, 0)\n    g.add_edge(2, 3)\n    g.add_edge(3, 3)\n    \n    # Expected result from doctest: sorted(g.bfs(2)) == [0, 1, 2, 3]\n    ",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 5,
+            "tests_failed": 4,
+            "passed_test_names": [
+              "test_graph_initialization",
+              "test_add_edge_new_vertex",
+              "test_add_edge_existing_vertex",
+              "test_add_edge_multiple_edges_to_same_vertex",
+              "test_bfs_known_example"
+            ],
+            "failed_test_names": [
+              "test_print_graph_empty",
+              "test_print_graph_single_edge",
+              "test_print_graph_multiple_edges",
+              "test_bfs_disconnected_graph"
+            ],
+            "line_coverage": 91.67,
+            "branch_coverage": 80.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpyd4v13bg\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_graph_initialization PASSED                      [ 11%]\ntest_generated.py::test_add_edge_new_vertex PASSED                       [ 22%]\ntest_generated.py::test_add_edge_existing_vertex PASSED                  [ 33%]\ntest_generated.py::test_add_edge_multiple_edges_to_same_vertex PASSED    [ 44%]\ntest_generated.py::test_print_graph_empty FAILED                         [ 55%]\ntest_generated.py::test_print_graph_single_edge FAILED                   [ 66%]\ntest_generated.py::test_print_graph_multiple_edges FAILED                [ 77%]\ntest_generated.py::test_bfs_known_example PASSED ",
+            "assertion_errors": "",
+            "missing_lines": [
+              23,
+              24
+            ],
+            "missing_branches": [
+              "23->-14",
+              "23->24"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 80.0,
+            "killed": 8,
+            "survived": 2,
+            "timeout": 0,
+            "total_mutants": 10
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 55.56,
+          "cur_tests_generated": 9,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 55.56,
+          "fixed_tests": 0,
+          "cov_it1": 91.67,
+          "cov_current": 91.67,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 55.56,
+          "cur_tests_generated": 9,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 55.56,
+          "fixed_tests": 0,
+          "cov_it1": 91.67,
+          "cov_current": 91.67,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from __future__ import annotations\nfrom queue import Queue\nimport pytest\nfrom source_module import Graph\n\ndef test_graph_initialization():\n    \"\"\"Test that a new Graph object initializes with an empty vertex dictionary.\"\"\"\n    g = Graph()\n    assert g.vertices == {}\n\ndef test_add_edge_new_vertex():\n    \"\"\"Test adding an edge where the 'from_vertex' does not exist yet.\"\"\"\n    g = Graph()\n    g.add_edge(5, 10)\n    # Check if 5 exists and points to [10]\n    assert g.vertices == {5: [10]}\n\ndef test_add_edge_existing_vertex_new_connection():\n    \"\"\"Test adding an edge where the 'from_vertex' already exists.\"\"\"\n    g = Graph()\n    g.add_edge(0, 1)\n    g.add_edge(0, 2)\n    # Check if 0 points to [1, 2]\n    assert g.vertices == {0: [1, 2]}\n\ndef test_add_edge_self_loop():\n    \"\"\"Test adding an edge from a vertex to itself.\"\"\"\n    g = Graph()\n    g.add_edge(1, 1)\n    assert g.vertices == {1: [1]}\n\ndef test_print_graph_empty():\n    \"\"\"Test printing the graph when it is empty.\"\"\"\n    g = Graph()\n    # We capture stdout to check the printed output\n    with pytest.capfd() as capfd:\n        g.print_graph()\n        # An empty graph should print nothing or just the loop structure without outputting anything meaningful\n        # Based on the implementation, it iterates over self.vertices, which is empty.\n        assert capfd.readouterr().out == \"\"\n\ndef test_print_graph_single_edge():\n    \"\"\"Test printing the graph after adding a single edge (0 -> 1).\"\"\"\n    g = Graph()\n    g.add_edge(0, 1)\n    \n    expected_output = \"0  :  1\"\n    with pytest.capfd() as capfd:\n        g.print_graph()\n        assert capfd.readouterr().out == expected_output\n\ndef test_print_graph_multiple_edges():\n    \"\"\"Test printing the graph after adding multiple edges.\"\"\"\n    g = Graph()\n    g.add_edge(0, 1)\n    g.add_edge(0, 2)\n    g.add_edge(1, 3)\n    \n    # The order of vertices in the dictionary iteration might vary, but the content should be correct.\n    # We check the structure based on the known behavior for the vertices present.\n    \n    # Since dict iteration order is insertion order (Python 3.7+), we expect 0 then 1 then 2.\n    expected_output = \"0  :  1 -> 2\\n1  :  3\"\n    with pytest.capfd() as capfd:\n        g.print_graph()\n        # We check if the output contains the expected lines, regardless of exact dictionary order if possible,\n        # but relying on insertion order for simplicity here based on standard dict behavior.\n        output = capfd.readouterr().out\n        assert \"0  :  1 -> 2\" in output\n        assert \"1  :  3\" in output\n\n\ndef test_bfs_known_case():\n    \"\"\"Test BFS functionality using the complex graph structure provided in the documentation.\"\"\"\n    g = Graph()\n    g.add_edge(0, 1)\n    g.add_edge(0, 1)  # Duplicate edge, handled by list append\n    g.add_edge(0, 2)\n    g.add_edge(1, 2)\n    g.add_edge(2, 0)\n    g.add_edge(2, 3)\n    g.add_edge(3, 3)\n    \n    # Expected result: sorted(g.bfs(2)) == [0, 1, 2, 3]\n    result = g.bfs(2)\n    assert sorted(list(result)) == [0, 1, 2, 3]\n\ndef test_bfs_starting_at_isolated_node():\n    \"\"\"Test BFS starting from a vertex that has no outgoing edges.\"\"\"\n    g = Graph()\n    g.add_edge(1, 2)\n    g.add_edge(3, 3)\n    \n    # Start at 1. Should only visit 1 and",
+          "raw_output": "```python\nimport pytest\nfrom source_module import Graph\n\ndef test_graph_initialization():\n    \"\"\"Test that a new Graph object initializes with an empty vertex dictionary.\"\"\"\n    g = Graph()\n    assert g.vertices == {}\n\ndef test_add_edge_new_vertex():\n    \"\"\"Test adding an edge where the 'from_vertex' does not exist yet.\"\"\"\n    g = Graph()\n    g.add_edge(5, 10)\n    # Check if 5 exists and points to [10]\n    assert g.vertices == {5: [10]}\n\ndef test_add_edge_existing_vertex_new_connection():\n    \"\"\"Test adding an edge where the 'from_vertex' already exists.\"\"\"\n    g = Graph()\n    g.add_edge(0, 1)\n    g.add_edge(0, 2)\n    # Check if 0 points to [1, 2]\n    assert g.vertices == {0: [1, 2]}\n\ndef test_add_edge_self_loop():\n    \"\"\"Test adding an edge from a vertex to itself.\"\"\"\n    g = Graph()\n    g.add_edge(1, 1)\n    assert g.vertices == {1: [1]}\n\ndef test_print_graph_empty():\n    \"\"\"Test printing the graph when it is empty.\"\"\"\n    g = Graph()\n    # We capture stdout to check the printed output\n    with pytest.capfd() as capfd:\n        g.print_graph()\n        # An empty graph should print nothing or just the loop structure without outputting anything meaningful\n        # Based on the implementation, it iterates over self.vertices, which is empty.\n        assert capfd.readouterr().out == \"\"\n\ndef test_print_graph_single_edge():\n    \"\"\"Test printing the graph after adding a single edge (0 -> 1).\"\"\"\n    g = Graph()\n    g.add_edge(0, 1)\n    \n    expected_output = \"0  :  1\"\n    with pytest.capfd() as capfd:\n        g.print_graph()\n        assert capfd.readouterr().out == expected_output\n\ndef test_print_graph_multiple_edges():\n    \"\"\"Test printing the graph after adding multiple edges.\"\"\"\n    g = Graph()\n    g.add_edge(0, 1)\n    g.add_edge(0, 2)\n    g.add_edge(1, 3)\n    \n    # The order of vertices in the dictionary iteration might vary, but the content should be correct.\n    # We check the structure based on the known behavior for the vertices present.\n    \n    # Since dict iteration order is insertion order (Python 3.7+), we expect 0 then 1 then 2.\n    expected_output = \"0  :  1 -> 2\\n1  :  3\"\n    with pytest.capfd() as capfd:\n        g.print_graph()\n        # We check if the output contains the expected lines, regardless of exact dictionary order if possible,\n        # but relying on insertion order for simplicity here based on standard dict behavior.\n        output = capfd.readouterr().out\n        assert \"0  :  1 -> 2\" in output\n        assert \"1  :  3\" in output\n\n\ndef test_bfs_known_case():\n    \"\"\"Test BFS functionality using the complex graph structure provided in the documentation.\"\"\"\n    g = Graph()\n    g.add_edge(0, 1)\n    g.add_edge(0, 1)  # Duplicate edge, handled by list append\n    g.add_edge(0, 2)\n    g.add_edge(1, 2)\n    g.add_edge(2, 0)\n    g.add_edge(2, 3)\n    g.add_edge(3, 3)\n    \n    # Expected result: sorted(g.bfs(2)) == [0, 1, 2, 3]\n    result = g.bfs(2)\n    assert sorted(list(result)) == [0, 1, 2, 3]\n\ndef test_bfs_starting_at_isolated_node():\n    \"\"\"Test BFS starting from a vertex that has no outgoing edges.\"\"\"\n    g = Graph()\n    g.add_edge(1, 2)\n    g.add_edge(3, 3)\n    \n    # Start at 1. Should only visit 1 and",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 6,
+            "tests_failed": 3,
+            "passed_test_names": [
+              "test_graph_initialization",
+              "test_add_edge_new_vertex",
+              "test_add_edge_existing_vertex_new_connection",
+              "test_add_edge_self_loop",
+              "test_bfs_known_case",
+              "test_bfs_starting_at_isolated_node"
+            ],
+            "failed_test_names": [
+              "test_print_graph_empty",
+              "test_print_graph_single_edge",
+              "test_print_graph_multiple_edges"
+            ],
+            "line_coverage": 91.67,
+            "branch_coverage": 80.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpvyrzqnzh\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_graph_initialization PASSED                      [ 11%]\ntest_generated.py::test_add_edge_new_vertex PASSED                       [ 22%]\ntest_generated.py::test_add_edge_existing_vertex_new_connection PASSED   [ 33%]\ntest_generated.py::test_add_edge_self_loop PASSED                        [ 44%]\ntest_generated.py::test_print_graph_empty FAILED                         [ 55%]\ntest_generated.py::test_print_graph_single_edge FAILED                   [ 66%]\ntest_generated.py::test_print_graph_multiple_edges FAILED                [ 77%]\ntest_generated.py::test_bfs_known_case PASSED    ",
+            "assertion_errors": "",
+            "missing_lines": [
+              23,
+              24
+            ],
+            "missing_branches": [
+              "23->-14",
+              "23->24"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 80.0,
+            "killed": 8,
+            "survived": 2,
+            "timeout": 0,
+            "total_mutants": 10
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from __future__ import annotations\nfrom queue import Queue\nimport pytest\nfrom source_module import Graph\n\ndef test_graph_initialization():\n    \"\"\"Test that a new Graph object initializes with an empty vertex dictionary.\"\"\"\n    g = Graph()\n    assert g.vertices == {}\n\ndef test_add_edge_new_vertex():\n    \"\"\"Test adding an edge where the 'from_vertex' does not exist yet.\"\"\"\n    g = Graph()\n    g.add_edge(5, 10)\n    # Check if 5 exists and points to [10]\n    assert g.vertices == {5: [10]}\n\ndef test_add_edge_existing_vertex_new_connection():\n    \"\"\"Test adding an edge where the 'from_vertex' already exists.\"\"\"\n    g = Graph()\n    g.add_edge(0, 1)\n    g.add_edge(0, 2)\n    # Check if 0 points to [1, 2]\n    assert g.vertices == {0: [1, 2]}\n\ndef test_add_edge_self_loop():\n    \"\"\"Test adding an edge from a vertex to itself.\"\"\"\n    g = Graph()\n    g.add_edge(1, 1)\n    assert g.vertices == {1: [1]}\n\ndef test_print_graph_empty():\n    \"\"\"Test printing the graph when it is empty.\"\"\"\n    g = Graph()\n    # We capture stdout to check the printed output\n    with pytest.capfd() as capfd:\n        g.print_graph()\n        # An empty graph should print nothing or just the loop structure without outputting anything meaningful\n        # Based on the implementation, it iterates over self.vertices, which is empty.\n        assert capfd.readouterr().out == \"\"\n\ndef test_print_graph_single_edge():\n    \"\"\"Test printing the graph after adding a single edge (0 -> 1).\"\"\"\n    g = Graph()\n    g.add_edge(0, 1)\n    \n    expected_output = \"0  :  1\"\n    with pytest.capfd() as capfd:\n        g.print_graph()\n        assert capfd.readouterr().out == expected_output\n\ndef test_print_graph_multiple_edges():\n    \"\"\"Test printing the graph after adding multiple edges.\"\"\"\n    g = Graph()\n    g.add_edge(0, 1)\n    g.add_edge(0, 2)\n    g.add_edge(1, 3)\n    \n    # The order of vertices in the dictionary iteration might vary, but the content should be correct.\n    # We check the structure based on the known behavior for the vertices present.\n    \n    # Since dict iteration order is insertion order (Python 3.7+), we expect 0 then 1 then 2.\n    expected_output = \"0  :  1 -> 2\\n1  :  3\"\n    with pytest.capfd() as capfd:\n        g.print_graph()\n        # We check if the output contains the expected lines, regardless of exact dictionary order if possible,\n        # but relying on insertion order for simplicity here based on standard dict behavior.\n        output = capfd.readouterr().out\n        assert \"0  :  1 -> 2\" in output\n        assert \"1  :  3\" in output\n\n\ndef test_bfs_known_case():\n    \"\"\"Test BFS functionality using the complex graph structure provided in the documentation.\"\"\"\n    g = Graph()\n    g.add_edge(0, 1)\n    g.add_edge(0, 1)  # Duplicate edge, handled by list append\n    g.add_edge(0, 2)\n    g.add_edge(1, 2)\n    g.add_edge(2, 0)\n    g.add_edge(2, 3)\n    g.add_edge(3, 3)\n    \n    # Expected result: sorted(g.bfs(2)) == [0, 1, 2, 3]\n    result = g.bfs(2)\n    assert sorted(list(result)) == [0, 1, 2, 3]\n\ndef test_bfs_starting_at_isolated_node():\n    \"\"\"Test BFS starting from a vertex that has no outgoing edges.\"\"\"\n    g = Graph()\n    g.add_edge(1, 2)\n    g.add_edge(3, 3)\n    \n    # Start at 1. Should only visit 1 and",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import Graph\n\ndef test_print_graph_empty():\n    \"\"\"\n    Test case for print_graph when the graph is initialized but has no edges.\n    This covers the case where self.vertices is empty.\n    \"\"\"\n    g = Graph()\n    # We capture stdout to check if anything is printed, or if the loop is skipped.\n    with patch('sys.stdout', new_callable=pytest.mock.MagicMock) as mock_stdout:\n        g.print_graph()\n        # Expect no output if vertices is empty\n        mock_stdout.write.assert_not_called()\n\ndef test_print_graph_single_edge():\n    \"\"\"\n    Test case for print_graph after adding a single edge (0 -> 1).\n    This verifies the format derived from the doctest: '0 : 1'.\n    \"\"\"\n    g = Graph()\n    g.add_edge(0, 1)\n    \n    # Capture stdout to verify the exact output format\n    with patch('sys.stdout', new_callable=pytest.mock.MagicMock) as mock_stdout:\n        g.print_graph()\n        \n        # Expected output based on doctest: \"0  :  1\"\n        expected_output = \"0  :  1\\n\"\n        mock_stdout.write.assert_called_with(expected_output)\n\ndef test_print_graph_multiple_edges():\n    \"\"\"\n    Test case for print_graph with multiple edges originating from the same vertex.\n    This tests the '->'.join logic in print_graph.\n    \"\"\"\n    g = Graph()\n    g.add_edge(0, 1)\n    g.add_edge(0, 2)\n    g.add_edge(0, 3)\n    \n    with patch('sys.stdout', new_callable=pytest.mock.MagicMock) as mock_stdout:\n        g.print_graph()\n        \n        # Expected output: \"0 : 1 -> 2 -> 3\" (order of neighbors depends on add_edge implementation)\n        # Based on add_edge logic, neighbors are appended in order.\n        expected_output = \"0  :  1 -> 2 -> 3\\n\"\n        mock_stdout.write.assert_called_with(expected_output)\n\ndef test_add_edge_new_vertex():\n    \"\"\"\n    Test case for add_edge when the 'from_vertex' does not exist yet.\n    This tests the 'else' branch in add_edge where a new key is created.\n    \"\"\"\n    g = Graph()\n    g.add_edge(5, 10) # Add an edge from a non-existent vertex 5\n    \n    # Verify that 5 is now in self.vertices and points to [10]\n    assert 5 in g.vertices\n    assert g.vertices[5] == [10]\n\ndef test_add_edge_existing_vertex_new_connection():\n    \"\"\"\n    Test case for add_edge when the 'from_vertex' already exists, adding a new connection.\n    This tests the 'if' branch where an element is appended to the existing list.\n    \"\"\"\n    g = Graph()\n    g.add_edge(0, 1)\n    g.add_edge(0, 2) # Add a second edge from 0\n    \n    # Verify that self.vertices[0] now contains both 1 and 2\n    assert 0 in g.vertices\n    assert g.vertices[0] == [1, 2]\n\ndef test_add_edge_self_loop():\n    \"\"\"\n    Test case for adding a self-loop (from_vertex == to_vertex).\n    This tests if the logic correctly handles adding the vertex to its own adjacency list.\n    \"\"\"\n    g = Graph()\n    g.add_edge(1, 1)\n    \n    # Verify that self.vertices[1] contains [1]\n    assert 1 in g.vertices\n    assert g.vertices[1] == [1]\n\ndef test_bfs_known_case():\n    \"\"\"\n    Test case verifying the complex BFS path described in the doctest.\n    This ensures the traversal logic correctly finds all reachable nodes.\n    \"\"\"\n    g = Graph()\n    g.add_edge(0, 1)\n    g.add_edge(0, 1) # Duplicate edge, should not affect BFS result set\n    g",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 6,
+            "tests_failed": 3,
+            "passed_test_names": [
+              "test_graph_initialization",
+              "test_add_edge_new_vertex",
+              "test_add_edge_existing_vertex_new_connection",
+              "test_add_edge_self_loop",
+              "test_bfs_known_case",
+              "test_bfs_starting_at_isolated_node"
+            ],
+            "failed_test_names": [
+              "test_print_graph_empty",
+              "test_print_graph_single_edge",
+              "test_print_graph_multiple_edges"
+            ],
+            "line_coverage": 91.67,
+            "branch_coverage": 80.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpvyrzqnzh\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_graph_initialization PASSED                      [ 11%]\ntest_generated.py::test_add_edge_new_vertex PASSED                       [ 22%]\ntest_generated.py::test_add_edge_existing_vertex_new_connection PASSED   [ 33%]\ntest_generated.py::test_add_edge_self_loop PASSED                        [ 44%]\ntest_generated.py::test_print_graph_empty FAILED                         [ 55%]\ntest_generated.py::test_print_graph_single_edge FAILED                   [ 66%]\ntest_generated.py::test_print_graph_multiple_edges FAILED                [ 77%]\ntest_generated.py::test_bfs_known_case PASSED    ",
+            "assertion_errors": "",
+            "missing_lines": [
+              23,
+              24
+            ],
+            "missing_branches": [
+              "23->-14",
+              "23->24"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 80.0,
+            "killed": 8,
+            "survived": 2,
+            "timeout": 0,
+            "total_mutants": 10
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 66.67,
+          "cur_tests_generated": 9,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 66.67,
+          "fixed_tests": 0,
+          "cov_it1": 91.67,
+          "cov_current": 91.67,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 66.67,
+          "cur_tests_generated": 9,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 66.67,
+          "fixed_tests": 0,
+          "cov_it1": 91.67,
+          "cov_current": 91.67,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

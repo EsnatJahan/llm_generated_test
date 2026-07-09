@@ -1,0 +1,180 @@
+{
+  "code_id": "667f4e85-0b3a-4f49-8919-04f35b6d8e83",
+  "source_code": "\"\"\"\nUse the Runge-Kutta-Fehlberg method to solve Ordinary Differential Equations.\n\"\"\"\n\nfrom collections.abc import Callable\n\nimport numpy as np\n\n\ndef runge_kutta_fehlberg_45(\n    func: Callable,\n    x_initial: float,\n    y_initial: float,\n    step_size: float,\n    x_final: float,\n) -> np.ndarray:\n    \"\"\"\n    Solve an Ordinary Differential Equations using Runge-Kutta-Fehlberg Method (rkf45)\n    of order 5.\n\n    https://en.wikipedia.org/wiki/Runge%E2%80%93Kutta%E2%80%93Fehlberg_method\n\n    args:\n    func: An ordinary differential equation (ODE) as function of x and y.\n    x_initial: The initial value of x.\n    y_initial: The initial value of y.\n    step_size: The increment value of x.\n    x_final: The final value of x.\n\n    Returns:\n        Solution of y at each nodal point\n\n    # exact value of y[1] is tan(0.2) = 0.2027100937470787\n    >>> def f(x, y):\n    ...     return 1 + y**2\n    >>> y = runge_kutta_fehlberg_45(f, 0, 0, 0.2, 1)\n    >>> float(y[1])\n    0.2027100937470787\n    >>> def f(x,y):\n    ...     return x\n    >>> y = runge_kutta_fehlberg_45(f, -1, 0, 0.2, 0)\n    >>> float(y[1])\n    -0.18000000000000002\n    >>> y = runge_kutta_fehlberg_45(5, 0, 0, 0.1, 1)\n    Traceback (most recent call last):\n        ...\n    TypeError: 'int' object is not callable\n    >>> def f(x, y):\n    ...     return x + y\n    >>> y = runge_kutta_fehlberg_45(f, 0, 0, 0.2, -1)\n    Traceback (most recent call last):\n        ...\n    ValueError: The final value of x must be greater than initial value of x.\n    >>> def f(x, y):\n    ...     return x\n    >>> y = runge_kutta_fehlberg_45(f, -1, 0, -0.2, 0)\n    Traceback (most recent call last):\n        ...\n    ValueError: Step size must be positive.\n    \"\"\"\n    if x_initial >= x_final:\n        raise ValueError(\n            \"The final value of x must be greater than initial value of x.\"\n        )\n\n    if step_size <= 0:\n        raise ValueError(\"Step size must be positive.\")\n\n    n = int((x_final - x_initial) / step_size)\n    y = np.zeros(\n        (n + 1),\n    )\n    x = np.zeros(n + 1)\n    y[0] = y_initial\n    x[0] = x_initial\n    for i in range(n):\n        k1 = step_size * func(x[i], y[i])\n        k2 = step_size * func(x[i] + step_size / 4, y[i] + k1 / 4)\n        k3 = step_size * func(\n            x[i] + (3 / 8) * step_size, y[i] + (3 / 32) * k1 + (9 / 32) * k2\n        )\n        k4 = step_size * func(\n            x[i] + (12 / 13) * step_size,\n            y[i] + (1932 / 2197) * k1 - (7200 / 2197) * k2 + (7296 / 2197) * k3,\n        )\n        k5 = step_size * func(\n            x[i] + step_size,\n            y[i] + (439 / 216) * k1 - 8 * k2 + (3680 / 513) * k3 - (845 / 4104) * k4,\n        )\n        k6 = step_size * func(\n            x[i] + step_size / 2,\n            y[i]\n            - (8 / 27) * k1\n            + 2 * k2\n            - (3544 / 2565) * k3\n            + (1859 / 4104) * k4\n            - (11 / 40) * k5,\n        )\n        y[i + 1] = (\n            y[i]\n            + (16 / 135) * k1\n            + (6656 / 12825) * k3\n            + (28561 / 56430) * k4\n            - (9 / 50) * k5\n            + (2 / 55) * k6\n        )\n        x[i + 1] = step_size + x[i]\n    return y",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nimport numpy as np\nfrom source_module import runge_kutta_fehlberg_45\nfrom collections.abc import Callable\n\ndef test_rkf45_standard_case_quadratic_ode():\n    \"\"\"\n    Tests the rkf45 solver with the ODE y' = 1 + y^2, verifying the known result for y[1].\n    \"\"\"\n    def f(x, y):\n        return 1 + y**2\n\n    # Expected value derived from doctest: tan(0.2)\n    expected_y1 = 0.2027100937470787\n    \n    y_solution = runge_kutta_fehlberg_45(f, 0, 0, 0.2, 1)\n    \n    assert isinstance(y_solution, np.ndarray)\n    assert len(y_solution) == 6  # n = (1 - 0) / 0.2 = 5. n+1 = 6 points (y[0] to y[5])\n    assert np.isclose(y_solution[1], expected_y1)\n\ndef test_rkf45_linear_ode_x_derivative():\n    \"\"\"\n    Tests the rkf45 solver with the ODE y' = x, verifying the known result for y[1].\n    \"\"\"\n    def f(x, y):\n        return x\n\n    # Expected value derived from doctest: -0.18000000000000002\n    expected_y1 = -0.18000000000000002\n    \n    y_solution = runge_kutta_fehlberg_45(f, -1, 0, 0.2, 0)\n    \n    assert isinstance(y_solution, np.ndarray)\n    assert len(y_solution) == 6  # n = (0 - (-1)) / 0.2 = 5. n+1 = 6 points (y[0] to y[5])\n    assert np.isclose(y_solution[1], expected_y1)\n\ndef test_rkf45_linear_ode_x_derivative_positive_start():\n    \"\"\"\n    Tests the rkf45 solver with the ODE y' = x, starting at x=-1, step_size=0.2, x_final=0.\n    \"\"\"\n    def f(x, y):\n        return x\n\n    y_solution = runge_kutta_fehlberg_45(f, -1, 0, 0.2, 0)\n    \n    # Check the length based on calculation: n = (0 - (-1)) / 0.2 = 5. Length should be 6.\n    assert len(y_solution) == 6\n    assert np.isclose(y_solution[1], -0.18000000000000002)\n\ndef test_rkf45_error_x_final_not_greater_than_x_initial():\n    \"\"\"\n    Tests that a ValueError is raised when x_final is not strictly greater than x_initial.\n    \"\"\"\n    def f(x, y):\n        return x\n\n    with pytest.raises(ValueError, match=\"The final value of x must be greater than initial value of x.\"):\n        runge_kutta_fehlberg_45(f, 1.0, 0, 0.1, 1.0)\n\n    with pytest.raises(ValueError, match=\"The final value of x must be greater than initial value of x.\"):\n        runge_kutta_fehlberg_45(f, 1.0, 0, 0.1, 0.9)\n\ndef test_rkf45_error_step_size_non_positive():\n    \"\"\"\n    Tests that a ValueError is raised when step_size is zero or negative.\n    \"\"\"\n    def f(x, y):\n        return x\n\n    with pytest.raises(ValueError, match=\"Step size must be positive.\"):\n        runge_kutta_fehlberg_45(f, 0, 0, 0.0, 1)",
+          "raw_output": "```python\nimport pytest\nimport numpy as np\nfrom source_module import runge_kutta_fehlberg_45\nfrom collections.abc import Callable\n\ndef test_rkf45_standard_case_quadratic_ode():\n    \"\"\"\n    Tests the rkf45 solver with the ODE y' = 1 + y^2, verifying the known result for y[1].\n    \"\"\"\n    def f(x, y):\n        return 1 + y**2\n\n    # Expected value derived from doctest: tan(0.2)\n    expected_y1 = 0.2027100937470787\n    \n    y_solution = runge_kutta_fehlberg_45(f, 0, 0, 0.2, 1)\n    \n    assert isinstance(y_solution, np.ndarray)\n    assert len(y_solution) == 6  # n = (1 - 0) / 0.2 = 5. n+1 = 6 points (y[0] to y[5])\n    assert np.isclose(y_solution[1], expected_y1)\n\ndef test_rkf45_linear_ode_x_derivative():\n    \"\"\"\n    Tests the rkf45 solver with the ODE y' = x, verifying the known result for y[1].\n    \"\"\"\n    def f(x, y):\n        return x\n\n    # Expected value derived from doctest: -0.18000000000000002\n    expected_y1 = -0.18000000000000002\n    \n    y_solution = runge_kutta_fehlberg_45(f, -1, 0, 0.2, 0)\n    \n    assert isinstance(y_solution, np.ndarray)\n    assert len(y_solution) == 6  # n = (0 - (-1)) / 0.2 = 5. n+1 = 6 points (y[0] to y[5])\n    assert np.isclose(y_solution[1], expected_y1)\n\ndef test_rkf45_linear_ode_x_derivative_positive_start():\n    \"\"\"\n    Tests the rkf45 solver with the ODE y' = x, starting at x=-1, step_size=0.2, x_final=0.\n    \"\"\"\n    def f(x, y):\n        return x\n\n    y_solution = runge_kutta_fehlberg_45(f, -1, 0, 0.2, 0)\n    \n    # Check the length based on calculation: n = (0 - (-1)) / 0.2 = 5. Length should be 6.\n    assert len(y_solution) == 6\n    assert np.isclose(y_solution[1], -0.18000000000000002)\n\ndef test_rkf45_error_x_final_not_greater_than_x_initial():\n    \"\"\"\n    Tests that a ValueError is raised when x_final is not strictly greater than x_initial.\n    \"\"\"\n    def f(x, y):\n        return x\n\n    with pytest.raises(ValueError, match=\"The final value of x must be greater than initial value of x.\"):\n        runge_kutta_fehlberg_45(f, 1.0, 0, 0.1, 1.0)\n\n    with pytest.raises(ValueError, match=\"The final value of x must be greater than initial value of x.\"):\n        runge_kutta_fehlberg_45(f, 1.0, 0, 0.1, 0.9)\n\ndef test_rkf45_error_step_size_non_positive():\n    \"\"\"\n    Tests that a ValueError is raised when step_size is zero or negative.\n    \"\"\"\n    def f(x, y):\n        return x\n\n    with pytest.raises(ValueError, match=\"Step size must be positive.\"):\n        runge_kutta_fehlberg_45(f, 0, 0, 0.0, 1)\n\n    with pytest.raises(ValueError, match=\"Step size must be positive.\"):\n        runge_kutta_fehlberg_45(f, 0, 0,",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 5,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_rkf45_standard_case_quadratic_ode",
+              "test_rkf45_linear_ode_x_derivative",
+              "test_rkf45_linear_ode_x_derivative_positive_start",
+              "test_rkf45_error_x_final_not_greater_than_x_initial",
+              "test_rkf45_error_step_size_non_positive"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpkx0wyixt\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_rkf45_standard_case_quadratic_ode PASSED         [ 20%]\ntest_generated.py::test_rkf45_linear_ode_x_derivative PASSED             [ 40%]\ntest_generated.py::test_rkf45_linear_ode_x_derivative_positive_start PASSED [ 60%]\ntest_generated.py::test_rkf45_error_x_final_not_greater_than_x_initial PASSED [ 80%]\ntest_generated.py::test_rkf45_error_step_size_non_positive PASSED        [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverag",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 85.81,
+            "killed": 127,
+            "survived": 21,
+            "timeout": 0,
+            "total_mutants": 148
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_early_stop_pad",
+          "generated_tests": "import pytest\nimport numpy as np\nfrom source_module import runge_kutta_fehlberg_45\nfrom collections.abc import Callable\n\ndef test_rkf45_standard_case_quadratic_ode():\n    \"\"\"\n    Tests the rkf45 solver with the ODE y' = 1 + y^2, verifying the known result for y[1].\n    \"\"\"\n    def f(x, y):\n        return 1 + y**2\n\n    # Expected value derived from doctest: tan(0.2)\n    expected_y1 = 0.2027100937470787\n    \n    y_solution = runge_kutta_fehlberg_45(f, 0, 0, 0.2, 1)\n    \n    assert isinstance(y_solution, np.ndarray)\n    assert len(y_solution) == 6  # n = (1 - 0) / 0.2 = 5. n+1 = 6 points (y[0] to y[5])\n    assert np.isclose(y_solution[1], expected_y1)\n\ndef test_rkf45_linear_ode_x_derivative():\n    \"\"\"\n    Tests the rkf45 solver with the ODE y' = x, verifying the known result for y[1].\n    \"\"\"\n    def f(x, y):\n        return x\n\n    # Expected value derived from doctest: -0.18000000000000002\n    expected_y1 = -0.18000000000000002\n    \n    y_solution = runge_kutta_fehlberg_45(f, -1, 0, 0.2, 0)\n    \n    assert isinstance(y_solution, np.ndarray)\n    assert len(y_solution) == 6  # n = (0 - (-1)) / 0.2 = 5. n+1 = 6 points (y[0] to y[5])\n    assert np.isclose(y_solution[1], expected_y1)\n\ndef test_rkf45_linear_ode_x_derivative_positive_start():\n    \"\"\"\n    Tests the rkf45 solver with the ODE y' = x, starting at x=-1, step_size=0.2, x_final=0.\n    \"\"\"\n    def f(x, y):\n        return x\n\n    y_solution = runge_kutta_fehlberg_45(f, -1, 0, 0.2, 0)\n    \n    # Check the length based on calculation: n = (0 - (-1)) / 0.2 = 5. Length should be 6.\n    assert len(y_solution) == 6\n    assert np.isclose(y_solution[1], -0.18000000000000002)\n\ndef test_rkf45_error_x_final_not_greater_than_x_initial():\n    \"\"\"\n    Tests that a ValueError is raised when x_final is not strictly greater than x_initial.\n    \"\"\"\n    def f(x, y):\n        return x\n\n    with pytest.raises(ValueError, match=\"The final value of x must be greater than initial value of x.\"):\n        runge_kutta_fehlberg_45(f, 1.0, 0, 0.1, 1.0)\n\n    with pytest.raises(ValueError, match=\"The final value of x must be greater than initial value of x.\"):\n        runge_kutta_fehlberg_45(f, 1.0, 0, 0.1, 0.9)\n\ndef test_rkf45_error_step_size_non_positive():\n    \"\"\"\n    Tests that a ValueError is raised when step_size is zero or negative.\n    \"\"\"\n    def f(x, y):\n        return x\n\n    with pytest.raises(ValueError, match=\"Step size must be positive.\"):\n        runge_kutta_fehlberg_45(f, 0, 0, 0.0, 1)",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 5,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_rkf45_standard_case_quadratic_ode",
+              "test_rkf45_linear_ode_x_derivative",
+              "test_rkf45_linear_ode_x_derivative_positive_start",
+              "test_rkf45_error_x_final_not_greater_than_x_initial",
+              "test_rkf45_error_step_size_non_positive"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpkx0wyixt\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_rkf45_standard_case_quadratic_ode PASSED         [ 20%]\ntest_generated.py::test_rkf45_linear_ode_x_derivative PASSED             [ 40%]\ntest_generated.py::test_rkf45_linear_ode_x_derivative_positive_start PASSED [ 60%]\ntest_generated.py::test_rkf45_error_x_final_not_greater_than_x_initial PASSED [ 80%]\ntest_generated.py::test_rkf45_error_step_size_non_positive PASSED        [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverag",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 85.81,
+            "killed": 127,
+            "survived": 21,
+            "timeout": 0,
+            "total_mutants": 148
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nimport numpy as np\nfrom source_module import runge_kutta_fehlberg_45\nfrom collections.abc import Callable\n\ndef test_rkf45_known_value_1_plus_y_squared():\n    \"\"\"\n    Tests runge_kutta_fehlberg_45 with f(x, y) = 1 + y^2, checking against the documented result for y[1].\n    \"\"\"\n    def f(x, y):\n        return 1 + y**2\n\n    # Expected value for y[1] is tan(0.2) = 0.2027100937470787\n    expected_y1 = 0.2027100937470787\n    result = runge_kutta_fehlberg_45(f, 0, 0, 0.2, 1)\n    assert len(result) > 1\n    assert np.isclose(result[1], expected_y1)\n\ndef test_rkf45_known_value_x():\n    \"\"\"\n    Tests runge_kutta_fehlberg_45 with f(x, y) = x, checking against the documented result for y[1].\n    \"\"\"\n    def f(x, y):\n        return x\n\n    # Expected value for y[1] is -0.18000000000000002\n    expected_y1 = -0.18000000000000002\n    result = runge_kutta_fehlberg_45(f, -1, 0, 0.2, 0)\n    assert len(result) > 1\n    assert np.isclose(result[1], expected_y1)\n\ndef test_rkf45_known_value_x_plus_y():\n    \"\"\"\n    Tests runge_kutta_fehlberg_45 with f(x, y) = x + y.\n    \"\"\"\n    def f(x, y):\n        return x + y\n\n    # Test case where x_final < x_initial should raise ValueError\n    with pytest.raises(ValueError, match=\"The final value of x must be greater than initial value of x.\"):\n        runge_kutta_fehlberg_45(f, 0, 0, 0.2, -1)\n\n    # Test case where step_size <= 0 should raise ValueError\n    with pytest.raises(ValueError, match=\"Step size must be positive.\"):\n        runge_kutta_fehlberg_45(f, 0, 0, 0, 1)\n    with pytest.raises(ValueError, match=\"Step size must be positive.\"):\n        runge_kutta_fehlberg_45(f, 0, 0, -0.1, 1)\n\ndef test_rkf45_integer_step_and_simple_function():\n    \"\"\"\n    Tests the method with an integer step size and a simple linear ODE (f(x, y) = y).\n    The analytical solution for dy/dx = y is y(x) = y_initial * exp(x - x_initial).\n    \"\"\"\n    def f(x, y):\n        return y\n\n    x_initial = 0.0\n    y_initial = 1.0\n    step_size = 0.1\n    x_final = 1.0\n\n    result = runge_kutta_fehlberg_45(f, x_initial, y_initial, step_size, x_final)\n\n    # Check dimensions: n = (1.0 - 0.0) / 0.1 = 10 steps, so n+1 = 11 points\n    assert len(result) == 11\n    assert result[0] == y_initial\n\n    # Check that y increases (since f(x,y)=y, y should grow exponentially)\n    assert result[1] > y_initial\n\ndef test_rkf45_step_size_boundary_condition():\n    \"\"\"\n    Tests the boundary condition where x_final is infinitesimally larger than x_initial,\n    which should result in a single step calculation (n=1).\n    \"\"\"\n    def f(x, y):\n        return x + y\n\n    x_initial = 0.0\n    y_initial = 0.0",
+          "raw_output": "```python\nimport pytest\nimport numpy as np\nfrom source_module import runge_kutta_fehlberg_45\nfrom collections.abc import Callable\n\ndef test_rkf45_known_value_1_plus_y_squared():\n    \"\"\"\n    Tests runge_kutta_fehlberg_45 with f(x, y) = 1 + y^2, checking against the documented result for y[1].\n    \"\"\"\n    def f(x, y):\n        return 1 + y**2\n\n    # Expected value for y[1] is tan(0.2) = 0.2027100937470787\n    expected_y1 = 0.2027100937470787\n    result = runge_kutta_fehlberg_45(f, 0, 0, 0.2, 1)\n    assert len(result) > 1\n    assert np.isclose(result[1], expected_y1)\n\ndef test_rkf45_known_value_x():\n    \"\"\"\n    Tests runge_kutta_fehlberg_45 with f(x, y) = x, checking against the documented result for y[1].\n    \"\"\"\n    def f(x, y):\n        return x\n\n    # Expected value for y[1] is -0.18000000000000002\n    expected_y1 = -0.18000000000000002\n    result = runge_kutta_fehlberg_45(f, -1, 0, 0.2, 0)\n    assert len(result) > 1\n    assert np.isclose(result[1], expected_y1)\n\ndef test_rkf45_known_value_x_plus_y():\n    \"\"\"\n    Tests runge_kutta_fehlberg_45 with f(x, y) = x + y.\n    \"\"\"\n    def f(x, y):\n        return x + y\n\n    # Test case where x_final < x_initial should raise ValueError\n    with pytest.raises(ValueError, match=\"The final value of x must be greater than initial value of x.\"):\n        runge_kutta_fehlberg_45(f, 0, 0, 0.2, -1)\n\n    # Test case where step_size <= 0 should raise ValueError\n    with pytest.raises(ValueError, match=\"Step size must be positive.\"):\n        runge_kutta_fehlberg_45(f, 0, 0, 0, 1)\n    with pytest.raises(ValueError, match=\"Step size must be positive.\"):\n        runge_kutta_fehlberg_45(f, 0, 0, -0.1, 1)\n\ndef test_rkf45_integer_step_and_simple_function():\n    \"\"\"\n    Tests the method with an integer step size and a simple linear ODE (f(x, y) = y).\n    The analytical solution for dy/dx = y is y(x) = y_initial * exp(x - x_initial).\n    \"\"\"\n    def f(x, y):\n        return y\n\n    x_initial = 0.0\n    y_initial = 1.0\n    step_size = 0.1\n    x_final = 1.0\n\n    result = runge_kutta_fehlberg_45(f, x_initial, y_initial, step_size, x_final)\n\n    # Check dimensions: n = (1.0 - 0.0) / 0.1 = 10 steps, so n+1 = 11 points\n    assert len(result) == 11\n    assert result[0] == y_initial\n\n    # Check that y increases (since f(x,y)=y, y should grow exponentially)\n    assert result[1] > y_initial\n\ndef test_rkf45_step_size_boundary_condition():\n    \"\"\"\n    Tests the boundary condition where x_final is infinitesimally larger than x_initial,\n    which should result in a single step calculation (n=1).\n    \"\"\"\n    def f(x, y):\n        return x + y\n\n    x_initial = 0.0\n    y_initial = 0.0",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 5,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_rkf45_known_value_1_plus_y_squared",
+              "test_rkf45_known_value_x",
+              "test_rkf45_known_value_x_plus_y",
+              "test_rkf45_integer_step_and_simple_function",
+              "test_rkf45_step_size_boundary_condition"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpqdy_3tbb\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_rkf45_known_value_1_plus_y_squared PASSED        [ 20%]\ntest_generated.py::test_rkf45_known_value_x PASSED                       [ 40%]\ntest_generated.py::test_rkf45_known_value_x_plus_y PASSED                [ 60%]\ntest_generated.py::test_rkf45_integer_step_and_simple_function PASSED    [ 80%]\ntest_generated.py::test_rkf45_step_size_boundary_condition PASSED        [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n=",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 85.81,
+            "killed": 127,
+            "survived": 21,
+            "timeout": 0,
+            "total_mutants": 148
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_early_stop_pad",
+          "generated_tests": "import pytest\nimport numpy as np\nfrom source_module import runge_kutta_fehlberg_45\nfrom collections.abc import Callable\n\ndef test_rkf45_known_value_1_plus_y_squared():\n    \"\"\"\n    Tests runge_kutta_fehlberg_45 with f(x, y) = 1 + y^2, checking against the documented result for y[1].\n    \"\"\"\n    def f(x, y):\n        return 1 + y**2\n\n    # Expected value for y[1] is tan(0.2) = 0.2027100937470787\n    expected_y1 = 0.2027100937470787\n    result = runge_kutta_fehlberg_45(f, 0, 0, 0.2, 1)\n    assert len(result) > 1\n    assert np.isclose(result[1], expected_y1)\n\ndef test_rkf45_known_value_x():\n    \"\"\"\n    Tests runge_kutta_fehlberg_45 with f(x, y) = x, checking against the documented result for y[1].\n    \"\"\"\n    def f(x, y):\n        return x\n\n    # Expected value for y[1] is -0.18000000000000002\n    expected_y1 = -0.18000000000000002\n    result = runge_kutta_fehlberg_45(f, -1, 0, 0.2, 0)\n    assert len(result) > 1\n    assert np.isclose(result[1], expected_y1)\n\ndef test_rkf45_known_value_x_plus_y():\n    \"\"\"\n    Tests runge_kutta_fehlberg_45 with f(x, y) = x + y.\n    \"\"\"\n    def f(x, y):\n        return x + y\n\n    # Test case where x_final < x_initial should raise ValueError\n    with pytest.raises(ValueError, match=\"The final value of x must be greater than initial value of x.\"):\n        runge_kutta_fehlberg_45(f, 0, 0, 0.2, -1)\n\n    # Test case where step_size <= 0 should raise ValueError\n    with pytest.raises(ValueError, match=\"Step size must be positive.\"):\n        runge_kutta_fehlberg_45(f, 0, 0, 0, 1)\n    with pytest.raises(ValueError, match=\"Step size must be positive.\"):\n        runge_kutta_fehlberg_45(f, 0, 0, -0.1, 1)\n\ndef test_rkf45_integer_step_and_simple_function():\n    \"\"\"\n    Tests the method with an integer step size and a simple linear ODE (f(x, y) = y).\n    The analytical solution for dy/dx = y is y(x) = y_initial * exp(x - x_initial).\n    \"\"\"\n    def f(x, y):\n        return y\n\n    x_initial = 0.0\n    y_initial = 1.0\n    step_size = 0.1\n    x_final = 1.0\n\n    result = runge_kutta_fehlberg_45(f, x_initial, y_initial, step_size, x_final)\n\n    # Check dimensions: n = (1.0 - 0.0) / 0.1 = 10 steps, so n+1 = 11 points\n    assert len(result) == 11\n    assert result[0] == y_initial\n\n    # Check that y increases (since f(x,y)=y, y should grow exponentially)\n    assert result[1] > y_initial\n\ndef test_rkf45_step_size_boundary_condition():\n    \"\"\"\n    Tests the boundary condition where x_final is infinitesimally larger than x_initial,\n    which should result in a single step calculation (n=1).\n    \"\"\"\n    def f(x, y):\n        return x + y\n\n    x_initial = 0.0\n    y_initial = 0.0",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 5,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_rkf45_known_value_1_plus_y_squared",
+              "test_rkf45_known_value_x",
+              "test_rkf45_known_value_x_plus_y",
+              "test_rkf45_integer_step_and_simple_function",
+              "test_rkf45_step_size_boundary_condition"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpqdy_3tbb\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_rkf45_known_value_1_plus_y_squared PASSED        [ 20%]\ntest_generated.py::test_rkf45_known_value_x PASSED                       [ 40%]\ntest_generated.py::test_rkf45_known_value_x_plus_y PASSED                [ 60%]\ntest_generated.py::test_rkf45_integer_step_and_simple_function PASSED    [ 80%]\ntest_generated.py::test_rkf45_step_size_boundary_condition PASSED        [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n=",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 85.81,
+            "killed": 127,
+            "survived": 21,
+            "timeout": 0,
+            "total_mutants": 148
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

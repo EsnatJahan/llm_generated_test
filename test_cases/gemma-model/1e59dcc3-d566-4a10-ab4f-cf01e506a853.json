@@ -1,0 +1,188 @@
+{
+  "code_id": "1e59dcc3-d566-4a10-ab4f-cf01e506a853",
+  "source_code": "from pathlib import Path\n\nimport cv2\nimport numpy as np\nfrom matplotlib import pyplot as plt\n\n\ndef get_rotation(\n    img: np.ndarray, pt1: np.ndarray, pt2: np.ndarray, rows: int, cols: int\n) -> np.ndarray:\n    \"\"\"\n    Get image rotation\n    :param img: np.ndarray\n    :param pt1: 3x2 list\n    :param pt2: 3x2 list\n    :param rows: columns image shape\n    :param cols: rows image shape\n    :return: np.ndarray\n    \"\"\"\n    matrix = cv2.getAffineTransform(pt1, pt2)\n    return cv2.warpAffine(img, matrix, (rows, cols))",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from matplotlib import pyplot\nimport pytest\nimport numpy as np\nfrom pathlib import Path\nimport cv2\nfrom source_module import get_rotation\n\n@pytest.fixture\ndef sample_image():\n    \"\"\"Fixture to create a simple 100x100 grayscale image.\"\"\"\n    # Create a 100x100 image with some gradient data\n    img = np.zeros((100, 100), dtype=np.uint8)\n    img[20:80, 20:80] = 150\n    return img\n\n@pytest.fixture\ndef sample_points():\n    \"\"\"Fixture to create two sets of 3x2 points for affine transformation.\"\"\"\n    # pt1: Start points (e.g., corners of a square)\n    pt1 = np.array([\n        [0, 0],\n        [100, 0],\n        [0, 100]\n    ], dtype=np.float32)\n    # pt2: End points (e.g., rotated corners)\n    pt2 = np.array([\n        [50, 0],\n        [150, 0],\n        [50, 100]\n    ], dtype=np.float32)\n    return pt1, pt2\n\ndef test_get_rotation_basic_transformation(sample_image, sample_points):\n    \"\"\"\n    Test the get_rotation function with standard input to ensure it performs\n    a valid affine transformation and returns an image of the correct size.\n    \"\"\"\n    pt1, pt2 = sample_points\n    rows, cols = 100, 100\n\n    # Perform the rotation\n    rotated_img = get_rotation(sample_image, pt1, pt2, rows, cols)\n\n    # Assert the output type is np.ndarray\n    assert isinstance(rotated_img, np.ndarray)\n\n    # Assert the output shape is correct (rows, cols)\n    assert rotated_img.shape == (rows, cols)\n\n    # Assert that the transformation actually occurred (the image should not be all zeros)\n    # Since the transformation is non-trivial, the output should not be identical to the input\n    # (unless the transformation matrix is identity, which it shouldn't be here).\n    assert not np.array_equal(sample_image, rotated_img)\n\ndef test_get_rotation_identity_transformation(sample_image, sample_points):\n    \"\"\"\n    Test the case where the transformation matrix might be close to identity,\n    or test with points that result in minimal change (though cv2.getAffineTransform\n    is complex, we test the boundary condition of transformation application).\n    \"\"\"\n    # Create points that might result in an identity or near-identity transform\n    # For simplicity, let's use points that map close to themselves if possible,\n    # or just test a known simple case if we can derive one.\n    # Since we rely on cv2, we test with points that define a simple translation/scale if possible.\n\n    # Test with points that define a simple translation (e.g., shift by 10 pixels)\n    pt1_shift = np.array([\n        [0, 0],\n        [100, 0],\n        [0, 100]\n    ], dtype=np.float32)\n    pt2_shift = np.array([\n        [10, 0],\n        [110, 0],\n        [10, 100]\n    ], dtype=np.float32)\n\n    rows, cols = 100, 100\n    rotated_img = get_rotation(sample_image, pt1_shift, pt2_shift, rows, cols)\n\n    assert rotated_img.shape == (rows, cols)\n    # Check if the content has changed due to the shift\n    assert not np.array_equal(sample_image, rotated_img)\n\n\ndef test_get_rotation_boundary_dimensions():\n    \"\"\"\n    Test the function with very small dimensions (edge case for rows and cols).\n    \"\"\"\n    # Small image\n    img = np.ones((5, 5), dtype=np.uint8) * 50\n    # Points defining a simple scale/shift\n    pt1 = np.array([[0, 0], [5, 0], [0, 5]], dtype=np.float32)",
+          "raw_output": "```python\nimport pytest\nimport numpy as np\nfrom pathlib import Path\nimport cv2\nfrom source_module import get_rotation\n\n@pytest.fixture\ndef sample_image():\n    \"\"\"Fixture to create a simple 100x100 grayscale image.\"\"\"\n    # Create a 100x100 image with some gradient data\n    img = np.zeros((100, 100), dtype=np.uint8)\n    img[20:80, 20:80] = 150\n    return img\n\n@pytest.fixture\ndef sample_points():\n    \"\"\"Fixture to create two sets of 3x2 points for affine transformation.\"\"\"\n    # pt1: Start points (e.g., corners of a square)\n    pt1 = np.array([\n        [0, 0],\n        [100, 0],\n        [0, 100]\n    ], dtype=np.float32)\n    # pt2: End points (e.g., rotated corners)\n    pt2 = np.array([\n        [50, 0],\n        [150, 0],\n        [50, 100]\n    ], dtype=np.float32)\n    return pt1, pt2\n\ndef test_get_rotation_basic_transformation(sample_image, sample_points):\n    \"\"\"\n    Test the get_rotation function with standard input to ensure it performs\n    a valid affine transformation and returns an image of the correct size.\n    \"\"\"\n    pt1, pt2 = sample_points\n    rows, cols = 100, 100\n\n    # Perform the rotation\n    rotated_img = get_rotation(sample_image, pt1, pt2, rows, cols)\n\n    # Assert the output type is np.ndarray\n    assert isinstance(rotated_img, np.ndarray)\n\n    # Assert the output shape is correct (rows, cols)\n    assert rotated_img.shape == (rows, cols)\n\n    # Assert that the transformation actually occurred (the image should not be all zeros)\n    # Since the transformation is non-trivial, the output should not be identical to the input\n    # (unless the transformation matrix is identity, which it shouldn't be here).\n    assert not np.array_equal(sample_image, rotated_img)\n\ndef test_get_rotation_identity_transformation(sample_image, sample_points):\n    \"\"\"\n    Test the case where the transformation matrix might be close to identity,\n    or test with points that result in minimal change (though cv2.getAffineTransform\n    is complex, we test the boundary condition of transformation application).\n    \"\"\"\n    # Create points that might result in an identity or near-identity transform\n    # For simplicity, let's use points that map close to themselves if possible,\n    # or just test a known simple case if we can derive one.\n    # Since we rely on cv2, we test with points that define a simple translation/scale if possible.\n\n    # Test with points that define a simple translation (e.g., shift by 10 pixels)\n    pt1_shift = np.array([\n        [0, 0],\n        [100, 0],\n        [0, 100]\n    ], dtype=np.float32)\n    pt2_shift = np.array([\n        [10, 0],\n        [110, 0],\n        [10, 100]\n    ], dtype=np.float32)\n\n    rows, cols = 100, 100\n    rotated_img = get_rotation(sample_image, pt1_shift, pt2_shift, rows, cols)\n\n    assert rotated_img.shape == (rows, cols)\n    # Check if the content has changed due to the shift\n    assert not np.array_equal(sample_image, rotated_img)\n\n\ndef test_get_rotation_boundary_dimensions():\n    \"\"\"\n    Test the function with very small dimensions (edge case for rows and cols).\n    \"\"\"\n    # Small image\n    img = np.ones((5, 5), dtype=np.uint8) * 50\n    # Points defining a simple scale/shift\n    pt1 = np.array([[0, 0], [5, 0], [0, 5]], dtype=np.float32)\n    pt2 = np.array([[1, 0], [6, 0],",
+          "metrics": {
+            "tests_run": 3,
+            "tests_passed": 3,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_get_rotation_basic_transformation",
+              "test_get_rotation_identity_transformation",
+              "test_get_rotation_boundary_dimensions"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp332gfeoj\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 3 items\n\ntest_generated.py::test_get_rotation_basic_transformation PASSED         [ 33%]\ntest_generated.py::test_get_rotation_identity_transformation PASSED      [ 66%]\ntest_generated.py::test_get_rotation_boundary_dimensions PASSED          [100%]\n\n=============================== warnings summary ===============================\n../../usr/local/lib/python3.12/dist-packages/matplotlib/_fontconfig_pattern.py:64\n  /usr/local/lib/python3.12/dist-packages/matplotlib/_fontconfig_pattern.py:64: DeprecationWarning: 'oneOf' deprecated - use 'one_of'\n    prop = Group((name + Suppress(\"=\") + comma_separated(value)) | oneO",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 100.0,
+            "killed": 1,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 1
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_early_stop_pad",
+          "generated_tests": "from matplotlib import pyplot\nimport pytest\nimport numpy as np\nfrom pathlib import Path\nimport cv2\nfrom source_module import get_rotation\n\n@pytest.fixture\ndef sample_image():\n    \"\"\"Fixture to create a simple 100x100 grayscale image.\"\"\"\n    # Create a 100x100 image with some gradient data\n    img = np.zeros((100, 100), dtype=np.uint8)\n    img[20:80, 20:80] = 150\n    return img\n\n@pytest.fixture\ndef sample_points():\n    \"\"\"Fixture to create two sets of 3x2 points for affine transformation.\"\"\"\n    # pt1: Start points (e.g., corners of a square)\n    pt1 = np.array([\n        [0, 0],\n        [100, 0],\n        [0, 100]\n    ], dtype=np.float32)\n    # pt2: End points (e.g., rotated corners)\n    pt2 = np.array([\n        [50, 0],\n        [150, 0],\n        [50, 100]\n    ], dtype=np.float32)\n    return pt1, pt2\n\ndef test_get_rotation_basic_transformation(sample_image, sample_points):\n    \"\"\"\n    Test the get_rotation function with standard input to ensure it performs\n    a valid affine transformation and returns an image of the correct size.\n    \"\"\"\n    pt1, pt2 = sample_points\n    rows, cols = 100, 100\n\n    # Perform the rotation\n    rotated_img = get_rotation(sample_image, pt1, pt2, rows, cols)\n\n    # Assert the output type is np.ndarray\n    assert isinstance(rotated_img, np.ndarray)\n\n    # Assert the output shape is correct (rows, cols)\n    assert rotated_img.shape == (rows, cols)\n\n    # Assert that the transformation actually occurred (the image should not be all zeros)\n    # Since the transformation is non-trivial, the output should not be identical to the input\n    # (unless the transformation matrix is identity, which it shouldn't be here).\n    assert not np.array_equal(sample_image, rotated_img)\n\ndef test_get_rotation_identity_transformation(sample_image, sample_points):\n    \"\"\"\n    Test the case where the transformation matrix might be close to identity,\n    or test with points that result in minimal change (though cv2.getAffineTransform\n    is complex, we test the boundary condition of transformation application).\n    \"\"\"\n    # Create points that might result in an identity or near-identity transform\n    # For simplicity, let's use points that map close to themselves if possible,\n    # or just test a known simple case if we can derive one.\n    # Since we rely on cv2, we test with points that define a simple translation/scale if possible.\n\n    # Test with points that define a simple translation (e.g., shift by 10 pixels)\n    pt1_shift = np.array([\n        [0, 0],\n        [100, 0],\n        [0, 100]\n    ], dtype=np.float32)\n    pt2_shift = np.array([\n        [10, 0],\n        [110, 0],\n        [10, 100]\n    ], dtype=np.float32)\n\n    rows, cols = 100, 100\n    rotated_img = get_rotation(sample_image, pt1_shift, pt2_shift, rows, cols)\n\n    assert rotated_img.shape == (rows, cols)\n    # Check if the content has changed due to the shift\n    assert not np.array_equal(sample_image, rotated_img)\n\n\ndef test_get_rotation_boundary_dimensions():\n    \"\"\"\n    Test the function with very small dimensions (edge case for rows and cols).\n    \"\"\"\n    # Small image\n    img = np.ones((5, 5), dtype=np.uint8) * 50\n    # Points defining a simple scale/shift\n    pt1 = np.array([[0, 0], [5, 0], [0, 5]], dtype=np.float32)",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 3,
+            "tests_passed": 3,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_get_rotation_basic_transformation",
+              "test_get_rotation_identity_transformation",
+              "test_get_rotation_boundary_dimensions"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp332gfeoj\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 3 items\n\ntest_generated.py::test_get_rotation_basic_transformation PASSED         [ 33%]\ntest_generated.py::test_get_rotation_identity_transformation PASSED      [ 66%]\ntest_generated.py::test_get_rotation_boundary_dimensions PASSED          [100%]\n\n=============================== warnings summary ===============================\n../../usr/local/lib/python3.12/dist-packages/matplotlib/_fontconfig_pattern.py:64\n  /usr/local/lib/python3.12/dist-packages/matplotlib/_fontconfig_pattern.py:64: DeprecationWarning: 'oneOf' deprecated - use 'one_of'\n    prop = Group((name + Suppress(\"=\") + comma_separated(value)) | oneO",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 100.0,
+            "killed": 1,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 1
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 3,
+          "it1_tests_passed": 3,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 3,
+          "cur_tests_passed": 3,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from matplotlib import pyplot\nimport pytest\nimport numpy as np\nimport cv2\nfrom pathlib import Path\nfrom source_module import get_rotation\n\n\n@pytest.fixture\ndef sample_image():\n    \"\"\"Fixture to create a simple 100x100 grayscale image.\"\"\"\n    # Create a 100x100 image with some gradient data\n    img = np.zeros((100, 100), dtype=np.uint8)\n    img[20:80, 20:80] = 150\n    return img\n\n@pytest.fixture\ndef pt1_points():\n    \"\"\"Fixture to create two 3x2 points for affine transformation.\"\"\"\n    # Point 1: (x1, y1)\n    pt1 = np.array([[10, 50], [100, 150], [200, 50]])\n    # Point 2: (x2, y2)\n    pt2 = np.array([[120, 55], [220, 155], [320, 55]])\n    return pt1, pt2\n\ndef test_get_rotation_basic_transformation(sample_image, pt1_points):\n    \"\"\"\n    Test if get_rotation correctly applies a transformation using sample points\n    and checks the output shape.\n    \"\"\"\n    pt1, pt2 = pt1_points\n    rows, cols = 100, 100\n    \n    rotated_img = get_rotation(sample_image, pt1, pt2, rows, cols)\n    \n    # Check if the output is a numpy array\n    assert isinstance(rotated_img, np.ndarray)\n    # Check if the output shape matches the requested dimensions\n    assert rotated_img.shape == (rows, cols)\n\ndef test_get_rotation_identity_transformation(sample_image):\n    \"\"\"\n    Test case where the transformation should ideally be an identity (no change),\n    though cv2.getAffineTransform might still produce a matrix.\n    We test if the output is valid and shape is preserved.\n    \"\"\"\n    rows, cols = 50, 50\n    \n    # Define points that might represent an identity or simple translation if possible\n    # For simplicity, using points that are close or define a simple mapping\n    pt1 = np.array([[0, 0], [1, 0], [0, 1]])\n    pt2 = np.array([[1, 0], [2, 0], [1, 1]]) # Simple translation by (1, 0)\n    \n    rotated_img = get_rotation(sample_image, pt1, pt2, rows, cols)\n    \n    assert isinstance(rotated_img, np.ndarray)\n    assert rotated_img.shape == (rows, cols)\n\ndef test_get_rotation_different_dimensions(sample_image, pt1_points):\n    \"\"\"\n    Test rotation with non-square output dimensions (e.g., 200x150).\n    \"\"\"\n    pt1, pt2 = pt1_points\n    rows, cols = 200, 150\n    \n    rotated_img = get_rotation(sample_image, pt1, pt2, rows, cols)\n    \n    assert isinstance(rotated_img, np.ndarray)\n    assert rotated_img.shape == (rows, cols)\n\ndef test_get_rotation_input_type_handling():\n    \"\"\"\n    Test behavior when input image is a different type (e.g., float instead of uint8),\n    assuming cv2 handles the conversion or error appropriately.\n    \"\"\"\n    # Create a float image\n    img_float = np.random.rand(50, 50).astype(np.float32)\n    \n    pt1 = np.array([[0, 0], [1, 0], [0, 1]])\n    pt2 = np.array([[1, 0], [2, 0], [1, 1]])\n    rows, cols = 50, 50\n    \n    # We expect cv2.warpAffine to handle the input type, returning an array.\n    rotated_img = get_rotation(img_float, pt1, pt2, rows, cols)\n    \n    assert isinstance(rotated_img, np.ndarray)\n    assert rotated_img.shape == (rows, cols)",
+          "raw_output": "```python\nimport pytest\nimport numpy as np\nimport cv2\nfrom pathlib import Path\nfrom source_module import get_rotation\n\n\n@pytest.fixture\ndef sample_image():\n    \"\"\"Fixture to create a simple 100x100 grayscale image.\"\"\"\n    # Create a 100x100 image with some gradient data\n    img = np.zeros((100, 100), dtype=np.uint8)\n    img[20:80, 20:80] = 150\n    return img\n\n@pytest.fixture\ndef pt1_points():\n    \"\"\"Fixture to create two 3x2 points for affine transformation.\"\"\"\n    # Point 1: (x1, y1)\n    pt1 = np.array([[10, 50], [100, 150], [200, 50]])\n    # Point 2: (x2, y2)\n    pt2 = np.array([[120, 55], [220, 155], [320, 55]])\n    return pt1, pt2\n\ndef test_get_rotation_basic_transformation(sample_image, pt1_points):\n    \"\"\"\n    Test if get_rotation correctly applies a transformation using sample points\n    and checks the output shape.\n    \"\"\"\n    pt1, pt2 = pt1_points\n    rows, cols = 100, 100\n    \n    rotated_img = get_rotation(sample_image, pt1, pt2, rows, cols)\n    \n    # Check if the output is a numpy array\n    assert isinstance(rotated_img, np.ndarray)\n    # Check if the output shape matches the requested dimensions\n    assert rotated_img.shape == (rows, cols)\n\ndef test_get_rotation_identity_transformation(sample_image):\n    \"\"\"\n    Test case where the transformation should ideally be an identity (no change),\n    though cv2.getAffineTransform might still produce a matrix.\n    We test if the output is valid and shape is preserved.\n    \"\"\"\n    rows, cols = 50, 50\n    \n    # Define points that might represent an identity or simple translation if possible\n    # For simplicity, using points that are close or define a simple mapping\n    pt1 = np.array([[0, 0], [1, 0], [0, 1]])\n    pt2 = np.array([[1, 0], [2, 0], [1, 1]]) # Simple translation by (1, 0)\n    \n    rotated_img = get_rotation(sample_image, pt1, pt2, rows, cols)\n    \n    assert isinstance(rotated_img, np.ndarray)\n    assert rotated_img.shape == (rows, cols)\n\ndef test_get_rotation_different_dimensions(sample_image, pt1_points):\n    \"\"\"\n    Test rotation with non-square output dimensions (e.g., 200x150).\n    \"\"\"\n    pt1, pt2 = pt1_points\n    rows, cols = 200, 150\n    \n    rotated_img = get_rotation(sample_image, pt1, pt2, rows, cols)\n    \n    assert isinstance(rotated_img, np.ndarray)\n    assert rotated_img.shape == (rows, cols)\n\ndef test_get_rotation_input_type_handling():\n    \"\"\"\n    Test behavior when input image is a different type (e.g., float instead of uint8),\n    assuming cv2 handles the conversion or error appropriately.\n    \"\"\"\n    # Create a float image\n    img_float = np.random.rand(50, 50).astype(np.float32)\n    \n    pt1 = np.array([[0, 0], [1, 0], [0, 1]])\n    pt2 = np.array([[1, 0], [2, 0], [1, 1]])\n    rows, cols = 50, 50\n    \n    # We expect cv2.warpAffine to handle the input type, returning an array.\n    rotated_img = get_rotation(img_float, pt1, pt2, rows, cols)\n    \n    assert isinstance(rotated_img, np.ndarray)\n    assert rotated_img.shape == (rows, cols)\n```",
+          "metrics": {
+            "tests_run": 4,
+            "tests_passed": 0,
+            "tests_failed": 4,
+            "passed_test_names": [],
+            "failed_test_names": [
+              "test_get_rotation_basic_transformation",
+              "test_get_rotation_identity_transformation",
+              "test_get_rotation_different_dimensions",
+              "test_get_rotation_input_type_handling"
+            ],
+            "line_coverage": 85.71,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpvwiqsm6z\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 4 items\n\ntest_generated.py::test_get_rotation_basic_transformation FAILED         [ 25%]\ntest_generated.py::test_get_rotation_identity_transformation FAILED      [ 50%]\ntest_generated.py::test_get_rotation_different_dimensions FAILED         [ 75%]\ntest_generated.py::test_get_rotation_input_type_handling FAILED          [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpvwiqsm6z/source_module.py:20: cv2.error: OpenCV(4.12.0) /io/opencv/modules/imgproc/src/imgwarp.cpp:3572: error: (-215:Assertion failed) src.checkVector(2, CV_32F) == 3 && dst.checkVector(2, CV_32F) =",
+            "assertion_errors": "",
+            "missing_lines": [
+              21
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from matplotlib import pyplot\nimport pytest\nimport numpy as np\nimport cv2\nfrom pathlib import Path\nfrom source_module import get_rotation\n\n\n@pytest.fixture\ndef sample_image():\n    \"\"\"Fixture to create a simple 100x100 grayscale image.\"\"\"\n    # Create a 100x100 image with some gradient data\n    img = np.zeros((100, 100), dtype=np.uint8)\n    img[20:80, 20:80] = 150\n    return img\n\n@pytest.fixture\ndef pt1_points():\n    \"\"\"Fixture to create two 3x2 points for affine transformation.\"\"\"\n    # Point 1: (x1, y1)\n    pt1 = np.array([[10, 50], [100, 150], [200, 50]])\n    # Point 2: (x2, y2)\n    pt2 = np.array([[120, 55], [220, 155], [320, 55]])\n    return pt1, pt2\n\ndef test_get_rotation_basic_transformation(sample_image, pt1_points):\n    \"\"\"\n    Test if get_rotation correctly applies a transformation using sample points\n    and checks the output shape.\n    \"\"\"\n    pt1, pt2 = pt1_points\n    rows, cols = 100, 100\n    \n    rotated_img = get_rotation(sample_image, pt1, pt2, rows, cols)\n    \n    # Check if the output is a numpy array\n    assert isinstance(rotated_img, np.ndarray)\n    # Check if the output shape matches the requested dimensions\n    assert rotated_img.shape == (rows, cols)\n\ndef test_get_rotation_identity_transformation(sample_image):\n    \"\"\"\n    Test case where the transformation should ideally be an identity (no change),\n    though cv2.getAffineTransform might still produce a matrix.\n    We test if the output is valid and shape is preserved.\n    \"\"\"\n    rows, cols = 50, 50\n    \n    # Define points that might represent an identity or simple translation if possible\n    # For simplicity, using points that are close or define a simple mapping\n    pt1 = np.array([[0, 0], [1, 0], [0, 1]])\n    pt2 = np.array([[1, 0], [2, 0], [1, 1]]) # Simple translation by (1, 0)\n    \n    rotated_img = get_rotation(sample_image, pt1, pt2, rows, cols)\n    \n    assert isinstance(rotated_img, np.ndarray)\n    assert rotated_img.shape == (rows, cols)\n\ndef test_get_rotation_different_dimensions(sample_image, pt1_points):\n    \"\"\"\n    Test rotation with non-square output dimensions (e.g., 200x150).\n    \"\"\"\n    pt1, pt2 = pt1_points\n    rows, cols = 200, 150\n    \n    rotated_img = get_rotation(sample_image, pt1, pt2, rows, cols)\n    \n    assert isinstance(rotated_img, np.ndarray)\n    assert rotated_img.shape == (rows, cols)\n\ndef test_get_rotation_input_type_handling():\n    \"\"\"\n    Test behavior when input image is a different type (e.g., float instead of uint8),\n    assuming cv2 handles the conversion or error appropriately.\n    \"\"\"\n    # Create a float image\n    img_float = np.random.rand(50, 50).astype(np.float32)\n    \n    pt1 = np.array([[0, 0], [1, 0], [0, 1]])\n    pt2 = np.array([[1, 0], [2, 0], [1, 1]])\n    rows, cols = 50, 50\n    \n    # We expect cv2.warpAffine to handle the input type, returning an array.\n    rotated_img = get_rotation(img_float, pt1, pt2, rows, cols)\n    \n    assert isinstance(rotated_img, np.ndarray)\n    assert rotated_img.shape == (rows, cols)\n\n# --- New tests from Iteration 2 ---\nfrom matplotlib import pyplot\nfrom pathlib import Path\nimport pytest\nfrom unittest.mock import patch\nimport numpy as np\nimport cv2\nfrom source_module import get_rotation\n\n@pytest.fixture\ndef dummy_image():\n    \"\"\"Fixture to create a simple 10x10 grayscale image.\"\"\"\n    return np.zeros((10, 10), dtype=np.uint8)\n\n@pytest.fixture\ndef dummy_points():\n    \"\"\"Fixture to create dummy 3x2 points for transformation.\"\"\"\n    # pt1 and pt2 must be arrays/lists compatible with cv2.getAffineTransform\n    pt1 = np.array([[1, 2], [3, 4], [5, 6]])\n    pt2 = np.array([[7, 8], [9, 10], [11, 12]])\n    return pt1, pt2\n\ndef test_get_rotation_basic_transformation(dummy_image, dummy_points):\n    \"\"\"\n    FIX: This test was likely failing due to incorrect shape handling or data types\n    in the transformation parameters, leading to the cv2.error assertion failure.\n    We use dummy data to ensure the function executes the warpAffine correctly.\n    \"\"\"\n    pt1, pt2 = dummy_points\n    rows, cols = 10, 10\n\n    # Since cv2.getAffineTransform returns a 2x3 matrix (or similar structure),\n    # we ensure inputs match expected types (np.ndarray).\n    rotated_img = get_rotation(dummy_image, pt1, pt2, rows, cols)\n\n    # Assert that the output image has the expected dimensions\n    assert rotated_img.shape == (rows, cols)\n    # Assert that the output is not entirely black (indicating transformation occurred)\n    # Since the input is zeros, the output should still be zeros unless the transform\n    # maps non-zero areas, but we check the shape and type primarily.\n    assert isinstance(rotated_img, np.ndarray)\n    assert rotated_img.dtype == np.uint8\n\ndef test_get_rotation_identity_transformation(dummy_image, dummy_points):\n    \"\"\"\n    FIX: This test checks the identity transformation case. If pt1 and pt2 are\n    identical, the transformation matrix should be the identity, and the output\n    image should match the input image.\n    \"\"\"\n    # FIX: Create identical points to simulate an identity transformation.\n    pt1 = np.array([[1, 2], [3, 4], [5, 6]])\n    pt2 = np.array([[1, 2], [3, 4], [5, 6]])\n    rows, cols = 10, 10\n\n    original_img = np.ones((rows, cols), dtype=np.uint8) * 100\n    rotated_img = get_rotation(original_img, pt1, pt2, rows, cols)\n\n    # Assert that the output image is identical to the input image\n    np.testing.assert_array_equal(rotated_img, original_img)\n\ndef test_get_rotation_different_dimensions(dummy_image, dummy_points):\n    \"\"\"\n    FIX: This test specifically targets the failure case related to dimension mismatch\n    mentioned in the previous test failures. We test with different input dimensions\n    to ensure warpAffine handles the output size correctly based on (rows, cols).\n    \"\"\"\n    pt1, pt2 = dummy_points\n    rows, cols = 50, 75  # Different dimensions\n\n    rotated_img = get_rotation(dummy_image, pt1, pt2, rows, cols)\n\n    # Assert that the output image has the specified dimensions (50, 75)\n    assert rotated_img.shape == (rows, cols)\n    assert isinstance(rotated_img, np.ndarray)\n\ndef test_get_rotation_input_type_handling():\n    \"\"\"\n    FIX: This test addresses the failure related to input type handling. The function\n    expects np.ndarray for img, and np.ndarray for pt1/pt2. We test with slightly\n    different but valid NumPy array shapes to ensure robustness.\n    \"\"\"\n    # FIX: Create valid numpy arrays for all inputs\n    img = np.random.randint(0, 256, size=(20, 30), dtype=np.uint8)\n    pt1 = np.array([[0.0, 0.0], [1.0, 1.0], [2.0, 2.0]])",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nimport numpy as np\nimport cv2\nfrom source_module import get_rotation\n\n@pytest.fixture\ndef dummy_image():\n    \"\"\"Fixture to create a simple 10x10 grayscale image.\"\"\"\n    return np.zeros((10, 10), dtype=np.uint8)\n\n@pytest.fixture\ndef dummy_points():\n    \"\"\"Fixture to create dummy 3x2 points for transformation.\"\"\"\n    # pt1 and pt2 must be arrays/lists compatible with cv2.getAffineTransform\n    pt1 = np.array([[1, 2], [3, 4], [5, 6]])\n    pt2 = np.array([[7, 8], [9, 10], [11, 12]])\n    return pt1, pt2\n\ndef test_get_rotation_basic_transformation(dummy_image, dummy_points):\n    \"\"\"\n    FIX: This test was likely failing due to incorrect shape handling or data types\n    in the transformation parameters, leading to the cv2.error assertion failure.\n    We use dummy data to ensure the function executes the warpAffine correctly.\n    \"\"\"\n    pt1, pt2 = dummy_points\n    rows, cols = 10, 10\n\n    # Since cv2.getAffineTransform returns a 2x3 matrix (or similar structure),\n    # we ensure inputs match expected types (np.ndarray).\n    rotated_img = get_rotation(dummy_image, pt1, pt2, rows, cols)\n\n    # Assert that the output image has the expected dimensions\n    assert rotated_img.shape == (rows, cols)\n    # Assert that the output is not entirely black (indicating transformation occurred)\n    # Since the input is zeros, the output should still be zeros unless the transform\n    # maps non-zero areas, but we check the shape and type primarily.\n    assert isinstance(rotated_img, np.ndarray)\n    assert rotated_img.dtype == np.uint8\n\ndef test_get_rotation_identity_transformation(dummy_image, dummy_points):\n    \"\"\"\n    FIX: This test checks the identity transformation case. If pt1 and pt2 are\n    identical, the transformation matrix should be the identity, and the output\n    image should match the input image.\n    \"\"\"\n    # FIX: Create identical points to simulate an identity transformation.\n    pt1 = np.array([[1, 2], [3, 4], [5, 6]])\n    pt2 = np.array([[1, 2], [3, 4], [5, 6]])\n    rows, cols = 10, 10\n\n    original_img = np.ones((rows, cols), dtype=np.uint8) * 100\n    rotated_img = get_rotation(original_img, pt1, pt2, rows, cols)\n\n    # Assert that the output image is identical to the input image\n    np.testing.assert_array_equal(rotated_img, original_img)\n\ndef test_get_rotation_different_dimensions(dummy_image, dummy_points):\n    \"\"\"\n    FIX: This test specifically targets the failure case related to dimension mismatch\n    mentioned in the previous test failures. We test with different input dimensions\n    to ensure warpAffine handles the output size correctly based on (rows, cols).\n    \"\"\"\n    pt1, pt2 = dummy_points\n    rows, cols = 50, 75  # Different dimensions\n\n    rotated_img = get_rotation(dummy_image, pt1, pt2, rows, cols)\n\n    # Assert that the output image has the specified dimensions (50, 75)\n    assert rotated_img.shape == (rows, cols)\n    assert isinstance(rotated_img, np.ndarray)\n\ndef test_get_rotation_input_type_handling():\n    \"\"\"\n    FIX: This test addresses the failure related to input type handling. The function\n    expects np.ndarray for img, and np.ndarray for pt1/pt2. We test with slightly\n    different but valid NumPy array shapes to ensure robustness.\n    \"\"\"\n    # FIX: Create valid numpy arrays for all inputs\n    img = np.random.randint(0, 256, size=(20, 30), dtype=np.uint8)\n    pt1 = np.array([[0.0, 0.0], [1.0, 1.0], [2.0, 2.0]])\n    pt2 = np.array([[1",
+          "metrics": {
+            "tests_run": 4,
+            "tests_passed": 1,
+            "tests_failed": 3,
+            "passed_test_names": [
+              "test_get_rotation_input_type_handling"
+            ],
+            "failed_test_names": [
+              "test_get_rotation_basic_transformation",
+              "test_get_rotation_identity_transformation",
+              "test_get_rotation_different_dimensions"
+            ],
+            "line_coverage": 85.71,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp6kd9fkox\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 4 items\n\ntest_generated.py::test_get_rotation_basic_transformation FAILED         [ 25%]\ntest_generated.py::test_get_rotation_identity_transformation FAILED      [ 50%]\ntest_generated.py::test_get_rotation_different_dimensions FAILED         [ 75%]\ntest_generated.py::test_get_rotation_input_type_handling PASSED          [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmp6kd9fkox/source_module.py:20: cv2.error: OpenCV(4.12.0) /io/opencv/modules/imgproc/src/imgwarp.cpp:3572: error: (-215:Assertion failed) src.checkVector(2, CV_32F) == 3 && dst.checkVector(2, CV_32F) =",
+            "assertion_errors": "",
+            "missing_lines": [
+              21
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 1,
+            "timeout": 0,
+            "total_mutants": 1
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 4,
+          "it1_tests_passed": 0,
+          "it1_pass_rate": 0.0,
+          "cur_tests_generated": 4,
+          "cur_tests_passed": 0,
+          "cur_pass_rate": 0.0,
+          "fixed_tests": 0,
+          "cov_it1": 85.71,
+          "cov_current": 85.71,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 4,
+          "it1_tests_passed": 0,
+          "it1_pass_rate": 0.0,
+          "cur_tests_generated": 4,
+          "cur_tests_passed": 1,
+          "cur_pass_rate": 25.0,
+          "fixed_tests": 1,
+          "cov_it1": 85.71,
+          "cov_current": 85.71,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

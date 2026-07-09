@@ -1,0 +1,269 @@
+{
+  "code_id": "5ca03009-c18d-482e-ab2f-127b4bac3960",
+  "source_code": "\"\"\"\nGcd of N Numbers\nReference: https://en.wikipedia.org/wiki/Greatest_common_divisor\n\"\"\"\n\nfrom collections import Counter\n\n\ndef get_factors(\n    number: int, factors: Counter | None = None, factor: int = 2\n) -> Counter:\n    \"\"\"\n    this is a recursive function for get all factors of number\n    >>> get_factors(45)\n    Counter({3: 2, 5: 1})\n    >>> get_factors(2520)\n    Counter({2: 3, 3: 2, 5: 1, 7: 1})\n    >>> get_factors(23)\n    Counter({23: 1})\n    >>> get_factors(0)\n    Traceback (most recent call last):\n        ...\n    TypeError: number must be integer and greater than zero\n    >>> get_factors(-1)\n    Traceback (most recent call last):\n        ...\n    TypeError: number must be integer and greater than zero\n    >>> get_factors(1.5)\n    Traceback (most recent call last):\n        ...\n    TypeError: number must be integer and greater than zero\n\n    factor can be all numbers from 2 to number that we check if number % factor == 0\n    if it is equal to zero, we check again with number // factor\n    else we increase factor by one\n    \"\"\"\n\n    match number:\n        case int(number) if number == 1:\n            return Counter({1: 1})\n        case int(num) if number > 0:\n            number = num\n        case _:\n            raise TypeError(\"number must be integer and greater than zero\")\n\n    factors = factors or Counter()\n\n    if number == factor:  # break condition\n        # all numbers are factors of itself\n        factors[factor] += 1\n        return factors\n\n    if number % factor > 0:\n        # if it is greater than zero\n        # so it is not a factor of number and we check next number\n        return get_factors(number, factors, factor + 1)\n\n    factors[factor] += 1\n    # else we update factors (that is Counter(dict-like) type) and check again\n    return get_factors(number // factor, factors, factor)\n\n\ndef get_greatest_common_divisor(*numbers: int) -> int:\n    \"\"\"\n    get gcd of n numbers:\n    >>> get_greatest_common_divisor(18, 45)\n    9\n    >>> get_greatest_common_divisor(23, 37)\n    1\n    >>> get_greatest_common_divisor(2520, 8350)\n    10\n    >>> get_greatest_common_divisor(-10, 20)\n    Traceback (most recent call last):\n        ...\n    Exception: numbers must be integer and greater than zero\n    >>> get_greatest_common_divisor(1.5, 2)\n    Traceback (most recent call last):\n        ...\n    Exception: numbers must be integer and greater than zero\n    >>> get_greatest_common_divisor(1, 2, 3, 4, 5, 6, 7, 8, 9, 10)\n    1\n    >>> get_greatest_common_divisor(\"1\", 2, 3, 4, 5, 6, 7, 8, 9, 10)\n    Traceback (most recent call last):\n        ...\n    Exception: numbers must be integer and greater than zero\n    \"\"\"\n\n    # we just need factors, not numbers itself\n    try:\n        same_factors, *factors = map(get_factors, numbers)\n    except TypeError as e:\n        raise Exception(\"numbers must be integer and greater than zero\") from e\n\n    for factor in factors:\n        same_factors &= factor\n        # get common factor between all\n        # `&` return common elements with smaller value (for Counter type)\n\n    # now, same_factors is something like {2: 2, 3: 4} that means 2 * 2 * 3 * 3 * 3 * 3\n    mult = 1\n    # power each factor and multiply\n    # for {2: 2, 3: 4}, it is [4, 81] and then 324\n    for m in [factor**power for factor, power in same_factors.items()]:\n        mult *= m\n    return mult",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom collections import Counter\nfrom source_module import get_factors, get_greatest_common_divisor\n\ndef test_get_factors_positive_integer_standard():\n    \"\"\"Test get_factors with a standard positive integer (45).\"\"\"\n    expected = Counter({3: 2, 5: 1})\n    assert get_factors(45) == expected\n\ndef test_get_factors_positive_integer_highly_composite():\n    \"\"\"Test get_factors with a highly composite number (2520).\"\"\"\n    expected = Counter({2: 3, 3: 2, 5: 1, 7: 1})\n    assert get_factors(2520) == expected\n\ndef test_get_factors_positive_integer_prime():\n    \"\"\"Test get_factors with a prime number (23).\"\"\"\n    expected = Counter({23: 1})\n    assert get_factors(23) == expected\n\ndef test_get_factors_positive_integer_one():\n    \"\"\"Test get_factors with 1.\"\"\"\n    expected = Counter({1: 1})\n    assert get_factors(1) == expected\n\ndef test_get_factors_edge_case_zero():\n    \"\"\"Test get_factors with 0, expecting TypeError.\"\"\"\n    with pytest.raises(TypeError, match=\"number must be integer and greater than zero\"):\n        get_factors(0)\n\ndef test_get_factors_edge_case_negative():\n    \"\"\"Test get_factors with a negative number, expecting TypeError.\"\"\"\n    with pytest.raises(TypeError, match=\"number must be integer and greater than zero\"):\n        get_factors(-1)\n\ndef test_get_factors_edge_case_float():\n    \"\"\"Test get_factors with a float, expecting TypeError.\"\"\"\n    with pytest.raises(TypeError, match=\"number must be integer and greater than zero\"):\n        get_factors(1.5)\n\ndef test_get_factors_with_custom_factor_start():\n    \"\"\"Test get_factors starting with a factor greater than 2.\"\"\"\n    # Factors of 12: 2, 3, 4, 6, 12\n    # If starting factor is 3:\n    # 12 % 3 == 0 -> factors[3]+=1, recurse(4)\n    # 4 % 3 != 0 -> recurse(4, factor=4)\n    # 4 == 4 -> factors[4]+=1, return\n    # 12 % 4 == 0 -> factors[4]+=1, recurse(3) -> (This path is complex, let's rely on known behavior or simpler cases)\n    \n    # Testing with 12, starting factor 3\n    # 12 % 3 == 0 -> factors={3:1}, recurse(4)\n    # 4 % 4 == 0 -> factors={3:1, 4:1}, return\n    expected = Counter({3: 1, 4: 1})\n    assert get_factors(12, factor=3) == expected\n\ndef test_get_factors_with_custom_factor_none():\n    \"\"\"Test get_factors when factors is None (default behavior).\"\"\"\n    expected = Counter({2: 3, 3: 2, 5: 1, 7: 1})\n    assert get_factors(2520, factors=None) == expected\n\ndef test_get_factors_with_existing_factors():\n    \"\"\"Test get_factors when an initial factor counter is provided.\"\"\"\n    # Test with 45, starting with factor 2 (which shouldn't be a factor)\n    # 45 % 2 != 0 -> recurse(45, factor=3)\n    # 45 % 3 == 0 -> factors={3:1}, recurse(15)\n    # 15 % 3 == 0 -> factors={3:2}, recurse(5)\n    # 5 % 3 != 0 -> recurse(5, factor=4)\n    # 5 % 4 != 0 -> recurse(5, factor=5)\n    # 5 == 5 -> factors={3:2, 5:1}, return\n    expected = Counter({3: 2, 5: 1})\n    assert get_factors(45, factors=Counter(), factor=2) == expected",
+          "raw_output": "```python\nimport pytest\nfrom collections import Counter\nfrom source_module import get_factors, get_greatest_common_divisor\n\ndef test_get_factors_positive_integer_standard():\n    \"\"\"Test get_factors with a standard positive integer (45).\"\"\"\n    expected = Counter({3: 2, 5: 1})\n    assert get_factors(45) == expected\n\ndef test_get_factors_positive_integer_highly_composite():\n    \"\"\"Test get_factors with a highly composite number (2520).\"\"\"\n    expected = Counter({2: 3, 3: 2, 5: 1, 7: 1})\n    assert get_factors(2520) == expected\n\ndef test_get_factors_positive_integer_prime():\n    \"\"\"Test get_factors with a prime number (23).\"\"\"\n    expected = Counter({23: 1})\n    assert get_factors(23) == expected\n\ndef test_get_factors_positive_integer_one():\n    \"\"\"Test get_factors with 1.\"\"\"\n    expected = Counter({1: 1})\n    assert get_factors(1) == expected\n\ndef test_get_factors_edge_case_zero():\n    \"\"\"Test get_factors with 0, expecting TypeError.\"\"\"\n    with pytest.raises(TypeError, match=\"number must be integer and greater than zero\"):\n        get_factors(0)\n\ndef test_get_factors_edge_case_negative():\n    \"\"\"Test get_factors with a negative number, expecting TypeError.\"\"\"\n    with pytest.raises(TypeError, match=\"number must be integer and greater than zero\"):\n        get_factors(-1)\n\ndef test_get_factors_edge_case_float():\n    \"\"\"Test get_factors with a float, expecting TypeError.\"\"\"\n    with pytest.raises(TypeError, match=\"number must be integer and greater than zero\"):\n        get_factors(1.5)\n\ndef test_get_factors_with_custom_factor_start():\n    \"\"\"Test get_factors starting with a factor greater than 2.\"\"\"\n    # Factors of 12: 2, 3, 4, 6, 12\n    # If starting factor is 3:\n    # 12 % 3 == 0 -> factors[3]+=1, recurse(4)\n    # 4 % 3 != 0 -> recurse(4, factor=4)\n    # 4 == 4 -> factors[4]+=1, return\n    # 12 % 4 == 0 -> factors[4]+=1, recurse(3) -> (This path is complex, let's rely on known behavior or simpler cases)\n    \n    # Testing with 12, starting factor 3\n    # 12 % 3 == 0 -> factors={3:1}, recurse(4)\n    # 4 % 4 == 0 -> factors={3:1, 4:1}, return\n    expected = Counter({3: 1, 4: 1})\n    assert get_factors(12, factor=3) == expected\n\ndef test_get_factors_with_custom_factor_none():\n    \"\"\"Test get_factors when factors is None (default behavior).\"\"\"\n    expected = Counter({2: 3, 3: 2, 5: 1, 7: 1})\n    assert get_factors(2520, factors=None) == expected\n\ndef test_get_factors_with_existing_factors():\n    \"\"\"Test get_factors when an initial factor counter is provided.\"\"\"\n    # Test with 45, starting with factor 2 (which shouldn't be a factor)\n    # 45 % 2 != 0 -> recurse(45, factor=3)\n    # 45 % 3 == 0 -> factors={3:1}, recurse(15)\n    # 15 % 3 == 0 -> factors={3:2}, recurse(5)\n    # 5 % 3 != 0 -> recurse(5, factor=4)\n    # 5 % 4 != 0 -> recurse(5, factor=5)\n    # 5 == 5 -> factors={3:2, 5:1}, return\n    expected = Counter({3: 2, 5: 1})\n    assert get_factors(45, factors=Counter(), factor=2) == expected\n\n\ndef test_get_greatest_common_divisor_standard_case_1",
+          "metrics": {
+            "tests_run": 10,
+            "tests_passed": 10,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_get_factors_positive_integer_standard",
+              "test_get_factors_positive_integer_highly_composite",
+              "test_get_factors_positive_integer_prime",
+              "test_get_factors_positive_integer_one",
+              "test_get_factors_edge_case_zero",
+              "test_get_factors_edge_case_negative",
+              "test_get_factors_edge_case_float",
+              "test_get_factors_with_custom_factor_start",
+              "test_get_factors_with_custom_factor_none",
+              "test_get_factors_with_existing_factors"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 64.29,
+            "branch_coverage": 66.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmph5m4stj5\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 10 items\n\ntest_generated.py::test_get_factors_positive_integer_standard PASSED     [ 10%]\ntest_generated.py::test_get_factors_positive_integer_highly_composite PASSED [ 20%]\ntest_generated.py::test_get_factors_positive_integer_prime PASSED        [ 30%]\ntest_generated.py::test_get_factors_positive_integer_one PASSED          [ 40%]\ntest_generated.py::test_get_factors_edge_case_zero PASSED                [ 50%]\ntest_generated.py::test_get_factors_edge_case_negative PASSED            [ 60%]\ntest_generated.py::test_get_factors_edge_case_float PASSED               [ 70%]\ntest_generated.py::test_get_factors_with_cus",
+            "assertion_errors": "",
+            "missing_lines": [
+              89,
+              90,
+              91,
+              92,
+              94,
+              95,
+              100,
+              103,
+              104,
+              105
+            ],
+            "missing_branches": [
+              "94->95",
+              "94->100",
+              "103->104",
+              "103->105"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom collections import Counter\nfrom source_module import get_factors, get_greatest_common_divisor\n\ndef test_get_factors_positive_integer_standard():\n    \"\"\"Test get_factors with a standard positive integer (45).\"\"\"\n    expected = Counter({3: 2, 5: 1})\n    assert get_factors(45) == expected\n\ndef test_get_factors_positive_integer_highly_composite():\n    \"\"\"Test get_factors with a highly composite number (2520).\"\"\"\n    expected = Counter({2: 3, 3: 2, 5: 1, 7: 1})\n    assert get_factors(2520) == expected\n\ndef test_get_factors_positive_integer_prime():\n    \"\"\"Test get_factors with a prime number (23).\"\"\"\n    expected = Counter({23: 1})\n    assert get_factors(23) == expected\n\ndef test_get_factors_positive_integer_one():\n    \"\"\"Test get_factors with 1.\"\"\"\n    expected = Counter({1: 1})\n    assert get_factors(1) == expected\n\ndef test_get_factors_edge_case_zero():\n    \"\"\"Test get_factors with 0, expecting TypeError.\"\"\"\n    with pytest.raises(TypeError, match=\"number must be integer and greater than zero\"):\n        get_factors(0)\n\ndef test_get_factors_edge_case_negative():\n    \"\"\"Test get_factors with a negative number, expecting TypeError.\"\"\"\n    with pytest.raises(TypeError, match=\"number must be integer and greater than zero\"):\n        get_factors(-1)\n\ndef test_get_factors_edge_case_float():\n    \"\"\"Test get_factors with a float, expecting TypeError.\"\"\"\n    with pytest.raises(TypeError, match=\"number must be integer and greater than zero\"):\n        get_factors(1.5)\n\ndef test_get_factors_with_custom_factor_start():\n    \"\"\"Test get_factors starting with a factor greater than 2.\"\"\"\n    # Factors of 12: 2, 3, 4, 6, 12\n    # If starting factor is 3:\n    # 12 % 3 == 0 -> factors[3]+=1, recurse(4)\n    # 4 % 3 != 0 -> recurse(4, factor=4)\n    # 4 == 4 -> factors[4]+=1, return\n    # 12 % 4 == 0 -> factors[4]+=1, recurse(3) -> (This path is complex, let's rely on known behavior or simpler cases)\n    \n    # Testing with 12, starting factor 3\n    # 12 % 3 == 0 -> factors={3:1}, recurse(4)\n    # 4 % 4 == 0 -> factors={3:1, 4:1}, return\n    expected = Counter({3: 1, 4: 1})\n    assert get_factors(12, factor=3) == expected\n\ndef test_get_factors_with_custom_factor_none():\n    \"\"\"Test get_factors when factors is None (default behavior).\"\"\"\n    expected = Counter({2: 3, 3: 2, 5: 1, 7: 1})\n    assert get_factors(2520, factors=None) == expected\n\ndef test_get_factors_with_existing_factors():\n    \"\"\"Test get_factors when an initial factor counter is provided.\"\"\"\n    # Test with 45, starting with factor 2 (which shouldn't be a factor)\n    # 45 % 2 != 0 -> recurse(45, factor=3)\n    # 45 % 3 == 0 -> factors={3:1}, recurse(15)\n    # 15 % 3 == 0 -> factors={3:2}, recurse(5)\n    # 5 % 3 != 0 -> recurse(5, factor=4)\n    # 5 % 4 != 0 -> recurse(5, factor=5)\n    # 5 == 5 -> factors={3:2, 5:1}, return\n    expected = Counter({3: 2, 5: 1})\n    assert get_factors(45, factors=Counter(), factor=2) == expected\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom collections import Counter\nfrom source_module import get_factors, get_greatest_common_divisor\n\ndef test_get_factors_recursive_path_success():\n    \"\"\"\n    FIX: Testing the recursive path where number % factor > 0, ensuring it correctly calls\n    get_factors with factor + 1. This covers the 'else we increase factor by one' logic.\n    \"\"\"\n    # Test case: number = 10, factor starts at 2. 10 % 2 == 0. factors[2] += 1. Recurse with get_factors(5, factors, 2).\n    # get_factors(5, factors, 2): 5 % 2 != 0. Recurse with get_factors(5, factors, 3).\n    # get_factors(5, factors, 3): 5 % 3 != 0. Recurse with get_factors(5, factors, 4).\n    # get_factors(5, factors, 4): 5 % 4 != 0. Recurse with get_factors(5, factors, 5).\n    # get_factors(5, factors, 5): 5 == 5. factors[5] += 1. Returns factors.\n    \n    result = get_factors(10)\n    expected = Counter({2: 1, 5: 1})\n    assert result == expected\n\ndef test_get_factors_boundary_case_one():\n    \"\"\"\n    Testing the base case for number = 1, which should return Counter({1: 1}).\n    This covers the first match case in the function.\n    \"\"\"\n    result = get_factors(1)\n    expected = Counter({1: 1})\n    assert result == expected\n\ndef test_get_factors_edge_case_zero_raises_type_error():\n    \"\"\"\n    Testing the case where number is 0, which should raise a TypeError as per doctest.\n    This covers the initial match case handling for non-positive numbers.\n    \"\"\"\n    with pytest.raises(TypeError, match=\"number must be integer and greater than zero\"):\n        get_factors(0)\n\ndef test_get_factors_edge_case_negative_raises_type_error():\n    \"\"\"\n    Testing the case where number is negative, which should raise a TypeError as per doctest.\n    This covers the initial match case handling for non-positive numbers.\n    \"\"\"\n    with pytest.raises(TypeError, match=\"number must be integer and greater than zero\"):\n        get_factors(-1)\n\ndef test_get_factors_edge_case_float_raises_type_error():\n    \"\"\"\n    Testing the case where number is a float, which should raise a TypeError as per doctest.\n    This covers the initial match case handling for non-integer numbers.\n    \"\"\"\n    with pytest.raises(TypeError, match=\"number must be integer and greater than zero\"):\n        get_factors(1.5)\n\ndef test_get_factors_with_initial_factors_argument():\n    \"\"\"\n    Testing the function when an initial 'factors' Counter is provided, ensuring it is used correctly.\n    This tests the initialization logic: factors = factors or Counter().\n    \"\"\"\n    initial_factors = Counter({2: 10})\n    # get_factors(12, factors=initial_factors, factor=2)\n    # 12 % 2 == 0. factors[2] becomes 11. Recurse with get_factors(6, initial_factors, 2).\n    # 6 % 2 == 0. factors[2] becomes 12. Recurse with get_factors(3, initial_factors, 2).\n    # 3 % 2 != 0. Recurse with get_factors(3, initial_factors, 3).\n    # 3 == 3. factors[3] becomes 1. Returns updated factors.\n    \n    result = get_factors(12, factors=initial_factors, factor=2)\n    expected = Counter({2: 12, 3: 1})\n    assert result == expected\n\ndef test_get_greatest_common_divisor_standard_case_18_45():\n    \"\"\"\n    Testing the GCD of two standard numbers (18, 45) which should result in 9.\n    This verifies the logic path for get_greatest_common_divisor.\n    \"\"\"\n    result = get_",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom collections import Counter\nfrom source_module import get_factors, get_greatest_common_divisor\n\ndef test_get_factors_recursive_path_success():\n    \"\"\"\n    FIX: Testing the recursive path where number % factor > 0, ensuring it correctly calls\n    get_factors with factor + 1. This covers the 'else we increase factor by one' logic.\n    \"\"\"\n    # Test case: number = 10, factor starts at 2. 10 % 2 == 0. factors[2] += 1. Recurse with get_factors(5, factors, 2).\n    # get_factors(5, factors, 2): 5 % 2 != 0. Recurse with get_factors(5, factors, 3).\n    # get_factors(5, factors, 3): 5 % 3 != 0. Recurse with get_factors(5, factors, 4).\n    # get_factors(5, factors, 4): 5 % 4 != 0. Recurse with get_factors(5, factors, 5).\n    # get_factors(5, factors, 5): 5 == 5. factors[5] += 1. Returns factors.\n    \n    result = get_factors(10)\n    expected = Counter({2: 1, 5: 1})\n    assert result == expected\n\ndef test_get_factors_boundary_case_one():\n    \"\"\"\n    Testing the base case for number = 1, which should return Counter({1: 1}).\n    This covers the first match case in the function.\n    \"\"\"\n    result = get_factors(1)\n    expected = Counter({1: 1})\n    assert result == expected\n\ndef test_get_factors_edge_case_zero_raises_type_error():\n    \"\"\"\n    Testing the case where number is 0, which should raise a TypeError as per doctest.\n    This covers the initial match case handling for non-positive numbers.\n    \"\"\"\n    with pytest.raises(TypeError, match=\"number must be integer and greater than zero\"):\n        get_factors(0)\n\ndef test_get_factors_edge_case_negative_raises_type_error():\n    \"\"\"\n    Testing the case where number is negative, which should raise a TypeError as per doctest.\n    This covers the initial match case handling for non-positive numbers.\n    \"\"\"\n    with pytest.raises(TypeError, match=\"number must be integer and greater than zero\"):\n        get_factors(-1)\n\ndef test_get_factors_edge_case_float_raises_type_error():\n    \"\"\"\n    Testing the case where number is a float, which should raise a TypeError as per doctest.\n    This covers the initial match case handling for non-integer numbers.\n    \"\"\"\n    with pytest.raises(TypeError, match=\"number must be integer and greater than zero\"):\n        get_factors(1.5)\n\ndef test_get_factors_with_initial_factors_argument():\n    \"\"\"\n    Testing the function when an initial 'factors' Counter is provided, ensuring it is used correctly.\n    This tests the initialization logic: factors = factors or Counter().\n    \"\"\"\n    initial_factors = Counter({2: 10})\n    # get_factors(12, factors=initial_factors, factor=2)\n    # 12 % 2 == 0. factors[2] becomes 11. Recurse with get_factors(6, initial_factors, 2).\n    # 6 % 2 == 0. factors[2] becomes 12. Recurse with get_factors(3, initial_factors, 2).\n    # 3 % 2 != 0. Recurse with get_factors(3, initial_factors, 3).\n    # 3 == 3. factors[3] becomes 1. Returns updated factors.\n    \n    result = get_factors(12, factors=initial_factors, factor=2)\n    expected = Counter({2: 12, 3: 1})\n    assert result == expected\n\ndef test_get_greatest_common_divisor_standard_case_18_45():\n    \"\"\"\n    Testing the GCD of two standard numbers (18, 45) which should result in 9.\n    This verifies the logic path for get_greatest_common_divisor.\n    \"\"\"\n    result = get_",
+          "metrics": {
+            "tests_run": 17,
+            "tests_passed": 16,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_get_factors_positive_integer_standard",
+              "test_get_factors_positive_integer_highly_composite",
+              "test_get_factors_positive_integer_prime",
+              "test_get_factors_positive_integer_one",
+              "test_get_factors_edge_case_zero",
+              "test_get_factors_edge_case_negative",
+              "test_get_factors_edge_case_float",
+              "test_get_factors_with_custom_factor_start",
+              "test_get_factors_with_custom_factor_none",
+              "test_get_factors_with_existing_factors",
+              "test_get_factors_recursive_path_success",
+              "test_get_factors_boundary_case_one",
+              "test_get_factors_edge_case_zero_raises_type_error",
+              "test_get_factors_edge_case_negative_raises_type_error",
+              "test_get_factors_edge_case_float_raises_type_error",
+              "test_get_factors_with_initial_factors_argument"
+            ],
+            "failed_test_names": [
+              "test_get_greatest_common_divisor_standard_case_18_45"
+            ],
+            "line_coverage": 64.29,
+            "branch_coverage": 66.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp195yuu67\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 17 items\n\ntest_generated.py::test_get_factors_positive_integer_standard PASSED     [  5%]\ntest_generated.py::test_get_factors_positive_integer_highly_composite PASSED [ 11%]\ntest_generated.py::test_get_factors_positive_integer_prime PASSED        [ 17%]\ntest_generated.py::test_get_factors_positive_integer_one PASSED          [ 23%]\ntest_generated.py::test_get_factors_edge_case_zero PASSED                [ 29%]\ntest_generated.py::test_get_factors_edge_case_negative PASSED            [ 35%]\ntest_generated.py::test_get_factors_edge_case_float PASSED               [ 41%]\ntest_generated.py::test_get_factors_with_cus",
+            "assertion_errors": "",
+            "missing_lines": [
+              89,
+              90,
+              91,
+              92,
+              94,
+              95,
+              100,
+              103,
+              104,
+              105
+            ],
+            "missing_branches": [
+              "94->95",
+              "94->100",
+              "103->104",
+              "103->105"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 10,
+          "it1_tests_passed": 10,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 10,
+          "cur_tests_passed": 10,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 64.29,
+          "cov_current": 64.29,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 10,
+          "it1_tests_passed": 10,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 17,
+          "cur_tests_passed": 16,
+          "cur_pass_rate": 94.12,
+          "fixed_tests": 6,
+          "cov_it1": 64.29,
+          "cov_current": 64.29,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom collections import Counter\nfrom source_module import get_factors, get_greatest_common_divisor\n\ndef test_get_factors_known_cases():\n    \"\"\"Tests get_factors with known values from documentation.\"\"\"\n    # Test case for 45\n    expected_45 = Counter({3: 2, 5: 1})\n    assert get_factors(45) == expected_45\n\n    # Test case for 2520\n    expected_2520 = Counter({2: 3, 3: 2, 5: 1, 7: 1})\n    assert get_factors(2520) == expected_2520\n\n    # Test case for prime number 23\n    expected_23 = Counter({23: 1})\n    assert get_factors(23) == expected_23\n\ndef test_get_factors_edge_cases():\n    \"\"\"Tests get_factors with edge cases like 1 and non-positive numbers.\"\"\"\n    # Test case for 1\n    expected_1 = Counter({1: 1})\n    assert get_factors(1) == expected_1\n\n    # Test case for 0 (should raise TypeError based on doctest)\n    with pytest.raises(TypeError, match=\"number must be integer and greater than zero\"):\n        get_factors(0)\n\n    # Test case for negative number (should raise TypeError based on doctest)\n    with pytest.raises(TypeError, match=\"number must be integer and greater than zero\"):\n        get_factors(-1)\n\n    # Test case for float (should raise TypeError based on doctest)\n    with pytest.raises(TypeError, match=\"number must be integer and greater than zero\"):\n        get_factors(1.5)\n\ndef test_get_factors_with_custom_factor():\n    \"\"\"Tests get_factors when a specific starting factor is provided.\"\"\"\n    # Test with factor=2 for number 12\n    # Factors of 12: 2, 6, 3, 4, 12.\n    # If factor starts at 2:\n    # 12 % 2 == 0 -> factors[2]+=1, recurse on 6\n    # 6 % 2 == 0 -> factors[2]+=1, recurse on 3\n    # 3 % 2 != 0 -> recurse on get_factors(3, factors, 3)\n    # 3 == 3 -> factors[3]+=1, return\n    # Final factors should include {2: 2, 3: 1} if we trace carefully, but the function logic is complex.\n    # Let's rely on the recursive definition and check a simpler case.\n\n    # Test with factor=3 for number 9\n    # 9 % 3 == 0 -> factors[3]+=1, recurse on 3\n    # 3 == 3 -> factors[3]+=1, return\n    # Expected: {3: 2}\n    expected_9_with_factor_3 = Counter({3: 2})\n    assert get_factors(9, factor=3) == expected_9_with_factor_3\n\n    # Test with factor=2 for number 12 (Expected factors: {2: 2, 3: 1})\n    # Tracing get_factors(12, factor=2):\n    # 1. 12 % 2 == 0. factors[2]=1. Recurse get_factors(6, factors, 2)\n    # 2. 6 % 2 == 0. factors[2]=2. Recurse get_factors(3, factors, 2)\n    # 3. 3 % 2 != 0. Recurse get_factors(3, factors, 3)\n    # 4. 3 == 3. factors[3]=1. Return factors updated.\n    expected_12_with_factor_2 = Counter({2: 2, 3: 1})\n    assert get_factors(12, factor=2) == expected_12_with_factor_2\n\n\ndef test_get_greatest_common_divisor_known_cases():\n    \"\"\"Tests get_greatest_common_divisor with known results.\"\"\"\n    # Test case 1: gcd(18, 45) = 9\n    assert get_greatest_common_divisor(18, 45) == 9\n\n    # Test case 2: gcd(",
+          "raw_output": "```python\nimport pytest\nfrom collections import Counter\nfrom source_module import get_factors, get_greatest_common_divisor\n\ndef test_get_factors_known_cases():\n    \"\"\"Tests get_factors with known values from documentation.\"\"\"\n    # Test case for 45\n    expected_45 = Counter({3: 2, 5: 1})\n    assert get_factors(45) == expected_45\n\n    # Test case for 2520\n    expected_2520 = Counter({2: 3, 3: 2, 5: 1, 7: 1})\n    assert get_factors(2520) == expected_2520\n\n    # Test case for prime number 23\n    expected_23 = Counter({23: 1})\n    assert get_factors(23) == expected_23\n\ndef test_get_factors_edge_cases():\n    \"\"\"Tests get_factors with edge cases like 1 and non-positive numbers.\"\"\"\n    # Test case for 1\n    expected_1 = Counter({1: 1})\n    assert get_factors(1) == expected_1\n\n    # Test case for 0 (should raise TypeError based on doctest)\n    with pytest.raises(TypeError, match=\"number must be integer and greater than zero\"):\n        get_factors(0)\n\n    # Test case for negative number (should raise TypeError based on doctest)\n    with pytest.raises(TypeError, match=\"number must be integer and greater than zero\"):\n        get_factors(-1)\n\n    # Test case for float (should raise TypeError based on doctest)\n    with pytest.raises(TypeError, match=\"number must be integer and greater than zero\"):\n        get_factors(1.5)\n\ndef test_get_factors_with_custom_factor():\n    \"\"\"Tests get_factors when a specific starting factor is provided.\"\"\"\n    # Test with factor=2 for number 12\n    # Factors of 12: 2, 6, 3, 4, 12.\n    # If factor starts at 2:\n    # 12 % 2 == 0 -> factors[2]+=1, recurse on 6\n    # 6 % 2 == 0 -> factors[2]+=1, recurse on 3\n    # 3 % 2 != 0 -> recurse on get_factors(3, factors, 3)\n    # 3 == 3 -> factors[3]+=1, return\n    # Final factors should include {2: 2, 3: 1} if we trace carefully, but the function logic is complex.\n    # Let's rely on the recursive definition and check a simpler case.\n\n    # Test with factor=3 for number 9\n    # 9 % 3 == 0 -> factors[3]+=1, recurse on 3\n    # 3 == 3 -> factors[3]+=1, return\n    # Expected: {3: 2}\n    expected_9_with_factor_3 = Counter({3: 2})\n    assert get_factors(9, factor=3) == expected_9_with_factor_3\n\n    # Test with factor=2 for number 12 (Expected factors: {2: 2, 3: 1})\n    # Tracing get_factors(12, factor=2):\n    # 1. 12 % 2 == 0. factors[2]=1. Recurse get_factors(6, factors, 2)\n    # 2. 6 % 2 == 0. factors[2]=2. Recurse get_factors(3, factors, 2)\n    # 3. 3 % 2 != 0. Recurse get_factors(3, factors, 3)\n    # 4. 3 == 3. factors[3]=1. Return factors updated.\n    expected_12_with_factor_2 = Counter({2: 2, 3: 1})\n    assert get_factors(12, factor=2) == expected_12_with_factor_2\n\n\ndef test_get_greatest_common_divisor_known_cases():\n    \"\"\"Tests get_greatest_common_divisor with known results.\"\"\"\n    # Test case 1: gcd(18, 45) = 9\n    assert get_greatest_common_divisor(18, 45) == 9\n\n    # Test case 2: gcd(",
+          "metrics": {
+            "tests_run": 4,
+            "tests_passed": 4,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_get_factors_known_cases",
+              "test_get_factors_edge_cases",
+              "test_get_factors_with_custom_factor",
+              "test_get_greatest_common_divisor_known_cases"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 92.86,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp0td1ats7\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 4 items\n\ntest_generated.py::test_get_factors_known_cases PASSED                   [ 25%]\ntest_generated.py::test_get_factors_edge_cases PASSED                    [ 50%]\ntest_generated.py::test_get_factors_with_custom_factor PASSED            [ 75%]\ntest_generated.py::test_get_greatest_common_divisor_known_cases PASSED   [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n============================== 4 passed in 0.05s ===============================\n",
+            "assertion_errors": "",
+            "missing_lines": [
+              91,
+              92
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nfrom collections import Counter\nfrom source_module import get_factors, get_greatest_common_divisor\n\ndef test_get_factors_known_cases():\n    \"\"\"Tests get_factors with known values from documentation.\"\"\"\n    # Test case for 45\n    expected_45 = Counter({3: 2, 5: 1})\n    assert get_factors(45) == expected_45\n\n    # Test case for 2520\n    expected_2520 = Counter({2: 3, 3: 2, 5: 1, 7: 1})\n    assert get_factors(2520) == expected_2520\n\n    # Test case for prime number 23\n    expected_23 = Counter({23: 1})\n    assert get_factors(23) == expected_23\n\ndef test_get_factors_edge_cases():\n    \"\"\"Tests get_factors with edge cases like 1 and non-positive numbers.\"\"\"\n    # Test case for 1\n    expected_1 = Counter({1: 1})\n    assert get_factors(1) == expected_1\n\n    # Test case for 0 (should raise TypeError based on doctest)\n    with pytest.raises(TypeError, match=\"number must be integer and greater than zero\"):\n        get_factors(0)\n\n    # Test case for negative number (should raise TypeError based on doctest)\n    with pytest.raises(TypeError, match=\"number must be integer and greater than zero\"):\n        get_factors(-1)\n\n    # Test case for float (should raise TypeError based on doctest)\n    with pytest.raises(TypeError, match=\"number must be integer and greater than zero\"):\n        get_factors(1.5)\n\ndef test_get_factors_with_custom_factor():\n    \"\"\"Tests get_factors when a specific starting factor is provided.\"\"\"\n    # Test with factor=2 for number 12\n    # Factors of 12: 2, 6, 3, 4, 12.\n    # If factor starts at 2:\n    # 12 % 2 == 0 -> factors[2]+=1, recurse on 6\n    # 6 % 2 == 0 -> factors[2]+=1, recurse on 3\n    # 3 % 2 != 0 -> recurse on get_factors(3, factors, 3)\n    # 3 == 3 -> factors[3]+=1, return\n    # Final factors should include {2: 2, 3: 1} if we trace carefully, but the function logic is complex.\n    # Let's rely on the recursive definition and check a simpler case.\n\n    # Test with factor=3 for number 9\n    # 9 % 3 == 0 -> factors[3]+=1, recurse on 3\n    # 3 == 3 -> factors[3]+=1, return\n    # Expected: {3: 2}\n    expected_9_with_factor_3 = Counter({3: 2})\n    assert get_factors(9, factor=3) == expected_9_with_factor_3\n\n    # Test with factor=2 for number 12 (Expected factors: {2: 2, 3: 1})\n    # Tracing get_factors(12, factor=2):\n    # 1. 12 % 2 == 0. factors[2]=1. Recurse get_factors(6, factors, 2)\n    # 2. 6 % 2 == 0. factors[2]=2. Recurse get_factors(3, factors, 2)\n    # 3. 3 % 2 != 0. Recurse get_factors(3, factors, 3)\n    # 4. 3 == 3. factors[3]=1. Return factors updated.\n    expected_12_with_factor_2 = Counter({2: 2, 3: 1})\n    assert get_factors(12, factor=2) == expected_12_with_factor_2\n\n\ndef test_get_greatest_common_divisor_known_cases():\n    \"\"\"Tests get_greatest_common_divisor with known results.\"\"\"\n    # Test case 1: gcd(18, 45) = 9\n    assert get_greatest_common_divisor(18, 45) == 9\n\n    # Test case 2: gcd(\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom collections import Counter\nfrom source_module import get_factors, get_greatest_common_divisor\n\ndef test_get_factors_base_case_one():\n    \"\"\"\n    FIX: Test the base case for get_factors(1) which is explicitly handled in the match statement.\n    Expected: Counter({1: 1}) based on doctest inference.\n    \"\"\"\n    result = get_factors(1)\n    assert result == Counter({1: 1})\n\ndef test_get_factors_zero_raises_type_error():\n    \"\"\"\n    FIX: Test the behavior when input is 0, which should raise a TypeError according to doctests.\n    \"\"\"\n    with pytest.raises(TypeError, match=\"number must be integer and greater than zero\"):\n        get_factors(0)\n\ndef test_get_factors_negative_raises_type_error():\n    \"\"\"\n    FIX: Test the behavior when input is negative, which should raise a TypeError according to doctests.\n    \"\"\"\n    with pytest.raises(TypeError, match=\"number must be integer and greater than zero\"):\n        get_factors(-1)\n\ndef test_get_factors_float_raises_type_error():\n    \"\"\"\n    FIX: Test the behavior when input is a float, which should raise a TypeError according to doctests.\n    \"\"\"\n    with pytest.raises(TypeError, match=\"number must be integer and greater than zero\"):\n        get_factors(1.5)\n\ndef test_get_factors_standard_case_45():\n    \"\"\"\n    Test a known case to ensure the recursive logic works correctly for a standard number.\n    Expected: Counter({3: 2, 5: 1}) based on doctest.\n    \"\"\"\n    expected = Counter({3: 2, 5: 1})\n    result = get_factors(45)\n    assert result == expected\n\ndef test_get_factors_standard_case_2520():\n    \"\"\"\n    Test another known case to ensure the recursive logic works correctly for a larger number.\n    Expected: Counter({2: 3, 3: 2, 5: 1, 7: 1}) based on doctest.\n    \"\"\"\n    expected = Counter({2: 3, 3: 2, 5: 1, 7: 1})\n    result = get_factors(2520)\n    assert result == expected\n\ndef test_get_factors_prime_number_23():\n    \"\"\"\n    Test a prime number case.\n    Expected: Counter({23: 1}) based on doctest.\n    \"\"\"\n    expected = Counter({23: 1})\n    result = get_factors(23)\n    assert result == expected\n\ndef test_get_factors_edge_case_one():\n    \"\"\"\n    Test the edge case where the number is 1, ensuring it returns {1: 1}.\n    This covers the specific branch `case int(number) if number == 1:`.\n    \"\"\"\n    result = get_factors(1)\n    assert result == Counter({1: 1})\n\ndef test_get_greatest_common_divisor_known_cases():\n    \"\"\"\n    Test all known GCD cases provided in the documentation to ensure correctness.\n    \"\"\"\n    # Test 1: gcd(18, 45) -> 9\n    assert get_greatest_common_divisor(18, 45) == 9\n    # Test 2: gcd(23, 37) -> 1\n    assert get_greatest_common_divisor(23, 37) == 1\n    # Test 3: gcd(2520, 8350) -> 10\n    assert get_greatest_common_divisor(2520, 8350) == 10\n    # Test 4: gcd(1, 2, 3, 4, 5, 6, 7, 8, 9, 10) -> 1\n    assert get_greatest_common_divisor(1, 2, 3, 4, 5, 6, 7, 8, 9, 10) == 1\n\ndef test_get_greatest_common_divisor_negative_input_raises_exception():\n    \"\"\"\n    Test that passing negative numbers raises an Exception as documented.\n    \"\"\"",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom collections import Counter\nfrom source_module import get_factors, get_greatest_common_divisor\n\ndef test_get_factors_base_case_one():\n    \"\"\"\n    FIX: Test the base case for get_factors(1) which is explicitly handled in the match statement.\n    Expected: Counter({1: 1}) based on doctest inference.\n    \"\"\"\n    result = get_factors(1)\n    assert result == Counter({1: 1})\n\ndef test_get_factors_zero_raises_type_error():\n    \"\"\"\n    FIX: Test the behavior when input is 0, which should raise a TypeError according to doctests.\n    \"\"\"\n    with pytest.raises(TypeError, match=\"number must be integer and greater than zero\"):\n        get_factors(0)\n\ndef test_get_factors_negative_raises_type_error():\n    \"\"\"\n    FIX: Test the behavior when input is negative, which should raise a TypeError according to doctests.\n    \"\"\"\n    with pytest.raises(TypeError, match=\"number must be integer and greater than zero\"):\n        get_factors(-1)\n\ndef test_get_factors_float_raises_type_error():\n    \"\"\"\n    FIX: Test the behavior when input is a float, which should raise a TypeError according to doctests.\n    \"\"\"\n    with pytest.raises(TypeError, match=\"number must be integer and greater than zero\"):\n        get_factors(1.5)\n\ndef test_get_factors_standard_case_45():\n    \"\"\"\n    Test a known case to ensure the recursive logic works correctly for a standard number.\n    Expected: Counter({3: 2, 5: 1}) based on doctest.\n    \"\"\"\n    expected = Counter({3: 2, 5: 1})\n    result = get_factors(45)\n    assert result == expected\n\ndef test_get_factors_standard_case_2520():\n    \"\"\"\n    Test another known case to ensure the recursive logic works correctly for a larger number.\n    Expected: Counter({2: 3, 3: 2, 5: 1, 7: 1}) based on doctest.\n    \"\"\"\n    expected = Counter({2: 3, 3: 2, 5: 1, 7: 1})\n    result = get_factors(2520)\n    assert result == expected\n\ndef test_get_factors_prime_number_23():\n    \"\"\"\n    Test a prime number case.\n    Expected: Counter({23: 1}) based on doctest.\n    \"\"\"\n    expected = Counter({23: 1})\n    result = get_factors(23)\n    assert result == expected\n\ndef test_get_factors_edge_case_one():\n    \"\"\"\n    Test the edge case where the number is 1, ensuring it returns {1: 1}.\n    This covers the specific branch `case int(number) if number == 1:`.\n    \"\"\"\n    result = get_factors(1)\n    assert result == Counter({1: 1})\n\ndef test_get_greatest_common_divisor_known_cases():\n    \"\"\"\n    Test all known GCD cases provided in the documentation to ensure correctness.\n    \"\"\"\n    # Test 1: gcd(18, 45) -> 9\n    assert get_greatest_common_divisor(18, 45) == 9\n    # Test 2: gcd(23, 37) -> 1\n    assert get_greatest_common_divisor(23, 37) == 1\n    # Test 3: gcd(2520, 8350) -> 10\n    assert get_greatest_common_divisor(2520, 8350) == 10\n    # Test 4: gcd(1, 2, 3, 4, 5, 6, 7, 8, 9, 10) -> 1\n    assert get_greatest_common_divisor(1, 2, 3, 4, 5, 6, 7, 8, 9, 10) == 1\n\ndef test_get_greatest_common_divisor_negative_input_raises_exception():\n    \"\"\"\n    Test that passing negative numbers raises an Exception as documented.\n    \"\"\"\n    with pytest.raises(Exception, match=\"",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 13,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_get_factors_known_cases",
+              "test_get_factors_edge_cases",
+              "test_get_factors_with_custom_factor",
+              "test_get_greatest_common_divisor_known_cases",
+              "test_get_factors_base_case_one",
+              "test_get_factors_zero_raises_type_error",
+              "test_get_factors_negative_raises_type_error",
+              "test_get_factors_float_raises_type_error",
+              "test_get_factors_standard_case_45",
+              "test_get_factors_standard_case_2520",
+              "test_get_factors_prime_number_23",
+              "test_get_factors_edge_case_one",
+              "test_get_greatest_common_divisor_negative_input_raises_exception"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 92.86,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpu5yz92km\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_get_factors_known_cases PASSED                   [  7%]\ntest_generated.py::test_get_factors_edge_cases PASSED                    [ 15%]\ntest_generated.py::test_get_factors_with_custom_factor PASSED            [ 23%]\ntest_generated.py::test_get_greatest_common_divisor_known_cases PASSED   [ 30%]\ntest_generated.py::test_get_factors_base_case_one PASSED                 [ 38%]\ntest_generated.py::test_get_factors_zero_raises_type_error PASSED        [ 46%]\ntest_generated.py::test_get_factors_negative_raises_type_error PASSED    [ 53%]\ntest_generated.py::test_get_factors_float_raises",
+            "assertion_errors": "",
+            "missing_lines": [
+              91,
+              92
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 4,
+          "it1_tests_passed": 4,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 4,
+          "cur_tests_passed": 4,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 92.86,
+          "cov_current": 92.86,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 4,
+          "it1_tests_passed": 4,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 13,
+          "cur_tests_passed": 13,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 9,
+          "cov_it1": 92.86,
+          "cov_current": 92.86,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

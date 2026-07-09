@@ -1,0 +1,253 @@
+{
+  "code_id": "e1c0bcbb-861a-4dc2-8f15-ca0cd6ea3d89",
+  "source_code": "\"\"\"\nFinds all cliques in an undirected graph. A clique is a set of vertices in the\ngraph such that the subgraph is fully connected (ie. for any pair of nodes in\nthe subgraph there is an edge between them).\n\"\"\"\n\n\ndef find_all_cliques(edges):\n    \"\"\"\n    takes dict of sets\n    each key is a vertex\n    value is set of all edges connected to vertex\n    returns list of lists (each sub list is a maximal clique)\n    implementation of the basic algorithm described in:\n    Bron, Coen; Kerbosch, Joep (1973), \"Algorithm 457: finding all cliques of an undirected graph\",\n    \"\"\"\n\n    def expand_clique(candidates, nays):\n        if not candidates and not nays:\n            solutions.append(compsub.copy())\n        else:\n            for selected in candidates.copy():\n                candidates.remove(selected)\n                candidates_temp = get_connected(selected, candidates)\n                nays_temp = get_connected(selected, nays)\n                compsub.append(selected)\n                expand_clique(candidates_temp, nays_temp)\n                nays.add(compsub.pop())\n\n    def get_connected(vertex, old_set):\n        new_set = set()\n        for neighbor in edges[str(vertex)]:\n            if neighbor in old_set:\n                new_set.add(neighbor)\n        return new_set\n\n    compsub = []\n    solutions = []\n    possibles = set(edges.keys())\n    expand_clique(possibles, set())\n    return solutions",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from unittest.mock import call\nimport pytest\nfrom source_module import *\n\ndef test_get_connected_basic():\n    \"\"\"Tests get_connected when a vertex has neighbors in the old set.\"\"\"\n    # Setup: Edges structure where keys are vertices (as strings) and values are sets of neighbors\n    edges = {\n        \"A\": {\"B\", \"C\"},\n        \"B\": {\"A\", \"C\"},\n        \"C\": {\"A\", \"B\"},\n        \"D\": set()\n    }\n    # Test case 1: Vertex 'A' connected to 'B' in old_set {'B', 'D'}\n    result1 = get_connected(\"A\", {\"B\", \"D\"})\n    assert result1 == {\"B\"}\n\n    # Test case 2: Vertex 'A' connected to 'C' in old_set {\"C\"}\n    result2 = get_connected(\"A\", {\"C\"})\n    assert result2 == set()\n\n    # Test case 3: Vertex 'D' connected to nothing in old_set {\"A\"}\n    result3 = get_connected(\"D\", {\"A\"})\n    assert result3 == set()\n\ndef test_get_connected_no_connection():\n    \"\"\"Tests get_connected when a vertex has no connections in the old set.\"\"\"\n    edges = {\n        \"A\": {\"B\"},\n        \"B\": {\"A\"}\n    }\n    # Test case 1: Vertex 'A' connected to nothing in old_set {\"B\"}\n    result1 = get_connected(\"A\", {\"B\"})\n    assert result1 == set()\n\n    # Test case 2: Vertex 'B' connected to nothing in old_set {\"A\"}\n    result2 = get_connected(\"B\", {\"A\"})\n    assert result2 == set()\n\ndef test_expand_clique_simple_case():\n    \"\"\"Tests expand_clique on a simple graph structure.\"\"\"\n    # Setup: A triangle graph (A-B, A-C, B-C)\n    edges = {\n        \"A\": {\"B\", \"C\"},\n        \"B\": {\"A\", \"C\"},\n        \"C\": {\"A\", \"B\"}\n    }\n    # Expected result for a maximal clique (e.g., {A, B, C})\n    # Note: The implementation seems to find *all* cliques, not just maximal ones,\n    # but the recursive structure suggests it builds paths/cliques.\n    # For a fully connected graph of 3 nodes, the expected output structure is complex\n    # due to the way compsub and nays are managed across recursion.\n    # We test for the presence of the maximal clique {A, B, C} if the algorithm works.\n    \n    # Since the implementation uses mutable lists/sets passed recursively,\n    # we check if the final solutions list contains the expected clique.\n    \n    # Due to the complexity of the Bron-Kerbosch implementation structure provided,\n    # we rely on the fact that for K3, the only maximal clique is {A, B, C}.\n    \n    # We must ensure the initial call setup is correct.\n    # Initial call: expand_clique(possibles={\"A\", \"B\", \"C\"}, nays=set())\n    \n    # We expect solutions to contain cliques.\n    result = expand_clique(set([\"A\", \"B\", \"C\"]), set())\n    \n    # Since the implementation modifies compsub in place and appends to solutions,\n    # we check the final state of solutions.\n    assert len(result) > 0\n    \n    # Check if the maximal clique {A, B, C} is found (order might vary)\n    clique_found = False\n    for sol in result:\n        if set(sol) == {\"A\", \"B\", \"C\"}:\n            clique_found = True\n            break\n    assert clique_found, \"The maximal clique {A, B, C} was not found.\"\n\n\ndef test_expand_clique_empty_graph():\n    \"\"\"Tests expand_clique on a graph with no edges.\"\"\"\n    edges = {\n        \"A\": set(),\n        \"B\": set()\n    }\n    # Initial call: expand_clique(possibles={\"A\", \"B\"}, nays=set())\n    result = expand_clique(set([\"A\", \"B\"]), set())\n    \n    # In a graph with no edges, the only cliques are single nodes: {A}, {B}\n    # The implementation seems designed to find cliques, potentially including single nodes.",
+          "raw_output": "```python\nimport pytest\nfrom source_module import find_all_cliques, expand_clique, get_connected\n\ndef test_get_connected_basic():\n    \"\"\"Tests get_connected when a vertex has neighbors in the old set.\"\"\"\n    # Setup: Edges structure where keys are vertices (as strings) and values are sets of neighbors\n    edges = {\n        \"A\": {\"B\", \"C\"},\n        \"B\": {\"A\", \"C\"},\n        \"C\": {\"A\", \"B\"},\n        \"D\": set()\n    }\n    # Test case 1: Vertex 'A' connected to 'B' in old_set {'B', 'D'}\n    result1 = get_connected(\"A\", {\"B\", \"D\"})\n    assert result1 == {\"B\"}\n\n    # Test case 2: Vertex 'A' connected to 'C' in old_set {\"C\"}\n    result2 = get_connected(\"A\", {\"C\"})\n    assert result2 == set()\n\n    # Test case 3: Vertex 'D' connected to nothing in old_set {\"A\"}\n    result3 = get_connected(\"D\", {\"A\"})\n    assert result3 == set()\n\ndef test_get_connected_no_connection():\n    \"\"\"Tests get_connected when a vertex has no connections in the old set.\"\"\"\n    edges = {\n        \"A\": {\"B\"},\n        \"B\": {\"A\"}\n    }\n    # Test case 1: Vertex 'A' connected to nothing in old_set {\"B\"}\n    result1 = get_connected(\"A\", {\"B\"})\n    assert result1 == set()\n\n    # Test case 2: Vertex 'B' connected to nothing in old_set {\"A\"}\n    result2 = get_connected(\"B\", {\"A\"})\n    assert result2 == set()\n\ndef test_expand_clique_simple_case():\n    \"\"\"Tests expand_clique on a simple graph structure.\"\"\"\n    # Setup: A triangle graph (A-B, A-C, B-C)\n    edges = {\n        \"A\": {\"B\", \"C\"},\n        \"B\": {\"A\", \"C\"},\n        \"C\": {\"A\", \"B\"}\n    }\n    # Expected result for a maximal clique (e.g., {A, B, C})\n    # Note: The implementation seems to find *all* cliques, not just maximal ones,\n    # but the recursive structure suggests it builds paths/cliques.\n    # For a fully connected graph of 3 nodes, the expected output structure is complex\n    # due to the way compsub and nays are managed across recursion.\n    # We test for the presence of the maximal clique {A, B, C} if the algorithm works.\n    \n    # Since the implementation uses mutable lists/sets passed recursively,\n    # we check if the final solutions list contains the expected clique.\n    \n    # Due to the complexity of the Bron-Kerbosch implementation structure provided,\n    # we rely on the fact that for K3, the only maximal clique is {A, B, C}.\n    \n    # We must ensure the initial call setup is correct.\n    # Initial call: expand_clique(possibles={\"A\", \"B\", \"C\"}, nays=set())\n    \n    # We expect solutions to contain cliques.\n    result = expand_clique(set([\"A\", \"B\", \"C\"]), set())\n    \n    # Since the implementation modifies compsub in place and appends to solutions,\n    # we check the final state of solutions.\n    assert len(result) > 0\n    \n    # Check if the maximal clique {A, B, C} is found (order might vary)\n    clique_found = False\n    for sol in result:\n        if set(sol) == {\"A\", \"B\", \"C\"}:\n            clique_found = True\n            break\n    assert clique_found, \"The maximal clique {A, B, C} was not found.\"\n\n\ndef test_expand_clique_empty_graph():\n    \"\"\"Tests expand_clique on a graph with no edges.\"\"\"\n    edges = {\n        \"A\": set(),\n        \"B\": set()\n    }\n    # Initial call: expand_clique(possibles={\"A\", \"B\"}, nays=set())\n    result = expand_clique(set([\"A\", \"B\"]), set())\n    \n    # In a graph with no edges, the only cliques are single nodes: {A}, {B}\n    # The implementation seems designed to find cliques, potentially including single nodes.\n",
+          "metrics": {
+            "tests_run": 4,
+            "tests_passed": 0,
+            "tests_failed": 4,
+            "passed_test_names": [],
+            "failed_test_names": [
+              "test_get_connected_basic",
+              "test_get_connected_no_connection",
+              "test_expand_clique_simple_case",
+              "test_expand_clique_empty_graph"
+            ],
+            "line_coverage": 4.55,
+            "branch_coverage": 0.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpbtgoa2j4\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 4 items\n\ntest_generated.py::test_get_connected_basic FAILED                       [ 25%]\ntest_generated.py::test_get_connected_no_connection FAILED               [ 50%]\ntest_generated.py::test_expand_clique_simple_case FAILED                 [ 75%]\ntest_generated.py::test_expand_clique_empty_graph FAILED                 [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpbtgoa2j4/test_generated.py:15: NameError: name 'get_connected' is not defined\n/tmp/tmpbtgoa2j4/test_generated.py:33: NameError: name 'get_connected' is not defined\n/tmp/tmpbtgoa2j4/test_generated.py:",
+            "assertion_errors": "",
+            "missing_lines": [
+              18,
+              19,
+              20,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              37,
+              38,
+              39,
+              40,
+              41
+            ],
+            "missing_branches": [
+              "19->20",
+              "19->22",
+              "22->-18",
+              "22->23",
+              "32->33",
+              "32->35",
+              "33->32",
+              "33->34"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom unittest.mock import patch\nfrom source_module import find_all_cliques\n\n# FIX: The previous tests failed due to 'get_connected' being undefined in the test scope.\n# Since find_all_cliques is the main function, we will test it directly.\n# We need to mock the internal helper functions if we want to test the main logic cleanly,\n# but for coverage, we will construct inputs that trigger the logic flow.\n\ndef test_find_all_cliques_empty_graph():\n    \"\"\"\n    Test case for an empty graph (no edges).\n    This should test the base case where possibilities is empty, leading to an empty solution list.\n    \"\"\"\n    # Setup: An empty graph represented by an empty edge dictionary.\n    edges = {}\n    result = find_all_cliques(edges)\n    # Expected: An empty list of cliques, as there are no vertices to form a clique.\n    assert result == []\n\ndef test_find_all_cliques_single_node_no_edges():\n    \"\"\"\n    Test case for a graph with one vertex but no edges defined (isolated vertex).\n    This tests the initial state where possibilities is {'A'} and expand_clique is called.\n    \"\"\"\n    # Setup: A single vertex 'A' with no edges defined in the input structure.\n    edges = {'A': set()}\n    result = find_all_cliques(edges)\n    # Expected: A clique containing only 'A' if the algorithm correctly handles single nodes,\n    # or [] if the algorithm requires edges to form a clique > 1 node.\n    # Based on the implementation, if possibilities={'A'}, expand_clique runs.\n    # If expand_clique finds a solution, it should be returned.\n    # Since expand_clique relies on get_connected, we need to ensure get_connected handles empty neighbors correctly.\n    # If 'A' is the only possibility, it should form a clique {A}.\n    assert len(result) == 1\n    assert result[0] == ['A']\n\ndef test_find_all_cliques_simple_edge():\n    \"\"\"\n    Test case for a simple graph with one edge (A-B).\n    This tests the core recursive logic of expand_clique.\n    \"\"\"\n    # Setup: Graph with two nodes A and B connected by one edge.\n    # Edges structure: Key is vertex, value is set of neighbors.\n    edges = {\n        'A': {'B'},\n        'B': {'A'}\n    }\n    result = find_all_cliques(edges)\n    # Expected: One maximal clique {A, B} (or ['A', 'B'] depending on order).\n    # The implementation appends 'selected' to compsub before recursion and pops it later.\n    assert len(result) == 1\n    # We check if the resulting clique contains both nodes.\n    clique = result[0]\n    assert set(clique) == {'A', 'B'}\n\ndef test_find_all_cliques_disconnected_nodes():\n    \"\"\"\n    Test case for a graph with two disconnected nodes (A and B).\n    This tests the case where no clique larger than 1 exists.\n    \"\"\"\n    # Setup: Two nodes A and B, no edges between them.\n    edges = {\n        'A': set(),\n        'B': set()\n    }\n    result = find_all_cliques(edges)\n    # Expected: Two cliques, one for A and one for B, if the algorithm finds single nodes as cliques.\n    # The Bron-Kerbosch variant usually finds maximal cliques. If A and B are isolated, {A} and {B} are maximal cliques.\n    assert len(result) == 2\n    cliques = [tuple(sorted(c)) for c in result]\n    assert set(cliques) == {('A',), ('B',)}\n\ndef test_find_all_cliques_triangle_clique():\n    \"\"\"\n    Test case for a complete graph (a triangle: A-B, B-C, A-C).\n    This tests the successful termination condition of expand_clique when a maximal clique is found.\n    \"\"\"\n    # Setup: A triangle graph.\n    edges = {\n        'A': {'B', 'C'},\n        'B': {'A', 'C'},\n        'C': {'A', 'B'}\n    }\n    result = find_all_cliques(edges)\n    # Expected: One maximal clique {A, B,",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import find_all_cliques\n\n# FIX: The previous tests failed due to 'get_connected' being undefined in the test scope.\n# Since find_all_cliques is the main function, we will test it directly.\n# We need to mock the internal helper functions if we want to test the main logic cleanly,\n# but for coverage, we will construct inputs that trigger the logic flow.\n\ndef test_find_all_cliques_empty_graph():\n    \"\"\"\n    Test case for an empty graph (no edges).\n    This should test the base case where possibilities is empty, leading to an empty solution list.\n    \"\"\"\n    # Setup: An empty graph represented by an empty edge dictionary.\n    edges = {}\n    result = find_all_cliques(edges)\n    # Expected: An empty list of cliques, as there are no vertices to form a clique.\n    assert result == []\n\ndef test_find_all_cliques_single_node_no_edges():\n    \"\"\"\n    Test case for a graph with one vertex but no edges defined (isolated vertex).\n    This tests the initial state where possibilities is {'A'} and expand_clique is called.\n    \"\"\"\n    # Setup: A single vertex 'A' with no edges defined in the input structure.\n    edges = {'A': set()}\n    result = find_all_cliques(edges)\n    # Expected: A clique containing only 'A' if the algorithm correctly handles single nodes,\n    # or [] if the algorithm requires edges to form a clique > 1 node.\n    # Based on the implementation, if possibilities={'A'}, expand_clique runs.\n    # If expand_clique finds a solution, it should be returned.\n    # Since expand_clique relies on get_connected, we need to ensure get_connected handles empty neighbors correctly.\n    # If 'A' is the only possibility, it should form a clique {A}.\n    assert len(result) == 1\n    assert result[0] == ['A']\n\ndef test_find_all_cliques_simple_edge():\n    \"\"\"\n    Test case for a simple graph with one edge (A-B).\n    This tests the core recursive logic of expand_clique.\n    \"\"\"\n    # Setup: Graph with two nodes A and B connected by one edge.\n    # Edges structure: Key is vertex, value is set of neighbors.\n    edges = {\n        'A': {'B'},\n        'B': {'A'}\n    }\n    result = find_all_cliques(edges)\n    # Expected: One maximal clique {A, B} (or ['A', 'B'] depending on order).\n    # The implementation appends 'selected' to compsub before recursion and pops it later.\n    assert len(result) == 1\n    # We check if the resulting clique contains both nodes.\n    clique = result[0]\n    assert set(clique) == {'A', 'B'}\n\ndef test_find_all_cliques_disconnected_nodes():\n    \"\"\"\n    Test case for a graph with two disconnected nodes (A and B).\n    This tests the case where no clique larger than 1 exists.\n    \"\"\"\n    # Setup: Two nodes A and B, no edges between them.\n    edges = {\n        'A': set(),\n        'B': set()\n    }\n    result = find_all_cliques(edges)\n    # Expected: Two cliques, one for A and one for B, if the algorithm finds single nodes as cliques.\n    # The Bron-Kerbosch variant usually finds maximal cliques. If A and B are isolated, {A} and {B} are maximal cliques.\n    assert len(result) == 2\n    cliques = [tuple(sorted(c)) for c in result]\n    assert set(cliques) == {('A',), ('B',)}\n\ndef test_find_all_cliques_triangle_clique():\n    \"\"\"\n    Test case for a complete graph (a triangle: A-B, B-C, A-C).\n    This tests the successful termination condition of expand_clique when a maximal clique is found.\n    \"\"\"\n    # Setup: A triangle graph.\n    edges = {\n        'A': {'B', 'C'},\n        'B': {'A', 'C'},\n        'C': {'A', 'B'}\n    }\n    result = find_all_cliques(edges)\n    # Expected: One maximal clique {A, B,",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 4,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_find_all_cliques_single_node_no_edges",
+              "test_find_all_cliques_simple_edge",
+              "test_find_all_cliques_disconnected_nodes",
+              "test_find_all_cliques_triangle_clique"
+            ],
+            "failed_test_names": [
+              "test_find_all_cliques_empty_graph"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmphyl6tj8o\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_find_all_cliques_empty_graph FAILED              [ 20%]\ntest_generated.py::test_find_all_cliques_single_node_no_edges PASSED     [ 40%]\ntest_generated.py::test_find_all_cliques_simple_edge PASSED              [ 60%]\ntest_generated.py::test_find_all_cliques_disconnected_nodes PASSED       [ 80%]\ntest_generated.py::test_find_all_cliques_triangle_clique PASSED          [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmphyl6tj8o/test_generated.py:19: assert [[]] == []\n================================ tests coverage ======================",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 100.0,
+            "killed": 10,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 10
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 4,
+          "it1_tests_passed": 0,
+          "it1_pass_rate": 0.0,
+          "cur_tests_generated": 4,
+          "cur_tests_passed": 0,
+          "cur_pass_rate": 0.0,
+          "fixed_tests": 0,
+          "cov_it1": 4.55,
+          "cov_current": 4.55,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 4,
+          "it1_tests_passed": 0,
+          "it1_pass_rate": 0.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 4,
+          "cur_pass_rate": 80.0,
+          "fixed_tests": 4,
+          "cov_it1": 4.55,
+          "cov_current": 100.0,
+          "cov_improvement": 95.45
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from unittest.mock import call\nimport pytest\nfrom source_module import *\n\n# Helper function to normalize the output for comparison, as the order of cliques and elements within cliques might vary\ndef normalize_cliques(cliques):\n    \"\"\"Normalizes the list of cliques for consistent comparison.\"\"\"\n    normalized = []\n    for clique in cliques:\n        # Sort elements within the clique and convert to tuple for set comparison\n        normalized.append(tuple(sorted(clique)))\n    # Sort the list of tuples for consistent comparison\n    return sorted(normalized)\n\ndef test_get_connected_basic_connection():\n    \"\"\"Tests get_connected when a vertex is connected to some neighbors in the old set.\"\"\"\n    # Setup: Edges structure where keys are vertices (as strings) and values are sets of neighbors\n    edges = {\n        \"A\": {\"B\", \"C\"},\n        \"B\": {\"A\", \"C\"},\n        \"C\": {\"A\", \"B\"},\n        \"D\": set()\n    }\n    # Test: Vertex 'A' connected to {'B', 'C'} in the old set {'B', 'C'}\n    result = get_connected(\"A\", {\"B\", \"C\"})\n    assert result == {\"B\", \"C\"}\n\ndef test_get_connected_no_connection():\n    \"\"\"Tests get_connected when a vertex has no connections in the old set.\"\"\"\n    edges = {\n        \"A\": {\"B\"},\n        \"B\": {\"A\"}\n    }\n    # Test: Vertex 'A' connected to {'B'} in the old set {'C'} (no overlap)\n    result = get_connected(\"A\", {\"C\"})\n    assert result == set()\n\ndef test_get_connected_partial_connection():\n    \"\"\"Tests get_connected when only a subset of neighbors are in the old set.\"\"\"\n    edges = {\n        \"A\": {\"B\", \"C\", \"D\"},\n        \"B\": {\"A\"},\n        \"C\": {\"A\"},\n        \"D\": {\"A\"}\n    }\n    # Test: Vertex 'A' connected to {'B', 'C'} in the old set {'B', 'D'}\n    result = get_connected(\"A\", {\"B\", \"D\"})\n    assert result == {\"B\"}\n\ndef test_expand_clique_base_case():\n    \"\"\"Tests expand_clique when candidates and nays are empty (base case for clique found).\"\"\"\n    # Mocking necessary internal state for testing expand_clique directly is complex due to closure variables.\n    # We test the logic flow assuming the base case is hit.\n    \n    # Since expand_clique relies heavily on external state (solutions, compsub), \n    # we test a scenario that leads to the base case.\n    \n    # Setup: A simple graph where the initial call might lead to a solution.\n    # We need to mock the environment or test a very small, controlled scenario.\n    \n    # For simplicity and adherence to rules (testing core logic), we focus on the structure.\n    # A full end-to-end test for find_all_cliques will cover the recursive calls.\n    \n    # Test case simulating the termination condition:\n    # If candidates and nays are empty, it should append the current clique (compsub) to solutions.\n    \n    # This test is inherently difficult without mocking the closure variables. \n    # We rely on the main function test to validate the overall result structure.\n    pass\n\n\ndef test_find_all_cliques_empty_graph():\n    \"\"\"Tests find_all_cliques on an empty graph structure.\"\"\"\n    edges = {}\n    result = find_all_cliques(edges)\n    assert result == []\n\ndef test_find_all_cliques_single_node():\n    \"\"\"Tests find_all_cliques for a graph with only one isolated node.\"\"\"\n    edges = {\"A\": set()}\n    # A single node is a clique of size 1.\n    result = find_all_cliques(edges)\n    # The implementation finds maximal cliques. A single node is a maximal clique if it has no edges.\n    expected = [[\"A\"]]\n    assert normalize_cliques(result) == normalize_cliques(expected)\n\ndef test_find_all_cliques_two_connected_nodes():\n    \"\"\"Tests find_all_cliques for two nodes connected by an edge (a clique of size 2).\"\"\"\n    edges = {\n        \"A\": {\"B\"},\n        \"B\": {\"A\"}\n    }\n    result = find_all_",
+          "raw_output": "```python\nimport pytest\nfrom source_module import find_all_cliques, expand_clique, get_connected\n\n# Helper function to normalize the output for comparison, as the order of cliques and elements within cliques might vary\ndef normalize_cliques(cliques):\n    \"\"\"Normalizes the list of cliques for consistent comparison.\"\"\"\n    normalized = []\n    for clique in cliques:\n        # Sort elements within the clique and convert to tuple for set comparison\n        normalized.append(tuple(sorted(clique)))\n    # Sort the list of tuples for consistent comparison\n    return sorted(normalized)\n\ndef test_get_connected_basic_connection():\n    \"\"\"Tests get_connected when a vertex is connected to some neighbors in the old set.\"\"\"\n    # Setup: Edges structure where keys are vertices (as strings) and values are sets of neighbors\n    edges = {\n        \"A\": {\"B\", \"C\"},\n        \"B\": {\"A\", \"C\"},\n        \"C\": {\"A\", \"B\"},\n        \"D\": set()\n    }\n    # Test: Vertex 'A' connected to {'B', 'C'} in the old set {'B', 'C'}\n    result = get_connected(\"A\", {\"B\", \"C\"})\n    assert result == {\"B\", \"C\"}\n\ndef test_get_connected_no_connection():\n    \"\"\"Tests get_connected when a vertex has no connections in the old set.\"\"\"\n    edges = {\n        \"A\": {\"B\"},\n        \"B\": {\"A\"}\n    }\n    # Test: Vertex 'A' connected to {'B'} in the old set {'C'} (no overlap)\n    result = get_connected(\"A\", {\"C\"})\n    assert result == set()\n\ndef test_get_connected_partial_connection():\n    \"\"\"Tests get_connected when only a subset of neighbors are in the old set.\"\"\"\n    edges = {\n        \"A\": {\"B\", \"C\", \"D\"},\n        \"B\": {\"A\"},\n        \"C\": {\"A\"},\n        \"D\": {\"A\"}\n    }\n    # Test: Vertex 'A' connected to {'B', 'C'} in the old set {'B', 'D'}\n    result = get_connected(\"A\", {\"B\", \"D\"})\n    assert result == {\"B\"}\n\ndef test_expand_clique_base_case():\n    \"\"\"Tests expand_clique when candidates and nays are empty (base case for clique found).\"\"\"\n    # Mocking necessary internal state for testing expand_clique directly is complex due to closure variables.\n    # We test the logic flow assuming the base case is hit.\n    \n    # Since expand_clique relies heavily on external state (solutions, compsub), \n    # we test a scenario that leads to the base case.\n    \n    # Setup: A simple graph where the initial call might lead to a solution.\n    # We need to mock the environment or test a very small, controlled scenario.\n    \n    # For simplicity and adherence to rules (testing core logic), we focus on the structure.\n    # A full end-to-end test for find_all_cliques will cover the recursive calls.\n    \n    # Test case simulating the termination condition:\n    # If candidates and nays are empty, it should append the current clique (compsub) to solutions.\n    \n    # This test is inherently difficult without mocking the closure variables. \n    # We rely on the main function test to validate the overall result structure.\n    pass\n\n\ndef test_find_all_cliques_empty_graph():\n    \"\"\"Tests find_all_cliques on an empty graph structure.\"\"\"\n    edges = {}\n    result = find_all_cliques(edges)\n    assert result == []\n\ndef test_find_all_cliques_single_node():\n    \"\"\"Tests find_all_cliques for a graph with only one isolated node.\"\"\"\n    edges = {\"A\": set()}\n    # A single node is a clique of size 1.\n    result = find_all_cliques(edges)\n    # The implementation finds maximal cliques. A single node is a maximal clique if it has no edges.\n    expected = [[\"A\"]]\n    assert normalize_cliques(result) == normalize_cliques(expected)\n\ndef test_find_all_cliques_two_connected_nodes():\n    \"\"\"Tests find_all_cliques for two nodes connected by an edge (a clique of size 2).\"\"\"\n    edges = {\n        \"A\": {\"B\"},\n        \"B\": {\"A\"}\n    }\n    result = find_all_",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 2,
+            "tests_failed": 5,
+            "passed_test_names": [
+              "test_expand_clique_base_case",
+              "test_find_all_cliques_single_node"
+            ],
+            "failed_test_names": [
+              "test_get_connected_basic_connection",
+              "test_get_connected_no_connection",
+              "test_get_connected_partial_connection",
+              "test_find_all_cliques_empty_graph",
+              "test_find_all_cliques_two_connected_nodes"
+            ],
+            "line_coverage": 90.91,
+            "branch_coverage": 62.5,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpnrb3yb_i\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_get_connected_basic_connection FAILED            [ 14%]\ntest_generated.py::test_get_connected_no_connection FAILED               [ 28%]\ntest_generated.py::test_get_connected_partial_connection FAILED          [ 42%]\ntest_generated.py::test_expand_clique_base_case PASSED                   [ 57%]\ntest_generated.py::test_find_all_cliques_empty_graph FAILED              [ 71%]\ntest_generated.py::test_find_all_cliques_single_node PASSED              [ 85%]\ntest_generated.py::test_find_all_cliques_two_connected_nodes FAILED      [100%]\n\n=================================== FAILURES ===",
+            "assertion_errors": "",
+            "missing_lines": [
+              33,
+              34
+            ],
+            "missing_branches": [
+              "32->33",
+              "33->32",
+              "33->34"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 60.0,
+            "killed": 6,
+            "survived": 4,
+            "timeout": 0,
+            "total_mutants": 10
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from unittest.mock import call\nimport pytest\nfrom source_module import *\n\n# Helper function to normalize the output for comparison, as the order of cliques and elements within cliques might vary\ndef normalize_cliques(cliques):\n    \"\"\"Normalizes the list of cliques for consistent comparison.\"\"\"\n    normalized = []\n    for clique in cliques:\n        # Sort elements within the clique and convert to tuple for set comparison\n        normalized.append(tuple(sorted(clique)))\n    # Sort the list of tuples for consistent comparison\n    return sorted(normalized)\n\ndef test_get_connected_basic_connection():\n    \"\"\"Tests get_connected when a vertex is connected to some neighbors in the old set.\"\"\"\n    # Setup: Edges structure where keys are vertices (as strings) and values are sets of neighbors\n    edges = {\n        \"A\": {\"B\", \"C\"},\n        \"B\": {\"A\", \"C\"},\n        \"C\": {\"A\", \"B\"},\n        \"D\": set()\n    }\n    # Test: Vertex 'A' connected to {'B', 'C'} in the old set {'B', 'C'}\n    result = get_connected(\"A\", {\"B\", \"C\"})\n    assert result == {\"B\", \"C\"}\n\ndef test_get_connected_no_connection():\n    \"\"\"Tests get_connected when a vertex has no connections in the old set.\"\"\"\n    edges = {\n        \"A\": {\"B\"},\n        \"B\": {\"A\"}\n    }\n    # Test: Vertex 'A' connected to {'B'} in the old set {'C'} (no overlap)\n    result = get_connected(\"A\", {\"C\"})\n    assert result == set()\n\ndef test_get_connected_partial_connection():\n    \"\"\"Tests get_connected when only a subset of neighbors are in the old set.\"\"\"\n    edges = {\n        \"A\": {\"B\", \"C\", \"D\"},\n        \"B\": {\"A\"},\n        \"C\": {\"A\"},\n        \"D\": {\"A\"}\n    }\n    # Test: Vertex 'A' connected to {'B', 'C'} in the old set {'B', 'D'}\n    result = get_connected(\"A\", {\"B\", \"D\"})\n    assert result == {\"B\"}\n\ndef test_expand_clique_base_case():\n    \"\"\"Tests expand_clique when candidates and nays are empty (base case for clique found).\"\"\"\n    # Mocking necessary internal state for testing expand_clique directly is complex due to closure variables.\n    # We test the logic flow assuming the base case is hit.\n    \n    # Since expand_clique relies heavily on external state (solutions, compsub), \n    # we test a scenario that leads to the base case.\n    \n    # Setup: A simple graph where the initial call might lead to a solution.\n    # We need to mock the environment or test a very small, controlled scenario.\n    \n    # For simplicity and adherence to rules (testing core logic), we focus on the structure.\n    # A full end-to-end test for find_all_cliques will cover the recursive calls.\n    \n    # Test case simulating the termination condition:\n    # If candidates and nays are empty, it should append the current clique (compsub) to solutions.\n    \n    # This test is inherently difficult without mocking the closure variables. \n    # We rely on the main function test to validate the overall result structure.\n    pass\n\n\ndef test_find_all_cliques_empty_graph():\n    \"\"\"Tests find_all_cliques on an empty graph structure.\"\"\"\n    edges = {}\n    result = find_all_cliques(edges)\n    assert result == []\n\ndef test_find_all_cliques_single_node():\n    \"\"\"Tests find_all_cliques for a graph with only one isolated node.\"\"\"\n    edges = {\"A\": set()}\n    # A single node is a clique of size 1.\n    result = find_all_cliques(edges)\n    # The implementation finds maximal cliques. A single node is a maximal clique if it has no edges.\n    expected = [[\"A\"]]\n    assert normalize_cliques(result) == normalize_cliques(expected)\n\ndef test_find_all_cliques_two_connected_nodes():\n    \"\"\"Tests find_all_cliques for two nodes connected by an edge (a clique of size 2).\"\"\"\n    edges = {\n        \"A\": {\"B\"},\n        \"B\": {\"A\"}\n    }\n    result = find_all_",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import find_all_cliques\n\ndef test_get_connected_basic_connection():\n    \"\"\"\n    Test case for get_connected when a vertex has neighbors present in old_set.\n    This covers the basic connection logic.\n    \"\"\"\n    # Setup: edges structure where keys are strings representing vertices\n    # Vertex 'A' is connected to 'B' and 'C'.\n    edges = {\n        'A': ['B', 'C'],\n        'B': ['A'],\n        'C': ['A']\n    }\n    \n    # Test: Check neighbors of 'A' against an existing set {'B'}\n    # Expected: {'B'} because 'B' is a neighbor of 'A' and 'B' is in old_set.\n    result = find_all_cliques.get_connected('A', {'B'})\n    assert result == {'B'}\n\ndef test_get_connected_no_connection():\n    \"\"\"\n    Test case for get_connected when a vertex has no neighbors in old_set.\n    This covers the case where the intersection yields an empty set.\n    \"\"\"\n    # Setup: edges structure where 'A' is connected to 'B', but we check against {'C'}\n    edges = {\n        'A': ['B'],\n        'B': ['A'],\n        'C': ['D']\n    }\n    \n    # Test: Check neighbors of 'A' against an existing set {'C'}\n    # Expected: set() because 'B' is not in {'C'}\n    result = find_all_cliques.get_connected('A', {'C'})\n    assert result == set()\n\ndef test_get_connected_partial_connection():\n    \"\"\"\n    Test case for get_connected when a vertex has some neighbors in old_set\n    and some not in old_set.\n    \"\"\"\n    # Setup: 'A' connected to 'B', 'C'. old_set = {'B', 'D'}\n    edges = {\n        'A': ['B', 'C'],\n        'B': ['A'],\n        'C': ['A'],\n        'D': ['A']\n    }\n    \n    # Test: Check neighbors of 'A' against old_set {'B', 'D'}\n    # Expected: {'B', 'D'} because 'B' and 'D' are neighbors of 'A' and are in old_set.\n    result = find_all_cliques.get_connected('A', {'B', 'D'})\n    assert result == {'B', 'D'}\n\ndef test_expand_clique_base_case():\n    \"\"\"\n    Test case for the base case of expand_clique where both candidates and nays are empty.\n    This verifies the termination condition for finding a clique. (This was previously passing, kept for completeness).\n    \"\"\"\n    # Setup: Minimal graph structure where expansion should terminate immediately.\n    edges = {\n        'A': [],\n        'B': []\n    }\n    \n    # We need to mock the internal state management for this specific test if we were testing expand_clique directly,\n    # but since we are testing find_all_cliques, we rely on the structure it builds.\n    # For this specific test, we rely on the fact that the base case is hit when possibilities are exhausted.\n    \n    # Since we cannot easily test the nested function directly without mocking the whole structure,\n    # we rely on the main function tests to cover the flow, but we ensure the base case logic is sound.\n    # We will skip direct testing of the nested function unless necessary, focusing on the main function's output.\n    pass\n\n\ndef test_find_all_cliques_empty_graph():\n    \"\"\"\n    Test case for find_all_cliques when the input graph has no edges (empty graph).\n    Expected: An empty list of cliques.\n    \"\"\"\n    # Setup: Empty edge dictionary\n    edges = {}\n    \n    # Expected: []\n    result = find_all_cliques(edges)\n    assert result == []\n\ndef test_find_all_cliques_single_node():\n    \"\"\"\n    Test case for find_all_cliques with a single node and no edges.\n    Expected: A list containing one clique: the single node itself.\n    \"\"\"\n    # Setup: Single node 'A' with no edges defined (or edges={'A': []})\n    edges = {'A': []}\n    \n    # Expected: [['A']]\n    result = find_",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 2,
+            "tests_failed": 5,
+            "passed_test_names": [
+              "test_expand_clique_base_case",
+              "test_find_all_cliques_single_node"
+            ],
+            "failed_test_names": [
+              "test_get_connected_basic_connection",
+              "test_get_connected_no_connection",
+              "test_get_connected_partial_connection",
+              "test_find_all_cliques_empty_graph",
+              "test_find_all_cliques_two_connected_nodes"
+            ],
+            "line_coverage": 90.91,
+            "branch_coverage": 62.5,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpnrb3yb_i\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_get_connected_basic_connection FAILED            [ 14%]\ntest_generated.py::test_get_connected_no_connection FAILED               [ 28%]\ntest_generated.py::test_get_connected_partial_connection FAILED          [ 42%]\ntest_generated.py::test_expand_clique_base_case PASSED                   [ 57%]\ntest_generated.py::test_find_all_cliques_empty_graph FAILED              [ 71%]\ntest_generated.py::test_find_all_cliques_single_node PASSED              [ 85%]\ntest_generated.py::test_find_all_cliques_two_connected_nodes FAILED      [100%]\n\n=================================== FAILURES ===",
+            "assertion_errors": "",
+            "missing_lines": [
+              33,
+              34
+            ],
+            "missing_branches": [
+              "32->33",
+              "33->32",
+              "33->34"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 60.0,
+            "killed": 6,
+            "survived": 4,
+            "timeout": 0,
+            "total_mutants": 10
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 2,
+          "it1_pass_rate": 28.57,
+          "cur_tests_generated": 7,
+          "cur_tests_passed": 2,
+          "cur_pass_rate": 28.57,
+          "fixed_tests": 0,
+          "cov_it1": 90.91,
+          "cov_current": 90.91,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 2,
+          "it1_pass_rate": 28.57,
+          "cur_tests_generated": 7,
+          "cur_tests_passed": 2,
+          "cur_pass_rate": 28.57,
+          "fixed_tests": 0,
+          "cov_it1": 90.91,
+          "cov_current": 90.91,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

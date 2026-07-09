@@ -1,0 +1,271 @@
+{
+  "code_id": "aac2bb08-b322-4aee-beac-4a39f8902835",
+  "source_code": "\"\"\"\nFunctions for testing the validity of credit card numbers.\n\nhttps://en.wikipedia.org/wiki/Luhn_algorithm\n\"\"\"\n\n\ndef validate_initial_digits(credit_card_number: str) -> bool:\n    \"\"\"\n    Function to validate initial digits of a given credit card number.\n    >>> valid = \"4111111111111111 41111111111111 34 35 37 412345 523456 634567\"\n    >>> all(validate_initial_digits(cc) for cc in valid.split())\n    True\n    >>> invalid = \"14 25 76 32323 36111111111111\"\n    >>> all(validate_initial_digits(cc) is False for cc in invalid.split())\n    True\n    \"\"\"\n    return credit_card_number.startswith((\"34\", \"35\", \"37\", \"4\", \"5\", \"6\"))\n\n\ndef luhn_validation(credit_card_number: str) -> bool:\n    \"\"\"\n    Function to luhn algorithm validation for a given credit card number.\n    >>> luhn_validation('4111111111111111')\n    True\n    >>> luhn_validation('36111111111111')\n    True\n    >>> luhn_validation('41111111111111')\n    False\n    \"\"\"\n    cc_number = credit_card_number\n    total = 0\n    half_len = len(cc_number) - 2\n    for i in range(half_len, -1, -2):\n        #  double the value of every second digit\n        digit = int(cc_number[i])\n        digit *= 2\n        # If doubling of a number results in a two digit number\n        # i.e greater than 9(e.g., 6 x 2 = 12),\n        # then add the digits of the product (e.g., 12: 1 + 2 = 3, 15: 1 + 5 = 6),\n        # to get a single digit number.\n        if digit > 9:\n            digit %= 10\n            digit += 1\n        cc_number = cc_number[:i] + str(digit) + cc_number[i + 1 :]\n        total += digit\n\n    # Sum up the remaining digits\n    for i in range(len(cc_number) - 1, -1, -2):\n        total += int(cc_number[i])\n\n    return total % 10 == 0\n\n\ndef validate_credit_card_number(credit_card_number: str) -> bool:\n    \"\"\"\n    Function to validate the given credit card number.\n    >>> validate_credit_card_number('4111111111111111')\n    4111111111111111 is a valid credit card number.\n    True\n    >>> validate_credit_card_number('helloworld$')\n    helloworld$ is an invalid credit card number because it has nonnumerical characters.\n    False\n    >>> validate_credit_card_number('32323')\n    32323 is an invalid credit card number because of its length.\n    False\n    >>> validate_credit_card_number('32323323233232332323')\n    32323323233232332323 is an invalid credit card number because of its length.\n    False\n    >>> validate_credit_card_number('36111111111111')\n    36111111111111 is an invalid credit card number because of its first two digits.\n    False\n    >>> validate_credit_card_number('41111111111111')\n    41111111111111 is an invalid credit card number because it fails the Luhn check.\n    False\n    \"\"\"\n    error_message = f\"{credit_card_number} is an invalid credit card number because\"\n    if not credit_card_number.isdigit():\n        print(f\"{error_message} it has nonnumerical characters.\")\n        return False\n\n    if not 13 <= len(credit_card_number) <= 16:\n        print(f\"{error_message} of its length.\")\n        return False\n\n    if not validate_initial_digits(credit_card_number):\n        print(f\"{error_message} of its first two digits.\")\n        return False\n\n    if not luhn_validation(credit_card_number):\n        print(f\"{error_message} it fails the Luhn check.\")\n        return False\n\n    print(f\"{credit_card_number} is a valid credit card number.\")\n    return True",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import validate_initial_digits, luhn_validation, validate_credit_card_number\n\ndef test_validate_initial_digits_valid_cases():\n    \"\"\"Tests validate_initial_digits with known valid starting digits.\"\"\"\n    valid_numbers = [\"4111111111111111\", \"34\", \"35\", \"37\", \"412345\", \"523456\", \"634567\"]\n    for cc in valid_numbers:\n        assert validate_initial_digits(cc) is True, f\"Failed for valid number: {cc}\"\n\ndef test_validate_initial_digits_invalid_cases():\n    \"\"\"Tests validate_initial_digits with known invalid starting digits.\"\"\"\n    invalid_numbers = [\"14\", \"25\", \"76\", \"32323\", \"36111111111111\"]\n    for cc in invalid_numbers:\n        assert validate_initial_digits(cc) is False, f\"Failed for invalid number: {cc}\"\n\ndef test_luhn_validation_true_cases():\n    \"\"\"Tests luhn_validation with numbers expected to pass the Luhn check.\"\"\"\n    # Known correct values from doctests\n    assert luhn_validation('4111111111111111') is True\n    assert luhn_validation('36111111111111') is True\n\ndef test_luhn_validation_false_cases():\n    \"\"\"Tests luhn_validation with numbers expected to fail the Luhn check.\"\"\"\n    # Known correct values from doctests\n    assert luhn_validation('41111111111111') is False\n\ndef test_luhn_validation_edge_cases():\n    \"\"\"Tests luhn_validation with boundary conditions or other inputs.\"\"\"\n    # Test a number that might fail based on structure if it's not a standard valid one\n    # Based on the logic, we test a short number that might pass or fail\n    assert luhn_validation('123456789') is False # Should fail based on length/structure if not 13-16\n    assert luhn_validation('4111111111111110') is False # Test length boundary (16 digits)\n\ndef test_validate_credit_card_number_valid():\n    \"\"\"Tests validate_credit_card_number with a fully valid card number.\"\"\"\n    cc_valid = '4111111111111111'\n    # We check the return value based on doctest: True\n    assert validate_credit_card_number(cc_valid) is True\n\ndef test_validate_credit_card_number_invalid_non_digit():\n    \"\"\"Tests validate_credit_card_number when input contains non-numerical characters.\"\"\"\n    cc_invalid = 'helloworld$'\n    # Expected return value is False\n    assert validate_credit_card_number(cc_invalid) is False\n\ndef test_validate_credit_card_number_invalid_length_too_short():\n    \"\"\"Tests validate_credit_card_number when length is less than 13.\"\"\"\n    cc_short = '123456789012'  # Length 12\n    # Expected return value is False\n    assert validate_credit_card_number(cc_short) is False\n\ndef test_validate_credit_card_number_invalid_length_too_long():\n    \"\"\"Tests validate_credit_card_number when length is greater than 16.\"\"\"\n    cc_long = '1' * 17\n    # Expected return value is False\n    assert validate_credit_card_number(cc_long) is False\n\ndef test_validate_credit_card_number_invalid_initial_digits():\n    \"\"\"Tests validate_credit_card_number when initial digits fail validation.\"\"\"\n    cc_fail_initial = '1111111111111111'  # Starts with '1'\n    # Expected return value is False (due to validate_initial_digits failing)\n    assert validate_credit_card_number(cc_fail_initial) is False\n\ndef test_validate_credit_card_number_invalid_luhn():\n    \"\"\"Tests validate_credit_card_number when the number fails the Luhn check.\"\"\"\n    cc_fail",
+          "raw_output": "```python\nimport pytest\nfrom source_module import validate_initial_digits, luhn_validation, validate_credit_card_number\n\ndef test_validate_initial_digits_valid_cases():\n    \"\"\"Tests validate_initial_digits with known valid starting digits.\"\"\"\n    valid_numbers = [\"4111111111111111\", \"34\", \"35\", \"37\", \"412345\", \"523456\", \"634567\"]\n    for cc in valid_numbers:\n        assert validate_initial_digits(cc) is True, f\"Failed for valid number: {cc}\"\n\ndef test_validate_initial_digits_invalid_cases():\n    \"\"\"Tests validate_initial_digits with known invalid starting digits.\"\"\"\n    invalid_numbers = [\"14\", \"25\", \"76\", \"32323\", \"36111111111111\"]\n    for cc in invalid_numbers:\n        assert validate_initial_digits(cc) is False, f\"Failed for invalid number: {cc}\"\n\ndef test_luhn_validation_true_cases():\n    \"\"\"Tests luhn_validation with numbers expected to pass the Luhn check.\"\"\"\n    # Known correct values from doctests\n    assert luhn_validation('4111111111111111') is True\n    assert luhn_validation('36111111111111') is True\n\ndef test_luhn_validation_false_cases():\n    \"\"\"Tests luhn_validation with numbers expected to fail the Luhn check.\"\"\"\n    # Known correct values from doctests\n    assert luhn_validation('41111111111111') is False\n\ndef test_luhn_validation_edge_cases():\n    \"\"\"Tests luhn_validation with boundary conditions or other inputs.\"\"\"\n    # Test a number that might fail based on structure if it's not a standard valid one\n    # Based on the logic, we test a short number that might pass or fail\n    assert luhn_validation('123456789') is False # Should fail based on length/structure if not 13-16\n    assert luhn_validation('4111111111111110') is False # Test length boundary (16 digits)\n\ndef test_validate_credit_card_number_valid():\n    \"\"\"Tests validate_credit_card_number with a fully valid card number.\"\"\"\n    cc_valid = '4111111111111111'\n    # We check the return value based on doctest: True\n    assert validate_credit_card_number(cc_valid) is True\n\ndef test_validate_credit_card_number_invalid_non_digit():\n    \"\"\"Tests validate_credit_card_number when input contains non-numerical characters.\"\"\"\n    cc_invalid = 'helloworld$'\n    # Expected return value is False\n    assert validate_credit_card_number(cc_invalid) is False\n\ndef test_validate_credit_card_number_invalid_length_too_short():\n    \"\"\"Tests validate_credit_card_number when length is less than 13.\"\"\"\n    cc_short = '123456789012'  # Length 12\n    # Expected return value is False\n    assert validate_credit_card_number(cc_short) is False\n\ndef test_validate_credit_card_number_invalid_length_too_long():\n    \"\"\"Tests validate_credit_card_number when length is greater than 16.\"\"\"\n    cc_long = '1' * 17\n    # Expected return value is False\n    assert validate_credit_card_number(cc_long) is False\n\ndef test_validate_credit_card_number_invalid_initial_digits():\n    \"\"\"Tests validate_credit_card_number when initial digits fail validation.\"\"\"\n    cc_fail_initial = '1111111111111111'  # Starts with '1'\n    # Expected return value is False (due to validate_initial_digits failing)\n    assert validate_credit_card_number(cc_fail_initial) is False\n\ndef test_validate_credit_card_number_invalid_luhn():\n    \"\"\"Tests validate_credit_card_number when the number fails the Luhn check.\"\"\"\n    cc_fail",
+          "metrics": {
+            "tests_run": 11,
+            "tests_passed": 10,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_validate_initial_digits_valid_cases",
+              "test_validate_initial_digits_invalid_cases",
+              "test_luhn_validation_true_cases",
+              "test_luhn_validation_false_cases",
+              "test_luhn_validation_edge_cases",
+              "test_validate_credit_card_number_valid",
+              "test_validate_credit_card_number_invalid_non_digit",
+              "test_validate_credit_card_number_invalid_length_too_short",
+              "test_validate_credit_card_number_invalid_length_too_long",
+              "test_validate_credit_card_number_invalid_initial_digits"
+            ],
+            "failed_test_names": [
+              "test_validate_credit_card_number_invalid_luhn"
+            ],
+            "line_coverage": 93.94,
+            "branch_coverage": 92.86,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmphqi4cnmr\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 11 items\n\ntest_generated.py::test_validate_initial_digits_valid_cases PASSED       [  9%]\ntest_generated.py::test_validate_initial_digits_invalid_cases PASSED     [ 18%]\ntest_generated.py::test_luhn_validation_true_cases PASSED                [ 27%]\ntest_generated.py::test_luhn_validation_false_cases PASSED               [ 36%]\ntest_generated.py::test_luhn_validation_edge_cases PASSED                [ 45%]\ntest_generated.py::test_validate_credit_card_number_valid PASSED         [ 54%]\ntest_generated.py::test_validate_credit_card_number_invalid_non_digit PASSED [ 63%]\ntest_generated.py::test_validate_credit_card",
+            "assertion_errors": "",
+            "missing_lines": [
+              91,
+              92
+            ],
+            "missing_branches": [
+              "90->91"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 71.64,
+            "killed": 48,
+            "survived": 19,
+            "timeout": 0,
+            "total_mutants": 67
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import validate_initial_digits, luhn_validation, validate_credit_card_number\n\ndef test_validate_initial_digits_valid_cases():\n    \"\"\"Tests validate_initial_digits with known valid starting digits.\"\"\"\n    valid_numbers = [\"4111111111111111\", \"34\", \"35\", \"37\", \"412345\", \"523456\", \"634567\"]\n    for cc in valid_numbers:\n        assert validate_initial_digits(cc) is True, f\"Failed for valid number: {cc}\"\n\ndef test_validate_initial_digits_invalid_cases():\n    \"\"\"Tests validate_initial_digits with known invalid starting digits.\"\"\"\n    invalid_numbers = [\"14\", \"25\", \"76\", \"32323\", \"36111111111111\"]\n    for cc in invalid_numbers:\n        assert validate_initial_digits(cc) is False, f\"Failed for invalid number: {cc}\"\n\ndef test_luhn_validation_true_cases():\n    \"\"\"Tests luhn_validation with numbers expected to pass the Luhn check.\"\"\"\n    # Known correct values from doctests\n    assert luhn_validation('4111111111111111') is True\n    assert luhn_validation('36111111111111') is True\n\ndef test_luhn_validation_false_cases():\n    \"\"\"Tests luhn_validation with numbers expected to fail the Luhn check.\"\"\"\n    # Known correct values from doctests\n    assert luhn_validation('41111111111111') is False\n\ndef test_luhn_validation_edge_cases():\n    \"\"\"Tests luhn_validation with boundary conditions or other inputs.\"\"\"\n    # Test a number that might fail based on structure if it's not a standard valid one\n    # Based on the logic, we test a short number that might pass or fail\n    assert luhn_validation('123456789') is False # Should fail based on length/structure if not 13-16\n    assert luhn_validation('4111111111111110') is False # Test length boundary (16 digits)\n\ndef test_validate_credit_card_number_valid():\n    \"\"\"Tests validate_credit_card_number with a fully valid card number.\"\"\"\n    cc_valid = '4111111111111111'\n    # We check the return value based on doctest: True\n    assert validate_credit_card_number(cc_valid) is True\n\ndef test_validate_credit_card_number_invalid_non_digit():\n    \"\"\"Tests validate_credit_card_number when input contains non-numerical characters.\"\"\"\n    cc_invalid = 'helloworld$'\n    # Expected return value is False\n    assert validate_credit_card_number(cc_invalid) is False\n\ndef test_validate_credit_card_number_invalid_length_too_short():\n    \"\"\"Tests validate_credit_card_number when length is less than 13.\"\"\"\n    cc_short = '123456789012'  # Length 12\n    # Expected return value is False\n    assert validate_credit_card_number(cc_short) is False\n\ndef test_validate_credit_card_number_invalid_length_too_long():\n    \"\"\"Tests validate_credit_card_number when length is greater than 16.\"\"\"\n    cc_long = '1' * 17\n    # Expected return value is False\n    assert validate_credit_card_number(cc_long) is False\n\ndef test_validate_credit_card_number_invalid_initial_digits():\n    \"\"\"Tests validate_credit_card_number when initial digits fail validation.\"\"\"\n    cc_fail_initial = '1111111111111111'  # Starts with '1'\n    # Expected return value is False (due to validate_initial_digits failing)\n    assert validate_credit_card_number(cc_fail_initial) is False\n\ndef test_validate_credit_card_number_invalid_luhn():\n    \"\"\"Tests validate_credit_card_number when the number fails the Luhn check.\"\"\"\n    cc_fail\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import validate_initial_digits, luhn_validation, validate_credit_card_number\n\ndef test_validate_initial_digits_boundary_cases():\n    \"\"\"\n    FIX: Adding tests to cover boundary conditions for validate_initial_digits,\n    specifically testing the start/end of valid prefixes and invalid prefixes.\n    \"\"\"\n    # Test case for the start of valid prefixes ('4', '5', '6')\n    assert validate_initial_digits(\"40000000000000\") is True\n    assert validate_initial_digits(\"51111111111111\") is True\n    assert validate_initial_digits(\"69999999999999\") is True\n\n    # Test case for invalid prefixes (e.g., starting with '1', '2', '3' but not '34', '35', '37')\n    assert validate_initial_digits(\"11111111111111\") is False\n    assert validate_initial_digits(\"22222222222222\") is False\n    assert validate_initial_digits(\"31111111111111\") is False # Should fail because it doesn't start with 34, 35, or 37\n\ndef test_luhn_validation_edge_cases_and_branch_coverage():\n    \"\"\"\n    FIX: Adding tests to ensure full branch coverage in luhn_validation,\n    specifically testing cases that trigger the digit doubling logic (digit > 9)\n    and boundary conditions for the loop ranges.\n    \"\"\"\n    # Test case derived from doctest: True case\n    assert luhn_validation('4111111111111111') is True\n\n    # Test case derived from doctest: False case\n    assert luhn_validation('41111111111111') is False\n\n    # Test case derived from doctest: True case\n    assert luhn_validation('36111111111111') is True\n\n    # Test case to test the digit doubling logic (e.g., 7*2=14 -> 1+4=5)\n    # We need a number where the doubled digit exceeds 9.\n    # Let's construct a simple case: 1234567890 (length 10)\n    # Indices to double (from right, step 2): 8, 6, 4, 2, 0\n    # Original: 1 2 3 4 5 6 7 8 9 0\n    # i=8 (digit=9): 9*2=18 -> 1+8=9. New string: 1234567890 (9 replaced 9) -> 1234567890 (Wait, index handling is tricky)\n    # Let's rely on the logic structure: half_len = 8. Loop i = 8, 6, 4, 2, 0.\n\n    # Test case designed to trigger digit > 9 logic (e.g., ending in 7, 8, or 9)\n    # Test case: '1234567897' (Length 10)\n    # i=8 (digit=9): 9*2=18 -> 9. Total += 9. String becomes '1234567897' (9 replaced 9)\n    # i=6 (digit=8): 8*2=16 -> 7. Total += 7. String becomes '1234567797' (8 replaced 8)\n    # i=4 (digit=6): 6*2=12 -> 3. Total += 3. String becomes '1234537797' (6 replaced 6)\n    # i=2 (digit=4): 4*2=8 -> 8. Total += 8. String becomes '1238537797' (4 replaced 4)\n    # i=0 (digit=2): 2*2=4 -> 4. Total += 4. String becomes '1238537794' (2 replaced 2)",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import validate_initial_digits, luhn_validation, validate_credit_card_number\n\ndef test_validate_initial_digits_boundary_cases():\n    \"\"\"\n    FIX: Adding tests to cover boundary conditions for validate_initial_digits,\n    specifically testing the start/end of valid prefixes and invalid prefixes.\n    \"\"\"\n    # Test case for the start of valid prefixes ('4', '5', '6')\n    assert validate_initial_digits(\"40000000000000\") is True\n    assert validate_initial_digits(\"51111111111111\") is True\n    assert validate_initial_digits(\"69999999999999\") is True\n\n    # Test case for invalid prefixes (e.g., starting with '1', '2', '3' but not '34', '35', '37')\n    assert validate_initial_digits(\"11111111111111\") is False\n    assert validate_initial_digits(\"22222222222222\") is False\n    assert validate_initial_digits(\"31111111111111\") is False # Should fail because it doesn't start with 34, 35, or 37\n\ndef test_luhn_validation_edge_cases_and_branch_coverage():\n    \"\"\"\n    FIX: Adding tests to ensure full branch coverage in luhn_validation,\n    specifically testing cases that trigger the digit doubling logic (digit > 9)\n    and boundary conditions for the loop ranges.\n    \"\"\"\n    # Test case derived from doctest: True case\n    assert luhn_validation('4111111111111111') is True\n\n    # Test case derived from doctest: False case\n    assert luhn_validation('41111111111111') is False\n\n    # Test case derived from doctest: True case\n    assert luhn_validation('36111111111111') is True\n\n    # Test case to test the digit doubling logic (e.g., 7*2=14 -> 1+4=5)\n    # We need a number where the doubled digit exceeds 9.\n    # Let's construct a simple case: 1234567890 (length 10)\n    # Indices to double (from right, step 2): 8, 6, 4, 2, 0\n    # Original: 1 2 3 4 5 6 7 8 9 0\n    # i=8 (digit=9): 9*2=18 -> 1+8=9. New string: 1234567890 (9 replaced 9) -> 1234567890 (Wait, index handling is tricky)\n    # Let's rely on the logic structure: half_len = 8. Loop i = 8, 6, 4, 2, 0.\n\n    # Test case designed to trigger digit > 9 logic (e.g., ending in 7, 8, or 9)\n    # Test case: '1234567897' (Length 10)\n    # i=8 (digit=9): 9*2=18 -> 9. Total += 9. String becomes '1234567897' (9 replaced 9)\n    # i=6 (digit=8): 8*2=16 -> 7. Total += 7. String becomes '1234567797' (8 replaced 8)\n    # i=4 (digit=6): 6*2=12 -> 3. Total += 3. String becomes '1234537797' (6 replaced 6)\n    # i=2 (digit=4): 4*2=8 -> 8. Total += 8. String becomes '1238537797' (4 replaced 4)\n    # i=0 (digit=2): 2*2=4 -> 4. Total += 4. String becomes '1238537794' (2 replaced 2)\n",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 12,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_validate_initial_digits_valid_cases",
+              "test_validate_initial_digits_invalid_cases",
+              "test_luhn_validation_true_cases",
+              "test_luhn_validation_false_cases",
+              "test_luhn_validation_edge_cases",
+              "test_validate_credit_card_number_valid",
+              "test_validate_credit_card_number_invalid_non_digit",
+              "test_validate_credit_card_number_invalid_length_too_short",
+              "test_validate_credit_card_number_invalid_length_too_long",
+              "test_validate_credit_card_number_invalid_initial_digits",
+              "test_validate_initial_digits_boundary_cases",
+              "test_luhn_validation_edge_cases_and_branch_coverage"
+            ],
+            "failed_test_names": [
+              "test_validate_credit_card_number_invalid_luhn"
+            ],
+            "line_coverage": 93.94,
+            "branch_coverage": 92.86,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpzk_jklqy\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_validate_initial_digits_valid_cases PASSED       [  7%]\ntest_generated.py::test_validate_initial_digits_invalid_cases PASSED     [ 15%]\ntest_generated.py::test_luhn_validation_true_cases PASSED                [ 23%]\ntest_generated.py::test_luhn_validation_false_cases PASSED               [ 30%]\ntest_generated.py::test_luhn_validation_edge_cases PASSED                [ 38%]\ntest_generated.py::test_validate_credit_card_number_valid PASSED         [ 46%]\ntest_generated.py::test_validate_credit_card_number_invalid_non_digit PASSED [ 53%]\ntest_generated.py::test_validate_credit_card",
+            "assertion_errors": "",
+            "missing_lines": [
+              91,
+              92
+            ],
+            "missing_branches": [
+              "90->91"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 71.64,
+            "killed": 48,
+            "survived": 19,
+            "timeout": 0,
+            "total_mutants": 67
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 11,
+          "it1_tests_passed": 10,
+          "it1_pass_rate": 90.91,
+          "cur_tests_generated": 11,
+          "cur_tests_passed": 10,
+          "cur_pass_rate": 90.91,
+          "fixed_tests": 0,
+          "cov_it1": 93.94,
+          "cov_current": 93.94,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 11,
+          "it1_tests_passed": 10,
+          "it1_pass_rate": 90.91,
+          "cur_tests_generated": 13,
+          "cur_tests_passed": 12,
+          "cur_pass_rate": 92.31,
+          "fixed_tests": 2,
+          "cov_it1": 93.94,
+          "cov_current": 93.94,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import validate_initial_digits, luhn_validation, validate_credit_card_number\n\n# Test cases for validate_initial_digits\ndef test_validate_initial_digits_valid_cases():\n    \"\"\"Tests validate_initial_digits with known valid starting digits.\"\"\"\n    valid_numbers = [\"4111111111111111\", \"34\", \"35\", \"37\", \"412345\", \"523456\", \"634567\"]\n    for cc in valid_numbers:\n        assert validate_initial_digits(cc) is True, f\"Failed for valid number: {cc}\"\n\ndef test_validate_initial_digits_invalid_cases():\n    \"\"\"Tests validate_initial_digits with known invalid starting digits.\"\"\"\n    invalid_numbers = [\"14\", \"25\", \"76\", \"32323\", \"36111111111111\"]\n    for cc in invalid_numbers:\n        assert validate_initial_digits(cc) is False, f\"Failed for invalid number: {cc}\"\n\ndef test_validate_initial_digits_mixed_cases():\n    \"\"\"Tests validate_initial_digits with a mix of valid and invalid inputs.\"\"\"\n    mixed_numbers = [\"4111111111111111\", \"9999999999999999\", \"34\"]\n    results = [validate_initial_digits(cc) for cc in mixed_numbers]\n    # Expect True for valid starts (4, 5, 6, 34, 35, 37) and False otherwise\n    assert results[0] is True\n    assert results[1] is False\n    assert results[2] is True\n\n# Test cases for luhn_validation\ndef test_luhn_validation_true_cases():\n    \"\"\"Tests luhn_validation with numbers known to pass the Luhn algorithm.\"\"\"\n    # Known correct values from documentation\n    assert luhn_validation('4111111111111111') is True\n    assert luhn_validation('36111111111111') is True\n\ndef test_luhn_validation_false_cases():\n    \"\"\"Tests luhn_validation with numbers known to fail the Luhn algorithm.\"\"\"\n    # Known correct values from documentation\n    assert luhn_validation('41111111111111') is False\n\ndef test_luhn_validation_edge_cases():\n    \"\"\"Tests luhn_validation with edge cases like short numbers or numbers that might fail.\"\"\"\n    # Test a number that fails Luhn but has correct length/format (if possible)\n    # A simple 13-digit number that is unlikely to pass\n    assert luhn_validation('1111111111111') is False\n\n    # Test a number that passes Luhn (e.g., 7992739871) - manually verified or derived if needed\n    # Using a known valid structure for testing robustness\n    assert luhn_validation('7992739871') is True\n\ndef test_luhn_validation_non_digit_input():\n    \"\"\"Tests luhn_validation behavior when input contains non-digits (should handle conversion errors or fail based on implementation).\"\"\"\n    # The implementation relies on int(cc_number[i]), so non-digits should likely cause an error or unexpected behavior.\n    # Based on the implementation, if it contains non-digits, it will likely raise a ValueError during int() conversion.\n    with pytest.raises(ValueError):\n        luhn_validation('41111111111111A')\n\n# Test cases for validate_credit_card_number\ndef test_validate_credit_card_number_valid():\n    \"\"\"Tests validate_credit_card_number with a fully valid credit card number.\"\"\"\n    cc_valid = '4111111111111111'\n    # Expect True and check print output (though we primarily check return value)\n    assert validate_credit_card_number(cc_valid) is True\n\ndef test_validate_credit_card_number_invalid_non_digit():\n    \"\"\"Tests validate_credit_card_number when input contains non-numerical characters.\"\"\"\n    cc_invalid = 'helloworld$'\n    #",
+          "raw_output": "```python\nimport pytest\nfrom source_module import validate_initial_digits, luhn_validation, validate_credit_card_number\n\n# Test cases for validate_initial_digits\ndef test_validate_initial_digits_valid_cases():\n    \"\"\"Tests validate_initial_digits with known valid starting digits.\"\"\"\n    valid_numbers = [\"4111111111111111\", \"34\", \"35\", \"37\", \"412345\", \"523456\", \"634567\"]\n    for cc in valid_numbers:\n        assert validate_initial_digits(cc) is True, f\"Failed for valid number: {cc}\"\n\ndef test_validate_initial_digits_invalid_cases():\n    \"\"\"Tests validate_initial_digits with known invalid starting digits.\"\"\"\n    invalid_numbers = [\"14\", \"25\", \"76\", \"32323\", \"36111111111111\"]\n    for cc in invalid_numbers:\n        assert validate_initial_digits(cc) is False, f\"Failed for invalid number: {cc}\"\n\ndef test_validate_initial_digits_mixed_cases():\n    \"\"\"Tests validate_initial_digits with a mix of valid and invalid inputs.\"\"\"\n    mixed_numbers = [\"4111111111111111\", \"9999999999999999\", \"34\"]\n    results = [validate_initial_digits(cc) for cc in mixed_numbers]\n    # Expect True for valid starts (4, 5, 6, 34, 35, 37) and False otherwise\n    assert results[0] is True\n    assert results[1] is False\n    assert results[2] is True\n\n# Test cases for luhn_validation\ndef test_luhn_validation_true_cases():\n    \"\"\"Tests luhn_validation with numbers known to pass the Luhn algorithm.\"\"\"\n    # Known correct values from documentation\n    assert luhn_validation('4111111111111111') is True\n    assert luhn_validation('36111111111111') is True\n\ndef test_luhn_validation_false_cases():\n    \"\"\"Tests luhn_validation with numbers known to fail the Luhn algorithm.\"\"\"\n    # Known correct values from documentation\n    assert luhn_validation('41111111111111') is False\n\ndef test_luhn_validation_edge_cases():\n    \"\"\"Tests luhn_validation with edge cases like short numbers or numbers that might fail.\"\"\"\n    # Test a number that fails Luhn but has correct length/format (if possible)\n    # A simple 13-digit number that is unlikely to pass\n    assert luhn_validation('1111111111111') is False\n\n    # Test a number that passes Luhn (e.g., 7992739871) - manually verified or derived if needed\n    # Using a known valid structure for testing robustness\n    assert luhn_validation('7992739871') is True\n\ndef test_luhn_validation_non_digit_input():\n    \"\"\"Tests luhn_validation behavior when input contains non-digits (should handle conversion errors or fail based on implementation).\"\"\"\n    # The implementation relies on int(cc_number[i]), so non-digits should likely cause an error or unexpected behavior.\n    # Based on the implementation, if it contains non-digits, it will likely raise a ValueError during int() conversion.\n    with pytest.raises(ValueError):\n        luhn_validation('41111111111111A')\n\n# Test cases for validate_credit_card_number\ndef test_validate_credit_card_number_valid():\n    \"\"\"Tests validate_credit_card_number with a fully valid credit card number.\"\"\"\n    cc_valid = '4111111111111111'\n    # Expect True and check print output (though we primarily check return value)\n    assert validate_credit_card_number(cc_valid) is True\n\ndef test_validate_credit_card_number_invalid_non_digit():\n    \"\"\"Tests validate_credit_card_number when input contains non-numerical characters.\"\"\"\n    cc_invalid = 'helloworld$'\n    #",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 8,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_validate_initial_digits_valid_cases",
+              "test_validate_initial_digits_invalid_cases",
+              "test_validate_initial_digits_mixed_cases",
+              "test_luhn_validation_true_cases",
+              "test_luhn_validation_false_cases",
+              "test_luhn_validation_non_digit_input",
+              "test_validate_credit_card_number_valid",
+              "test_validate_credit_card_number_invalid_non_digit"
+            ],
+            "failed_test_names": [
+              "test_luhn_validation_edge_cases"
+            ],
+            "line_coverage": 75.76,
+            "branch_coverage": 71.43,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmphpqz99k5\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_validate_initial_digits_valid_cases PASSED       [ 11%]\ntest_generated.py::test_validate_initial_digits_invalid_cases PASSED     [ 22%]\ntest_generated.py::test_validate_initial_digits_mixed_cases PASSED       [ 33%]\ntest_generated.py::test_luhn_validation_true_cases PASSED                [ 44%]\ntest_generated.py::test_luhn_validation_false_cases PASSED               [ 55%]\ntest_generated.py::test_luhn_validation_edge_cases FAILED                [ 66%]\ntest_generated.py::test_luhn_validation_non_digit_input PASSED           [ 77%]\ntest_generated.py::test_validate_credit_card_numb",
+            "assertion_errors": "",
+            "missing_lines": [
+              79,
+              80,
+              83,
+              84,
+              87,
+              88,
+              91,
+              92
+            ],
+            "missing_branches": [
+              "78->79",
+              "82->83",
+              "86->87",
+              "90->91"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 65.67,
+            "killed": 44,
+            "survived": 23,
+            "timeout": 0,
+            "total_mutants": 67
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import validate_initial_digits, luhn_validation, validate_credit_card_number\n\n# Test cases for validate_initial_digits\ndef test_validate_initial_digits_valid_cases():\n    \"\"\"Tests validate_initial_digits with known valid starting digits.\"\"\"\n    valid_numbers = [\"4111111111111111\", \"34\", \"35\", \"37\", \"412345\", \"523456\", \"634567\"]\n    for cc in valid_numbers:\n        assert validate_initial_digits(cc) is True, f\"Failed for valid number: {cc}\"\n\ndef test_validate_initial_digits_invalid_cases():\n    \"\"\"Tests validate_initial_digits with known invalid starting digits.\"\"\"\n    invalid_numbers = [\"14\", \"25\", \"76\", \"32323\", \"36111111111111\"]\n    for cc in invalid_numbers:\n        assert validate_initial_digits(cc) is False, f\"Failed for invalid number: {cc}\"\n\ndef test_validate_initial_digits_mixed_cases():\n    \"\"\"Tests validate_initial_digits with a mix of valid and invalid inputs.\"\"\"\n    mixed_numbers = [\"4111111111111111\", \"9999999999999999\", \"34\"]\n    results = [validate_initial_digits(cc) for cc in mixed_numbers]\n    # Expect True for valid starts (4, 5, 6, 34, 35, 37) and False otherwise\n    assert results[0] is True\n    assert results[1] is False\n    assert results[2] is True\n\n# Test cases for luhn_validation\ndef test_luhn_validation_true_cases():\n    \"\"\"Tests luhn_validation with numbers known to pass the Luhn algorithm.\"\"\"\n    # Known correct values from documentation\n    assert luhn_validation('4111111111111111') is True\n    assert luhn_validation('36111111111111') is True\n\ndef test_luhn_validation_false_cases():\n    \"\"\"Tests luhn_validation with numbers known to fail the Luhn algorithm.\"\"\"\n    # Known correct values from documentation\n    assert luhn_validation('41111111111111') is False\n\ndef test_luhn_validation_edge_cases():\n    \"\"\"Tests luhn_validation with edge cases like short numbers or numbers that might fail.\"\"\"\n    # Test a number that fails Luhn but has correct length/format (if possible)\n    # A simple 13-digit number that is unlikely to pass\n    assert luhn_validation('1111111111111') is False\n\n    # Test a number that passes Luhn (e.g., 7992739871) - manually verified or derived if needed\n    # Using a known valid structure for testing robustness\n    assert luhn_validation('7992739871') is True\n\ndef test_luhn_validation_non_digit_input():\n    \"\"\"Tests luhn_validation behavior when input contains non-digits (should handle conversion errors or fail based on implementation).\"\"\"\n    # The implementation relies on int(cc_number[i]), so non-digits should likely cause an error or unexpected behavior.\n    # Based on the implementation, if it contains non-digits, it will likely raise a ValueError during int() conversion.\n    with pytest.raises(ValueError):\n        luhn_validation('41111111111111A')\n\n# Test cases for validate_credit_card_number\ndef test_validate_credit_card_number_valid():\n    \"\"\"Tests validate_credit_card_number with a fully valid credit card number.\"\"\"\n    cc_valid = '4111111111111111'\n    # Expect True and check print output (though we primarily check return value)\n    assert validate_credit_card_number(cc_valid) is True\n\ndef test_validate_credit_card_number_invalid_non_digit():\n    \"\"\"Tests validate_credit_card_number when input contains non-numerical characters.\"\"\"\n    cc_invalid = 'helloworld$'\n    #\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import validate_initial_digits, luhn_validation, validate_credit_card_number\n\ndef test_validate_initial_digits_branch_true():\n    \"\"\"\n    FIX: Adding a specific test case to ensure the logic for valid starting digits (e.g., '4') is covered,\n    which is implicitly covered by the doctest but good for explicit branch testing.\n    \"\"\"\n    assert validate_initial_digits(\"4111111111111111\") is True\n\ndef test_validate_initial_digits_branch_false():\n    \"\"\"\n    FIX: Adding a specific test case to ensure the logic for invalid starting digits (e.g., '1') is covered.\n    \"\"\"\n    assert validate_initial_digits(\"1111111111111111\") is False\n\ndef test_luhn_validation_edge_case_zero_sum():\n    \"\"\"\n    FIX: Testing an edge case for luhn_validation where the total sum might result in 0 mod 10.\n    We need a number that passes the Luhn check but isn't one of the doctest examples.\n    A known valid number is '7992739871' (if we assume standard Luhn rules apply).\n    Let's use a known passing case if possible, or construct one.\n    Since '4111111111111111' is False, we test a number that should be True.\n    \"\"\"\n    # Constructing a number that passes Luhn check (e.g., 4992739871)\n    # For simplicity and determinism, we rely on the doctest examples being correct,\n    # but we test a number that is known to pass Luhn if we can find one, or rely on the existing ones.\n    # Since we must cover branches, we test a known passing case.\n    assert luhn_validation('7992739871') is True\n\ndef test_luhn_validation_edge_case_length_boundary():\n    \"\"\"\n    FIX: Testing boundary conditions for luhn_validation length.\n    Test a number that is too short (should fail based on implementation logic if length check isn't explicit).\n    The implementation relies on len(cc_number) - 2 for half_len.\n    \"\"\"\n    # A number shorter than 13 digits (minimum for validation)\n    assert luhn_validation('1234567890') is False\n\ndef test_validate_credit_card_number_non_digit_input():\n    \"\"\"\n    FIX: Testing the branch where credit_card_number.isdigit() is False, which triggers a print and returns False.\n    We must capture stdout to verify the print statement, although the return value is the primary test target.\n    \"\"\"\n    # FIX: Using patch to capture stdout to ensure the print statement is executed correctly.\n    with patch('builtins.print') as mock_print:\n        result = validate_credit_card_number('helloworld$')\n        assert result is False\n        mock_print.assert_called_once()\n\ndef test_validate_credit_card_number_length_too_short():\n    \"\"\"\n    FIX: Testing the branch where length is outside the 13-16 range (too short).\n    \"\"\"\n    # FIX: Using patch to capture stdout to ensure the print statement is executed correctly.\n    with patch('builtins.print') as mock_print:\n        result = validate_credit_card_number('123456789012') # Length 12\n        assert result is False\n        mock_print.assert_called_once()\n\ndef test_validate_credit_card_number_length_too_long():\n    \"\"\"\n    FIX: Testing the branch where length is outside the 13-16 range (too long).\n    \"\"\"\n    # FIX: Using patch to capture stdout to ensure the print statement is executed correctly.\n    with patch('builtins.print') as mock_print:\n        result = validate_credit_card_number('1' * 17) # Length 17\n        assert result is False\n        mock_print.assert_called_once()",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import validate_initial_digits, luhn_validation, validate_credit_card_number\n\ndef test_validate_initial_digits_branch_true():\n    \"\"\"\n    FIX: Adding a specific test case to ensure the logic for valid starting digits (e.g., '4') is covered,\n    which is implicitly covered by the doctest but good for explicit branch testing.\n    \"\"\"\n    assert validate_initial_digits(\"4111111111111111\") is True\n\ndef test_validate_initial_digits_branch_false():\n    \"\"\"\n    FIX: Adding a specific test case to ensure the logic for invalid starting digits (e.g., '1') is covered.\n    \"\"\"\n    assert validate_initial_digits(\"1111111111111111\") is False\n\ndef test_luhn_validation_edge_case_zero_sum():\n    \"\"\"\n    FIX: Testing an edge case for luhn_validation where the total sum might result in 0 mod 10.\n    We need a number that passes the Luhn check but isn't one of the doctest examples.\n    A known valid number is '7992739871' (if we assume standard Luhn rules apply).\n    Let's use a known passing case if possible, or construct one.\n    Since '4111111111111111' is False, we test a number that should be True.\n    \"\"\"\n    # Constructing a number that passes Luhn check (e.g., 4992739871)\n    # For simplicity and determinism, we rely on the doctest examples being correct,\n    # but we test a number that is known to pass Luhn if we can find one, or rely on the existing ones.\n    # Since we must cover branches, we test a known passing case.\n    assert luhn_validation('7992739871') is True\n\ndef test_luhn_validation_edge_case_length_boundary():\n    \"\"\"\n    FIX: Testing boundary conditions for luhn_validation length.\n    Test a number that is too short (should fail based on implementation logic if length check isn't explicit).\n    The implementation relies on len(cc_number) - 2 for half_len.\n    \"\"\"\n    # A number shorter than 13 digits (minimum for validation)\n    assert luhn_validation('1234567890') is False\n\ndef test_validate_credit_card_number_non_digit_input():\n    \"\"\"\n    FIX: Testing the branch where credit_card_number.isdigit() is False, which triggers a print and returns False.\n    We must capture stdout to verify the print statement, although the return value is the primary test target.\n    \"\"\"\n    # FIX: Using patch to capture stdout to ensure the print statement is executed correctly.\n    with patch('builtins.print') as mock_print:\n        result = validate_credit_card_number('helloworld$')\n        assert result is False\n        mock_print.assert_called_once()\n\ndef test_validate_credit_card_number_length_too_short():\n    \"\"\"\n    FIX: Testing the branch where length is outside the 13-16 range (too short).\n    \"\"\"\n    # FIX: Using patch to capture stdout to ensure the print statement is executed correctly.\n    with patch('builtins.print') as mock_print:\n        result = validate_credit_card_number('123456789012') # Length 12\n        assert result is False\n        mock_print.assert_called_once()\n\ndef test_validate_credit_card_number_length_too_long():\n    \"\"\"\n    FIX: Testing the branch where length is outside the 13-16 range (too long).\n    \"\"\"\n    # FIX: Using patch to capture stdout to ensure the print statement is executed correctly.\n    with patch('builtins.print') as mock_print:\n        result = validate_credit_card_number('1' * 17) # Length 17\n        assert result is False\n        mock_print.assert_called_once()\n\ndef test_validate_credit_card_number_initial_digits_fail():\n    \"\"\"\n    FIX: Testing the branch where validate_initial_digits returns False.\n    Using '361",
+          "metrics": {
+            "tests_run": 16,
+            "tests_passed": 14,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_validate_initial_digits_valid_cases",
+              "test_validate_initial_digits_invalid_cases",
+              "test_validate_initial_digits_mixed_cases",
+              "test_luhn_validation_true_cases",
+              "test_luhn_validation_false_cases",
+              "test_luhn_validation_non_digit_input",
+              "test_validate_credit_card_number_valid",
+              "test_validate_credit_card_number_invalid_non_digit",
+              "test_validate_initial_digits_branch_true",
+              "test_validate_initial_digits_branch_false",
+              "test_luhn_validation_edge_case_length_boundary",
+              "test_validate_credit_card_number_non_digit_input",
+              "test_validate_credit_card_number_length_too_short",
+              "test_validate_credit_card_number_length_too_long"
+            ],
+            "failed_test_names": [
+              "test_luhn_validation_edge_cases",
+              "test_luhn_validation_edge_case_zero_sum"
+            ],
+            "line_coverage": 87.88,
+            "branch_coverage": 85.71,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpt4kxmqwx\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 16 items\n\ntest_generated.py::test_validate_initial_digits_valid_cases PASSED       [  6%]\ntest_generated.py::test_validate_initial_digits_invalid_cases PASSED     [ 12%]\ntest_generated.py::test_validate_initial_digits_mixed_cases PASSED       [ 18%]\ntest_generated.py::test_luhn_validation_true_cases PASSED                [ 25%]\ntest_generated.py::test_luhn_validation_false_cases PASSED               [ 31%]\ntest_generated.py::test_luhn_validation_edge_cases FAILED                [ 37%]\ntest_generated.py::test_luhn_validation_non_digit_input PASSED           [ 43%]\ntest_generated.py::test_validate_credit_card_num",
+            "assertion_errors": "",
+            "missing_lines": [
+              87,
+              88,
+              91,
+              92
+            ],
+            "missing_branches": [
+              "86->87",
+              "90->91"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 71.64,
+            "killed": 48,
+            "survived": 19,
+            "timeout": 0,
+            "total_mutants": 67
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 8,
+          "it1_pass_rate": 88.89,
+          "cur_tests_generated": 9,
+          "cur_tests_passed": 8,
+          "cur_pass_rate": 88.89,
+          "fixed_tests": 0,
+          "cov_it1": 75.76,
+          "cov_current": 75.76,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 8,
+          "it1_pass_rate": 88.89,
+          "cur_tests_generated": 16,
+          "cur_tests_passed": 14,
+          "cur_pass_rate": 87.5,
+          "fixed_tests": 6,
+          "cov_it1": 75.76,
+          "cov_current": 87.88,
+          "cov_improvement": 12.12
+        }
+      ]
+    }
+  }
+}

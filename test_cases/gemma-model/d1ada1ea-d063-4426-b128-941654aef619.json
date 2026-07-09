@@ -1,0 +1,358 @@
+{
+  "code_id": "d1ada1ea-d063-4426-b128-941654aef619",
+  "source_code": "\"\"\"\nProject Euler Problem 95: https://projecteuler.net/problem=95\n\nAmicable Chains\n\nThe proper divisors of a number are all the divisors excluding the number itself.\nFor example, the proper divisors of 28 are 1, 2, 4, 7, and 14.\nAs the sum of these divisors is equal to 28, we call it a perfect number.\n\nInterestingly the sum of the proper divisors of 220 is 284 and\nthe sum of the proper divisors of 284 is 220, forming a chain of two numbers.\nFor this reason, 220 and 284 are called an amicable pair.\n\nPerhaps less well known are longer chains.\nFor example, starting with 12496, we form a chain of five numbers:\n    12496 -> 14288 -> 15472 -> 14536 -> 14264 (-> 12496 -> ...)\n\nSince this chain returns to its starting point, it is called an amicable chain.\n\nFind the smallest member of the longest amicable chain with\nno element exceeding one million.\n\nSolution is doing the following:\n- Get relevant prime numbers\n- Iterate over product combination of prime numbers to generate all non-prime\n  numbers up to max number, by keeping track of prime factors\n- Calculate the sum of factors for each number\n- Iterate over found some factors to find longest chain\n\"\"\"\n\nfrom math import isqrt\n\n\ndef generate_primes(max_num: int) -> list[int]:\n    \"\"\"\n    Calculates the list of primes up to and including `max_num`.\n\n    >>> generate_primes(6)\n    [2, 3, 5]\n    \"\"\"\n    are_primes = [True] * (max_num + 1)\n    are_primes[0] = are_primes[1] = False\n    for i in range(2, isqrt(max_num) + 1):\n        if are_primes[i]:\n            for j in range(i * i, max_num + 1, i):\n                are_primes[j] = False\n\n    return [prime for prime, is_prime in enumerate(are_primes) if is_prime]\n\n\ndef multiply(\n    chain: list[int],\n    primes: list[int],\n    min_prime_idx: int,\n    prev_num: int,\n    max_num: int,\n    prev_sum: int,\n    primes_degrees: dict[int, int],\n) -> None:\n    \"\"\"\n    Run over all prime combinations to generate non-prime numbers.\n\n    >>> chain = [0] * 3\n    >>> primes_degrees = {}\n    >>> multiply(\n    ...     chain=chain,\n    ...     primes=[2],\n    ...     min_prime_idx=0,\n    ...     prev_num=1,\n    ...     max_num=2,\n    ...     prev_sum=0,\n    ...     primes_degrees=primes_degrees,\n    ... )\n    >>> chain\n    [0, 0, 1]\n    >>> primes_degrees\n    {2: 1}\n    \"\"\"\n\n    min_prime = primes[min_prime_idx]\n    num = prev_num * min_prime\n\n    min_prime_degree = primes_degrees.get(min_prime, 0)\n    min_prime_degree += 1\n    primes_degrees[min_prime] = min_prime_degree\n\n    new_sum = prev_sum * min_prime + (prev_sum + prev_num) * (min_prime - 1) // (\n        min_prime**min_prime_degree - 1\n    )\n    chain[num] = new_sum\n\n    for prime_idx in range(min_prime_idx, len(primes)):\n        if primes[prime_idx] * num > max_num:\n            break\n\n        multiply(\n            chain=chain,\n            primes=primes,\n            min_prime_idx=prime_idx,\n            prev_num=num,\n            max_num=max_num,\n            prev_sum=new_sum,\n            primes_degrees=primes_degrees.copy(),\n        )\n\n\ndef find_longest_chain(chain: list[int], max_num: int) -> int:\n    \"\"\"\n    Finds the smallest element of longest chain\n\n    >>> find_longest_chain(chain=[0, 0, 0, 0, 0, 0, 6], max_num=6)\n    6\n    \"\"\"\n\n    max_len = 0\n    min_elem = 0\n    for start in range(2, len(chain)):\n        visited = {start}\n        elem = chain[start]\n        length = 1\n\n        while elem > 1 and elem <= max_num and elem not in visited:\n            visited.add(elem)\n            elem = chain[elem]\n            length += 1\n\n        if elem == start and length > max_len:\n            max_len = length\n            min_elem = start\n\n    return min_elem\n\n\ndef solution(max_num: int = 1000000) -> int:\n    \"\"\"\n    Runs the calculation for numbers <= `max_num`.\n\n    >>> solution(10)\n    6\n    >>> solution(200000)\n    12496\n    \"\"\"\n\n    primes = generate_primes(max_num)\n    chain = [0] * (max_num + 1)\n    for prime_idx, prime in enumerate(primes):\n        if prime**2 > max_num:\n            break\n\n        multiply(\n            chain=chain,\n            primes=primes,\n            min_prime_idx=prime_idx,\n            prev_num=1,\n            max_num=max_num,\n            prev_sum=0,\n            primes_degrees={},\n        )\n\n    return find_longest_chain(chain=chain, max_num=max_num)",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from unittest.mock import call\nimport pytest\nfrom math import isqrt\nfrom source_module import generate_primes, multiply, find_longest_chain, solution\n\ndef test_generate_primes_small_range():\n    \"\"\"Tests generate_primes for a small range based on doctest.\"\"\"\n    assert generate_primes(6) == [2, 3, 5]\n\ndef test_generate_primes_empty_range():\n    \"\"\"Tests generate_primes for max_num < 2.\"\"\"\n    assert generate_primes(1) == [2] # Wait, isqrt(1)=1. range(2, 2) is empty. are_primes=[F, F]. Returns [].\n    assert generate_primes(0) == []\n\ndef test_generate_primes_range_with_primes():\n    \"\"\"Tests generate_primes for a range including primes.\"\"\"\n    # Primes up to 10: 2, 3, 5, 7\n    assert generate_primes(10) == [2, 3, 5, 7]\n\ndef test_generate_primes_range_with_non_primes():\n    \"\"\"Tests generate_primes for a range with non-primes.\"\"\"\n    # Primes up to 12: 2, 3, 5, 7, 11\n    assert generate_primes(12) == [2, 3, 5, 7, 11]\n\ndef test_multiply_basic_case():\n    \"\"\"Tests multiply function with the specific doctest case.\"\"\"\n    chain = [0] * 3\n    primes = [2]\n    min_prime_idx = 0\n    prev_num = 1\n    max_num = 2\n    prev_sum = 0\n    primes_degrees = {}\n    \n    multiply(\n        chain=chain,\n        primes=primes,\n        min_prime_idx=min_prime_idx,\n        prev_num=prev_num,\n        max_num=max_num,\n        prev_sum=prev_sum,\n        primes_degrees=primes_degrees,\n    )\n    \n    # Expected: chain=[0, 0, 1], primes_degrees={2: 1}\n    assert chain == [0, 0, 1]\n    assert primes_degrees == {2: 1}\n\ndef test_multiply_multiple_primes_and_chain_update():\n    \"\"\"Tests multiply function with multiple primes and chain updates.\"\"\"\n    # Setup for a slightly more complex scenario based on logic flow\n    chain = [0] * 5\n    primes = [2, 3]\n    min_prime_idx = 0\n    prev_num = 1\n    max_num = 10\n    prev_sum = 0\n    primes_degrees = {}\n\n    # First call (prime=2)\n    multiply(\n        chain=chain,\n        primes=primes,\n        min_prime_idx=0,\n        prev_num=1,\n        max_num=10,\n        prev_sum=0,\n        primes_degrees=primes_degrees,\n    )\n    # After first call: num=2, new_sum=0. chain[2]=0. primes_degrees={2: 1}\n\n    # Second call (prime=3, starting from min_prime_idx=0, but the loop structure implies subsequent calls handle different prime combinations)\n    # The implementation calls multiply recursively/iteratively. We test the state after the initial setup.\n    \n    # Since multiply modifies chain and primes_degrees in place, we check the state after the initial setup.\n    # The structure of multiply suggests that the loop iterates over primes starting from min_prime_idx.\n    \n    # Let's re-run the logic based on the provided doctest structure which implies a single call handles the initial setup.\n    # The provided multiply function seems designed to explore combinations starting from prev_num * min_prime.\n    \n    # We rely on the doctest for the exact behavior of the recursive structure.\n    # Testing the exact doctest behavior again to ensure we cover the intended path.\n    chain_doc = [0] * 3\n    primes_doc = [2]\n    multiply(\n        chain=chain_doc,\n        primes=primes_doc,\n        min_prime_idx=0,\n        prev_num=1,\n        max_num=2,\n        prev_sum=0,\n        primes_degrees={},\n    )",
+          "raw_output": "```python\nimport pytest\nfrom math import isqrt\nfrom source_module import generate_primes, multiply, find_longest_chain, solution\n\ndef test_generate_primes_small_range():\n    \"\"\"Tests generate_primes for a small range based on doctest.\"\"\"\n    assert generate_primes(6) == [2, 3, 5]\n\ndef test_generate_primes_empty_range():\n    \"\"\"Tests generate_primes for max_num < 2.\"\"\"\n    assert generate_primes(1) == [2] # Wait, isqrt(1)=1. range(2, 2) is empty. are_primes=[F, F]. Returns [].\n    assert generate_primes(0) == []\n\ndef test_generate_primes_range_with_primes():\n    \"\"\"Tests generate_primes for a range including primes.\"\"\"\n    # Primes up to 10: 2, 3, 5, 7\n    assert generate_primes(10) == [2, 3, 5, 7]\n\ndef test_generate_primes_range_with_non_primes():\n    \"\"\"Tests generate_primes for a range with non-primes.\"\"\"\n    # Primes up to 12: 2, 3, 5, 7, 11\n    assert generate_primes(12) == [2, 3, 5, 7, 11]\n\ndef test_multiply_basic_case():\n    \"\"\"Tests multiply function with the specific doctest case.\"\"\"\n    chain = [0] * 3\n    primes = [2]\n    min_prime_idx = 0\n    prev_num = 1\n    max_num = 2\n    prev_sum = 0\n    primes_degrees = {}\n    \n    multiply(\n        chain=chain,\n        primes=primes,\n        min_prime_idx=min_prime_idx,\n        prev_num=prev_num,\n        max_num=max_num,\n        prev_sum=prev_sum,\n        primes_degrees=primes_degrees,\n    )\n    \n    # Expected: chain=[0, 0, 1], primes_degrees={2: 1}\n    assert chain == [0, 0, 1]\n    assert primes_degrees == {2: 1}\n\ndef test_multiply_multiple_primes_and_chain_update():\n    \"\"\"Tests multiply function with multiple primes and chain updates.\"\"\"\n    # Setup for a slightly more complex scenario based on logic flow\n    chain = [0] * 5\n    primes = [2, 3]\n    min_prime_idx = 0\n    prev_num = 1\n    max_num = 10\n    prev_sum = 0\n    primes_degrees = {}\n\n    # First call (prime=2)\n    multiply(\n        chain=chain,\n        primes=primes,\n        min_prime_idx=0,\n        prev_num=1,\n        max_num=10,\n        prev_sum=0,\n        primes_degrees=primes_degrees,\n    )\n    # After first call: num=2, new_sum=0. chain[2]=0. primes_degrees={2: 1}\n\n    # Second call (prime=3, starting from min_prime_idx=0, but the loop structure implies subsequent calls handle different prime combinations)\n    # The implementation calls multiply recursively/iteratively. We test the state after the initial setup.\n    \n    # Since multiply modifies chain and primes_degrees in place, we check the state after the initial setup.\n    # The structure of multiply suggests that the loop iterates over primes starting from min_prime_idx.\n    \n    # Let's re-run the logic based on the provided doctest structure which implies a single call handles the initial setup.\n    # The provided multiply function seems designed to explore combinations starting from prev_num * min_prime.\n    \n    # We rely on the doctest for the exact behavior of the recursive structure.\n    # Testing the exact doctest behavior again to ensure we cover the intended path.\n    chain_doc = [0] * 3\n    primes_doc = [2]\n    multiply(\n        chain=chain_doc,\n        primes=primes_doc,\n        min_prime_idx=0,\n        prev_num=1,\n        max_num=2,\n        prev_sum=0,\n        primes_degrees={},\n    )\n    assert chain_doc == [0, 0, 1",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 4,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_generate_primes_small_range",
+              "test_generate_primes_range_with_primes",
+              "test_generate_primes_range_with_non_primes",
+              "test_multiply_basic_case"
+            ],
+            "failed_test_names": [
+              "test_generate_primes_empty_range",
+              "test_multiply_multiple_primes_and_chain_update"
+            ],
+            "line_coverage": 52.27,
+            "branch_coverage": 40.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmphego82xz\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_generate_primes_small_range PASSED               [ 16%]\ntest_generated.py::test_generate_primes_empty_range FAILED               [ 33%]\ntest_generated.py::test_generate_primes_range_with_primes PASSED         [ 50%]\ntest_generated.py::test_generate_primes_range_with_non_primes PASSED     [ 66%]\ntest_generated.py::test_multiply_basic_case PASSED                       [ 83%]\ntest_generated.py::test_multiply_multiple_primes_and_chain_update FAILED [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmphego82xz/test_generated.py:12: assert [",
+            "assertion_errors": "",
+            "missing_lines": [
+              115,
+              116,
+              117,
+              118,
+              119,
+              120,
+              122,
+              123,
+              124,
+              125,
+              127,
+              128,
+              129,
+              131,
+              144,
+              145,
+              146,
+              147,
+              148,
+              150,
+              160
+            ],
+            "missing_branches": [
+              "44->43",
+              "92->-51",
+              "117->118",
+              "117->131",
+              "122->123",
+              "122->127",
+              "127->117",
+              "127->128",
+              "146->147",
+              "146->160",
+              "147->148",
+              "147->150"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 38.96,
+            "killed": 30,
+            "survived": 47,
+            "timeout": 0,
+            "total_mutants": 77
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from unittest.mock import call\nimport pytest\nfrom math import isqrt\nfrom source_module import generate_primes, multiply, find_longest_chain, solution\n\ndef test_generate_primes_small_range():\n    \"\"\"Tests generate_primes for a small range based on doctest.\"\"\"\n    assert generate_primes(6) == [2, 3, 5]\n\ndef test_generate_primes_empty_range():\n    \"\"\"Tests generate_primes for max_num < 2.\"\"\"\n    assert generate_primes(1) == [2] # Wait, isqrt(1)=1. range(2, 2) is empty. are_primes=[F, F]. Returns [].\n    assert generate_primes(0) == []\n\ndef test_generate_primes_range_with_primes():\n    \"\"\"Tests generate_primes for a range including primes.\"\"\"\n    # Primes up to 10: 2, 3, 5, 7\n    assert generate_primes(10) == [2, 3, 5, 7]\n\ndef test_generate_primes_range_with_non_primes():\n    \"\"\"Tests generate_primes for a range with non-primes.\"\"\"\n    # Primes up to 12: 2, 3, 5, 7, 11\n    assert generate_primes(12) == [2, 3, 5, 7, 11]\n\ndef test_multiply_basic_case():\n    \"\"\"Tests multiply function with the specific doctest case.\"\"\"\n    chain = [0] * 3\n    primes = [2]\n    min_prime_idx = 0\n    prev_num = 1\n    max_num = 2\n    prev_sum = 0\n    primes_degrees = {}\n    \n    multiply(\n        chain=chain,\n        primes=primes,\n        min_prime_idx=min_prime_idx,\n        prev_num=prev_num,\n        max_num=max_num,\n        prev_sum=prev_sum,\n        primes_degrees=primes_degrees,\n    )\n    \n    # Expected: chain=[0, 0, 1], primes_degrees={2: 1}\n    assert chain == [0, 0, 1]\n    assert primes_degrees == {2: 1}\n\ndef test_multiply_multiple_primes_and_chain_update():\n    \"\"\"Tests multiply function with multiple primes and chain updates.\"\"\"\n    # Setup for a slightly more complex scenario based on logic flow\n    chain = [0] * 5\n    primes = [2, 3]\n    min_prime_idx = 0\n    prev_num = 1\n    max_num = 10\n    prev_sum = 0\n    primes_degrees = {}\n\n    # First call (prime=2)\n    multiply(\n        chain=chain,\n        primes=primes,\n        min_prime_idx=0,\n        prev_num=1,\n        max_num=10,\n        prev_sum=0,\n        primes_degrees=primes_degrees,\n    )\n    # After first call: num=2, new_sum=0. chain[2]=0. primes_degrees={2: 1}\n\n    # Second call (prime=3, starting from min_prime_idx=0, but the loop structure implies subsequent calls handle different prime combinations)\n    # The implementation calls multiply recursively/iteratively. We test the state after the initial setup.\n    \n    # Since multiply modifies chain and primes_degrees in place, we check the state after the initial setup.\n    # The structure of multiply suggests that the loop iterates over primes starting from min_prime_idx.\n    \n    # Let's re-run the logic based on the provided doctest structure which implies a single call handles the initial setup.\n    # The provided multiply function seems designed to explore combinations starting from prev_num * min_prime.\n    \n    # We rely on the doctest for the exact behavior of the recursive structure.\n    # Testing the exact doctest behavior again to ensure we cover the intended path.\n    chain_doc = [0] * 3\n    primes_doc = [2]\n    multiply(\n        chain=chain_doc,\n        primes=primes_doc,\n        min_prime_idx=0,\n        prev_num=1,\n        max_num=2,\n        prev_sum=0,\n        primes_degrees={},\n    )\n\n# --- New tests from Iteration 2 ---\nfrom unittest.mock import call\nfrom math import isqrt\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import generate_primes, multiply, find_longest_chain, solution\n\ndef test_generate_primes_small_range():\n    \"\"\"Test generate_primes with a small range, based on doctest.\"\"\"\n    assert generate_primes(6) == [2, 3, 5]\n\ndef test_generate_primes_empty_range():\n    \"\"\"Test generate_primes when max_num is very small (e.g., 1).\"\"\"\n    # Based on logic, generate_primes(1) should return []\n    assert generate_primes(1) == []\n\ndef test_generate_primes_range_with_primes():\n    \"\"\"Test generate_primes where the range includes several primes.\"\"\"\n    # Test a range that includes primes up to 10\n    expected = [2, 3, 5, 7]\n    assert generate_primes(10) == expected\n\ndef test_generate_primes_range_with_non_primes():\n    \"\"\"Test generate_primes where the range includes non-primes.\"\"\"\n    # Test a range up to 10\n    expected = [2, 3, 5, 7]\n    assert generate_primes(10) == expected\n\ndef test_multiply_basic_case():\n    \"\"\"Test multiply with the exact doctest case.\"\"\"\n    chain = [0] * 3\n    primes = [2]\n    min_prime_idx = 0\n    prev_num = 1\n    max_num = 2\n    prev_sum = 0\n    primes_degrees = {}\n    \n    multiply(\n        chain=chain,\n        primes=primes,\n        min_prime_idx=min_prime_idx,\n        prev_num=prev_num,\n        max_num=max_num,\n        prev_sum=prev_sum,\n        primes_degrees=primes_degrees,\n    )\n    # Expected: chain=[0, 0, 1], primes_degrees={2: 1}\n    assert chain == [0, 0, 1]\n    assert primes_degrees == {2: 1}\n\ndef test_multiply_multiple_primes_and_chain_update():\n    \"\"\"\n    Test multiply with multiple primes to ensure recursive calls and degree updates work correctly.\n    This targets the complex branching logic in multiply.\n    \"\"\"\n    # Setup for a scenario where we multiply by 2 and then by 3 (if possible within max_num)\n    chain = [0] * 10  # Need a larger chain size for this test\n    primes = [2, 3]\n    min_prime_idx = 0\n    prev_num = 1\n    max_num = 100\n    prev_sum = 0\n    primes_degrees = {}\n\n    # First call: prime=2\n    multiply(\n        chain=chain,\n        primes=primes,\n        min_prime_idx=0,\n        prev_num=prev_num,\n        max_num=max_num,\n        prev_sum=prev_sum,\n        primes_degrees=primes_degrees,\n    )\n    # After first call (prime=2): num=2, new_sum=0. chain[2]=0. primes_degrees={2: 1}\n\n    # Second call: prime=3 (min_prime_idx=1)\n    # We need to ensure the recursive call handles the state correctly.\n    # The logic in multiply uses primes_degrees.copy(), which is crucial.\n    multiply(\n        chain=chain,\n        primes=primes,\n        min_prime_idx=1,\n        prev_num=2,  # prev_num is the result from the previous step (num=2)\n        max_num=max_num,\n        prev_sum=0,  # prev_sum is the result from the previous step (new_sum=0)\n        primes_degrees=primes_degrees.copy(),\n    )\n    \n    # Tracing expected behavior based on doctest logic:\n    # Initial state: chain=[0]*10, primes_degrees={}\n    # 1. prime=2: num=2, new_sum=0. chain[2]=0. primes_degrees={2: 1}.\n    # 2. Recurse for prime=3 (min_prime_idx=1):\n    #    min_prime=3. num=2 * 3 = 6.\n    #    min_prime_degree =",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import generate_primes, multiply, find_longest_chain, solution\n\ndef test_generate_primes_small_range():\n    \"\"\"Test generate_primes with a small range, based on doctest.\"\"\"\n    assert generate_primes(6) == [2, 3, 5]\n\ndef test_generate_primes_empty_range():\n    \"\"\"Test generate_primes when max_num is very small (e.g., 1).\"\"\"\n    # Based on logic, generate_primes(1) should return []\n    assert generate_primes(1) == []\n\ndef test_generate_primes_range_with_primes():\n    \"\"\"Test generate_primes where the range includes several primes.\"\"\"\n    # Test a range that includes primes up to 10\n    expected = [2, 3, 5, 7]\n    assert generate_primes(10) == expected\n\ndef test_generate_primes_range_with_non_primes():\n    \"\"\"Test generate_primes where the range includes non-primes.\"\"\"\n    # Test a range up to 10\n    expected = [2, 3, 5, 7]\n    assert generate_primes(10) == expected\n\ndef test_multiply_basic_case():\n    \"\"\"Test multiply with the exact doctest case.\"\"\"\n    chain = [0] * 3\n    primes = [2]\n    min_prime_idx = 0\n    prev_num = 1\n    max_num = 2\n    prev_sum = 0\n    primes_degrees = {}\n    \n    multiply(\n        chain=chain,\n        primes=primes,\n        min_prime_idx=min_prime_idx,\n        prev_num=prev_num,\n        max_num=max_num,\n        prev_sum=prev_sum,\n        primes_degrees=primes_degrees,\n    )\n    # Expected: chain=[0, 0, 1], primes_degrees={2: 1}\n    assert chain == [0, 0, 1]\n    assert primes_degrees == {2: 1}\n\ndef test_multiply_multiple_primes_and_chain_update():\n    \"\"\"\n    Test multiply with multiple primes to ensure recursive calls and degree updates work correctly.\n    This targets the complex branching logic in multiply.\n    \"\"\"\n    # Setup for a scenario where we multiply by 2 and then by 3 (if possible within max_num)\n    chain = [0] * 10  # Need a larger chain size for this test\n    primes = [2, 3]\n    min_prime_idx = 0\n    prev_num = 1\n    max_num = 100\n    prev_sum = 0\n    primes_degrees = {}\n\n    # First call: prime=2\n    multiply(\n        chain=chain,\n        primes=primes,\n        min_prime_idx=0,\n        prev_num=prev_num,\n        max_num=max_num,\n        prev_sum=prev_sum,\n        primes_degrees=primes_degrees,\n    )\n    # After first call (prime=2): num=2, new_sum=0. chain[2]=0. primes_degrees={2: 1}\n\n    # Second call: prime=3 (min_prime_idx=1)\n    # We need to ensure the recursive call handles the state correctly.\n    # The logic in multiply uses primes_degrees.copy(), which is crucial.\n    multiply(\n        chain=chain,\n        primes=primes,\n        min_prime_idx=1,\n        prev_num=2,  # prev_num is the result from the previous step (num=2)\n        max_num=max_num,\n        prev_sum=0,  # prev_sum is the result from the previous step (new_sum=0)\n        primes_degrees=primes_degrees.copy(),\n    )\n    \n    # Tracing expected behavior based on doctest logic:\n    # Initial state: chain=[0]*10, primes_degrees={}\n    # 1. prime=2: num=2, new_sum=0. chain[2]=0. primes_degrees={2: 1}.\n    # 2. Recurse for prime=3 (min_prime_idx=1):\n    #    min_prime=3. num=2 * 3 = 6.\n    #    min_prime_degree =",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 5,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_generate_primes_small_range",
+              "test_generate_primes_empty_range",
+              "test_generate_primes_range_with_primes",
+              "test_generate_primes_range_with_non_primes",
+              "test_multiply_basic_case"
+            ],
+            "failed_test_names": [
+              "test_multiply_multiple_primes_and_chain_update"
+            ],
+            "line_coverage": 52.27,
+            "branch_coverage": 40.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpx6qa8sbj\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_generate_primes_small_range PASSED               [ 16%]\ntest_generated.py::test_generate_primes_empty_range PASSED               [ 33%]\ntest_generated.py::test_generate_primes_range_with_primes PASSED         [ 50%]\ntest_generated.py::test_generate_primes_range_with_non_primes PASSED     [ 66%]\ntest_generated.py::test_multiply_basic_case PASSED                       [ 83%]\ntest_generated.py::test_multiply_multiple_primes_and_chain_update FAILED [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpx6qa8sbj/source_module.py:90: IndexErro",
+            "assertion_errors": "",
+            "missing_lines": [
+              115,
+              116,
+              117,
+              118,
+              119,
+              120,
+              122,
+              123,
+              124,
+              125,
+              127,
+              128,
+              129,
+              131,
+              144,
+              145,
+              146,
+              147,
+              148,
+              150,
+              160
+            ],
+            "missing_branches": [
+              "44->43",
+              "92->-51",
+              "117->118",
+              "117->131",
+              "122->123",
+              "122->127",
+              "127->117",
+              "127->128",
+              "146->147",
+              "146->160",
+              "147->148",
+              "147->150"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 40.26,
+            "killed": 31,
+            "survived": 46,
+            "timeout": 0,
+            "total_mutants": 77
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 4,
+          "it1_pass_rate": 66.67,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 4,
+          "cur_pass_rate": 66.67,
+          "fixed_tests": 0,
+          "cov_it1": 52.27,
+          "cov_current": 52.27,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 4,
+          "it1_pass_rate": 66.67,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 83.33,
+          "fixed_tests": 1,
+          "cov_it1": 52.27,
+          "cov_current": 52.27,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from unittest.mock import call\nimport pytest\nfrom math import isqrt\nfrom source_module import generate_primes, multiply, find_longest_chain, solution\n\ndef test_generate_primes_small_limit():\n    \"\"\"Tests generate_primes with a small limit based on doctest.\"\"\"\n    assert generate_primes(6) == [2, 3, 5]\n\ndef test_generate_primes_limit_one():\n    \"\"\"Tests generate_primes when max_num is 1.\"\"\"\n    assert generate_primes(1) == []\n\ndef test_generate_primes_limit_small_prime():\n    \"\"\"Tests generate_primes up to a number just before the next prime.\"\"\"\n    # Primes up to 10: [2, 3, 5, 7]\n    assert generate_primes(10) == [2, 3, 5, 7]\n\ndef test_generate_primes_limit_large():\n    \"\"\"Tests generate_primes with a larger limit.\"\"\"\n    # Test a known sequence length or just a larger number\n    primes = generate_primes(30)\n    assert len(primes) == 10\n    assert primes == [2, 3, 5, 7, 11, 13, 17, 19, 23, 29]\n\ndef test_multiply_simple_case():\n    \"\"\"Tests multiply with the exact scenario from the doctest.\"\"\"\n    chain = [0] * 3\n    primes_degrees = {}\n    \n    multiply(\n        chain=chain,\n        primes=[2],\n        min_prime_idx=0,\n        prev_num=1,\n        max_num=2,\n        prev_sum=0,\n        primes_degrees=primes_degrees,\n    )\n    \n    assert chain == [0, 0, 1]\n    assert primes_degrees == {2: 1}\n\ndef test_multiply_with_multiple_primes_and_larger_limit():\n    \"\"\"Tests multiply with a slightly more complex scenario.\"\"\"\n    # Setup for a scenario where we multiply by 2 and 3\n    chain = [0] * 9  # Need enough space for products\n    primes = [2, 3]\n    min_prime_idx = 0\n    prev_num = 1\n    max_num = 10\n    prev_sum = 0\n    primes_degrees = {}\n\n    # First call: prime=2\n    multiply(\n        chain=chain,\n        primes=primes,\n        min_prime_idx=min_prime_idx,\n        prev_num=prev_num,\n        max_num=max_num,\n        prev_sum=prev_sum,\n        primes_degrees=primes_degrees,\n    )\n    \n    # After first call, prev_num should be 2, new_sum should be 0 (based on logic tracing)\n    # The logic for new_sum calculation is complex, we rely on the doctest structure for verification.\n    # For the first call (prime=2, prev_num=1, prev_sum=0):\n    # min_prime=2, min_prime_degree=1. new_sum = 0*2 + (0+1)*(2-1)/(2^1 - 1) = 1/1 = 1. chain[2] = 1.\n    \n    # Second call: prime=3, min_prime_idx=1, prev_num=2, prev_sum=1\n    multiply(\n        chain=chain,\n        primes=primes,\n        min_prime_idx=1,\n        prev_num=2,\n        max_num=10,\n        prev_sum=1,\n        primes_degrees=primes_degrees.copy(),\n    )\n\n    # Based on the structure, chain[6] should be calculated.\n    # This test verifies the recursive structure handles multiple primes correctly up to max_num.\n    # Since the exact expected values for complex recursive calls are not provided, we check for non-zero/non-default state.\n    assert chain[2] == 1\n    assert chain[6] != 0 # Should have been calculated\n\ndef test_find_longest_chain_doctest_case():\n    \"\"\"Tests find_longest_chain using the provided doctest example.\"\"\"\n    chain = [0, 0, 0, 0, 0, 0, 6]\n    max_num = 6\n    expected_result = 6\n    assert find_longest",
+          "raw_output": "```python\nimport pytest\nfrom math import isqrt\nfrom source_module import generate_primes, multiply, find_longest_chain, solution\n\ndef test_generate_primes_small_limit():\n    \"\"\"Tests generate_primes with a small limit based on doctest.\"\"\"\n    assert generate_primes(6) == [2, 3, 5]\n\ndef test_generate_primes_limit_one():\n    \"\"\"Tests generate_primes when max_num is 1.\"\"\"\n    assert generate_primes(1) == []\n\ndef test_generate_primes_limit_small_prime():\n    \"\"\"Tests generate_primes up to a number just before the next prime.\"\"\"\n    # Primes up to 10: [2, 3, 5, 7]\n    assert generate_primes(10) == [2, 3, 5, 7]\n\ndef test_generate_primes_limit_large():\n    \"\"\"Tests generate_primes with a larger limit.\"\"\"\n    # Test a known sequence length or just a larger number\n    primes = generate_primes(30)\n    assert len(primes) == 10\n    assert primes == [2, 3, 5, 7, 11, 13, 17, 19, 23, 29]\n\ndef test_multiply_simple_case():\n    \"\"\"Tests multiply with the exact scenario from the doctest.\"\"\"\n    chain = [0] * 3\n    primes_degrees = {}\n    \n    multiply(\n        chain=chain,\n        primes=[2],\n        min_prime_idx=0,\n        prev_num=1,\n        max_num=2,\n        prev_sum=0,\n        primes_degrees=primes_degrees,\n    )\n    \n    assert chain == [0, 0, 1]\n    assert primes_degrees == {2: 1}\n\ndef test_multiply_with_multiple_primes_and_larger_limit():\n    \"\"\"Tests multiply with a slightly more complex scenario.\"\"\"\n    # Setup for a scenario where we multiply by 2 and 3\n    chain = [0] * 9  # Need enough space for products\n    primes = [2, 3]\n    min_prime_idx = 0\n    prev_num = 1\n    max_num = 10\n    prev_sum = 0\n    primes_degrees = {}\n\n    # First call: prime=2\n    multiply(\n        chain=chain,\n        primes=primes,\n        min_prime_idx=min_prime_idx,\n        prev_num=prev_num,\n        max_num=max_num,\n        prev_sum=prev_sum,\n        primes_degrees=primes_degrees,\n    )\n    \n    # After first call, prev_num should be 2, new_sum should be 0 (based on logic tracing)\n    # The logic for new_sum calculation is complex, we rely on the doctest structure for verification.\n    # For the first call (prime=2, prev_num=1, prev_sum=0):\n    # min_prime=2, min_prime_degree=1. new_sum = 0*2 + (0+1)*(2-1)/(2^1 - 1) = 1/1 = 1. chain[2] = 1.\n    \n    # Second call: prime=3, min_prime_idx=1, prev_num=2, prev_sum=1\n    multiply(\n        chain=chain,\n        primes=primes,\n        min_prime_idx=1,\n        prev_num=2,\n        max_num=10,\n        prev_sum=1,\n        primes_degrees=primes_degrees.copy(),\n    )\n\n    # Based on the structure, chain[6] should be calculated.\n    # This test verifies the recursive structure handles multiple primes correctly up to max_num.\n    # Since the exact expected values for complex recursive calls are not provided, we check for non-zero/non-default state.\n    assert chain[2] == 1\n    assert chain[6] != 0 # Should have been calculated\n\ndef test_find_longest_chain_doctest_case():\n    \"\"\"Tests find_longest_chain using the provided doctest example.\"\"\"\n    chain = [0, 0, 0, 0, 0, 0, 6]\n    max_num = 6\n    expected_result = 6\n    assert find_longest",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 6,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_generate_primes_small_limit",
+              "test_generate_primes_limit_one",
+              "test_generate_primes_limit_small_prime",
+              "test_generate_primes_limit_large",
+              "test_multiply_simple_case",
+              "test_multiply_with_multiple_primes_and_larger_limit"
+            ],
+            "failed_test_names": [
+              "test_find_longest_chain_doctest_case"
+            ],
+            "line_coverage": 52.27,
+            "branch_coverage": 50.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpuggl92gn\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_generate_primes_small_limit PASSED               [ 14%]\ntest_generated.py::test_generate_primes_limit_one PASSED                 [ 28%]\ntest_generated.py::test_generate_primes_limit_small_prime PASSED         [ 42%]\ntest_generated.py::test_generate_primes_limit_large PASSED               [ 57%]\ntest_generated.py::test_multiply_simple_case PASSED                      [ 71%]\ntest_generated.py::test_multiply_with_multiple_primes_and_larger_limit PASSED [ 85%]\ntest_generated.py::test_find_longest_chain_doctest_case FAILED           [100%]\n\n=================================== FAILURE",
+            "assertion_errors": "",
+            "missing_lines": [
+              115,
+              116,
+              117,
+              118,
+              119,
+              120,
+              122,
+              123,
+              124,
+              125,
+              127,
+              128,
+              129,
+              131,
+              144,
+              145,
+              146,
+              147,
+              148,
+              150,
+              160
+            ],
+            "missing_branches": [
+              "117->118",
+              "117->131",
+              "122->123",
+              "122->127",
+              "127->117",
+              "127->128",
+              "146->147",
+              "146->160",
+              "147->148",
+              "147->150"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 40.26,
+            "killed": 31,
+            "survived": 46,
+            "timeout": 0,
+            "total_mutants": 77
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from unittest.mock import call\nimport pytest\nfrom math import isqrt\nfrom source_module import generate_primes, multiply, find_longest_chain, solution\n\ndef test_generate_primes_small_limit():\n    \"\"\"Tests generate_primes with a small limit based on doctest.\"\"\"\n    assert generate_primes(6) == [2, 3, 5]\n\ndef test_generate_primes_limit_one():\n    \"\"\"Tests generate_primes when max_num is 1.\"\"\"\n    assert generate_primes(1) == []\n\ndef test_generate_primes_limit_small_prime():\n    \"\"\"Tests generate_primes up to a number just before the next prime.\"\"\"\n    # Primes up to 10: [2, 3, 5, 7]\n    assert generate_primes(10) == [2, 3, 5, 7]\n\ndef test_generate_primes_limit_large():\n    \"\"\"Tests generate_primes with a larger limit.\"\"\"\n    # Test a known sequence length or just a larger number\n    primes = generate_primes(30)\n    assert len(primes) == 10\n    assert primes == [2, 3, 5, 7, 11, 13, 17, 19, 23, 29]\n\ndef test_multiply_simple_case():\n    \"\"\"Tests multiply with the exact scenario from the doctest.\"\"\"\n    chain = [0] * 3\n    primes_degrees = {}\n    \n    multiply(\n        chain=chain,\n        primes=[2],\n        min_prime_idx=0,\n        prev_num=1,\n        max_num=2,\n        prev_sum=0,\n        primes_degrees=primes_degrees,\n    )\n    \n    assert chain == [0, 0, 1]\n    assert primes_degrees == {2: 1}\n\ndef test_multiply_with_multiple_primes_and_larger_limit():\n    \"\"\"Tests multiply with a slightly more complex scenario.\"\"\"\n    # Setup for a scenario where we multiply by 2 and 3\n    chain = [0] * 9  # Need enough space for products\n    primes = [2, 3]\n    min_prime_idx = 0\n    prev_num = 1\n    max_num = 10\n    prev_sum = 0\n    primes_degrees = {}\n\n    # First call: prime=2\n    multiply(\n        chain=chain,\n        primes=primes,\n        min_prime_idx=min_prime_idx,\n        prev_num=prev_num,\n        max_num=max_num,\n        prev_sum=prev_sum,\n        primes_degrees=primes_degrees,\n    )\n    \n    # After first call, prev_num should be 2, new_sum should be 0 (based on logic tracing)\n    # The logic for new_sum calculation is complex, we rely on the doctest structure for verification.\n    # For the first call (prime=2, prev_num=1, prev_sum=0):\n    # min_prime=2, min_prime_degree=1. new_sum = 0*2 + (0+1)*(2-1)/(2^1 - 1) = 1/1 = 1. chain[2] = 1.\n    \n    # Second call: prime=3, min_prime_idx=1, prev_num=2, prev_sum=1\n    multiply(\n        chain=chain,\n        primes=primes,\n        min_prime_idx=1,\n        prev_num=2,\n        max_num=10,\n        prev_sum=1,\n        primes_degrees=primes_degrees.copy(),\n    )\n\n    # Based on the structure, chain[6] should be calculated.\n    # This test verifies the recursive structure handles multiple primes correctly up to max_num.\n    # Since the exact expected values for complex recursive calls are not provided, we check for non-zero/non-default state.\n    assert chain[2] == 1\n    assert chain[6] != 0 # Should have been calculated\n\ndef test_find_longest_chain_doctest_case():\n    \"\"\"Tests find_longest_chain using the provided doctest example.\"\"\"\n    chain = [0, 0, 0, 0, 0, 0, 6]\n    max_num = 6\n    expected_result = 6\n    assert find_longest\n\n# --- New tests from Iteration 2 ---\nfrom unittest.mock import call\nfrom math import isqrt\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import generate_primes, multiply, find_longest_chain, solution\n\ndef test_generate_primes_doc_test():\n    \"\"\"Test generate_primes using the provided doctest example.\"\"\"\n    assert generate_primes(6) == [2, 3, 5]\n\ndef test_generate_primes_edge_case_one():\n    \"\"\"Test generate_primes for a small limit where only 2 is prime.\"\"\"\n    assert generate_primes(2) == [2]\n\ndef test_generate_primes_edge_case_zero_or_one():\n    \"\"\"Test generate_primes for max_num < 2.\"\"\"\n    assert generate_primes(1) == []\n    assert generate_primes(0) == []\n\ndef test_multiply_doc_test_simple_case():\n    \"\"\"Test multiply using the doctest example to check chain and primes_degrees updates.\"\"\"\n    chain = [0] * 3\n    primes = [2]\n    min_prime_idx = 0\n    prev_num = 1\n    max_num = 2\n    prev_sum = 0\n    primes_degrees = {}\n    \n    multiply(\n        chain=chain,\n        primes=primes,\n        min_prime_idx=min_prime_idx,\n        prev_num=prev_num,\n        max_num=max_num,\n        prev_sum=prev_sum,\n        primes_degrees=primes_degrees,\n    )\n    \n    # Expected chain: [0, 0, 1]\n    assert chain == [0, 0, 1]\n    # Expected primes_degrees: {2: 1}\n    assert primes_degrees == {2: 1}\n\ndef test_multiply_branch_coverage_multiple_primes():\n    \"\"\"\n    Test multiply function to ensure it correctly handles iteration over multiple primes\n    and updates state correctly, covering the loop structure.\n    \"\"\"\n    chain = [0] * 10\n    primes = [2, 3]\n    min_prime_idx = 0\n    prev_num = 1\n    max_num = 100\n    prev_sum = 0\n    primes_degrees = {}\n\n    # This call should trigger the first iteration (prime=2) and then the second (prime=3)\n    multiply(\n        chain=chain,\n        primes=primes,\n        min_prime_idx=min_prime_idx,\n        prev_num=prev_num,\n        max_num=max_num,\n        prev_sum=prev_sum,\n        primes_degrees=primes_degrees,\n    )\n    \n    # Based on the logic:\n    # 1. prime=2: num=2. chain[2] = 0*0 + (0+1)*(2-1)/(2^1 - 1) = 1. primes_degrees={2: 1}.\n    # 2. Loop continues for prime_idx=1 (prime=3). 3 * 2 = 6 <= 100.\n    #    Call multiply with min_prime_idx=1, prev_num=2, prev_sum=1, primes_degrees={2: 1}\n    #    min_prime=3. num=2 * 3 = 6.\n    #    min_prime_degree = primes_degrees.get(3, 0) = 0. min_prime_degree = 1. primes_degrees={2: 1, 3: 1}.\n    #    new_sum = 1 * 3 + (1 + 2) * (3 - 1) // (3^1 - 1) = 3 + 3 * 2 // 2 = 3 + 3 = 6.\n    #    chain[6] = 6.\n    #    Loop finishes as next prime (5) * 6 > 100 (if max_num was smaller, this would stop earlier).\n    \n    assert chain[2] == 1\n    assert chain[6] == 6\n    assert primes_degrees == {2: 1, 3: 1}\n\n\ndef test_find_longest_chain_doc_test():\n    \"\"\"Test find_longest_chain using the provided doctest example.\"\"\"\n    chain = [0, 0, 0, 0, 0, 0, 6]\n    max_num = 6",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import generate_primes, multiply, find_longest_chain, solution\n\ndef test_generate_primes_doc_test():\n    \"\"\"Test generate_primes using the provided doctest example.\"\"\"\n    assert generate_primes(6) == [2, 3, 5]\n\ndef test_generate_primes_edge_case_one():\n    \"\"\"Test generate_primes for a small limit where only 2 is prime.\"\"\"\n    assert generate_primes(2) == [2]\n\ndef test_generate_primes_edge_case_zero_or_one():\n    \"\"\"Test generate_primes for max_num < 2.\"\"\"\n    assert generate_primes(1) == []\n    assert generate_primes(0) == []\n\ndef test_multiply_doc_test_simple_case():\n    \"\"\"Test multiply using the doctest example to check chain and primes_degrees updates.\"\"\"\n    chain = [0] * 3\n    primes = [2]\n    min_prime_idx = 0\n    prev_num = 1\n    max_num = 2\n    prev_sum = 0\n    primes_degrees = {}\n    \n    multiply(\n        chain=chain,\n        primes=primes,\n        min_prime_idx=min_prime_idx,\n        prev_num=prev_num,\n        max_num=max_num,\n        prev_sum=prev_sum,\n        primes_degrees=primes_degrees,\n    )\n    \n    # Expected chain: [0, 0, 1]\n    assert chain == [0, 0, 1]\n    # Expected primes_degrees: {2: 1}\n    assert primes_degrees == {2: 1}\n\ndef test_multiply_branch_coverage_multiple_primes():\n    \"\"\"\n    Test multiply function to ensure it correctly handles iteration over multiple primes\n    and updates state correctly, covering the loop structure.\n    \"\"\"\n    chain = [0] * 10\n    primes = [2, 3]\n    min_prime_idx = 0\n    prev_num = 1\n    max_num = 100\n    prev_sum = 0\n    primes_degrees = {}\n\n    # This call should trigger the first iteration (prime=2) and then the second (prime=3)\n    multiply(\n        chain=chain,\n        primes=primes,\n        min_prime_idx=min_prime_idx,\n        prev_num=prev_num,\n        max_num=max_num,\n        prev_sum=prev_sum,\n        primes_degrees=primes_degrees,\n    )\n    \n    # Based on the logic:\n    # 1. prime=2: num=2. chain[2] = 0*0 + (0+1)*(2-1)/(2^1 - 1) = 1. primes_degrees={2: 1}.\n    # 2. Loop continues for prime_idx=1 (prime=3). 3 * 2 = 6 <= 100.\n    #    Call multiply with min_prime_idx=1, prev_num=2, prev_sum=1, primes_degrees={2: 1}\n    #    min_prime=3. num=2 * 3 = 6.\n    #    min_prime_degree = primes_degrees.get(3, 0) = 0. min_prime_degree = 1. primes_degrees={2: 1, 3: 1}.\n    #    new_sum = 1 * 3 + (1 + 2) * (3 - 1) // (3^1 - 1) = 3 + 3 * 2 // 2 = 3 + 3 = 6.\n    #    chain[6] = 6.\n    #    Loop finishes as next prime (5) * 6 > 100 (if max_num was smaller, this would stop earlier).\n    \n    assert chain[2] == 1\n    assert chain[6] == 6\n    assert primes_degrees == {2: 1, 3: 1}\n\n\ndef test_find_longest_chain_doc_test():\n    \"\"\"Test find_longest_chain using the provided doctest example.\"\"\"\n    chain = [0, 0, 0, 0, 0, 0, 6]\n    max_num = 6\n    assert find_longest_chain(",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 10,
+            "tests_failed": 3,
+            "passed_test_names": [
+              "test_generate_primes_small_limit",
+              "test_generate_primes_limit_one",
+              "test_generate_primes_limit_small_prime",
+              "test_generate_primes_limit_large",
+              "test_multiply_simple_case",
+              "test_multiply_with_multiple_primes_and_larger_limit",
+              "test_generate_primes_doc_test",
+              "test_generate_primes_edge_case_one",
+              "test_multiply_doc_test_simple_case",
+              "test_find_longest_chain_doc_test"
+            ],
+            "failed_test_names": [
+              "test_find_longest_chain_doctest_case",
+              "test_generate_primes_edge_case_zero_or_one",
+              "test_multiply_branch_coverage_multiple_primes"
+            ],
+            "line_coverage": 52.27,
+            "branch_coverage": 50.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp4_tma6gl\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_generate_primes_small_limit PASSED               [  7%]\ntest_generated.py::test_generate_primes_limit_one PASSED                 [ 15%]\ntest_generated.py::test_generate_primes_limit_small_prime PASSED         [ 23%]\ntest_generated.py::test_generate_primes_limit_large PASSED               [ 30%]\ntest_generated.py::test_multiply_simple_case PASSED                      [ 38%]\ntest_generated.py::test_multiply_with_multiple_primes_and_larger_limit PASSED [ 46%]\ntest_generated.py::test_find_longest_chain_doctest_case FAILED           [ 53%]\ntest_generated.py::test_generate_primes_doc",
+            "assertion_errors": "",
+            "missing_lines": [
+              115,
+              116,
+              117,
+              118,
+              119,
+              120,
+              122,
+              123,
+              124,
+              125,
+              127,
+              128,
+              129,
+              131,
+              144,
+              145,
+              146,
+              147,
+              148,
+              150,
+              160
+            ],
+            "missing_branches": [
+              "117->118",
+              "117->131",
+              "122->123",
+              "122->127",
+              "127->117",
+              "127->128",
+              "146->147",
+              "146->160",
+              "147->148",
+              "147->150"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 40.26,
+            "killed": 31,
+            "survived": 46,
+            "timeout": 0,
+            "total_mutants": 77
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 85.71,
+          "cur_tests_generated": 7,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 85.71,
+          "fixed_tests": 0,
+          "cov_it1": 52.27,
+          "cov_current": 52.27,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 85.71,
+          "cur_tests_generated": 13,
+          "cur_tests_passed": 10,
+          "cur_pass_rate": 76.92,
+          "fixed_tests": 4,
+          "cov_it1": 52.27,
+          "cov_current": 52.27,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

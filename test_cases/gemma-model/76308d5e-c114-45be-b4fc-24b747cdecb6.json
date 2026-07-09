@@ -1,0 +1,334 @@
+{
+  "code_id": "76308d5e-c114-45be-b4fc-24b747cdecb6",
+  "source_code": "from __future__ import annotations\n\nimport sys\n\n\nclass Letter:\n    def __init__(self, letter: str, freq: int):\n        self.letter: str = letter\n        self.freq: int = freq\n        self.bitstring: dict[str, str] = {}\n\n    def __repr__(self) -> str:\n        return f\"{self.letter}:{self.freq}\"\n\n\nclass TreeNode:\n    def __init__(self, freq: int, left: Letter | TreeNode, right: Letter | TreeNode):\n        self.freq: int = freq\n        self.left: Letter | TreeNode = left\n        self.right: Letter | TreeNode = right\n\n\ndef parse_file(file_path: str) -> list[Letter]:\n    \"\"\"\n    Read the file and build a dict of all letters and their\n    frequencies, then convert the dict into a list of Letters.\n    \"\"\"\n    chars: dict[str, int] = {}\n    with open(file_path) as f:\n        while True:\n            c = f.read(1)\n            if not c:\n                break\n            chars[c] = chars[c] + 1 if c in chars else 1\n    return sorted((Letter(c, f) for c, f in chars.items()), key=lambda x: x.freq)\n\n\ndef build_tree(letters: list[Letter]) -> Letter | TreeNode:\n    \"\"\"\n    Run through the list of Letters and build the min heap\n    for the Huffman Tree.\n    \"\"\"\n    response: list[Letter | TreeNode] = list(letters)\n    while len(response) > 1:\n        left = response.pop(0)\n        right = response.pop(0)\n        total_freq = left.freq + right.freq\n        node = TreeNode(total_freq, left, right)\n        response.append(node)\n        response.sort(key=lambda x: x.freq)\n    return response[0]\n\n\ndef traverse_tree(root: Letter | TreeNode, bitstring: str) -> list[Letter]:\n    \"\"\"\n    Recursively traverse the Huffman Tree to set each\n    Letter's bitstring dictionary, and return the list of Letters\n    \"\"\"\n    if isinstance(root, Letter):\n        root.bitstring[root.letter] = bitstring\n        return [root]\n    treenode: TreeNode = root\n    letters = []\n    letters += traverse_tree(treenode.left, bitstring + \"0\")\n    letters += traverse_tree(treenode.right, bitstring + \"1\")\n    return letters\n\n\ndef huffman(file_path: str) -> None:\n    \"\"\"\n    Parse the file, build the tree, then run through the file\n    again, using the letters dictionary to find and print out the\n    bitstring for each letter.\n    \"\"\"\n    letters_list = parse_file(file_path)\n    root = build_tree(letters_list)\n    letters = {\n        k: v for letter in traverse_tree(root, \"\") for k, v in letter.bitstring.items()\n    }\n    print(f\"Huffman Coding  of {file_path}: \")\n    with open(file_path) as f:\n        while True:\n            c = f.read(1)\n            if not c:\n                break\n            print(letters[c], end=\" \")\n    print()",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import sys\nfrom __future__ import annotations\nimport pytest\nfrom source_module import Letter, TreeNode, parse_file, build_tree, traverse_tree, huffman\n\n@pytest.fixture\ndef sample_file(tmp_path):\n    \"\"\"Fixture to create a temporary file with specific content.\"\"\"\n    file_path = tmp_path / \"test_file.txt\"\n    content = \"aabacaba\"\n    file_path.write_text(content)\n    return str(file_path)\n\ndef test_letter_initialization_and_repr():\n    \"\"\"Test the __init__ and __repr__ methods of the Letter class.\"\"\"\n    letter = Letter(\"a\", 10)\n    assert letter.letter == \"a\"\n    assert letter.freq == 10\n    assert letter.bitstring == {}\n    assert repr(letter) == \"a:10\"\n\ndef test_tree_node_initialization():\n    \"\"\"Test the __init__ method of the TreeNode class.\"\"\"\n    # Test case where children are Letters\n    left_letter = Letter(\"b\", 5)\n    right_letter = Letter(\"c\", 8)\n    node = TreeNode(13, left_letter, right_letter)\n    assert node.freq == 13\n    assert node.left is left_letter\n    assert node.right is right_letter\n\n    # Test case where children are other TreeNodes (simplified structure for testing)\n    left_node = TreeNode(5, Letter(\"d\", 1), Letter(\"e\", 1))\n    right_node = Letter(\"f\", 10)\n    node2 = TreeNode(15, left_node, right_node)\n    assert node2.freq == 15\n    assert node2.left is left_node\n    assert node2.right is right_node\n\ndef test_parse_file_basic_case(sample_file):\n    \"\"\"Test parse_file with a simple string, checking frequency counting and sorting.\"\"\"\n    # Content: \"aabacaba\"\n    # Frequencies: a: 5, b: 2, c: 2\n    # Expected sorted list (by freq, then implicitly by insertion order if freqs are equal, but sort is stable):\n    # Letter('b', 2), Letter('c', 2), Letter('a', 5) or Letter('c', 2), Letter('b', 2), Letter('a', 5)\n    # Since the sort key is only freq, the order of letters with the same frequency depends on Python's sort stability.\n    # We check the resulting list structure and frequencies.\n    \n    letters = parse_file(sample_file)\n    \n    assert len(letters) == 3\n    \n    # Check frequencies\n    freqs = sorted([l.freq for l in letters])\n    assert freqs == [2, 2, 5]\n    \n    # Check letter presence\n    letters_map = {l.letter: l.freq for l in letters}\n    assert letters_map['a'] == 5\n    assert letters_map['b'] == 2\n    assert letters_map['c'] == 2\n\ndef test_parse_file_empty_file():\n    \"\"\"Test parse_file with an empty file.\"\"\"\n    file_path = \"/tmp/empty_file.txt\"\n    with open(file_path, 'w') as f:\n        pass\n    \n    letters = parse_file(file_path)\n    assert len(letters) == 0\n\ndef test_parse_file_single_character():\n    \"\"\"Test parse_file with a file containing only one character.\"\"\"\n    file_path = \"/tmp/single_char.txt\"\n    file_path.write_text(\"z\")\n    \n    letters = parse_file(file_path)\n    assert len(letters) == 1\n    assert letters[0].letter == \"z\"\n    assert letters[0].freq == 1\n\ndef test_build_tree_simple_case():\n    \"\"\"Test build_tree with a small, known set of letters.\"\"\"\n    # Input letters sorted by frequency (as parse_file returns them sorted)\n    l1 = Letter(\"a\", 1)\n    l2 = Letter(\"b\", 2)\n    l3 = Letter(\"c\", 3)\n    l4 = Letter(\"d\", 4)\n    \n    letters = [l1, l2, l3, l4]\n    \n    # Step 1: Combine l1(1) and l2(2) -> Node",
+          "raw_output": "```python\nimport pytest\nfrom source_module import Letter, TreeNode, parse_file, build_tree, traverse_tree, huffman\n\n@pytest.fixture\ndef sample_file(tmp_path):\n    \"\"\"Fixture to create a temporary file with specific content.\"\"\"\n    file_path = tmp_path / \"test_file.txt\"\n    content = \"aabacaba\"\n    file_path.write_text(content)\n    return str(file_path)\n\ndef test_letter_initialization_and_repr():\n    \"\"\"Test the __init__ and __repr__ methods of the Letter class.\"\"\"\n    letter = Letter(\"a\", 10)\n    assert letter.letter == \"a\"\n    assert letter.freq == 10\n    assert letter.bitstring == {}\n    assert repr(letter) == \"a:10\"\n\ndef test_tree_node_initialization():\n    \"\"\"Test the __init__ method of the TreeNode class.\"\"\"\n    # Test case where children are Letters\n    left_letter = Letter(\"b\", 5)\n    right_letter = Letter(\"c\", 8)\n    node = TreeNode(13, left_letter, right_letter)\n    assert node.freq == 13\n    assert node.left is left_letter\n    assert node.right is right_letter\n\n    # Test case where children are other TreeNodes (simplified structure for testing)\n    left_node = TreeNode(5, Letter(\"d\", 1), Letter(\"e\", 1))\n    right_node = Letter(\"f\", 10)\n    node2 = TreeNode(15, left_node, right_node)\n    assert node2.freq == 15\n    assert node2.left is left_node\n    assert node2.right is right_node\n\ndef test_parse_file_basic_case(sample_file):\n    \"\"\"Test parse_file with a simple string, checking frequency counting and sorting.\"\"\"\n    # Content: \"aabacaba\"\n    # Frequencies: a: 5, b: 2, c: 2\n    # Expected sorted list (by freq, then implicitly by insertion order if freqs are equal, but sort is stable):\n    # Letter('b', 2), Letter('c', 2), Letter('a', 5) or Letter('c', 2), Letter('b', 2), Letter('a', 5)\n    # Since the sort key is only freq, the order of letters with the same frequency depends on Python's sort stability.\n    # We check the resulting list structure and frequencies.\n    \n    letters = parse_file(sample_file)\n    \n    assert len(letters) == 3\n    \n    # Check frequencies\n    freqs = sorted([l.freq for l in letters])\n    assert freqs == [2, 2, 5]\n    \n    # Check letter presence\n    letters_map = {l.letter: l.freq for l in letters}\n    assert letters_map['a'] == 5\n    assert letters_map['b'] == 2\n    assert letters_map['c'] == 2\n\ndef test_parse_file_empty_file():\n    \"\"\"Test parse_file with an empty file.\"\"\"\n    file_path = \"/tmp/empty_file.txt\"\n    with open(file_path, 'w') as f:\n        pass\n    \n    letters = parse_file(file_path)\n    assert len(letters) == 0\n\ndef test_parse_file_single_character():\n    \"\"\"Test parse_file with a file containing only one character.\"\"\"\n    file_path = \"/tmp/single_char.txt\"\n    file_path.write_text(\"z\")\n    \n    letters = parse_file(file_path)\n    assert len(letters) == 1\n    assert letters[0].letter == \"z\"\n    assert letters[0].freq == 1\n\ndef test_build_tree_simple_case():\n    \"\"\"Test build_tree with a small, known set of letters.\"\"\"\n    # Input letters sorted by frequency (as parse_file returns them sorted)\n    l1 = Letter(\"a\", 1)\n    l2 = Letter(\"b\", 2)\n    l3 = Letter(\"c\", 3)\n    l4 = Letter(\"d\", 4)\n    \n    letters = [l1, l2, l3, l4]\n    \n    # Step 1: Combine l1(1) and l2(2) -> Node",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 4,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_letter_initialization_and_repr",
+              "test_tree_node_initialization",
+              "test_parse_file_empty_file",
+              "test_build_tree_simple_case"
+            ],
+            "failed_test_names": [
+              "test_parse_file_basic_case",
+              "test_parse_file_single_character"
+            ],
+            "line_coverage": 48.15,
+            "branch_coverage": 25.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpsu8r92uj\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_letter_initialization_and_repr PASSED            [ 16%]\ntest_generated.py::test_tree_node_initialization PASSED                  [ 33%]\ntest_generated.py::test_parse_file_basic_case FAILED                     [ 50%]\ntest_generated.py::test_parse_file_empty_file PASSED                     [ 66%]\ntest_generated.py::test_parse_file_single_character FAILED               [ 83%]\ntest_generated.py::test_build_tree_simple_case PASSED                    [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpsu8r92uj/test_generated.py:55: Assertio",
+            "assertion_errors": "",
+            "missing_lines": [
+              43,
+              44,
+              45,
+              46,
+              47,
+              48,
+              49,
+              50,
+              51,
+              59,
+              60,
+              61,
+              62,
+              63,
+              64,
+              65,
+              66,
+              75,
+              76,
+              77,
+              80,
+              81,
+              82,
+              83,
+              84,
+              85,
+              86,
+              87
+            ],
+            "missing_branches": [
+              "44->45",
+              "44->51",
+              "59->60",
+              "59->62",
+              "84->85",
+              "84->86"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import sys\nfrom __future__ import annotations\nimport pytest\nfrom source_module import Letter, TreeNode, parse_file, build_tree, traverse_tree, huffman\n\n@pytest.fixture\ndef sample_file(tmp_path):\n    \"\"\"Fixture to create a temporary file with specific content.\"\"\"\n    file_path = tmp_path / \"test_file.txt\"\n    content = \"aabacaba\"\n    file_path.write_text(content)\n    return str(file_path)\n\ndef test_letter_initialization_and_repr():\n    \"\"\"Test the __init__ and __repr__ methods of the Letter class.\"\"\"\n    letter = Letter(\"a\", 10)\n    assert letter.letter == \"a\"\n    assert letter.freq == 10\n    assert letter.bitstring == {}\n    assert repr(letter) == \"a:10\"\n\ndef test_tree_node_initialization():\n    \"\"\"Test the __init__ method of the TreeNode class.\"\"\"\n    # Test case where children are Letters\n    left_letter = Letter(\"b\", 5)\n    right_letter = Letter(\"c\", 8)\n    node = TreeNode(13, left_letter, right_letter)\n    assert node.freq == 13\n    assert node.left is left_letter\n    assert node.right is right_letter\n\n    # Test case where children are other TreeNodes (simplified structure for testing)\n    left_node = TreeNode(5, Letter(\"d\", 1), Letter(\"e\", 1))\n    right_node = Letter(\"f\", 10)\n    node2 = TreeNode(15, left_node, right_node)\n    assert node2.freq == 15\n    assert node2.left is left_node\n    assert node2.right is right_node\n\ndef test_parse_file_basic_case(sample_file):\n    \"\"\"Test parse_file with a simple string, checking frequency counting and sorting.\"\"\"\n    # Content: \"aabacaba\"\n    # Frequencies: a: 5, b: 2, c: 2\n    # Expected sorted list (by freq, then implicitly by insertion order if freqs are equal, but sort is stable):\n    # Letter('b', 2), Letter('c', 2), Letter('a', 5) or Letter('c', 2), Letter('b', 2), Letter('a', 5)\n    # Since the sort key is only freq, the order of letters with the same frequency depends on Python's sort stability.\n    # We check the resulting list structure and frequencies.\n    \n    letters = parse_file(sample_file)\n    \n    assert len(letters) == 3\n    \n    # Check frequencies\n    freqs = sorted([l.freq for l in letters])\n    assert freqs == [2, 2, 5]\n    \n    # Check letter presence\n    letters_map = {l.letter: l.freq for l in letters}\n    assert letters_map['a'] == 5\n    assert letters_map['b'] == 2\n    assert letters_map['c'] == 2\n\ndef test_parse_file_empty_file():\n    \"\"\"Test parse_file with an empty file.\"\"\"\n    file_path = \"/tmp/empty_file.txt\"\n    with open(file_path, 'w') as f:\n        pass\n    \n    letters = parse_file(file_path)\n    assert len(letters) == 0\n\ndef test_parse_file_single_character():\n    \"\"\"Test parse_file with a file containing only one character.\"\"\"\n    file_path = \"/tmp/single_char.txt\"\n    file_path.write_text(\"z\")\n    \n    letters = parse_file(file_path)\n    assert len(letters) == 1\n    assert letters[0].letter == \"z\"\n    assert letters[0].freq == 1\n\ndef test_build_tree_simple_case():\n    \"\"\"Test build_tree with a small, known set of letters.\"\"\"\n    # Input letters sorted by frequency (as parse_file returns them sorted)\n    l1 = Letter(\"a\", 1)\n    l2 = Letter(\"b\", 2)\n    l3 = Letter(\"c\", 3)\n    l4 = Letter(\"d\", 4)\n    \n    letters = [l1, l2, l3, l4]\n    \n    # Step 1: Combine l1(1) and l2(2) -> Node",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import Letter, TreeNode, parse_file, build_tree, traverse_tree, huffman\n\n# FIX: Test case for parse_file where the input file has multiple characters and frequencies are correctly sorted.\ndef test_parse_file_multiple_characters_sorted():\n    \"\"\"Tests parse_file with multiple characters to ensure correct frequency counting and sorting.\"\"\"\n    # Setup: Create a temporary file with content 'aabcc'\n    with pytest.tmp_path() as tmp_path:\n        file_path = tmp_path / \"test_file.txt\"\n        file_path.write_text(\"aabcc\")\n\n        # Expected behavior: a:2, b:1, c:2. Sorted by frequency: b:1, a:2, c:2 (order between a and c depends on stable sort/dict iteration, but freq must be correct)\n        # Since parse_file sorts by freq, letters with freq 2 should come after letter with freq 1.\n        # The sorting key is lambda x: x.freq.\n        \n        # We expect a list of Letter objects sorted by frequency.\n        letters = parse_file(str(file_path))\n        \n        # Check counts (order might vary for equal frequencies, but structure must be correct)\n        assert len(letters) == 3\n        \n        # Check frequencies\n        freqs = sorted([l.freq for l in letters])\n        assert freqs == [1, 2, 2]\n\n        # Check that the first element has freq 1\n        assert letters[0].freq == 1\n        \n        # Check that the remaining elements have freq 2\n        assert letters[1].freq == 2\n        assert letters[2].freq == 2\n\n\n# FIX: Test case for parse_file handling an empty file. (This seems to be covered, but ensuring robustness).\ndef test_parse_file_empty_file():\n    \"\"\"Tests parse_file when reading an empty file.\"\"\"\n    with pytest.tmp_path() as tmp_path:\n        file_path = tmp_path / \"empty.txt\"\n        file_path.write_text(\"\")\n\n        letters = parse_file(str(file_path))\n        assert letters == []\n\n\n# FIX: Test case for parse_file handling a single character file. (This was failing previously).\ndef test_parse_file_single_character():\n    \"\"\"Tests parse_file with a single character.\"\"\"\n    with pytest.tmp_path() as tmp_path:\n        file_path = tmp_path / \"single.txt\"\n        file_path.write_text(\"x\")\n\n        letters = parse_file(str(file_path))\n        assert len(letters) == 1\n        assert letters[0].letter == 'x'\n        assert letters[0].freq == 1\n\n\n# FIX: Test case for build_tree handling a simple case (already passed, but ensuring structure).\ndef test_build_tree_simple_case():\n    \"\"\"Tests build_tree with two letters to ensure a single root node is returned.\"\"\"\n    # Setup: Create two letters\n    letter1 = Letter('a', 5)\n    letter2 = Letter('b', 3)\n    letters = [letter1, letter2]\n\n    # Expected behavior: Combine a(5) and b(3) -> Node(8, a, b). This node is returned.\n    root = build_tree(letters)\n    \n    assert isinstance(root, TreeNode)\n    assert root.freq == 8\n    assert root.left is letter2  # Order depends on pop(0) order, but structure must hold\n    assert root.right is letter1\n\n# FIX: Test case for build_tree handling a more complex case (three letters).\ndef test_build_tree_three_letters():\n    \"\"\"Tests build_tree with three letters to ensure correct merging sequence.\"\"\"\n    # Setup: Create three letters: a:5, b:3, c:1\n    letter_a = Letter('a', 5)\n    letter_b = Letter('b', 3)\n    letter_c = Letter('c', 1)\n    letters = [letter_a, letter_b, letter_c]\n\n    # Step 1: Sort: [c:1, b:3, a:5]\n    # Step 2: Pop c(1), b(3). New node N1(4, c, b). List: [a:5, N1:4]\n    # Step ",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 4,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_letter_initialization_and_repr",
+              "test_tree_node_initialization",
+              "test_parse_file_empty_file",
+              "test_build_tree_simple_case"
+            ],
+            "failed_test_names": [
+              "test_parse_file_basic_case",
+              "test_parse_file_single_character"
+            ],
+            "line_coverage": 48.15,
+            "branch_coverage": 25.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpsu8r92uj\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_letter_initialization_and_repr PASSED            [ 16%]\ntest_generated.py::test_tree_node_initialization PASSED                  [ 33%]\ntest_generated.py::test_parse_file_basic_case FAILED                     [ 50%]\ntest_generated.py::test_parse_file_empty_file PASSED                     [ 66%]\ntest_generated.py::test_parse_file_single_character FAILED               [ 83%]\ntest_generated.py::test_build_tree_simple_case PASSED                    [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpsu8r92uj/test_generated.py:55: Assertio",
+            "assertion_errors": "",
+            "missing_lines": [
+              43,
+              44,
+              45,
+              46,
+              47,
+              48,
+              49,
+              50,
+              51,
+              59,
+              60,
+              61,
+              62,
+              63,
+              64,
+              65,
+              66,
+              75,
+              76,
+              77,
+              80,
+              81,
+              82,
+              83,
+              84,
+              85,
+              86,
+              87
+            ],
+            "missing_branches": [
+              "44->45",
+              "44->51",
+              "59->60",
+              "59->62",
+              "84->85",
+              "84->86"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 4,
+          "it1_pass_rate": 66.67,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 4,
+          "cur_pass_rate": 66.67,
+          "fixed_tests": 0,
+          "cov_it1": 48.15,
+          "cov_current": 48.15,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 4,
+          "it1_pass_rate": 66.67,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 4,
+          "cur_pass_rate": 66.67,
+          "fixed_tests": 0,
+          "cov_it1": 48.15,
+          "cov_current": 48.15,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import sys\nfrom __future__ import annotations\nimport pytest\nfrom source_module import Letter, TreeNode, parse_file, build_tree, traverse_tree, huffman\n\n@pytest.fixture\ndef sample_file(tmp_path):\n    \"\"\"Fixture to create a temporary file with specific content.\"\"\"\n    file_path = tmp_path / \"test_input.txt\"\n    content = \"aabcc\"\n    file_path.write_text(content)\n    return str(file_path)\n\ndef test_letter_init(sample_file):\n    \"\"\"Test the __init__ method of the Letter class.\"\"\"\n    letter = Letter(\"a\", 10)\n    assert letter.letter == \"a\"\n    assert letter.freq == 10\n    assert letter.bitstring == {}\n\ndef test_letter_repr(sample_file):\n    \"\"\"Test the __repr__ method of the Letter class.\"\"\"\n    letter = Letter(\"b\", 5)\n    assert repr(letter) == \"b:5\"\n\ndef test_parse_file_basic(sample_file):\n    \"\"\"Test parse_file with a simple string input.\"\"\"\n    # Input: \"aabcc\" -> a:2, b:1, c:2\n    # Expected sorted by frequency: b:1, a:2, c:2 (order of a/c might depend on stable sort or implementation detail, but frequency order is key)\n    # The implementation sorts by freq, then implicitly by letter if freqs are equal (due to sorted((Letter(...), key=lambda x: x.freq)))\n    \n    letters = parse_file(sample_file)\n    \n    # Check counts\n    assert len(letters) == 3\n    \n    # Check frequencies (b=1, a=2, c=2)\n    # The sorting key is only freq.\n    \n    # Check if the resulting list contains the correct letters with correct frequencies\n    freq_map = {l.letter: l.freq for l in letters}\n    assert freq_map['b'] == 1\n    assert freq_map['a'] == 2\n    assert freq_map['c'] == 2\n\n    # Check sorting order (b must be first)\n    assert letters[0].letter == 'b'\n    \ndef test_parse_file_empty_file(tmp_path):\n    \"\"\"Test parse_file with an empty file.\"\"\"\n    file_path = tmp_path / \"empty.txt\"\n    file_path.write_text(\"\")\n    \n    letters = parse_file(str(file_path))\n    assert letters == []\n\ndef test_parse_file_single_char(tmp_path):\n    \"\"\"Test parse_file with a single character file.\"\"\"\n    file_path = tmp_path / \"a.txt\"\n    file_path.write_text(\"a\")\n    \n    letters = parse_file(str(file_path))\n    assert len(letters) == 1\n    assert letters[0].letter == 'a'\n    assert letters[0].freq == 1\n\ndef test_build_tree_simple(sample_file):\n    \"\"\"Test build_tree with a small, known set of letters.\"\"\"\n    # Create a list of Letters manually for deterministic testing\n    l_a = Letter('a', 5)\n    l_b = Letter('b', 9)\n    l_c = Letter('c', 12)\n    l_d = Letter('d', 13)\n    \n    letters = [l_a, l_b, l_c, l_d]\n    \n    # Expected steps:\n    # 1. Pop a(5), b(9). New node N1(14). List: [c(12), d(13), N1(14)] (sorted)\n    # 2. Pop c(12), d(13). New node N2(25). List: [N1(14), N2(25)] (sorted)\n    # 3. Pop N1(14), N2(25). New root N3(39).\n    \n    root = build_tree(letters)\n    \n    assert isinstance(root, TreeNode)\n    assert root.freq == 39\n    \n    # Check structure (This is complex to assert fully without knowing exact tie-breaking in pop(0) and sort stability, \n    # but we check the final root frequency)",
+          "raw_output": "```python\nimport pytest\nfrom source_module import Letter, TreeNode, parse_file, build_tree, traverse_tree, huffman\n\n@pytest.fixture\ndef sample_file(tmp_path):\n    \"\"\"Fixture to create a temporary file with specific content.\"\"\"\n    file_path = tmp_path / \"test_input.txt\"\n    content = \"aabcc\"\n    file_path.write_text(content)\n    return str(file_path)\n\ndef test_letter_init(sample_file):\n    \"\"\"Test the __init__ method of the Letter class.\"\"\"\n    letter = Letter(\"a\", 10)\n    assert letter.letter == \"a\"\n    assert letter.freq == 10\n    assert letter.bitstring == {}\n\ndef test_letter_repr(sample_file):\n    \"\"\"Test the __repr__ method of the Letter class.\"\"\"\n    letter = Letter(\"b\", 5)\n    assert repr(letter) == \"b:5\"\n\ndef test_parse_file_basic(sample_file):\n    \"\"\"Test parse_file with a simple string input.\"\"\"\n    # Input: \"aabcc\" -> a:2, b:1, c:2\n    # Expected sorted by frequency: b:1, a:2, c:2 (order of a/c might depend on stable sort or implementation detail, but frequency order is key)\n    # The implementation sorts by freq, then implicitly by letter if freqs are equal (due to sorted((Letter(...), key=lambda x: x.freq)))\n    \n    letters = parse_file(sample_file)\n    \n    # Check counts\n    assert len(letters) == 3\n    \n    # Check frequencies (b=1, a=2, c=2)\n    # The sorting key is only freq.\n    \n    # Check if the resulting list contains the correct letters with correct frequencies\n    freq_map = {l.letter: l.freq for l in letters}\n    assert freq_map['b'] == 1\n    assert freq_map['a'] == 2\n    assert freq_map['c'] == 2\n\n    # Check sorting order (b must be first)\n    assert letters[0].letter == 'b'\n    \ndef test_parse_file_empty_file(tmp_path):\n    \"\"\"Test parse_file with an empty file.\"\"\"\n    file_path = tmp_path / \"empty.txt\"\n    file_path.write_text(\"\")\n    \n    letters = parse_file(str(file_path))\n    assert letters == []\n\ndef test_parse_file_single_char(tmp_path):\n    \"\"\"Test parse_file with a single character file.\"\"\"\n    file_path = tmp_path / \"a.txt\"\n    file_path.write_text(\"a\")\n    \n    letters = parse_file(str(file_path))\n    assert len(letters) == 1\n    assert letters[0].letter == 'a'\n    assert letters[0].freq == 1\n\ndef test_build_tree_simple(sample_file):\n    \"\"\"Test build_tree with a small, known set of letters.\"\"\"\n    # Create a list of Letters manually for deterministic testing\n    l_a = Letter('a', 5)\n    l_b = Letter('b', 9)\n    l_c = Letter('c', 12)\n    l_d = Letter('d', 13)\n    \n    letters = [l_a, l_b, l_c, l_d]\n    \n    # Expected steps:\n    # 1. Pop a(5), b(9). New node N1(14). List: [c(12), d(13), N1(14)] (sorted)\n    # 2. Pop c(12), d(13). New node N2(25). List: [N1(14), N2(25)] (sorted)\n    # 3. Pop N1(14), N2(25). New root N3(39).\n    \n    root = build_tree(letters)\n    \n    assert isinstance(root, TreeNode)\n    assert root.freq == 39\n    \n    # Check structure (This is complex to assert fully without knowing exact tie-breaking in pop(0) and sort stability, \n    # but we check the final root frequency)\n\ndef test_build_tree_two_elements(sample_file):\n    \"\"\"Test build_tree",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 6,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_letter_init",
+              "test_letter_repr",
+              "test_parse_file_basic",
+              "test_parse_file_empty_file",
+              "test_parse_file_single_char",
+              "test_build_tree_simple"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 64.81,
+            "branch_coverage": 50.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpv3njgfah\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_letter_init PASSED                               [ 16%]\ntest_generated.py::test_letter_repr PASSED                               [ 33%]\ntest_generated.py::test_parse_file_basic PASSED                          [ 50%]\ntest_generated.py::test_parse_file_empty_file PASSED                     [ 66%]\ntest_generated.py::test_parse_file_single_char PASSED                    [ 83%]\ntest_generated.py::test_build_tree_simple PASSED                         [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, pytho",
+            "assertion_errors": "",
+            "missing_lines": [
+              59,
+              60,
+              61,
+              62,
+              63,
+              64,
+              65,
+              66,
+              75,
+              76,
+              77,
+              80,
+              81,
+              82,
+              83,
+              84,
+              85,
+              86,
+              87
+            ],
+            "missing_branches": [
+              "59->60",
+              "59->62",
+              "84->85",
+              "84->86"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import sys\nfrom __future__ import annotations\nimport pytest\nfrom source_module import Letter, TreeNode, parse_file, build_tree, traverse_tree, huffman\n\n@pytest.fixture\ndef sample_file(tmp_path):\n    \"\"\"Fixture to create a temporary file with specific content.\"\"\"\n    file_path = tmp_path / \"test_input.txt\"\n    content = \"aabcc\"\n    file_path.write_text(content)\n    return str(file_path)\n\ndef test_letter_init(sample_file):\n    \"\"\"Test the __init__ method of the Letter class.\"\"\"\n    letter = Letter(\"a\", 10)\n    assert letter.letter == \"a\"\n    assert letter.freq == 10\n    assert letter.bitstring == {}\n\ndef test_letter_repr(sample_file):\n    \"\"\"Test the __repr__ method of the Letter class.\"\"\"\n    letter = Letter(\"b\", 5)\n    assert repr(letter) == \"b:5\"\n\ndef test_parse_file_basic(sample_file):\n    \"\"\"Test parse_file with a simple string input.\"\"\"\n    # Input: \"aabcc\" -> a:2, b:1, c:2\n    # Expected sorted by frequency: b:1, a:2, c:2 (order of a/c might depend on stable sort or implementation detail, but frequency order is key)\n    # The implementation sorts by freq, then implicitly by letter if freqs are equal (due to sorted((Letter(...), key=lambda x: x.freq)))\n    \n    letters = parse_file(sample_file)\n    \n    # Check counts\n    assert len(letters) == 3\n    \n    # Check frequencies (b=1, a=2, c=2)\n    # The sorting key is only freq.\n    \n    # Check if the resulting list contains the correct letters with correct frequencies\n    freq_map = {l.letter: l.freq for l in letters}\n    assert freq_map['b'] == 1\n    assert freq_map['a'] == 2\n    assert freq_map['c'] == 2\n\n    # Check sorting order (b must be first)\n    assert letters[0].letter == 'b'\n    \ndef test_parse_file_empty_file(tmp_path):\n    \"\"\"Test parse_file with an empty file.\"\"\"\n    file_path = tmp_path / \"empty.txt\"\n    file_path.write_text(\"\")\n    \n    letters = parse_file(str(file_path))\n    assert letters == []\n\ndef test_parse_file_single_char(tmp_path):\n    \"\"\"Test parse_file with a single character file.\"\"\"\n    file_path = tmp_path / \"a.txt\"\n    file_path.write_text(\"a\")\n    \n    letters = parse_file(str(file_path))\n    assert len(letters) == 1\n    assert letters[0].letter == 'a'\n    assert letters[0].freq == 1\n\ndef test_build_tree_simple(sample_file):\n    \"\"\"Test build_tree with a small, known set of letters.\"\"\"\n    # Create a list of Letters manually for deterministic testing\n    l_a = Letter('a', 5)\n    l_b = Letter('b', 9)\n    l_c = Letter('c', 12)\n    l_d = Letter('d', 13)\n    \n    letters = [l_a, l_b, l_c, l_d]\n    \n    # Expected steps:\n    # 1. Pop a(5), b(9). New node N1(14). List: [c(12), d(13), N1(14)] (sorted)\n    # 2. Pop c(12), d(13). New node N2(25). List: [N1(14), N2(25)] (sorted)\n    # 3. Pop N1(14), N2(25). New root N3(39).\n    \n    root = build_tree(letters)\n    \n    assert isinstance(root, TreeNode)\n    assert root.freq == 39\n    \n    # Check structure (This is complex to assert fully without knowing exact tie-breaking in pop(0) and sort stability, \n    # but we check the final root frequency)",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import Letter, TreeNode, parse_file, build_tree, traverse_tree, huffman\n\n@pytest.fixture\ndef sample_file(tmp_path):\n    \"\"\"Fixture to create a temporary file with specific content for testing.\"\"\"\n    file_path = tmp_path / \"test_file.txt\"\n    content = \"aabacaba\"\n    file_path.write_text(content)\n    return str(file_path)\n\ndef test_parse_file_basic(sample_file):\n    \"\"\"\n    Test case for parse_file with a standard input file.\n    This covers the basic functionality of reading characters and counting frequencies.\n    \"\"\"\n    # Input: \"aabacaba\"\n    # Frequencies: a:5, b:2, c:1\n    # Expected sorted list (by freq): [Letter('c', 1), Letter('b', 2), Letter('a', 5)]\n    expected = [\n        Letter('c', 1),\n        Letter('b', 2),\n        Letter('a', 5)\n    ]\n    result = parse_file(sample_file)\n    assert result == expected\n\ndef test_parse_file_empty_file(tmp_path):\n    \"\"\"\n    Test case for parse_file when the input file is empty.\n    This covers the edge case where the file contains no characters.\n    \"\"\"\n    file_path = tmp_path / \"empty.txt\"\n    file_path.write_text(\"\")\n    \n    # Expected: Empty list since chars dictionary will be empty\n    result = parse_file(str(file_path))\n    assert result == []\n\ndef test_parse_file_single_char(tmp_path):\n    \"\"\"\n    Test case for parse_file when the input file contains only one unique character.\n    This ensures correct frequency counting for a single character.\n    \"\"\"\n    file_path = tmp_path / \"single.txt\"\n    file_path.write_text(\"zzzz\")\n    \n    # Expected: [Letter('z', 4)]\n    expected = [Letter('z', 4)]\n    result = parse_file(str(file_path))\n    assert result == expected\n\ndef test_build_tree_simple(sample_file):\n    \"\"\"\n    Test case for build_tree with a small, known set of letters.\n    This verifies the merging logic and sorting within the loop.\n    \"\"\"\n    # Input letters based on \"aabacaba\": a:5, b:2, c:1\n    letters = [\n        Letter('c', 1),\n        Letter('b', 2),\n        Letter('a', 5)\n    ]\n    \n    # Step 1: Pop smallest two (c:1, b:2). Merge -> Node(3, c, b). List: [Node(3), a:5]\n    # Step 2: Pop smallest two (Node(3), a:5). Merge -> Node(8, Node(3), a:5). List: [Node(8)]\n    # Final result should be the root Node(8)\n    \n    root = build_tree(letters)\n    \n    # The final result should be a TreeNode with freq 8\n    assert isinstance(root, TreeNode)\n    assert root.freq == 8\n    # Check structure (order of left/right might depend on stable sort, but frequencies must match)\n    assert root.left.freq == 3\n    assert root.right.freq == 5 or root.left.freq == 5 and root.right.freq == 3\n\n\ndef test_build_tree_single_letter():\n    \"\"\"\n    Test case for build_tree when only one letter is provided.\n    This tests the base case where the loop condition (len(response) > 1) is immediately false.\n    \"\"\"\n    letter = Letter('x', 10)\n    letters = [letter]\n    \n    root = build_tree(letters)\n    \n    # If only one letter, it should return that letter itself (which is a Letter instance)\n    assert isinstance(root, Letter)\n    assert root.letter == 'x'\n    assert root.freq == 10\n\n\ndef test_traverse_tree_structure():\n    \"\"\"\n    Test case for traverse_tree to ensure bitstrings are correctly assigned based on traversal path.\n    This covers the recursive structure and bit concatenation ('0' for left, '1' for right).\n    \"\"\"",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 6,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_letter_init",
+              "test_letter_repr",
+              "test_parse_file_basic",
+              "test_parse_file_empty_file",
+              "test_parse_file_single_char",
+              "test_build_tree_simple"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 64.81,
+            "branch_coverage": 50.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpv3njgfah\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_letter_init PASSED                               [ 16%]\ntest_generated.py::test_letter_repr PASSED                               [ 33%]\ntest_generated.py::test_parse_file_basic PASSED                          [ 50%]\ntest_generated.py::test_parse_file_empty_file PASSED                     [ 66%]\ntest_generated.py::test_parse_file_single_char PASSED                    [ 83%]\ntest_generated.py::test_build_tree_simple PASSED                         [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, pytho",
+            "assertion_errors": "",
+            "missing_lines": [
+              59,
+              60,
+              61,
+              62,
+              63,
+              64,
+              65,
+              66,
+              75,
+              76,
+              77,
+              80,
+              81,
+              82,
+              83,
+              84,
+              85,
+              86,
+              87
+            ],
+            "missing_branches": [
+              "59->60",
+              "59->62",
+              "84->85",
+              "84->86"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 64.81,
+          "cov_current": 64.81,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 64.81,
+          "cov_current": 64.81,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

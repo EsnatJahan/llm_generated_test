@@ -1,0 +1,310 @@
+{
+  "code_id": "73d84e37-896e-4f9e-9adc-96fe1f0e97b8",
+  "source_code": "# https://en.wikipedia.org/wiki/B%C3%A9zier_curve\n# https://www.tutorialspoint.com/computer_graphics/computer_graphics_curves.htm\nfrom __future__ import annotations\n\nfrom scipy.special import comb\n\n\nclass BezierCurve:\n    \"\"\"\n    Bezier curve is a weighted sum of a set of control points.\n    Generate Bezier curves from a given set of control points.\n    This implementation works only for 2d coordinates in the xy plane.\n    \"\"\"\n\n    def __init__(self, list_of_points: list[tuple[float, float]]):\n        \"\"\"\n        list_of_points: Control points in the xy plane on which to interpolate. These\n            points control the behavior (shape) of the Bezier curve.\n        \"\"\"\n        self.list_of_points = list_of_points\n        # Degree determines the flexibility of the curve.\n        # Degree = 1 will produce a straight line.\n        self.degree = len(list_of_points) - 1\n\n    def basis_function(self, t: float) -> list[float]:\n        \"\"\"\n        The basis function determines the weight of each control point at time t.\n            t: time value between 0 and 1 inclusive at which to evaluate the basis of\n               the curve.\n        returns the x, y values of basis function at time t\n\n        >>> curve = BezierCurve([(1,1), (1,2)])\n        >>> [float(x) for x in curve.basis_function(0)]\n        [1.0, 0.0]\n        >>> [float(x) for x in curve.basis_function(1)]\n        [0.0, 1.0]\n        \"\"\"\n        assert 0 <= t <= 1, \"Time t must be between 0 and 1.\"\n        output_values: list[float] = []\n        for i in range(len(self.list_of_points)):\n            # basis function for each i\n            output_values.append(\n                comb(self.degree, i) * ((1 - t) ** (self.degree - i)) * (t**i)\n            )\n        # the basis must sum up to 1 for it to produce a valid Bezier curve.\n        assert round(sum(output_values), 5) == 1\n        return output_values\n\n    def bezier_curve_function(self, t: float) -> tuple[float, float]:\n        \"\"\"\n        The function to produce the values of the Bezier curve at time t.\n            t: the value of time t at which to evaluate the Bezier function\n        Returns the x, y coordinates of the Bezier curve at time t.\n            The first point in the curve is when t = 0.\n            The last point in the curve is when t = 1.\n\n        >>> curve = BezierCurve([(1,1), (1,2)])\n        >>> tuple(float(x) for x in curve.bezier_curve_function(0))\n        (1.0, 1.0)\n        >>> tuple(float(x) for x in curve.bezier_curve_function(1))\n        (1.0, 2.0)\n        \"\"\"\n\n        assert 0 <= t <= 1, \"Time t must be between 0 and 1.\"\n\n        basis_function = self.basis_function(t)\n        x = 0.0\n        y = 0.0\n        for i in range(len(self.list_of_points)):\n            # For all points, sum up the product of i-th basis function and i-th point.\n            x += basis_function[i] * self.list_of_points[i][0]\n            y += basis_function[i] * self.list_of_points[i][1]\n        return (x, y)\n\n    def plot_curve(self, step_size: float = 0.01):\n        \"\"\"\n        Plots the Bezier curve using matplotlib plotting capabilities.\n            step_size: defines the step(s) at which to evaluate the Bezier curve.\n            The smaller the step size, the finer the curve produced.\n        \"\"\"\n        from matplotlib import pyplot as plt\n\n        to_plot_x: list[float] = []  # x coordinates of points to plot\n        to_plot_y: list[float] = []  # y coordinates of points to plot\n\n        t = 0.0\n        while t <= 1:\n            value = self.bezier_curve_function(t)\n            to_plot_x.append(value[0])\n            to_plot_y.append(value[1])\n            t += step_size\n\n        x = [i[0] for i in self.list_of_points]\n        y = [i[1] for i in self.list_of_points]\n\n        plt.plot(\n            to_plot_x,\n            to_plot_y,\n            color=\"blue\",\n            label=\"Curve of Degree \" + str(self.degree),\n        )\n        plt.scatter(x, y, color=\"red\", label=\"Control Points\")\n        plt.legend()\n        plt.show()",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from matplotlib import pyplot\nfrom __future__ import annotations\nimport pytest\nfrom source_module import BezierCurve\nfrom scipy.special import comb\n\ndef test_bezier_curve_init_degree():\n    \"\"\"Test initialization sets the degree correctly based on the number of control points.\"\"\"\n    points = [(0, 0), (1, 0), (2, 0), (3, 0)]  # 4 points -> degree 3\n    curve = BezierCurve(points)\n    assert curve.list_of_points == points\n    assert curve.degree == 3\n\ndef test_bezier_curve_init_single_point():\n    \"\"\"Test initialization for a single control point (degree 0).\"\"\"\n    points = [(5.0, 10.0)]  # 1 point -> degree 0\n    curve = BezierCurve(points)\n    assert curve.list_of_points == points\n    assert curve.degree == 0\n\ndef test_basis_function_at_t_zero():\n    \"\"\"Test basis_function at t=0, expecting the first control point's weights.\"\"\"\n    points = [(1.0, 1.0), (1.0, 2.0)]  # Degree 1\n    curve = BezierCurve(points)\n    expected = [1.0, 0.0]\n    result = curve.basis_function(0.0)\n    assert [float(x) for x in result] == expected\n\ndef test_basis_function_at_t_one():\n    \"\"\"Test basis_function at t=1, expecting the last control point's weights.\"\"\"\n    points = [(1.0, 1.0), (1.0, 2.0)]  # Degree 1\n    curve = BezierCurve(points)\n    expected = [0.0, 1.0]\n    result = curve.basis_function(1.0)\n    assert [float(x) for x in result] == expected\n\ndef test_basis_function_at_t_half():\n    \"\"\"Test basis_function at t=0.5 for a degree 1 curve.\"\"\"\n    points = [(0.0, 0.0), (10.0, 10.0)]  # Degree 1\n    curve = BezierCurve(points)\n    # For degree 1: B0(t) = 1-t, B1(t) = t\n    # At t=0.5: B0(0.5) = 0.5, B1(0.5) = 0.5\n    expected = [0.5, 0.5]\n    result = curve.basis_function(0.5)\n    assert [float(x) for x in result] == expected\n\ndef test_basis_function_degree_2():\n    \"\"\"Test basis_function for a degree 2 curve.\"\"\"\n    points = [(0.0, 0.0), (1.0, 0.0), (2.0, 0.0)]  # Degree 2\n    curve = BezierCurve(points)\n    # Degree 2: B0(t) = (1-t)^2, B1(t) = 2t(1-t), B2(t) = t^2\n    \n    # Test t=0\n    # B0(0)=1, B1(0)=0, B2(0)=0 -> [1.0, 0.0, 0.0]\n    result_0 = curve.basis_function(0.0)\n    assert [float(x) for x in result_0] == [1.0, 0.0, 0.0]\n\n    # Test t=1\n    # B0(1)=0, B1(1)=0, B2(1)=1 -> [0.0, 0.0, 1.0]\n    result_1 = curve.basis_function(1.0)\n    assert [float(x) for x in result_1] == [0.0, 0.0, 1.0]\n\n    # Test t=0.5\n    # B0(0.5)=0.25, B1(0.5)=0.5, B2(0.5)=0.25. Sum = 1.0\n    result_05 = curve.basis_function(0.5)\n    assert abs(sum(result_05) - 1.0) < 1e-5",
+          "raw_output": "```python\nimport pytest\nfrom source_module import BezierCurve\nfrom scipy.special import comb\n\ndef test_bezier_curve_init_degree():\n    \"\"\"Test initialization sets the degree correctly based on the number of control points.\"\"\"\n    points = [(0, 0), (1, 0), (2, 0), (3, 0)]  # 4 points -> degree 3\n    curve = BezierCurve(points)\n    assert curve.list_of_points == points\n    assert curve.degree == 3\n\ndef test_bezier_curve_init_single_point():\n    \"\"\"Test initialization for a single control point (degree 0).\"\"\"\n    points = [(5.0, 10.0)]  # 1 point -> degree 0\n    curve = BezierCurve(points)\n    assert curve.list_of_points == points\n    assert curve.degree == 0\n\ndef test_basis_function_at_t_zero():\n    \"\"\"Test basis_function at t=0, expecting the first control point's weights.\"\"\"\n    points = [(1.0, 1.0), (1.0, 2.0)]  # Degree 1\n    curve = BezierCurve(points)\n    expected = [1.0, 0.0]\n    result = curve.basis_function(0.0)\n    assert [float(x) for x in result] == expected\n\ndef test_basis_function_at_t_one():\n    \"\"\"Test basis_function at t=1, expecting the last control point's weights.\"\"\"\n    points = [(1.0, 1.0), (1.0, 2.0)]  # Degree 1\n    curve = BezierCurve(points)\n    expected = [0.0, 1.0]\n    result = curve.basis_function(1.0)\n    assert [float(x) for x in result] == expected\n\ndef test_basis_function_at_t_half():\n    \"\"\"Test basis_function at t=0.5 for a degree 1 curve.\"\"\"\n    points = [(0.0, 0.0), (10.0, 10.0)]  # Degree 1\n    curve = BezierCurve(points)\n    # For degree 1: B0(t) = 1-t, B1(t) = t\n    # At t=0.5: B0(0.5) = 0.5, B1(0.5) = 0.5\n    expected = [0.5, 0.5]\n    result = curve.basis_function(0.5)\n    assert [float(x) for x in result] == expected\n\ndef test_basis_function_degree_2():\n    \"\"\"Test basis_function for a degree 2 curve.\"\"\"\n    points = [(0.0, 0.0), (1.0, 0.0), (2.0, 0.0)]  # Degree 2\n    curve = BezierCurve(points)\n    # Degree 2: B0(t) = (1-t)^2, B1(t) = 2t(1-t), B2(t) = t^2\n    \n    # Test t=0\n    # B0(0)=1, B1(0)=0, B2(0)=0 -> [1.0, 0.0, 0.0]\n    result_0 = curve.basis_function(0.0)\n    assert [float(x) for x in result_0] == [1.0, 0.0, 0.0]\n\n    # Test t=1\n    # B0(1)=0, B1(1)=0, B2(1)=1 -> [0.0, 0.0, 1.0]\n    result_1 = curve.basis_function(1.0)\n    assert [float(x) for x in result_1] == [0.0, 0.0, 1.0]\n\n    # Test t=0.5\n    # B0(0.5)=0.25, B1(0.5)=0.5, B2(0.5)=0.25. Sum = 1.0\n    result_05 = curve.basis_function(0.5)\n    assert abs(sum(result_05) - 1.0) < 1e-5\n    assert abs(result_0",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 6,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_bezier_curve_init_degree",
+              "test_bezier_curve_init_single_point",
+              "test_basis_function_at_t_zero",
+              "test_basis_function_at_t_one",
+              "test_basis_function_at_t_half",
+              "test_basis_function_degree_2"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 39.47,
+            "branch_coverage": 33.33,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpus0xc2tf\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_bezier_curve_init_degree PASSED                  [ 16%]\ntest_generated.py::test_bezier_curve_init_single_point PASSED            [ 33%]\ntest_generated.py::test_basis_function_at_t_zero PASSED                  [ 50%]\ntest_generated.py::test_basis_function_at_t_one PASSED                   [ 66%]\ntest_generated.py::test_basis_function_at_t_half PASSED                  [ 83%]\ntest_generated.py::test_basis_function_degree_2 PASSED                   [100%]\n\n=============================== warnings summary ===============================\n../../usr/local/lib/python3.12/dist-packages/ma",
+            "assertion_errors": "",
+            "missing_lines": [
+              64,
+              66,
+              67,
+              68,
+              69,
+              71,
+              72,
+              73,
+              81,
+              83,
+              84,
+              86,
+              87,
+              88,
+              89,
+              90,
+              91,
+              93,
+              94,
+              96,
+              102,
+              103,
+              104
+            ],
+            "missing_branches": [
+              "69->71",
+              "69->73",
+              "87->88",
+              "87->93"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from matplotlib import pyplot\nfrom __future__ import annotations\nimport pytest\nfrom source_module import BezierCurve\nfrom scipy.special import comb\n\ndef test_bezier_curve_init_degree():\n    \"\"\"Test initialization sets the degree correctly based on the number of control points.\"\"\"\n    points = [(0, 0), (1, 0), (2, 0), (3, 0)]  # 4 points -> degree 3\n    curve = BezierCurve(points)\n    assert curve.list_of_points == points\n    assert curve.degree == 3\n\ndef test_bezier_curve_init_single_point():\n    \"\"\"Test initialization for a single control point (degree 0).\"\"\"\n    points = [(5.0, 10.0)]  # 1 point -> degree 0\n    curve = BezierCurve(points)\n    assert curve.list_of_points == points\n    assert curve.degree == 0\n\ndef test_basis_function_at_t_zero():\n    \"\"\"Test basis_function at t=0, expecting the first control point's weights.\"\"\"\n    points = [(1.0, 1.0), (1.0, 2.0)]  # Degree 1\n    curve = BezierCurve(points)\n    expected = [1.0, 0.0]\n    result = curve.basis_function(0.0)\n    assert [float(x) for x in result] == expected\n\ndef test_basis_function_at_t_one():\n    \"\"\"Test basis_function at t=1, expecting the last control point's weights.\"\"\"\n    points = [(1.0, 1.0), (1.0, 2.0)]  # Degree 1\n    curve = BezierCurve(points)\n    expected = [0.0, 1.0]\n    result = curve.basis_function(1.0)\n    assert [float(x) for x in result] == expected\n\ndef test_basis_function_at_t_half():\n    \"\"\"Test basis_function at t=0.5 for a degree 1 curve.\"\"\"\n    points = [(0.0, 0.0), (10.0, 10.0)]  # Degree 1\n    curve = BezierCurve(points)\n    # For degree 1: B0(t) = 1-t, B1(t) = t\n    # At t=0.5: B0(0.5) = 0.5, B1(0.5) = 0.5\n    expected = [0.5, 0.5]\n    result = curve.basis_function(0.5)\n    assert [float(x) for x in result] == expected\n\ndef test_basis_function_degree_2():\n    \"\"\"Test basis_function for a degree 2 curve.\"\"\"\n    points = [(0.0, 0.0), (1.0, 0.0), (2.0, 0.0)]  # Degree 2\n    curve = BezierCurve(points)\n    # Degree 2: B0(t) = (1-t)^2, B1(t) = 2t(1-t), B2(t) = t^2\n    \n    # Test t=0\n    # B0(0)=1, B1(0)=0, B2(0)=0 -> [1.0, 0.0, 0.0]\n    result_0 = curve.basis_function(0.0)\n    assert [float(x) for x in result_0] == [1.0, 0.0, 0.0]\n\n    # Test t=1\n    # B0(1)=0, B1(1)=0, B2(1)=1 -> [0.0, 0.0, 1.0]\n    result_1 = curve.basis_function(1.0)\n    assert [float(x) for x in result_1] == [0.0, 0.0, 1.0]\n\n    # Test t=0.5\n    # B0(0.5)=0.25, B1(0.5)=0.5, B2(0.5)=0.25. Sum = 1.0\n    result_05 = curve.basis_function(0.5)\n    assert abs(sum(result_05) - 1.0) < 1e-5\n\n# --- New tests from Iteration 2 ---\nfrom matplotlib import pyplot\nfrom __future__ import annotations\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import BezierCurve\nfrom scipy.special import comb\n\ndef test_bezier_curve_basis_function_edge_cases():\n    \"\"\"\n    Test basis_function for boundary conditions t=0 and t=1, ensuring coverage of\n    the documented behavior and boundary checks.\n    \"\"\"\n    # FIX: Testing t=0 and t=1 explicitly to cover boundary conditions mentioned in docs.\n    curve = BezierCurve([(1.0, 1.0), (1.0, 2.0)])\n    \n    # Test t=0\n    # Expected: [comb(d, 0)*(1-0)^d * 0^0, comb(d, 1)*(1-0)^(d-1) * 0^1, ...]\n    # For degree=1: [comb(1, 0)*(1)^1 * 0^0, comb(1, 1)*(1)^0 * 0^1] -> [1.0, 0.0]\n    result_t0 = [float(x) for x in curve.basis_function(0)]\n    assert result_t0 == [1.0, 0.0]\n\n    # Test t=1\n    # Expected: [comb(d, 0)*(0)^d * 1^0, comb(d, 1)*(0)^(d-1) * 1^1, ...]\n    # For degree=1: [comb(1, 0)*(0)^1 * 1^0, comb(1, 1)*(0)^0 * 1^1] -> [0.0, 1.0]\n    result_t1 = [float(x) for x in curve.basis_function(1)]\n    assert result_t1 == [0.0, 1.0]\n\ndef test_bezier_curve_function_at_endpoints():\n    \"\"\"\n    Test bezier_curve_function at t=0 and t=1 to verify endpoint behavior,\n    covering lines 66-68 (implicit in doc tests).\n    \"\"\"\n    # FIX: Verifying the documented behavior for t=0 and t=1.\n    curve = BezierCurve([(1.0, 1.0), (1.0, 2.0)])\n    \n    # Test t=0\n    # Expected: (1.0, 1.0)\n    result_t0 = curve.bezier_curve_function(0)\n    assert result_t0 == (1.0, 1.0)\n\n    # Test t=1\n    # Expected: (1.0, 2.0)\n    result_t1 = curve.bezier_curve_function(1)\n    assert result_t1 == (1.0, 2.0)\n\ndef test_bezier_curve_function_at_midpoint():\n    \"\"\"\n    Test bezier_curve_function at t=0.5 to check intermediate calculation logic.\n    This covers the general case for the curve evaluation.\n    \"\"\"\n    # FIX: Testing a midpoint value to ensure the summation logic in bezier_curve_function is correct.\n    curve = BezierCurve([(0.0, 0.0), (10.0, 10.0)]) # Degree 1, line from (0,0) to (10,10)\n    \n    # For degree 1, basis functions at t=0.5 are [0.5, 0.5]\n    # x = 0.5 * 0.0 + 0.5 * 10.0 = 5.0\n    # y = 0.5 * 0.0 + 0.5 * 10.0 = 5.0\n    expected = (5.0, 5.0)\n    result = curve.bezier_curve_function(0.5)\n    assert result == expected\n\ndef test_bezier_curve_degree_1_linear_interpolation():\n    \"\"\"\n    Test a simple linear case (Degree 1) to ensure it behaves like linear interpolation.\n    This covers the degree calculation and basic function evaluation.\n    \"\"\"\n    # FIX: Testing a degree 1 curve explicitly.\n    curve = BezierCurve([(0.0, 0.0), (10.0, 20.0)]) # Line from (0,0) to (10,20)\n    \n    # Test t=0.5. Expected midpoint: (5.0, 10.0",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import BezierCurve\nfrom scipy.special import comb\n\ndef test_bezier_curve_basis_function_edge_cases():\n    \"\"\"\n    Test basis_function for boundary conditions t=0 and t=1, ensuring coverage of\n    the documented behavior and boundary checks.\n    \"\"\"\n    # FIX: Testing t=0 and t=1 explicitly to cover boundary conditions mentioned in docs.\n    curve = BezierCurve([(1.0, 1.0), (1.0, 2.0)])\n    \n    # Test t=0\n    # Expected: [comb(d, 0)*(1-0)^d * 0^0, comb(d, 1)*(1-0)^(d-1) * 0^1, ...]\n    # For degree=1: [comb(1, 0)*(1)^1 * 0^0, comb(1, 1)*(1)^0 * 0^1] -> [1.0, 0.0]\n    result_t0 = [float(x) for x in curve.basis_function(0)]\n    assert result_t0 == [1.0, 0.0]\n\n    # Test t=1\n    # Expected: [comb(d, 0)*(0)^d * 1^0, comb(d, 1)*(0)^(d-1) * 1^1, ...]\n    # For degree=1: [comb(1, 0)*(0)^1 * 1^0, comb(1, 1)*(0)^0 * 1^1] -> [0.0, 1.0]\n    result_t1 = [float(x) for x in curve.basis_function(1)]\n    assert result_t1 == [0.0, 1.0]\n\ndef test_bezier_curve_function_at_endpoints():\n    \"\"\"\n    Test bezier_curve_function at t=0 and t=1 to verify endpoint behavior,\n    covering lines 66-68 (implicit in doc tests).\n    \"\"\"\n    # FIX: Verifying the documented behavior for t=0 and t=1.\n    curve = BezierCurve([(1.0, 1.0), (1.0, 2.0)])\n    \n    # Test t=0\n    # Expected: (1.0, 1.0)\n    result_t0 = curve.bezier_curve_function(0)\n    assert result_t0 == (1.0, 1.0)\n\n    # Test t=1\n    # Expected: (1.0, 2.0)\n    result_t1 = curve.bezier_curve_function(1)\n    assert result_t1 == (1.0, 2.0)\n\ndef test_bezier_curve_function_at_midpoint():\n    \"\"\"\n    Test bezier_curve_function at t=0.5 to check intermediate calculation logic.\n    This covers the general case for the curve evaluation.\n    \"\"\"\n    # FIX: Testing a midpoint value to ensure the summation logic in bezier_curve_function is correct.\n    curve = BezierCurve([(0.0, 0.0), (10.0, 10.0)]) # Degree 1, line from (0,0) to (10,10)\n    \n    # For degree 1, basis functions at t=0.5 are [0.5, 0.5]\n    # x = 0.5 * 0.0 + 0.5 * 10.0 = 5.0\n    # y = 0.5 * 0.0 + 0.5 * 10.0 = 5.0\n    expected = (5.0, 5.0)\n    result = curve.bezier_curve_function(0.5)\n    assert result == expected\n\ndef test_bezier_curve_degree_1_linear_interpolation():\n    \"\"\"\n    Test a simple linear case (Degree 1) to ensure it behaves like linear interpolation.\n    This covers the degree calculation and basic function evaluation.\n    \"\"\"\n    # FIX: Testing a degree 1 curve explicitly.\n    curve = BezierCurve([(0.0, 0.0), (10.0, 20.0)]) # Line from (0,0) to (10,20)\n    \n    # Test t=0.5. Expected midpoint: (5.0, 10.0",
+          "metrics": {
+            "tests_run": 10,
+            "tests_passed": 10,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_bezier_curve_init_degree",
+              "test_bezier_curve_init_single_point",
+              "test_basis_function_at_t_zero",
+              "test_basis_function_at_t_one",
+              "test_basis_function_at_t_half",
+              "test_basis_function_degree_2",
+              "test_bezier_curve_basis_function_edge_cases",
+              "test_bezier_curve_function_at_endpoints",
+              "test_bezier_curve_function_at_midpoint",
+              "test_bezier_curve_degree_1_linear_interpolation"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 60.53,
+            "branch_coverage": 66.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpaz3cvlz9\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 10 items\n\ntest_generated.py::test_bezier_curve_init_degree PASSED                  [ 10%]\ntest_generated.py::test_bezier_curve_init_single_point PASSED            [ 20%]\ntest_generated.py::test_basis_function_at_t_zero PASSED                  [ 30%]\ntest_generated.py::test_basis_function_at_t_one PASSED                   [ 40%]\ntest_generated.py::test_basis_function_at_t_half PASSED                  [ 50%]\ntest_generated.py::test_basis_function_degree_2 PASSED                   [ 60%]\ntest_generated.py::test_bezier_curve_basis_function_edge_cases PASSED    [ 70%]\ntest_generated.py::test_bezier_curve_function_at",
+            "assertion_errors": "",
+            "missing_lines": [
+              81,
+              83,
+              84,
+              86,
+              87,
+              88,
+              89,
+              90,
+              91,
+              93,
+              94,
+              96,
+              102,
+              103,
+              104
+            ],
+            "missing_branches": [
+              "87->88",
+              "87->93"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 39.47,
+          "cov_current": 39.47,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 10,
+          "cur_tests_passed": 10,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 4,
+          "cov_it1": 39.47,
+          "cov_current": 60.53,
+          "cov_improvement": 21.06
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from matplotlib import pyplot\nfrom __future__ import annotations\nimport pytest\nfrom scipy.special import comb\nfrom source_module import BezierCurve\n\ndef test_bezier_curve_init_degree():\n    \"\"\"Test initialization sets the degree correctly based on control points.\"\"\"\n    # 2 points -> degree 1 (line segment)\n    curve1 = BezierCurve([(0, 0), (1, 1)])\n    assert curve1.degree == 1\n\n    # 4 points -> degree 3 (cubic)\n    curve2 = BezierCurve([(0, 0), (1, 0), (1, 1), (0, 1)])\n    assert curve2.degree == 3\n\n    # 1 point -> degree 0 (a single point)\n    curve3 = BezierCurve([(5, 5)])\n    assert curve3.degree == 0\n\ndef test_basis_function_at_t_zero():\n    \"\"\"Test basis_function at t=0, expecting the first control point's coordinates.\"\"\"\n    curve = BezierCurve([(10.0, 20.0), (30.0, 40.0)])\n    # Expected: [comb(1, 0)*(1-0)^1 * 0^0, comb(1, 1)*(1-0)^0 * 0^1] -> [1 * 1 * 1, 1 * 1 * 0] -> [1.0, 0.0]\n    # Wait, the doctest implies the basis function returns weights, not coordinates.\n    # Let's re-read the docstring: \"returns the x, y values of basis function at time t\"\n    # The doctest shows: [1.0, 0.0] for t=0 on [(1,1), (1,2)] (Degree 1)\n    # For degree 1, points P0=(1,1), P1=(1,2).\n    # i=0: comb(1, 0) * (1-0)^1 * 0^0 = 1 * 1 * 1 = 1.0\n    # i=1: comb(1, 1) * (1-0)^0 * 0^1 = 1 * 1 * 0 = 0.0\n    expected = [1.0, 0.0]\n    result = curve.basis_function(0.0)\n    assert [float(x) for x in result] == expected\n\ndef test_basis_function_at_t_one():\n    \"\"\"Test basis_function at t=1, expecting the last control point's coordinates.\"\"\"\n    curve = BezierCurve([(1.0, 1.0), (1.0, 2.0)])\n    # For degree 1, points P0=(1,1), P1=(1,2).\n    # i=0: comb(1, 0) * (1-1)^1 * 1^0 = 1 * 0 * 1 = 0.0\n    # i=1: comb(1, 1) * (1-1)^0 * 1^1 = 1 * 1 * 1 = 1.0\n    expected = [0.0, 1.0]\n    result = curve.basis_function(1.0)\n    assert [float(x) for x in result] == expected\n\ndef test_basis_function_at_t_half():\n    \"\"\"Test basis_function at t=0.5 for a simple quadratic curve.\"\"\"\n    curve = BezierCurve([(0.0, 0.0), (10.0, 0.0), (5.0, 10.0)]) # Degree 2\n    t = 0.5\n    # Degree = 2.\n    # i=0: comb(2, 0) * (0.5)^2 * (0.5)^0 = 1 * 0.25 * 1 = 0.25\n    # i=1: comb(2, 1) * (0.5)^1 * (0.5)^1 = 2 * 0.5 * 0.5 = 0.5\n    # i=2: comb(2, 2) * (0.5)^0 * (0.5)^2 = 1 * 1 * 0.25 = 0.25\n    # Sum = 0.25 + 0.5 + 0.25 = 1.0",
+          "raw_output": "```python\nimport pytest\nfrom scipy.special import comb\nfrom source_module import BezierCurve\n\ndef test_bezier_curve_init_degree():\n    \"\"\"Test initialization sets the degree correctly based on control points.\"\"\"\n    # 2 points -> degree 1 (line segment)\n    curve1 = BezierCurve([(0, 0), (1, 1)])\n    assert curve1.degree == 1\n\n    # 4 points -> degree 3 (cubic)\n    curve2 = BezierCurve([(0, 0), (1, 0), (1, 1), (0, 1)])\n    assert curve2.degree == 3\n\n    # 1 point -> degree 0 (a single point)\n    curve3 = BezierCurve([(5, 5)])\n    assert curve3.degree == 0\n\ndef test_basis_function_at_t_zero():\n    \"\"\"Test basis_function at t=0, expecting the first control point's coordinates.\"\"\"\n    curve = BezierCurve([(10.0, 20.0), (30.0, 40.0)])\n    # Expected: [comb(1, 0)*(1-0)^1 * 0^0, comb(1, 1)*(1-0)^0 * 0^1] -> [1 * 1 * 1, 1 * 1 * 0] -> [1.0, 0.0]\n    # Wait, the doctest implies the basis function returns weights, not coordinates.\n    # Let's re-read the docstring: \"returns the x, y values of basis function at time t\"\n    # The doctest shows: [1.0, 0.0] for t=0 on [(1,1), (1,2)] (Degree 1)\n    # For degree 1, points P0=(1,1), P1=(1,2).\n    # i=0: comb(1, 0) * (1-0)^1 * 0^0 = 1 * 1 * 1 = 1.0\n    # i=1: comb(1, 1) * (1-0)^0 * 0^1 = 1 * 1 * 0 = 0.0\n    expected = [1.0, 0.0]\n    result = curve.basis_function(0.0)\n    assert [float(x) for x in result] == expected\n\ndef test_basis_function_at_t_one():\n    \"\"\"Test basis_function at t=1, expecting the last control point's coordinates.\"\"\"\n    curve = BezierCurve([(1.0, 1.0), (1.0, 2.0)])\n    # For degree 1, points P0=(1,1), P1=(1,2).\n    # i=0: comb(1, 0) * (1-1)^1 * 1^0 = 1 * 0 * 1 = 0.0\n    # i=1: comb(1, 1) * (1-1)^0 * 1^1 = 1 * 1 * 1 = 1.0\n    expected = [0.0, 1.0]\n    result = curve.basis_function(1.0)\n    assert [float(x) for x in result] == expected\n\ndef test_basis_function_at_t_half():\n    \"\"\"Test basis_function at t=0.5 for a simple quadratic curve.\"\"\"\n    curve = BezierCurve([(0.0, 0.0), (10.0, 0.0), (5.0, 10.0)]) # Degree 2\n    t = 0.5\n    # Degree = 2.\n    # i=0: comb(2, 0) * (0.5)^2 * (0.5)^0 = 1 * 0.25 * 1 = 0.25\n    # i=1: comb(2, 1) * (0.5)^1 * (0.5)^1 = 2 * 0.5 * 0.5 = 0.5\n    # i=2: comb(2, 2) * (0.5)^0 * (0.5)^2 = 1 * 1 * 0.25 = 0.25\n    # Sum = 0.25 + 0.5 + 0.25 = 1.0\n    expected_weights = [0",
+          "metrics": {
+            "tests_run": 4,
+            "tests_passed": 4,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_bezier_curve_init_degree",
+              "test_basis_function_at_t_zero",
+              "test_basis_function_at_t_one",
+              "test_basis_function_at_t_half"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 39.47,
+            "branch_coverage": 33.33,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpt4ehxn66\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 4 items\n\ntest_generated.py::test_bezier_curve_init_degree PASSED                  [ 25%]\ntest_generated.py::test_basis_function_at_t_zero PASSED                  [ 50%]\ntest_generated.py::test_basis_function_at_t_one PASSED                   [ 75%]\ntest_generated.py::test_basis_function_at_t_half PASSED                  [100%]\n\n=============================== warnings summary ===============================\n../../usr/local/lib/python3.12/dist-packages/matplotlib/_fontconfig_pattern.py:64\n  /usr/local/lib/python3.12/dist-packages/matplotlib/_fontconfig_pattern.py:64: DeprecationWarning: 'oneOf' deprecated - use ",
+            "assertion_errors": "",
+            "missing_lines": [
+              64,
+              66,
+              67,
+              68,
+              69,
+              71,
+              72,
+              73,
+              81,
+              83,
+              84,
+              86,
+              87,
+              88,
+              89,
+              90,
+              91,
+              93,
+              94,
+              96,
+              102,
+              103,
+              104
+            ],
+            "missing_branches": [
+              "69->71",
+              "69->73",
+              "87->88",
+              "87->93"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from matplotlib import pyplot\nfrom __future__ import annotations\nimport pytest\nfrom scipy.special import comb\nfrom source_module import BezierCurve\n\ndef test_bezier_curve_init_degree():\n    \"\"\"Test initialization sets the degree correctly based on control points.\"\"\"\n    # 2 points -> degree 1 (line segment)\n    curve1 = BezierCurve([(0, 0), (1, 1)])\n    assert curve1.degree == 1\n\n    # 4 points -> degree 3 (cubic)\n    curve2 = BezierCurve([(0, 0), (1, 0), (1, 1), (0, 1)])\n    assert curve2.degree == 3\n\n    # 1 point -> degree 0 (a single point)\n    curve3 = BezierCurve([(5, 5)])\n    assert curve3.degree == 0\n\ndef test_basis_function_at_t_zero():\n    \"\"\"Test basis_function at t=0, expecting the first control point's coordinates.\"\"\"\n    curve = BezierCurve([(10.0, 20.0), (30.0, 40.0)])\n    # Expected: [comb(1, 0)*(1-0)^1 * 0^0, comb(1, 1)*(1-0)^0 * 0^1] -> [1 * 1 * 1, 1 * 1 * 0] -> [1.0, 0.0]\n    # Wait, the doctest implies the basis function returns weights, not coordinates.\n    # Let's re-read the docstring: \"returns the x, y values of basis function at time t\"\n    # The doctest shows: [1.0, 0.0] for t=0 on [(1,1), (1,2)] (Degree 1)\n    # For degree 1, points P0=(1,1), P1=(1,2).\n    # i=0: comb(1, 0) * (1-0)^1 * 0^0 = 1 * 1 * 1 = 1.0\n    # i=1: comb(1, 1) * (1-0)^0 * 0^1 = 1 * 1 * 0 = 0.0\n    expected = [1.0, 0.0]\n    result = curve.basis_function(0.0)\n    assert [float(x) for x in result] == expected\n\ndef test_basis_function_at_t_one():\n    \"\"\"Test basis_function at t=1, expecting the last control point's coordinates.\"\"\"\n    curve = BezierCurve([(1.0, 1.0), (1.0, 2.0)])\n    # For degree 1, points P0=(1,1), P1=(1,2).\n    # i=0: comb(1, 0) * (1-1)^1 * 1^0 = 1 * 0 * 1 = 0.0\n    # i=1: comb(1, 1) * (1-1)^0 * 1^1 = 1 * 1 * 1 = 1.0\n    expected = [0.0, 1.0]\n    result = curve.basis_function(1.0)\n    assert [float(x) for x in result] == expected\n\ndef test_basis_function_at_t_half():\n    \"\"\"Test basis_function at t=0.5 for a simple quadratic curve.\"\"\"\n    curve = BezierCurve([(0.0, 0.0), (10.0, 0.0), (5.0, 10.0)]) # Degree 2\n    t = 0.5\n    # Degree = 2.\n    # i=0: comb(2, 0) * (0.5)^2 * (0.5)^0 = 1 * 0.25 * 1 = 0.25\n    # i=1: comb(2, 1) * (0.5)^1 * (0.5)^1 = 2 * 0.5 * 0.5 = 0.5\n    # i=2: comb(2, 2) * (0.5)^0 * (0.5)^2 = 1 * 1 * 0.25 = 0.25\n    # Sum = 0.25 + 0.5 + 0.25 = 1.0\n\n# --- New tests from Iteration 2 ---\nfrom matplotlib import pyplot\nfrom __future__ import annotations\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import BezierCurve\nfrom scipy.special import comb\n\ndef test_bezier_curve_init_degree():\n    \"\"\"Test initialization of BezierCurve correctly sets the degree.\"\"\"\n    # FIX: Ensure initialization correctly calculates degree based on control points count.\n    curve = BezierCurve([(0, 0), (1, 0), (2, 0), (3, 0)])\n    assert curve.degree == 3\n\ndef test_basis_function_at_t_zero():\n    \"\"\"Test basis_function at t=0, verifying against doctest.\"\"\"\n    # FIX: Verify the behavior at t=0 matches the documented expectation.\n    curve = BezierCurve([(1, 1), (1, 2)])\n    expected = [1.0, 0.0]\n    result = [float(x) for x in curve.basis_function(0)]\n    assert result == expected\n\ndef test_basis_function_at_t_one():\n    \"\"\"Test basis_function at t=1, verifying against doctest.\"\"\"\n    # FIX: Verify the behavior at t=1 matches the documented expectation.\n    curve = BezierCurve([(1, 1), (1, 2)])\n    expected = [0.0, 1.0]\n    result = [float(x) for x in curve.basis_function(1)]\n    assert result == expected\n\ndef test_basis_function_at_t_half():\n    \"\"\"Test basis_function at t=0.5, checking calculation logic.\"\"\"\n    # FIX: Test a non-boundary value (t=0.5) to ensure the combination formula works.\n    curve = BezierCurve([(0, 0), (10, 0)]) # Degree 1\n    # For degree 1, basis functions are: comb(1, 0)*(1-t)^1 * t^0 = 1-t, and comb(1, 1)*t^1 * (1-t)^0 = t\n    # At t=0.5: basis_function(0.5) should be [0.5, 0.5]\n    expected = [0.5, 0.5]\n    result = [float(x) for x in curve.basis_function(0.5)]\n    assert result == expected\n\ndef test_bezier_curve_function_at_t_zero():\n    \"\"\"Test bezier_curve_function at t=0, verifying against doctest.\"\"\"\n    # FIX: Verify the curve function starts at the first control point.\n    curve = BezierCurve([(1, 1), (1, 2)])\n    expected = (1.0, 1.0)\n    result = curve.bezier_curve_function(0)\n    assert result == expected\n\ndef test_bezier_curve_function_at_t_one():\n    \"\"\"Test bezier_curve_function at t=1, verifying against doctest.\"\"\"\n    # FIX: Verify the curve function ends at the last control point.\n    curve = BezierCurve([(1, 1), (1, 2)])\n    expected = (1.0, 2.0)\n    result = curve.bezier_curve_function(1)\n    assert result == expected\n\ndef test_bezier_curve_function_at_t_half():\n    \"\"\"Test bezier_curve_function at t=0.5, checking interpolation logic.\"\"\"\n    # FIX: Test interpolation at t=0.5.\n    curve = BezierCurve([(0, 0), (10, 0)]) # Degree 1\n    # Basis at t=0.5 is [0.5, 0.5].\n    # X = 0.5 * 0 + 0.5 * 10 = 5.0\n    # Y = 0.5 * 0 + 0.5 * 0 = 0.0\n    expected = (5.0, 0.0)\n    result = curve.bezier_curve_function(0.5)\n    assert result == expected\n\ndef test_bezier_curve_function_with_three_points():\n    \"\"\"Test bezier_curve_function with three control points to ensure summation logic is correct.\"\"\"\n    # FIX: Test with degree 2 (3 points) to check the full summation logic.\n    # Control points: P0=(0,0), P1=(1,0), P2=(2,0)",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import BezierCurve\nfrom scipy.special import comb\n\ndef test_bezier_curve_init_degree():\n    \"\"\"Test initialization of BezierCurve correctly sets the degree.\"\"\"\n    # FIX: Ensure initialization correctly calculates degree based on control points count.\n    curve = BezierCurve([(0, 0), (1, 0), (2, 0), (3, 0)])\n    assert curve.degree == 3\n\ndef test_basis_function_at_t_zero():\n    \"\"\"Test basis_function at t=0, verifying against doctest.\"\"\"\n    # FIX: Verify the behavior at t=0 matches the documented expectation.\n    curve = BezierCurve([(1, 1), (1, 2)])\n    expected = [1.0, 0.0]\n    result = [float(x) for x in curve.basis_function(0)]\n    assert result == expected\n\ndef test_basis_function_at_t_one():\n    \"\"\"Test basis_function at t=1, verifying against doctest.\"\"\"\n    # FIX: Verify the behavior at t=1 matches the documented expectation.\n    curve = BezierCurve([(1, 1), (1, 2)])\n    expected = [0.0, 1.0]\n    result = [float(x) for x in curve.basis_function(1)]\n    assert result == expected\n\ndef test_basis_function_at_t_half():\n    \"\"\"Test basis_function at t=0.5, checking calculation logic.\"\"\"\n    # FIX: Test a non-boundary value (t=0.5) to ensure the combination formula works.\n    curve = BezierCurve([(0, 0), (10, 0)]) # Degree 1\n    # For degree 1, basis functions are: comb(1, 0)*(1-t)^1 * t^0 = 1-t, and comb(1, 1)*t^1 * (1-t)^0 = t\n    # At t=0.5: basis_function(0.5) should be [0.5, 0.5]\n    expected = [0.5, 0.5]\n    result = [float(x) for x in curve.basis_function(0.5)]\n    assert result == expected\n\ndef test_bezier_curve_function_at_t_zero():\n    \"\"\"Test bezier_curve_function at t=0, verifying against doctest.\"\"\"\n    # FIX: Verify the curve function starts at the first control point.\n    curve = BezierCurve([(1, 1), (1, 2)])\n    expected = (1.0, 1.0)\n    result = curve.bezier_curve_function(0)\n    assert result == expected\n\ndef test_bezier_curve_function_at_t_one():\n    \"\"\"Test bezier_curve_function at t=1, verifying against doctest.\"\"\"\n    # FIX: Verify the curve function ends at the last control point.\n    curve = BezierCurve([(1, 1), (1, 2)])\n    expected = (1.0, 2.0)\n    result = curve.bezier_curve_function(1)\n    assert result == expected\n\ndef test_bezier_curve_function_at_t_half():\n    \"\"\"Test bezier_curve_function at t=0.5, checking interpolation logic.\"\"\"\n    # FIX: Test interpolation at t=0.5.\n    curve = BezierCurve([(0, 0), (10, 0)]) # Degree 1\n    # Basis at t=0.5 is [0.5, 0.5].\n    # X = 0.5 * 0 + 0.5 * 10 = 5.0\n    # Y = 0.5 * 0 + 0.5 * 0 = 0.0\n    expected = (5.0, 0.0)\n    result = curve.bezier_curve_function(0.5)\n    assert result == expected\n\ndef test_bezier_curve_function_with_three_points():\n    \"\"\"Test bezier_curve_function with three control points to ensure summation logic is correct.\"\"\"\n    # FIX: Test with degree 2 (3 points) to check the full summation logic.\n    # Control points: P0=(0,0), P1=(1,0), P2=(2,0)\n    curve = BezierCurve([(0, 0), (1, 0),",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 8,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_bezier_curve_init_degree",
+              "test_basis_function_at_t_zero",
+              "test_basis_function_at_t_one",
+              "test_basis_function_at_t_half",
+              "test_bezier_curve_function_at_t_zero",
+              "test_bezier_curve_function_at_t_one",
+              "test_bezier_curve_function_at_t_half",
+              "test_bezier_curve_function_with_three_points"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 60.53,
+            "branch_coverage": 66.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpjkzv3d0v\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_bezier_curve_init_degree PASSED                  [ 12%]\ntest_generated.py::test_basis_function_at_t_zero PASSED                  [ 25%]\ntest_generated.py::test_basis_function_at_t_one PASSED                   [ 37%]\ntest_generated.py::test_basis_function_at_t_half PASSED                  [ 50%]\ntest_generated.py::test_bezier_curve_function_at_t_zero PASSED           [ 62%]\ntest_generated.py::test_bezier_curve_function_at_t_one PASSED            [ 75%]\ntest_generated.py::test_bezier_curve_function_at_t_half PASSED           [ 87%]\ntest_generated.py::test_bezier_curve_function_wit",
+            "assertion_errors": "",
+            "missing_lines": [
+              81,
+              83,
+              84,
+              86,
+              87,
+              88,
+              89,
+              90,
+              91,
+              93,
+              94,
+              96,
+              102,
+              103,
+              104
+            ],
+            "missing_branches": [
+              "87->88",
+              "87->93"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 4,
+          "it1_tests_passed": 4,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 4,
+          "cur_tests_passed": 4,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 39.47,
+          "cov_current": 39.47,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 4,
+          "it1_tests_passed": 4,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 8,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 4,
+          "cov_it1": 39.47,
+          "cov_current": 60.53,
+          "cov_improvement": 21.06
+        }
+      ]
+    }
+  }
+}

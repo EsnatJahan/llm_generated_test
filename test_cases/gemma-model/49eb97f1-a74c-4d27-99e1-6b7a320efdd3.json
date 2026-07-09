@@ -1,0 +1,198 @@
+{
+  "code_id": "49eb97f1-a74c-4d27-99e1-6b7a320efdd3",
+  "source_code": "\"\"\"\nChecks if a system of forces is in static equilibrium.\n\"\"\"\n\nfrom __future__ import annotations\n\nfrom numpy import array, cos, cross, float64, radians, sin\nfrom numpy.typing import NDArray\n\n\ndef polar_force(\n    magnitude: float, angle: float, radian_mode: bool = False\n) -> list[float]:\n    \"\"\"\n    Resolves force along rectangular components.\n    (force, angle) => (force_x, force_y)\n    >>> import math\n    >>> force = polar_force(10, 45)\n    >>> math.isclose(force[0], 7.071067811865477)\n    True\n    >>> math.isclose(force[1], 7.0710678118654755)\n    True\n    >>> force = polar_force(10, 3.14, radian_mode=True)\n    >>> math.isclose(force[0], -9.999987317275396)\n    True\n    >>> math.isclose(force[1], 0.01592652916486828)\n    True\n    \"\"\"\n    if radian_mode:\n        return [magnitude * cos(angle), magnitude * sin(angle)]\n    return [magnitude * cos(radians(angle)), magnitude * sin(radians(angle))]\n\n\ndef in_static_equilibrium(\n    forces: NDArray[float64], location: NDArray[float64], eps: float = 10**-1\n) -> bool:\n    \"\"\"\n    Check if a system is in equilibrium.\n    It takes two numpy.array objects.\n    forces ==>  [\n                        [force1_x, force1_y],\n                        [force2_x, force2_y],\n                        ....]\n    location ==>  [\n                        [x1, y1],\n                        [x2, y2],\n                        ....]\n    >>> force = array([[1, 1], [-1, 2]])\n    >>> location = array([[1, 0], [10, 0]])\n    >>> in_static_equilibrium(force, location)\n    False\n    \"\"\"\n    # summation of moments is zero\n    moments: NDArray[float64] = cross(location, forces)\n    sum_moments: float = sum(moments)\n    return bool(abs(sum_moments) < eps)",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nimport numpy as np\nfrom source_module import polar_force, in_static_equilibrium\n\ndef test_polar_force_degree_mode_default():\n    \"\"\"Tests polar_force with default radian_mode=False (degrees conversion).\"\"\"\n    magnitude = 10.0\n    angle = 45.0\n    expected_x = 7.071067811865477\n    expected_y = 7.0710678118654755\n    \n    result = polar_force(magnitude, angle)\n    \n    assert len(result) == 2\n    assert np.isclose(result[0], expected_x)\n    assert np.isclose(result[1], expected_y)\n\ndef test_polar_force_radian_mode_pi():\n    \"\"\"Tests polar_force with radian_mode=True and angle=pi (180 degrees).\"\"\"\n    magnitude = 10.0\n    angle = 3.141592653589793  # pi\n    \n    # Expected values derived from doctest:\n    expected_x = -9.999987317275396\n    expected_y = 0.01592652916486828\n    \n    result = polar_force(magnitude, angle, radian_mode=True)\n    \n    assert len(result) == 2\n    assert np.isclose(result[0], expected_x)\n    assert np.isclose(result[1], expected_y)\n\ndef test_polar_force_radian_mode_zero():\n    \"\"\"Tests polar_force with radian_mode=True and angle=0.\"\"\"\n    magnitude = 5.0\n    angle = 0.0\n    \n    # cos(0) = 1, sin(0) = 0\n    expected_x = 5.0 * 1.0\n    expected_y = 5.0 * 0.0\n    \n    result = polar_force(magnitude, angle, radian_mode=True)\n    \n    assert len(result) == 2\n    assert np.isclose(result[0], expected_x)\n    assert np.isclose(result[1], expected_y)\n\ndef test_polar_force_radian_mode_pi_over_2():\n    \"\"\"Tests polar_force with radian_mode=True and angle=pi/2 (90 degrees).\"\"\"\n    magnitude = 8.0\n    angle = np.pi / 2\n    \n    # cos(pi/2) = 0, sin(pi/2) = 1\n    expected_x = 8.0 * 0.0\n    expected_y = 8.0 * 1.0\n    \n    result = polar_force(magnitude, angle, radian_mode=True)\n    \n    assert len(result) == 2\n    assert np.isclose(result[0], expected_x)\n    assert np.isclose(result[1], expected_y)\n\ndef test_in_static_equilibrium_not_equilibrium():\n    \"\"\"Tests in_static_equilibrium when the sum of moments is non-zero (should return False).\"\"\"\n    # Test case from doctest: force = [[1, 1], [-1, 2]], location = [[1, 0], [10, 0]]\n    forces = np.array([[1.0, 1.0], [-1.0, 2.0]])\n    location = np.array([[1.0, 0.0], [10.0, 0.0]])\n    eps = 1e-1\n    \n    # Moment 1: cross([1, 0], [1, 1]) = 1*1 - 0*1 = 1\n    # Moment 2: cross([10, 0], [-1, 2]) = 10*2 - 0*(-1) = 20\n    # Sum moments = 1 + 20 = 21.0\n    \n    result = in_static_equilibrium(forces, location, eps=eps)\n    assert result is False\n\ndef test_in_static_equilibrium_equilibrium_zero_moment():\n    \"\"\"Tests in_static_equilibrium when the sum of moments is zero (should return True).\"\"\"\n    # Case 1:",
+          "raw_output": "```python\nimport pytest\nimport numpy as np\nfrom source_module import polar_force, in_static_equilibrium\n\ndef test_polar_force_degree_mode_default():\n    \"\"\"Tests polar_force with default radian_mode=False (degrees conversion).\"\"\"\n    magnitude = 10.0\n    angle = 45.0\n    expected_x = 7.071067811865477\n    expected_y = 7.0710678118654755\n    \n    result = polar_force(magnitude, angle)\n    \n    assert len(result) == 2\n    assert np.isclose(result[0], expected_x)\n    assert np.isclose(result[1], expected_y)\n\ndef test_polar_force_radian_mode_pi():\n    \"\"\"Tests polar_force with radian_mode=True and angle=pi (180 degrees).\"\"\"\n    magnitude = 10.0\n    angle = 3.141592653589793  # pi\n    \n    # Expected values derived from doctest:\n    expected_x = -9.999987317275396\n    expected_y = 0.01592652916486828\n    \n    result = polar_force(magnitude, angle, radian_mode=True)\n    \n    assert len(result) == 2\n    assert np.isclose(result[0], expected_x)\n    assert np.isclose(result[1], expected_y)\n\ndef test_polar_force_radian_mode_zero():\n    \"\"\"Tests polar_force with radian_mode=True and angle=0.\"\"\"\n    magnitude = 5.0\n    angle = 0.0\n    \n    # cos(0) = 1, sin(0) = 0\n    expected_x = 5.0 * 1.0\n    expected_y = 5.0 * 0.0\n    \n    result = polar_force(magnitude, angle, radian_mode=True)\n    \n    assert len(result) == 2\n    assert np.isclose(result[0], expected_x)\n    assert np.isclose(result[1], expected_y)\n\ndef test_polar_force_radian_mode_pi_over_2():\n    \"\"\"Tests polar_force with radian_mode=True and angle=pi/2 (90 degrees).\"\"\"\n    magnitude = 8.0\n    angle = np.pi / 2\n    \n    # cos(pi/2) = 0, sin(pi/2) = 1\n    expected_x = 8.0 * 0.0\n    expected_y = 8.0 * 1.0\n    \n    result = polar_force(magnitude, angle, radian_mode=True)\n    \n    assert len(result) == 2\n    assert np.isclose(result[0], expected_x)\n    assert np.isclose(result[1], expected_y)\n\ndef test_in_static_equilibrium_not_equilibrium():\n    \"\"\"Tests in_static_equilibrium when the sum of moments is non-zero (should return False).\"\"\"\n    # Test case from doctest: force = [[1, 1], [-1, 2]], location = [[1, 0], [10, 0]]\n    forces = np.array([[1.0, 1.0], [-1.0, 2.0]])\n    location = np.array([[1.0, 0.0], [10.0, 0.0]])\n    eps = 1e-1\n    \n    # Moment 1: cross([1, 0], [1, 1]) = 1*1 - 0*1 = 1\n    # Moment 2: cross([10, 0], [-1, 2]) = 10*2 - 0*(-1) = 20\n    # Sum moments = 1 + 20 = 21.0\n    \n    result = in_static_equilibrium(forces, location, eps=eps)\n    assert result is False\n\ndef test_in_static_equilibrium_equilibrium_zero_moment():\n    \"\"\"Tests in_static_equilibrium when the sum of moments is zero (should return True).\"\"\"\n    # Case 1:",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 5,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_polar_force_degree_mode_default",
+              "test_polar_force_radian_mode_zero",
+              "test_polar_force_radian_mode_pi_over_2",
+              "test_in_static_equilibrium_not_equilibrium",
+              "test_in_static_equilibrium_equilibrium_zero_moment"
+            ],
+            "failed_test_names": [
+              "test_polar_force_radian_mode_pi"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpz993lbw5\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_polar_force_degree_mode_default PASSED           [ 16%]\ntest_generated.py::test_polar_force_radian_mode_pi FAILED                [ 33%]\ntest_generated.py::test_polar_force_radian_mode_zero PASSED              [ 50%]\ntest_generated.py::test_polar_force_radian_mode_pi_over_2 PASSED         [ 66%]\ntest_generated.py::test_in_static_equilibrium_not_equilibrium PASSED     [ 83%]\ntest_generated.py::test_in_static_equilibrium_equilibrium_zero_moment PASSED [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpz993lbw5/test_generated.py:32: asse",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 58.33,
+            "killed": 7,
+            "survived": 5,
+            "timeout": 0,
+            "total_mutants": 12
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nimport numpy as np\nfrom source_module import polar_force, in_static_equilibrium\n\ndef test_polar_force_degree_mode_default():\n    \"\"\"Tests polar_force with default radian_mode=False (degrees conversion).\"\"\"\n    magnitude = 10.0\n    angle = 45.0\n    expected_x = 7.071067811865477\n    expected_y = 7.0710678118654755\n    \n    result = polar_force(magnitude, angle)\n    \n    assert len(result) == 2\n    assert np.isclose(result[0], expected_x)\n    assert np.isclose(result[1], expected_y)\n\ndef test_polar_force_radian_mode_pi():\n    \"\"\"Tests polar_force with radian_mode=True and angle=pi (180 degrees).\"\"\"\n    magnitude = 10.0\n    angle = 3.141592653589793  # pi\n    \n    # Expected values derived from doctest:\n    expected_x = -9.999987317275396\n    expected_y = 0.01592652916486828\n    \n    result = polar_force(magnitude, angle, radian_mode=True)\n    \n    assert len(result) == 2\n    assert np.isclose(result[0], expected_x)\n    assert np.isclose(result[1], expected_y)\n\ndef test_polar_force_radian_mode_zero():\n    \"\"\"Tests polar_force with radian_mode=True and angle=0.\"\"\"\n    magnitude = 5.0\n    angle = 0.0\n    \n    # cos(0) = 1, sin(0) = 0\n    expected_x = 5.0 * 1.0\n    expected_y = 5.0 * 0.0\n    \n    result = polar_force(magnitude, angle, radian_mode=True)\n    \n    assert len(result) == 2\n    assert np.isclose(result[0], expected_x)\n    assert np.isclose(result[1], expected_y)\n\ndef test_polar_force_radian_mode_pi_over_2():\n    \"\"\"Tests polar_force with radian_mode=True and angle=pi/2 (90 degrees).\"\"\"\n    magnitude = 8.0\n    angle = np.pi / 2\n    \n    # cos(pi/2) = 0, sin(pi/2) = 1\n    expected_x = 8.0 * 0.0\n    expected_y = 8.0 * 1.0\n    \n    result = polar_force(magnitude, angle, radian_mode=True)\n    \n    assert len(result) == 2\n    assert np.isclose(result[0], expected_x)\n    assert np.isclose(result[1], expected_y)\n\ndef test_in_static_equilibrium_not_equilibrium():\n    \"\"\"Tests in_static_equilibrium when the sum of moments is non-zero (should return False).\"\"\"\n    # Test case from doctest: force = [[1, 1], [-1, 2]], location = [[1, 0], [10, 0]]\n    forces = np.array([[1.0, 1.0], [-1.0, 2.0]])\n    location = np.array([[1.0, 0.0], [10.0, 0.0]])\n    eps = 1e-1\n    \n    # Moment 1: cross([1, 0], [1, 1]) = 1*1 - 0*1 = 1\n    # Moment 2: cross([10, 0], [-1, 2]) = 10*2 - 0*(-1) = 20\n    # Sum moments = 1 + 20 = 21.0\n    \n    result = in_static_equilibrium(forces, location, eps=eps)\n    assert result is False\n\ndef test_in_static_equilibrium_equilibrium_zero_moment():\n    \"\"\"Tests in_static_equilibrium when the sum of moments is zero (should return True).\"\"\"\n    # Case 1:\n\n# --- New tests from Iteration 2 ---\nfrom __future__ import annotations\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import polar_force, in_static_equilibrium\nfrom numpy import array, isclose\n\ndef test_polar_force_degree_mode_default():\n    \"\"\"\n    Tests polar_force with default radian_mode=False (degree mode) against the doctest.\n    \"\"\"\n    # FIX: This test is kept as it was passing, ensuring the default behavior is correct.\n    force = polar_force(10, 45)\n    assert isclose(force[0], 7.071067811865477)\n    assert isclose(force[1], 7.0710678118654755)\n\ndef test_polar_force_radian_mode_pi():\n    \"\"\"\n    Tests polar_force when radian_mode=True and angle is pi (3.14).\n    This addresses the previously failing test case.\n    \"\"\"\n    # FIX: The previous test failed. We use the exact values from the doctest for verification.\n    force = polar_force(10, 3.14, radian_mode=True)\n    assert isclose(force[0], -9.999987317275396)\n    assert isclose(force[1], 0.01592652916486828)\n\ndef test_polar_force_radian_mode_zero():\n    \"\"\"\n    Tests polar_force when radian_mode=True and angle is 0.\n    Should result in [magnitude * cos(0), magnitude * sin(0)] = [magnitude, 0].\n    \"\"\"\n    # FIX: Added an edge case test for angle=0 in radian mode.\n    magnitude = 5.0\n    angle = 0.0\n    force = polar_force(magnitude, angle, radian_mode=True)\n    assert isclose(force[0], magnitude)\n    assert isclose(force[1], 0.0)\n\ndef test_polar_force_radian_mode_pi_over_2():\n    \"\"\"\n    Tests polar_force when radian_mode=True and angle is pi/2 (1.570796...).\n    Should result in [magnitude * cos(pi/2), magnitude * sin(pi/2)] = [0, magnitude].\n    \"\"\"\n    # FIX: Added an edge case test for angle=pi/2 in radian mode.\n    magnitude = 8.0\n    angle = 1.5707963267948966  # pi/2\n    force = polar_force(magnitude, angle, radian_mode=True)\n    assert isclose(force[0], 0.0)\n    assert isclose(force[1], magnitude)\n\ndef test_in_static_equilibrium_not_equilibrium():\n    \"\"\"\n    Tests in_static_equilibrium with forces and locations that result in a non-zero moment sum.\n    This test is kept as it was passing, ensuring the basic non-equilibrium check works.\n    \"\"\"\n    # FIX: This test is kept as it was passing, ensuring the basic non-equilibrium check works.\n    force = array([[1, 1], [-1, 2]])\n    location = array([[1, 0], [10, 0]])\n    assert in_static_equilibrium(force, location) is False\n\ndef test_in_static_equilibrium_equilibrium_zero_moment():\n    \"\"\"\n    Tests in_static_equilibrium with forces and locations that result in zero net moment.\n    This test is kept as it was passing, ensuring the basic equilibrium check works.\n    \"\"\"\n    # FIX: This test is kept as it was passing, ensuring the basic equilibrium check works.\n    # Based on the doctest: force = array([[1, 1], [-1, 2]]), location = array([[1, 0], [10, 0]]) -> False\n    # We need a case that yields True.\n    # Example: Force = [[1, 0], [0, 1]], Location = [[0, 0], [1, 0]]\n    # Moments: cross([[0, 0], [1, 0]], [[1, 0], [0, 1]])\n    # Moment 1: 0*1 - 0*0 = 0\n    # Moment 2: 1*1 - 0*0 = 1\n    #",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import polar_force, in_static_equilibrium\nfrom numpy import array, isclose\n\ndef test_polar_force_degree_mode_default():\n    \"\"\"\n    Tests polar_force with default radian_mode=False (degree mode) against the doctest.\n    \"\"\"\n    # FIX: This test is kept as it was passing, ensuring the default behavior is correct.\n    force = polar_force(10, 45)\n    assert isclose(force[0], 7.071067811865477)\n    assert isclose(force[1], 7.0710678118654755)\n\ndef test_polar_force_radian_mode_pi():\n    \"\"\"\n    Tests polar_force when radian_mode=True and angle is pi (3.14).\n    This addresses the previously failing test case.\n    \"\"\"\n    # FIX: The previous test failed. We use the exact values from the doctest for verification.\n    force = polar_force(10, 3.14, radian_mode=True)\n    assert isclose(force[0], -9.999987317275396)\n    assert isclose(force[1], 0.01592652916486828)\n\ndef test_polar_force_radian_mode_zero():\n    \"\"\"\n    Tests polar_force when radian_mode=True and angle is 0.\n    Should result in [magnitude * cos(0), magnitude * sin(0)] = [magnitude, 0].\n    \"\"\"\n    # FIX: Added an edge case test for angle=0 in radian mode.\n    magnitude = 5.0\n    angle = 0.0\n    force = polar_force(magnitude, angle, radian_mode=True)\n    assert isclose(force[0], magnitude)\n    assert isclose(force[1], 0.0)\n\ndef test_polar_force_radian_mode_pi_over_2():\n    \"\"\"\n    Tests polar_force when radian_mode=True and angle is pi/2 (1.570796...).\n    Should result in [magnitude * cos(pi/2), magnitude * sin(pi/2)] = [0, magnitude].\n    \"\"\"\n    # FIX: Added an edge case test for angle=pi/2 in radian mode.\n    magnitude = 8.0\n    angle = 1.5707963267948966  # pi/2\n    force = polar_force(magnitude, angle, radian_mode=True)\n    assert isclose(force[0], 0.0)\n    assert isclose(force[1], magnitude)\n\ndef test_in_static_equilibrium_not_equilibrium():\n    \"\"\"\n    Tests in_static_equilibrium with forces and locations that result in a non-zero moment sum.\n    This test is kept as it was passing, ensuring the basic non-equilibrium check works.\n    \"\"\"\n    # FIX: This test is kept as it was passing, ensuring the basic non-equilibrium check works.\n    force = array([[1, 1], [-1, 2]])\n    location = array([[1, 0], [10, 0]])\n    assert in_static_equilibrium(force, location) is False\n\ndef test_in_static_equilibrium_equilibrium_zero_moment():\n    \"\"\"\n    Tests in_static_equilibrium with forces and locations that result in zero net moment.\n    This test is kept as it was passing, ensuring the basic equilibrium check works.\n    \"\"\"\n    # FIX: This test is kept as it was passing, ensuring the basic equilibrium check works.\n    # Based on the doctest: force = array([[1, 1], [-1, 2]]), location = array([[1, 0], [10, 0]]) -> False\n    # We need a case that yields True.\n    # Example: Force = [[1, 0], [0, 1]], Location = [[0, 0], [1, 0]]\n    # Moments: cross([[0, 0], [1, 0]], [[1, 0], [0, 1]])\n    # Moment 1: 0*1 - 0*0 = 0\n    # Moment 2: 1*1 - 0*0 = 1\n    #",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 6,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_polar_force_degree_mode_default",
+              "test_polar_force_radian_mode_pi",
+              "test_polar_force_radian_mode_zero",
+              "test_polar_force_radian_mode_pi_over_2",
+              "test_in_static_equilibrium_not_equilibrium",
+              "test_in_static_equilibrium_equilibrium_zero_moment"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp70tdms32\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_polar_force_degree_mode_default PASSED           [ 16%]\ntest_generated.py::test_polar_force_radian_mode_pi PASSED                [ 33%]\ntest_generated.py::test_polar_force_radian_mode_zero PASSED              [ 50%]\ntest_generated.py::test_polar_force_radian_mode_pi_over_2 PASSED         [ 66%]\ntest_generated.py::test_in_static_equilibrium_not_equilibrium PASSED     [ 83%]\ntest_generated.py::test_in_static_equilibrium_equilibrium_zero_moment PASSED [100%]\n\n=============================== warnings summary ===============================\ntest_generated.py::test_in_static_equilibri",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 83.33,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 83.33,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 83.33,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 1,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nimport numpy as np\nfrom source_module import polar_force, in_static_equilibrium\n\ndef test_polar_force_degree_mode_45_degrees():\n    \"\"\"Tests polar_force with angle 45 degrees in default (degree) mode.\"\"\"\n    magnitude = 10.0\n    angle = 45.0\n    expected_x = 7.071067811865477\n    expected_y = 7.0710678118654755\n    result = polar_force(magnitude, angle)\n    \n    assert isinstance(result, list)\n    assert len(result) == 2\n    assert np.isclose(result[0], expected_x)\n    assert np.isclose(result[1], expected_y)\n\ndef test_polar_force_radian_mode_pi():\n    \"\"\"Tests polar_force with angle pi radians in radian_mode=True.\"\"\"\n    magnitude = 10.0\n    angle = 3.14\n    result = polar_force(magnitude, angle, radian_mode=True)\n    \n    # Expected values derived from doctest:\n    expected_x = -9.999987317275396\n    expected_y = 0.01592652916486828\n    \n    assert isinstance(result, list)\n    assert np.isclose(result[0], expected_x)\n    assert np.isclose(result[1], expected_y)\n\ndef test_polar_force_radian_mode_zero():\n    \"\"\"Tests polar_force with angle 0 radians in radian_mode=True.\"\"\"\n    magnitude = 5.0\n    angle = 0.0\n    result = polar_force(magnitude, angle, radian_mode=True)\n    \n    # cos(0) = 1, sin(0) = 0\n    expected_x = 5.0 * 1.0\n    expected_y = 5.0 * 0.0\n    \n    assert isinstance(result, list)\n    assert np.isclose(result[0], expected_x)\n    assert np.isclose(result[1], expected_y)\n\ndef test_polar_force_radian_mode_pi_half():\n    \"\"\"Tests polar_force with angle pi/2 radians in radian_mode=True.\"\"\"\n    magnitude = 8.0\n    angle = np.pi / 2\n    result = polar_force(magnitude, angle, radian_mode=True)\n    \n    # cos(pi/2) = 0, sin(pi/2) = 1\n    expected_x = 8.0 * 0.0\n    expected_y = 8.0 * 1.0\n    \n    assert isinstance(result, list)\n    assert np.isclose(result[0], expected_x)\n    assert np.isclose(result[1], expected_y)\n\ndef test_in_static_equilibrium_not_equilibrium():\n    \"\"\"Tests in_static_equilibrium where the sum of moments is non-zero (should return False).\"\"\"\n    # Test case from doctest: force = [[1, 1], [-1, 2]], location = [[1, 0], [10, 0]]\n    forces = np.array([[1.0, 1.0], [-1.0, 2.0]])\n    location = np.array([[1.0, 0.0], [10.0, 0.0]])\n    eps = 1e-1\n    \n    result = in_static_equilibrium(forces, location, eps=eps)\n    assert result is False\n\ndef test_in_static_equilibrium_equilibrium_zero_moment():\n    \"\"\"Tests in_static_equilibrium where the sum of moments is exactly zero (should return True).\"\"\"\n    # Case 1: Zero force\n    forces_zero = np.array([[0.0, 0.0], [0.0, 0.0]])\n    location_any = np.array([[1.0, 1.0], [10.0, 0.0]])\n    result_zero_force = in_static_equilibrium(forces_zero, location_any, eps=1e-1)\n    assert result_zero_force is True\n\n    # Case 2: Balanced moments (e.g., two equal",
+          "raw_output": "```python\nimport pytest\nimport numpy as np\nfrom source_module import polar_force, in_static_equilibrium\n\ndef test_polar_force_degree_mode_45_degrees():\n    \"\"\"Tests polar_force with angle 45 degrees in default (degree) mode.\"\"\"\n    magnitude = 10.0\n    angle = 45.0\n    expected_x = 7.071067811865477\n    expected_y = 7.0710678118654755\n    result = polar_force(magnitude, angle)\n    \n    assert isinstance(result, list)\n    assert len(result) == 2\n    assert np.isclose(result[0], expected_x)\n    assert np.isclose(result[1], expected_y)\n\ndef test_polar_force_radian_mode_pi():\n    \"\"\"Tests polar_force with angle pi radians in radian_mode=True.\"\"\"\n    magnitude = 10.0\n    angle = 3.14\n    result = polar_force(magnitude, angle, radian_mode=True)\n    \n    # Expected values derived from doctest:\n    expected_x = -9.999987317275396\n    expected_y = 0.01592652916486828\n    \n    assert isinstance(result, list)\n    assert np.isclose(result[0], expected_x)\n    assert np.isclose(result[1], expected_y)\n\ndef test_polar_force_radian_mode_zero():\n    \"\"\"Tests polar_force with angle 0 radians in radian_mode=True.\"\"\"\n    magnitude = 5.0\n    angle = 0.0\n    result = polar_force(magnitude, angle, radian_mode=True)\n    \n    # cos(0) = 1, sin(0) = 0\n    expected_x = 5.0 * 1.0\n    expected_y = 5.0 * 0.0\n    \n    assert isinstance(result, list)\n    assert np.isclose(result[0], expected_x)\n    assert np.isclose(result[1], expected_y)\n\ndef test_polar_force_radian_mode_pi_half():\n    \"\"\"Tests polar_force with angle pi/2 radians in radian_mode=True.\"\"\"\n    magnitude = 8.0\n    angle = np.pi / 2\n    result = polar_force(magnitude, angle, radian_mode=True)\n    \n    # cos(pi/2) = 0, sin(pi/2) = 1\n    expected_x = 8.0 * 0.0\n    expected_y = 8.0 * 1.0\n    \n    assert isinstance(result, list)\n    assert np.isclose(result[0], expected_x)\n    assert np.isclose(result[1], expected_y)\n\ndef test_in_static_equilibrium_not_equilibrium():\n    \"\"\"Tests in_static_equilibrium where the sum of moments is non-zero (should return False).\"\"\"\n    # Test case from doctest: force = [[1, 1], [-1, 2]], location = [[1, 0], [10, 0]]\n    forces = np.array([[1.0, 1.0], [-1.0, 2.0]])\n    location = np.array([[1.0, 0.0], [10.0, 0.0]])\n    eps = 1e-1\n    \n    result = in_static_equilibrium(forces, location, eps=eps)\n    assert result is False\n\ndef test_in_static_equilibrium_equilibrium_zero_moment():\n    \"\"\"Tests in_static_equilibrium where the sum of moments is exactly zero (should return True).\"\"\"\n    # Case 1: Zero force\n    forces_zero = np.array([[0.0, 0.0], [0.0, 0.0]])\n    location_any = np.array([[1.0, 1.0], [10.0, 0.0]])\n    result_zero_force = in_static_equilibrium(forces_zero, location_any, eps=1e-1)\n    assert result_zero_force is True\n\n    # Case 2: Balanced moments (e.g., two equal",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 6,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_polar_force_degree_mode_45_degrees",
+              "test_polar_force_radian_mode_pi",
+              "test_polar_force_radian_mode_zero",
+              "test_polar_force_radian_mode_pi_half",
+              "test_in_static_equilibrium_not_equilibrium",
+              "test_in_static_equilibrium_equilibrium_zero_moment"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp9vulhhrr\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_polar_force_degree_mode_45_degrees PASSED        [ 16%]\ntest_generated.py::test_polar_force_radian_mode_pi PASSED                [ 33%]\ntest_generated.py::test_polar_force_radian_mode_zero PASSED              [ 50%]\ntest_generated.py::test_polar_force_radian_mode_pi_half PASSED           [ 66%]\ntest_generated.py::test_in_static_equilibrium_not_equilibrium PASSED     [ 83%]\ntest_generated.py::test_in_static_equilibrium_equilibrium_zero_moment PASSED [100%]\n\n=============================== warnings summary ===============================\ntest_generated.py::test_in_static_equilibri",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 58.33,
+            "killed": 7,
+            "survived": 5,
+            "timeout": 0,
+            "total_mutants": 12
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_early_stop_pad",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nimport numpy as np\nfrom source_module import polar_force, in_static_equilibrium\n\ndef test_polar_force_degree_mode_45_degrees():\n    \"\"\"Tests polar_force with angle 45 degrees in default (degree) mode.\"\"\"\n    magnitude = 10.0\n    angle = 45.0\n    expected_x = 7.071067811865477\n    expected_y = 7.0710678118654755\n    result = polar_force(magnitude, angle)\n    \n    assert isinstance(result, list)\n    assert len(result) == 2\n    assert np.isclose(result[0], expected_x)\n    assert np.isclose(result[1], expected_y)\n\ndef test_polar_force_radian_mode_pi():\n    \"\"\"Tests polar_force with angle pi radians in radian_mode=True.\"\"\"\n    magnitude = 10.0\n    angle = 3.14\n    result = polar_force(magnitude, angle, radian_mode=True)\n    \n    # Expected values derived from doctest:\n    expected_x = -9.999987317275396\n    expected_y = 0.01592652916486828\n    \n    assert isinstance(result, list)\n    assert np.isclose(result[0], expected_x)\n    assert np.isclose(result[1], expected_y)\n\ndef test_polar_force_radian_mode_zero():\n    \"\"\"Tests polar_force with angle 0 radians in radian_mode=True.\"\"\"\n    magnitude = 5.0\n    angle = 0.0\n    result = polar_force(magnitude, angle, radian_mode=True)\n    \n    # cos(0) = 1, sin(0) = 0\n    expected_x = 5.0 * 1.0\n    expected_y = 5.0 * 0.0\n    \n    assert isinstance(result, list)\n    assert np.isclose(result[0], expected_x)\n    assert np.isclose(result[1], expected_y)\n\ndef test_polar_force_radian_mode_pi_half():\n    \"\"\"Tests polar_force with angle pi/2 radians in radian_mode=True.\"\"\"\n    magnitude = 8.0\n    angle = np.pi / 2\n    result = polar_force(magnitude, angle, radian_mode=True)\n    \n    # cos(pi/2) = 0, sin(pi/2) = 1\n    expected_x = 8.0 * 0.0\n    expected_y = 8.0 * 1.0\n    \n    assert isinstance(result, list)\n    assert np.isclose(result[0], expected_x)\n    assert np.isclose(result[1], expected_y)\n\ndef test_in_static_equilibrium_not_equilibrium():\n    \"\"\"Tests in_static_equilibrium where the sum of moments is non-zero (should return False).\"\"\"\n    # Test case from doctest: force = [[1, 1], [-1, 2]], location = [[1, 0], [10, 0]]\n    forces = np.array([[1.0, 1.0], [-1.0, 2.0]])\n    location = np.array([[1.0, 0.0], [10.0, 0.0]])\n    eps = 1e-1\n    \n    result = in_static_equilibrium(forces, location, eps=eps)\n    assert result is False\n\ndef test_in_static_equilibrium_equilibrium_zero_moment():\n    \"\"\"Tests in_static_equilibrium where the sum of moments is exactly zero (should return True).\"\"\"\n    # Case 1: Zero force\n    forces_zero = np.array([[0.0, 0.0], [0.0, 0.0]])\n    location_any = np.array([[1.0, 1.0], [10.0, 0.0]])\n    result_zero_force = in_static_equilibrium(forces_zero, location_any, eps=1e-1)\n    assert result_zero_force is True\n\n    # Case 2: Balanced moments (e.g., two equal",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 6,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_polar_force_degree_mode_45_degrees",
+              "test_polar_force_radian_mode_pi",
+              "test_polar_force_radian_mode_zero",
+              "test_polar_force_radian_mode_pi_half",
+              "test_in_static_equilibrium_not_equilibrium",
+              "test_in_static_equilibrium_equilibrium_zero_moment"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp9vulhhrr\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_polar_force_degree_mode_45_degrees PASSED        [ 16%]\ntest_generated.py::test_polar_force_radian_mode_pi PASSED                [ 33%]\ntest_generated.py::test_polar_force_radian_mode_zero PASSED              [ 50%]\ntest_generated.py::test_polar_force_radian_mode_pi_half PASSED           [ 66%]\ntest_generated.py::test_in_static_equilibrium_not_equilibrium PASSED     [ 83%]\ntest_generated.py::test_in_static_equilibrium_equilibrium_zero_moment PASSED [100%]\n\n=============================== warnings summary ===============================\ntest_generated.py::test_in_static_equilibri",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 58.33,
+            "killed": 7,
+            "survived": 5,
+            "timeout": 0,
+            "total_mutants": 12
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

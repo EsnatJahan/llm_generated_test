@@ -1,0 +1,272 @@
+{
+  "code_id": "8ed8f4a3-2c84-4d2b-94d3-6cc2ce746b9a",
+  "source_code": "\"\"\"\nhttps://cp-algorithms.com/string/z-function.html\n\nZ-function or Z algorithm\n\nEfficient algorithm for pattern occurrence in a string\n\nTime Complexity: O(n) - where n is the length of the string\n\n\"\"\"\n\n\ndef z_function(input_str: str) -> list[int]:\n    \"\"\"\n    For the given string this function computes value for each index,\n    which represents the maximal length substring starting from the index\n    and is the same as the prefix of the same size\n\n    e.x.  for string 'abab' for second index value would be 2\n\n    For the value of the first element the algorithm always returns 0\n\n    >>> z_function(\"abracadabra\")\n    [0, 0, 0, 1, 0, 1, 0, 4, 0, 0, 1]\n    >>> z_function(\"aaaa\")\n    [0, 3, 2, 1]\n    >>> z_function(\"zxxzxxz\")\n    [0, 0, 0, 4, 0, 0, 1]\n    \"\"\"\n    z_result = [0 for i in range(len(input_str))]\n\n    # initialize interval's left pointer and right pointer\n    left_pointer, right_pointer = 0, 0\n\n    for i in range(1, len(input_str)):\n        # case when current index is inside the interval\n        if i <= right_pointer:\n            min_edge = min(right_pointer - i + 1, z_result[i - left_pointer])\n            z_result[i] = min_edge\n\n        while go_next(i, z_result, input_str):\n            z_result[i] += 1\n\n        # if new index's result gives us more right interval,\n        # we've to update left_pointer and right_pointer\n        if i + z_result[i] - 1 > right_pointer:\n            left_pointer, right_pointer = i, i + z_result[i] - 1\n\n    return z_result\n\n\ndef go_next(i: int, z_result: list[int], s: str) -> bool:\n    \"\"\"\n    Check if we have to move forward to the next characters or not\n    \"\"\"\n    return i + z_result[i] < len(s) and s[z_result[i]] == s[i + z_result[i]]\n\n\ndef find_pattern(pattern: str, input_str: str) -> int:\n    \"\"\"\n    Example of using z-function for pattern occurrence\n    Given function returns the number of times 'pattern'\n    appears in 'input_str' as a substring\n\n    >>> find_pattern(\"abr\", \"abracadabra\")\n    2\n    >>> find_pattern(\"a\", \"aaaa\")\n    4\n    >>> find_pattern(\"xz\", \"zxxzxxz\")\n    2\n    \"\"\"\n    answer = 0\n    # concatenate 'pattern' and 'input_str' and call z_function\n    # with concatenated string\n    z_result = z_function(pattern + input_str)\n\n    for val in z_result:\n        # if value is greater then length of the pattern string\n        # that means this index is starting position of substring\n        # which is equal to pattern string\n        if val >= len(pattern):\n            answer += 1\n\n    return answer",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import z_function, go_next, find_pattern\n\ndef test_z_function_example_abracadabra():\n    \"\"\"Tests z_function with the example 'abracadabra'.\"\"\"\n    input_str = \"abracadabra\"\n    expected = [0, 0, 0, 1, 0, 1, 0, 4, 0, 0, 1]\n    assert z_function(input_str) == expected\n\ndef test_z_function_example_aaaa():\n    \"\"\"Tests z_function with the example 'aaaa'.\"\"\"\n    input_str = \"aaaa\"\n    expected = [0, 3, 2, 1]\n    assert z_function(input_str) == expected\n\ndef test_z_function_example_zxxzxxz():\n    \"\"\"Tests z_function with the example 'zxxzxxz'.\"\"\"\n    input_str = \"zxxzxxz\"\n    expected = [0, 0, 0, 4, 0, 0, 1]\n    assert z_function(input_str) == expected\n\ndef test_z_function_simple_string():\n    \"\"\"Tests z_function with a simple string 'abcde'.\"\"\"\n    input_str = \"abcde\"\n    # Expected:\n    # i=0: 0\n    # i=1 ('bcde'): 0\n    # i=2 ('cde'): 0\n    # i=3 ('de'): 0\n    # i=4 ('e'): 0\n    expected = [0, 0, 0, 0, 0]\n    assert z_function(input_str) == expected\n\ndef test_z_function_all_same_chars():\n    \"\"\"Tests z_function with a string of all the same characters 'aaaaa'.\"\"\"\n    input_str = \"aaaaa\"\n    # Expected: [0, 4, 3, 2, 1]\n    expected = [0, 4, 3, 2, 1]\n    assert z_function(input_str) == expected\n\ndef test_z_function_empty_string():\n    \"\"\"Tests z_function with an empty string.\"\"\"\n    input_str = \"\"\n    expected = []\n    assert z_function(input_str) == expected\n\ndef test_z_function_single_character():\n    \"\"\"Tests z_function with a single character string 'a'.\"\"\"\n    input_str = \"a\"\n    expected = [0]\n    assert z_function(input_str) == expected\n\ndef test_go_next_true_condition():\n    \"\"\"Tests go_next when the condition for moving forward is met.\"\"\"\n    # i=1, z_result[1]=1. s[1]='b', s[2]='c'. They are not equal. go_next should return False.\n    # Let's construct a case where it should be True.\n    # s = \"abab\", z_result = [0, 0, 1, 2] (hypothetical)\n    # If i=1, z_result[1]=0. go_next(1, [0,0,1,2], \"abab\") -> 1 + 0 < 4 (True) AND s[0] == s[1] ('a' == 'b' -> False)\n    \n    # Test case where s[z_result[i]] == s[i + z_result[i]] is True\n    # s = \"aaaa\", z_result = [0, 3, 2, 1]\n    # Test i=1: z_result[1]=3. 1 + 3 = 4. 4 < 4 is False. go_next should return False.\n    \n    # Test i=2: z_result[2]=2. 2 + 2 = 4. 4 < 4 is False. go_next should return False.\n    \n    # Let's test a case where it should be True: s = \"abab\", z_result = [0, 0, 1, 2] (if calculated)\n    # If i=1, z_result[1]=0. 1 + 0 < 4 (True) AND s[0] == s[1] ('a' == 'b' -> False)\n    \n    # Test case where it should be True: s = \"abab\", z_result = [0,",
+          "raw_output": "```python\nimport pytest\nfrom source_module import z_function, go_next, find_pattern\n\ndef test_z_function_example_abracadabra():\n    \"\"\"Tests z_function with the example 'abracadabra'.\"\"\"\n    input_str = \"abracadabra\"\n    expected = [0, 0, 0, 1, 0, 1, 0, 4, 0, 0, 1]\n    assert z_function(input_str) == expected\n\ndef test_z_function_example_aaaa():\n    \"\"\"Tests z_function with the example 'aaaa'.\"\"\"\n    input_str = \"aaaa\"\n    expected = [0, 3, 2, 1]\n    assert z_function(input_str) == expected\n\ndef test_z_function_example_zxxzxxz():\n    \"\"\"Tests z_function with the example 'zxxzxxz'.\"\"\"\n    input_str = \"zxxzxxz\"\n    expected = [0, 0, 0, 4, 0, 0, 1]\n    assert z_function(input_str) == expected\n\ndef test_z_function_simple_string():\n    \"\"\"Tests z_function with a simple string 'abcde'.\"\"\"\n    input_str = \"abcde\"\n    # Expected:\n    # i=0: 0\n    # i=1 ('bcde'): 0\n    # i=2 ('cde'): 0\n    # i=3 ('de'): 0\n    # i=4 ('e'): 0\n    expected = [0, 0, 0, 0, 0]\n    assert z_function(input_str) == expected\n\ndef test_z_function_all_same_chars():\n    \"\"\"Tests z_function with a string of all the same characters 'aaaaa'.\"\"\"\n    input_str = \"aaaaa\"\n    # Expected: [0, 4, 3, 2, 1]\n    expected = [0, 4, 3, 2, 1]\n    assert z_function(input_str) == expected\n\ndef test_z_function_empty_string():\n    \"\"\"Tests z_function with an empty string.\"\"\"\n    input_str = \"\"\n    expected = []\n    assert z_function(input_str) == expected\n\ndef test_z_function_single_character():\n    \"\"\"Tests z_function with a single character string 'a'.\"\"\"\n    input_str = \"a\"\n    expected = [0]\n    assert z_function(input_str) == expected\n\ndef test_go_next_true_condition():\n    \"\"\"Tests go_next when the condition for moving forward is met.\"\"\"\n    # i=1, z_result[1]=1. s[1]='b', s[2]='c'. They are not equal. go_next should return False.\n    # Let's construct a case where it should be True.\n    # s = \"abab\", z_result = [0, 0, 1, 2] (hypothetical)\n    # If i=1, z_result[1]=0. go_next(1, [0,0,1,2], \"abab\") -> 1 + 0 < 4 (True) AND s[0] == s[1] ('a' == 'b' -> False)\n    \n    # Test case where s[z_result[i]] == s[i + z_result[i]] is True\n    # s = \"aaaa\", z_result = [0, 3, 2, 1]\n    # Test i=1: z_result[1]=3. 1 + 3 = 4. 4 < 4 is False. go_next should return False.\n    \n    # Test i=2: z_result[2]=2. 2 + 2 = 4. 4 < 4 is False. go_next should return False.\n    \n    # Let's test a case where it should be True: s = \"abab\", z_result = [0, 0, 1, 2] (if calculated)\n    # If i=1, z_result[1]=0. 1 + 0 < 4 (True) AND s[0] == s[1] ('a' == 'b' -> False)\n    \n    # Test case where it should be True: s = \"abab\", z_result = [0, ",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 8,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_z_function_example_abracadabra",
+              "test_z_function_example_aaaa",
+              "test_z_function_example_zxxzxxz",
+              "test_z_function_simple_string",
+              "test_z_function_all_same_chars",
+              "test_z_function_empty_string",
+              "test_z_function_single_character",
+              "test_go_next_true_condition"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 71.43,
+            "branch_coverage": 66.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpqb_6grfs\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_z_function_example_abracadabra PASSED            [ 12%]\ntest_generated.py::test_z_function_example_aaaa PASSED                   [ 25%]\ntest_generated.py::test_z_function_example_zxxzxxz PASSED                [ 37%]\ntest_generated.py::test_z_function_simple_string PASSED                  [ 50%]\ntest_generated.py::test_z_function_all_same_chars PASSED                 [ 62%]\ntest_generated.py::test_z_function_empty_string PASSED                   [ 75%]\ntest_generated.py::test_z_function_single_character PASSED               [ 87%]\ntest_generated.py::test_go_next_true_condition PA",
+            "assertion_errors": "",
+            "missing_lines": [
+              72,
+              75,
+              77,
+              81,
+              82,
+              84
+            ],
+            "missing_branches": [
+              "77->81",
+              "77->84",
+              "81->77",
+              "81->82"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 51.35,
+            "killed": 19,
+            "survived": 17,
+            "timeout": 1,
+            "total_mutants": 37
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import z_function, go_next, find_pattern\n\ndef test_z_function_example_abracadabra():\n    \"\"\"Tests z_function with the example 'abracadabra'.\"\"\"\n    input_str = \"abracadabra\"\n    expected = [0, 0, 0, 1, 0, 1, 0, 4, 0, 0, 1]\n    assert z_function(input_str) == expected\n\ndef test_z_function_example_aaaa():\n    \"\"\"Tests z_function with the example 'aaaa'.\"\"\"\n    input_str = \"aaaa\"\n    expected = [0, 3, 2, 1]\n    assert z_function(input_str) == expected\n\ndef test_z_function_example_zxxzxxz():\n    \"\"\"Tests z_function with the example 'zxxzxxz'.\"\"\"\n    input_str = \"zxxzxxz\"\n    expected = [0, 0, 0, 4, 0, 0, 1]\n    assert z_function(input_str) == expected\n\ndef test_z_function_simple_string():\n    \"\"\"Tests z_function with a simple string 'abcde'.\"\"\"\n    input_str = \"abcde\"\n    # Expected:\n    # i=0: 0\n    # i=1 ('bcde'): 0\n    # i=2 ('cde'): 0\n    # i=3 ('de'): 0\n    # i=4 ('e'): 0\n    expected = [0, 0, 0, 0, 0]\n    assert z_function(input_str) == expected\n\ndef test_z_function_all_same_chars():\n    \"\"\"Tests z_function with a string of all the same characters 'aaaaa'.\"\"\"\n    input_str = \"aaaaa\"\n    # Expected: [0, 4, 3, 2, 1]\n    expected = [0, 4, 3, 2, 1]\n    assert z_function(input_str) == expected\n\ndef test_z_function_empty_string():\n    \"\"\"Tests z_function with an empty string.\"\"\"\n    input_str = \"\"\n    expected = []\n    assert z_function(input_str) == expected\n\ndef test_z_function_single_character():\n    \"\"\"Tests z_function with a single character string 'a'.\"\"\"\n    input_str = \"a\"\n    expected = [0]\n    assert z_function(input_str) == expected\n\ndef test_go_next_true_condition():\n    \"\"\"Tests go_next when the condition for moving forward is met.\"\"\"\n    # i=1, z_result[1]=1. s[1]='b', s[2]='c'. They are not equal. go_next should return False.\n    # Let's construct a case where it should be True.\n    # s = \"abab\", z_result = [0, 0, 1, 2] (hypothetical)\n    # If i=1, z_result[1]=0. go_next(1, [0,0,1,2], \"abab\") -> 1 + 0 < 4 (True) AND s[0] == s[1] ('a' == 'b' -> False)\n    \n    # Test case where s[z_result[i]] == s[i + z_result[i]] is True\n    # s = \"aaaa\", z_result = [0, 3, 2, 1]\n    # Test i=1: z_result[1]=3. 1 + 3 = 4. 4 < 4 is False. go_next should return False.\n    \n    # Test i=2: z_result[2]=2. 2 + 2 = 4. 4 < 4 is False. go_next should return False.\n    \n    # Let's test a case where it should be True: s = \"abab\", z_result = [0, 0, 1, 2] (if calculated)\n    # If i=1, z_result[1]=0. 1 + 0 < 4 (True) AND s[0] == s[1] ('a' == 'b' -> False)\n    \n    # Test case where it should be True: s = \"abab\", z_result = [0,\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import z_function, go_next, find_pattern\n\ndef test_z_function_edge_case_empty_string():\n    \"\"\"\n    Test z_function with an empty string to check initialization and return type.\n    This covers the edge case of an empty input string.\n    \"\"\"\n    # FIX: Test the empty string case explicitly, although it might have been covered\n    # by a previous test, ensuring robustness for len(input_str) == 0.\n    assert z_function(\"\") == []\n\ndef test_z_function_single_character():\n    \"\"\"\n    Test z_function with a single character string.\n    This checks the base case where the loop range(1, len(input_str)) is empty.\n    \"\"\"\n    # FIX: Explicitly test a single character string.\n    assert z_function(\"a\") == [0]\n\ndef test_z_function_simple_string():\n    \"\"\"\n    Test z_function with a simple string to verify basic logic flow.\n    \"\"\"\n    # FIX: Re-verify a simple case not explicitly listed in known values.\n    # For 'aba': z_function('aba') should be [0, 0, 1]\n    assert z_function(\"aba\") == [0, 0, 1]\n\ndef test_z_function_all_same_chars():\n    \"\"\"\n    Test z_function with a string composed of all the same characters (e.g., 'aaaa').\n    This ensures the logic handles maximal overlaps correctly.\n    \"\"\"\n    # FIX: Re-verify the 'aaaa' case, which is a known good case.\n    assert z_function(\"aaaa\") == [0, 3, 2, 1]\n\ndef test_z_function_abracadabra_known_value():\n    \"\"\"\n    Test z_function with 'abracadabra' to confirm against the documented expected output.\n    \"\"\"\n    # FIX: Verify the complex known case.\n    expected = [0, 0, 0, 1, 0, 1, 0, 4, 0, 0, 1]\n    assert z_function(\"abracadabra\") == expected\n\ndef test_z_function_zxxzxxz_known_value():\n    \"\"\"\n    Test z_function with 'zxxzxxz' to confirm against the documented expected output.\n    \"\"\"\n    # FIX: Verify the third known case.\n    expected = [0, 0, 0, 4, 0, 0, 1]\n    assert z_function(\"zxxzxxz\") == expected\n\ndef test_go_next_true_condition():\n    \"\"\"\n    Test go_next when the condition for moving forward is met (i.e., match found).\n    This covers the path where go_next returns True.\n    \"\"\"\n    # FIX: Test the path where go_next returns True.\n    # If z_result[i] is 1, and s[1] == s[i+1], it should return True.\n    # Test with s='aaaa', i=1, z_result[1]=3. go_next(1, [0, 3, 2, 1], 'aaaa')\n    # i + z_result[i] = 1 + 3 = 4. len(s) = 4. 4 < 4 is False. Should return False.\n    # Let's test a case where it should be True.\n    # Test with s='abab', i=0, z_result[0]=0. go_next(0, [0, 0, 1, 0], 'abab')\n    # i + z_result[i] = 0. s[0] == s[0] (a==a). Should return True.\n    assert go_next(0, [0, 0, 1, 0], \"abab\") is True\n\ndef test_go_next_false_condition():\n    \"\"\"\n    Test go_next when the condition for moving forward is NOT met (i.e., mismatch or end of string).\n    This covers the path where go_next returns False.\n    \"\"\"\n    # FIX: Test the path where go_next returns False.\n    # Test with s='abc', i=0, z_result[0]=0. go_next(0, [0, 0, 0], 'abc')\n    # i + z_result[i] =",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import z_function, go_next, find_pattern\n\ndef test_z_function_edge_case_empty_string():\n    \"\"\"\n    Test z_function with an empty string to check initialization and return type.\n    This covers the edge case of an empty input string.\n    \"\"\"\n    # FIX: Test the empty string case explicitly, although it might have been covered\n    # by a previous test, ensuring robustness for len(input_str) == 0.\n    assert z_function(\"\") == []\n\ndef test_z_function_single_character():\n    \"\"\"\n    Test z_function with a single character string.\n    This checks the base case where the loop range(1, len(input_str)) is empty.\n    \"\"\"\n    # FIX: Explicitly test a single character string.\n    assert z_function(\"a\") == [0]\n\ndef test_z_function_simple_string():\n    \"\"\"\n    Test z_function with a simple string to verify basic logic flow.\n    \"\"\"\n    # FIX: Re-verify a simple case not explicitly listed in known values.\n    # For 'aba': z_function('aba') should be [0, 0, 1]\n    assert z_function(\"aba\") == [0, 0, 1]\n\ndef test_z_function_all_same_chars():\n    \"\"\"\n    Test z_function with a string composed of all the same characters (e.g., 'aaaa').\n    This ensures the logic handles maximal overlaps correctly.\n    \"\"\"\n    # FIX: Re-verify the 'aaaa' case, which is a known good case.\n    assert z_function(\"aaaa\") == [0, 3, 2, 1]\n\ndef test_z_function_abracadabra_known_value():\n    \"\"\"\n    Test z_function with 'abracadabra' to confirm against the documented expected output.\n    \"\"\"\n    # FIX: Verify the complex known case.\n    expected = [0, 0, 0, 1, 0, 1, 0, 4, 0, 0, 1]\n    assert z_function(\"abracadabra\") == expected\n\ndef test_z_function_zxxzxxz_known_value():\n    \"\"\"\n    Test z_function with 'zxxzxxz' to confirm against the documented expected output.\n    \"\"\"\n    # FIX: Verify the third known case.\n    expected = [0, 0, 0, 4, 0, 0, 1]\n    assert z_function(\"zxxzxxz\") == expected\n\ndef test_go_next_true_condition():\n    \"\"\"\n    Test go_next when the condition for moving forward is met (i.e., match found).\n    This covers the path where go_next returns True.\n    \"\"\"\n    # FIX: Test the path where go_next returns True.\n    # If z_result[i] is 1, and s[1] == s[i+1], it should return True.\n    # Test with s='aaaa', i=1, z_result[1]=3. go_next(1, [0, 3, 2, 1], 'aaaa')\n    # i + z_result[i] = 1 + 3 = 4. len(s) = 4. 4 < 4 is False. Should return False.\n    # Let's test a case where it should be True.\n    # Test with s='abab', i=0, z_result[0]=0. go_next(0, [0, 0, 1, 0], 'abab')\n    # i + z_result[i] = 0. s[0] == s[0] (a==a). Should return True.\n    assert go_next(0, [0, 0, 1, 0], \"abab\") is True\n\ndef test_go_next_false_condition():\n    \"\"\"\n    Test go_next when the condition for moving forward is NOT met (i.e., mismatch or end of string).\n    This covers the path where go_next returns False.\n    \"\"\"\n    # FIX: Test the path where go_next returns False.\n    # Test with s='abc', i=0, z_result[0]=0. go_next(0, [0, 0, 0], 'abc')\n    # i + z_result[i] =",
+          "metrics": {
+            "tests_run": 12,
+            "tests_passed": 12,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_z_function_example_abracadabra",
+              "test_z_function_example_aaaa",
+              "test_z_function_example_zxxzxxz",
+              "test_z_function_simple_string",
+              "test_z_function_all_same_chars",
+              "test_z_function_empty_string",
+              "test_z_function_single_character",
+              "test_go_next_true_condition",
+              "test_z_function_edge_case_empty_string",
+              "test_z_function_abracadabra_known_value",
+              "test_z_function_zxxzxxz_known_value",
+              "test_go_next_false_condition"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 71.43,
+            "branch_coverage": 66.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpp8_o9dvb\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 12 items\n\ntest_generated.py::test_z_function_example_abracadabra PASSED            [  8%]\ntest_generated.py::test_z_function_example_aaaa PASSED                   [ 16%]\ntest_generated.py::test_z_function_example_zxxzxxz PASSED                [ 25%]\ntest_generated.py::test_z_function_simple_string PASSED                  [ 33%]\ntest_generated.py::test_z_function_all_same_chars PASSED                 [ 41%]\ntest_generated.py::test_z_function_empty_string PASSED                   [ 50%]\ntest_generated.py::test_z_function_single_character PASSED               [ 58%]\ntest_generated.py::test_go_next_true_condition P",
+            "assertion_errors": "",
+            "missing_lines": [
+              72,
+              75,
+              77,
+              81,
+              82,
+              84
+            ],
+            "missing_branches": [
+              "77->81",
+              "77->84",
+              "81->77",
+              "81->82"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 51.35,
+            "killed": 19,
+            "survived": 17,
+            "timeout": 1,
+            "total_mutants": 37
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 8,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 8,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 71.43,
+          "cov_current": 71.43,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 8,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 12,
+          "cur_tests_passed": 12,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 4,
+          "cov_it1": 71.43,
+          "cov_current": 71.43,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import z_function, go_next, find_pattern\n\ndef test_z_function_abracadabra_known_value():\n    \"\"\"Tests z_function with the string 'abracadabra' against the known result.\"\"\"\n    expected = [0, 0, 0, 1, 0, 1, 0, 4, 0, 0, 1]\n    assert z_function(\"abracadabra\") == expected\n\ndef test_z_function_aaaa_known_value():\n    \"\"\"Tests z_function with the string 'aaaa' against the known result.\"\"\"\n    expected = [0, 3, 2, 1]\n    assert z_function(\"aaaa\") == expected\n\ndef test_z_function_zxxzxxz_known_value():\n    \"\"\"Tests z_function with the string 'zxxzxxz' against the known result.\"\"\"\n    expected = [0, 0, 0, 4, 0, 0, 1]\n    assert z_function(\"zxxzxxz\") == expected\n\ndef test_z_function_empty_string():\n    \"\"\"Tests z_function with an empty string.\"\"\"\n    assert z_function(\"\") == []\n\ndef test_z_function_single_character():\n    \"\"\"Tests z_function with a single character string.\"\"\"\n    assert z_function(\"a\") == [0]\n\ndef test_go_next_true_condition():\n    \"\"\"Tests go_next when the condition for moving forward is met.\"\"\"\n    # s = \"abab\", i = 0, z_result[0] = 0. Check s[0] == s[0] (always true, but check boundary)\n    # Let's construct a scenario where it should return True based on the logic:\n    # i + z_result[i] < len(s) AND s[z_result[i]] == s[i + z_result[i]]\n    s = \"aaaa\"\n    z_result = [0, 3, 2, 1] # Example result for \"aaaa\"\n    i = 0\n    # i + z_result[i] = 0 + 0 = 0. 0 < 4. s[0] == s[0] ('a' == 'a'). Should be True if we test the logic path.\n    # However, the function is designed to check if the match continues.\n    # For i=0, z_result[0]=0. go_next(0, z_result, \"aaaa\") -> 0 + 0 < 4 and s[0] == s[0] -> True\n    assert go_next(0, z_result, s) is True\n\ndef test_go_next_false_condition_mismatch():\n    \"\"\"Tests go_next when the condition for moving forward is not met due to mismatch.\"\"\"\n    s = \"abac\"\n    z_result = [0, 0, 1, 0] # Hypothetical z-result\n    i = 0\n    # i + z_result[i] = 0 + 0 = 0. 0 < 4. s[0] == s[0] ('a' == 'a'). This will be True.\n    \n    # Let's construct a case where it should be False:\n    s = \"abac\"\n    z_result = [0, 0, 1, 0]\n    i = 1\n    # i + z_result[i] = 1 + 0 = 1. 1 < 4. s[0] == s[1] ('a' == 'b'). Should be False.\n    assert go_next(1, z_result, s) is False\n\ndef test_go_next_false_condition_out_of_bounds():\n    \"\"\"Tests go_next when the index calculation goes out of bounds.\"\"\"\n    s = \"abc\"\n    z_result = [0, 0, 0]\n    i = 2\n    # i + z_result[i] = 2 + 0 = 2. 2 < 3. s[0] == s[2] ('a' == 'c'). False.\n    # Let's test the boundary condition where i + z_result[i] == len(s)\n    s = \"abc\"\n    z_result = [0, 0, 1] # If z_result[2] was 1\n    i = 2",
+          "raw_output": "```python\nimport pytest\nfrom source_module import z_function, go_next, find_pattern\n\ndef test_z_function_abracadabra_known_value():\n    \"\"\"Tests z_function with the string 'abracadabra' against the known result.\"\"\"\n    expected = [0, 0, 0, 1, 0, 1, 0, 4, 0, 0, 1]\n    assert z_function(\"abracadabra\") == expected\n\ndef test_z_function_aaaa_known_value():\n    \"\"\"Tests z_function with the string 'aaaa' against the known result.\"\"\"\n    expected = [0, 3, 2, 1]\n    assert z_function(\"aaaa\") == expected\n\ndef test_z_function_zxxzxxz_known_value():\n    \"\"\"Tests z_function with the string 'zxxzxxz' against the known result.\"\"\"\n    expected = [0, 0, 0, 4, 0, 0, 1]\n    assert z_function(\"zxxzxxz\") == expected\n\ndef test_z_function_empty_string():\n    \"\"\"Tests z_function with an empty string.\"\"\"\n    assert z_function(\"\") == []\n\ndef test_z_function_single_character():\n    \"\"\"Tests z_function with a single character string.\"\"\"\n    assert z_function(\"a\") == [0]\n\ndef test_go_next_true_condition():\n    \"\"\"Tests go_next when the condition for moving forward is met.\"\"\"\n    # s = \"abab\", i = 0, z_result[0] = 0. Check s[0] == s[0] (always true, but check boundary)\n    # Let's construct a scenario where it should return True based on the logic:\n    # i + z_result[i] < len(s) AND s[z_result[i]] == s[i + z_result[i]]\n    s = \"aaaa\"\n    z_result = [0, 3, 2, 1] # Example result for \"aaaa\"\n    i = 0\n    # i + z_result[i] = 0 + 0 = 0. 0 < 4. s[0] == s[0] ('a' == 'a'). Should be True if we test the logic path.\n    # However, the function is designed to check if the match continues.\n    # For i=0, z_result[0]=0. go_next(0, z_result, \"aaaa\") -> 0 + 0 < 4 and s[0] == s[0] -> True\n    assert go_next(0, z_result, s) is True\n\ndef test_go_next_false_condition_mismatch():\n    \"\"\"Tests go_next when the condition for moving forward is not met due to mismatch.\"\"\"\n    s = \"abac\"\n    z_result = [0, 0, 1, 0] # Hypothetical z-result\n    i = 0\n    # i + z_result[i] = 0 + 0 = 0. 0 < 4. s[0] == s[0] ('a' == 'a'). This will be True.\n    \n    # Let's construct a case where it should be False:\n    s = \"abac\"\n    z_result = [0, 0, 1, 0]\n    i = 1\n    # i + z_result[i] = 1 + 0 = 1. 1 < 4. s[0] == s[1] ('a' == 'b'). Should be False.\n    assert go_next(1, z_result, s) is False\n\ndef test_go_next_false_condition_out_of_bounds():\n    \"\"\"Tests go_next when the index calculation goes out of bounds.\"\"\"\n    s = \"abc\"\n    z_result = [0, 0, 0]\n    i = 2\n    # i + z_result[i] = 2 + 0 = 2. 2 < 3. s[0] == s[2] ('a' == 'c'). False.\n    # Let's test the boundary condition where i + z_result[i] == len(s)\n    s = \"abc\"\n    z_result = [0, 0, 1] # If z_result[2] was 1\n    i = 2\n",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 8,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_z_function_abracadabra_known_value",
+              "test_z_function_aaaa_known_value",
+              "test_z_function_zxxzxxz_known_value",
+              "test_z_function_empty_string",
+              "test_z_function_single_character",
+              "test_go_next_true_condition",
+              "test_go_next_false_condition_mismatch",
+              "test_go_next_false_condition_out_of_bounds"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 71.43,
+            "branch_coverage": 66.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpupqlv_py\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_z_function_abracadabra_known_value PASSED        [ 12%]\ntest_generated.py::test_z_function_aaaa_known_value PASSED               [ 25%]\ntest_generated.py::test_z_function_zxxzxxz_known_value PASSED            [ 37%]\ntest_generated.py::test_z_function_empty_string PASSED                   [ 50%]\ntest_generated.py::test_z_function_single_character PASSED               [ 62%]\ntest_generated.py::test_go_next_true_condition PASSED                    [ 75%]\ntest_generated.py::test_go_next_false_condition_mismatch PASSED          [ 87%]\ntest_generated.py::test_go_next_false_condition_o",
+            "assertion_errors": "",
+            "missing_lines": [
+              72,
+              75,
+              77,
+              81,
+              82,
+              84
+            ],
+            "missing_branches": [
+              "77->81",
+              "77->84",
+              "81->77",
+              "81->82"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 51.35,
+            "killed": 19,
+            "survived": 17,
+            "timeout": 1,
+            "total_mutants": 37
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import z_function, go_next, find_pattern\n\ndef test_z_function_abracadabra_known_value():\n    \"\"\"Tests z_function with the string 'abracadabra' against the known result.\"\"\"\n    expected = [0, 0, 0, 1, 0, 1, 0, 4, 0, 0, 1]\n    assert z_function(\"abracadabra\") == expected\n\ndef test_z_function_aaaa_known_value():\n    \"\"\"Tests z_function with the string 'aaaa' against the known result.\"\"\"\n    expected = [0, 3, 2, 1]\n    assert z_function(\"aaaa\") == expected\n\ndef test_z_function_zxxzxxz_known_value():\n    \"\"\"Tests z_function with the string 'zxxzxxz' against the known result.\"\"\"\n    expected = [0, 0, 0, 4, 0, 0, 1]\n    assert z_function(\"zxxzxxz\") == expected\n\ndef test_z_function_empty_string():\n    \"\"\"Tests z_function with an empty string.\"\"\"\n    assert z_function(\"\") == []\n\ndef test_z_function_single_character():\n    \"\"\"Tests z_function with a single character string.\"\"\"\n    assert z_function(\"a\") == [0]\n\ndef test_go_next_true_condition():\n    \"\"\"Tests go_next when the condition for moving forward is met.\"\"\"\n    # s = \"abab\", i = 0, z_result[0] = 0. Check s[0] == s[0] (always true, but check boundary)\n    # Let's construct a scenario where it should return True based on the logic:\n    # i + z_result[i] < len(s) AND s[z_result[i]] == s[i + z_result[i]]\n    s = \"aaaa\"\n    z_result = [0, 3, 2, 1] # Example result for \"aaaa\"\n    i = 0\n    # i + z_result[i] = 0 + 0 = 0. 0 < 4. s[0] == s[0] ('a' == 'a'). Should be True if we test the logic path.\n    # However, the function is designed to check if the match continues.\n    # For i=0, z_result[0]=0. go_next(0, z_result, \"aaaa\") -> 0 + 0 < 4 and s[0] == s[0] -> True\n    assert go_next(0, z_result, s) is True\n\ndef test_go_next_false_condition_mismatch():\n    \"\"\"Tests go_next when the condition for moving forward is not met due to mismatch.\"\"\"\n    s = \"abac\"\n    z_result = [0, 0, 1, 0] # Hypothetical z-result\n    i = 0\n    # i + z_result[i] = 0 + 0 = 0. 0 < 4. s[0] == s[0] ('a' == 'a'). This will be True.\n    \n    # Let's construct a case where it should be False:\n    s = \"abac\"\n    z_result = [0, 0, 1, 0]\n    i = 1\n    # i + z_result[i] = 1 + 0 = 1. 1 < 4. s[0] == s[1] ('a' == 'b'). Should be False.\n    assert go_next(1, z_result, s) is False\n\ndef test_go_next_false_condition_out_of_bounds():\n    \"\"\"Tests go_next when the index calculation goes out of bounds.\"\"\"\n    s = \"abc\"\n    z_result = [0, 0, 0]\n    i = 2\n    # i + z_result[i] = 2 + 0 = 2. 2 < 3. s[0] == s[2] ('a' == 'c'). False.\n    # Let's test the boundary condition where i + z_result[i] == len(s)\n    s = \"abc\"\n    z_result = [0, 0, 1] # If z_result[2] was 1\n    i = 2\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import z_function, go_next, find_pattern\n\ndef test_z_function_edge_case_empty_string():\n    \"\"\"Test z_function with an empty string, covering initialization and loop bounds.\"\"\"\n    # FIX: Ensure the empty string case is robustly tested, which was likely covered but good to re-verify.\n    assert z_function(\"\") == []\n\ndef test_z_function_single_character():\n    \"\"\"Test z_function with a single character string.\"\"\"\n    # FIX: Test a minimal non-empty string.\n    assert z_function(\"a\") == [0]\n\ndef test_z_function_aaaa_known_value():\n    \"\"\"Test z_function with 'aaaa', verifying known doctest result.\"\"\"\n    # This test verifies the known behavior for 'aaaa'.\n    assert z_function(\"aaaa\") == [0, 3, 2, 1]\n\ndef test_z_function_abracadabra_known_value():\n    \"\"\"Test z_function with 'abracadabra', verifying known doctest result.\"\"\"\n    # This test verifies the known behavior for 'abracadabra'.\n    expected = [0, 0, 0, 1, 0, 1, 0, 4, 0, 0, 1]\n    assert z_function(\"abracadabra\") == expected\n\ndef test_z_function_zxxzxxz_known_value():\n    \"\"\"Test z_function with 'zxxzxxz', verifying known doctest result.\"\"\"\n    # This test verifies the known behavior for 'zxxzxxz'.\n    assert z_function(\"zxxzxxz\") == [0, 0, 0, 4, 0, 0, 1]\n\ndef test_z_function_abab_example():\n    \"\"\"Test z_function with 'abab' to verify the core logic described in the docstring (e.g., second index value would be 2).\"\"\"\n    # FIX: Test a simple repeating pattern to check the interval logic.\n    # For 'abab':\n    # i=0: 0\n    # i=1 ('b'): z[1]=0\n    # i=2 ('a'): z[2]=2 (prefix 'ab' matches 'ab')\n    # i=3 ('b'): z[3]=0\n    assert z_function(\"abab\") == [0, 0, 2, 0]\n\ndef test_go_next_true_condition():\n    \"\"\"Test go_next when the condition for extending the match is met.\"\"\"\n    # This test covers the path where s[z_result[i]] == s[i + z_result[i]] and boundary is not hit.\n    s = \"aaaaa\"\n    z_result = [0, 4, 3, 2, 1] # Hypothetical z_result values\n    i = 1\n    # i + z_result[i] = 1 + 4 = 5. len(s) = 5. 5 < 5 is False. Wait, let's construct a case where it is true.\n    \n    # Construct a case where go_next should return True:\n    # If i=1, z_result[1]=1. We check s[1] == s[2].\n    s_test = \"aaaa\"\n    z_result_test = [0, 3, 2, 1] # Actual result for \"aaaa\"\n    i_test = 1\n    # i + z_result[i] = 1 + 3 = 4. len(s) = 4. 4 < 4 is False. This path is hard to hit without careful setup.\n    \n    # Let's test the condition explicitly based on the function logic: i + z_result[i] < len(s) AND s[z_result[i]] == s[i + z_result[i]]\n    s_long = \"ababa\" # len=5\n    # If i=1, z_result[1]=3 (prefix \"aba\" matches \"aba\")\n    # i + z_result[i] = 1 + 3 = 4. 4 < 5 (True).\n    # s[z_result[1]] = s[3] = 'b'\n    # s[i + z_result[1]] = s[4] = 'a'\n    # 'b' != 'a'. So go_",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import z_function, go_next, find_pattern\n\ndef test_z_function_edge_case_empty_string():\n    \"\"\"Test z_function with an empty string, covering initialization and loop bounds.\"\"\"\n    # FIX: Ensure the empty string case is robustly tested, which was likely covered but good to re-verify.\n    assert z_function(\"\") == []\n\ndef test_z_function_single_character():\n    \"\"\"Test z_function with a single character string.\"\"\"\n    # FIX: Test a minimal non-empty string.\n    assert z_function(\"a\") == [0]\n\ndef test_z_function_aaaa_known_value():\n    \"\"\"Test z_function with 'aaaa', verifying known doctest result.\"\"\"\n    # This test verifies the known behavior for 'aaaa'.\n    assert z_function(\"aaaa\") == [0, 3, 2, 1]\n\ndef test_z_function_abracadabra_known_value():\n    \"\"\"Test z_function with 'abracadabra', verifying known doctest result.\"\"\"\n    # This test verifies the known behavior for 'abracadabra'.\n    expected = [0, 0, 0, 1, 0, 1, 0, 4, 0, 0, 1]\n    assert z_function(\"abracadabra\") == expected\n\ndef test_z_function_zxxzxxz_known_value():\n    \"\"\"Test z_function with 'zxxzxxz', verifying known doctest result.\"\"\"\n    # This test verifies the known behavior for 'zxxzxxz'.\n    assert z_function(\"zxxzxxz\") == [0, 0, 0, 4, 0, 0, 1]\n\ndef test_z_function_abab_example():\n    \"\"\"Test z_function with 'abab' to verify the core logic described in the docstring (e.g., second index value would be 2).\"\"\"\n    # FIX: Test a simple repeating pattern to check the interval logic.\n    # For 'abab':\n    # i=0: 0\n    # i=1 ('b'): z[1]=0\n    # i=2 ('a'): z[2]=2 (prefix 'ab' matches 'ab')\n    # i=3 ('b'): z[3]=0\n    assert z_function(\"abab\") == [0, 0, 2, 0]\n\ndef test_go_next_true_condition():\n    \"\"\"Test go_next when the condition for extending the match is met.\"\"\"\n    # This test covers the path where s[z_result[i]] == s[i + z_result[i]] and boundary is not hit.\n    s = \"aaaaa\"\n    z_result = [0, 4, 3, 2, 1] # Hypothetical z_result values\n    i = 1\n    # i + z_result[i] = 1 + 4 = 5. len(s) = 5. 5 < 5 is False. Wait, let's construct a case where it is true.\n    \n    # Construct a case where go_next should return True:\n    # If i=1, z_result[1]=1. We check s[1] == s[2].\n    s_test = \"aaaa\"\n    z_result_test = [0, 3, 2, 1] # Actual result for \"aaaa\"\n    i_test = 1\n    # i + z_result[i] = 1 + 3 = 4. len(s) = 4. 4 < 4 is False. This path is hard to hit without careful setup.\n    \n    # Let's test the condition explicitly based on the function logic: i + z_result[i] < len(s) AND s[z_result[i]] == s[i + z_result[i]]\n    s_long = \"ababa\" # len=5\n    # If i=1, z_result[1]=3 (prefix \"aba\" matches \"aba\")\n    # i + z_result[i] = 1 + 3 = 4. 4 < 5 (True).\n    # s[z_result[1]] = s[3] = 'b'\n    # s[i + z_result[1]] = s[4] = 'a'\n    # 'b' != 'a'. So go_",
+          "metrics": {
+            "tests_run": 10,
+            "tests_passed": 10,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_z_function_abracadabra_known_value",
+              "test_z_function_aaaa_known_value",
+              "test_z_function_zxxzxxz_known_value",
+              "test_z_function_empty_string",
+              "test_z_function_single_character",
+              "test_go_next_true_condition",
+              "test_go_next_false_condition_mismatch",
+              "test_go_next_false_condition_out_of_bounds",
+              "test_z_function_edge_case_empty_string",
+              "test_z_function_abab_example"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 71.43,
+            "branch_coverage": 66.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp4tzkuc4g\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 10 items\n\ntest_generated.py::test_z_function_abracadabra_known_value PASSED        [ 10%]\ntest_generated.py::test_z_function_aaaa_known_value PASSED               [ 20%]\ntest_generated.py::test_z_function_zxxzxxz_known_value PASSED            [ 30%]\ntest_generated.py::test_z_function_empty_string PASSED                   [ 40%]\ntest_generated.py::test_z_function_single_character PASSED               [ 50%]\ntest_generated.py::test_go_next_true_condition PASSED                    [ 60%]\ntest_generated.py::test_go_next_false_condition_mismatch PASSED          [ 70%]\ntest_generated.py::test_go_next_false_condition_",
+            "assertion_errors": "",
+            "missing_lines": [
+              72,
+              75,
+              77,
+              81,
+              82,
+              84
+            ],
+            "missing_branches": [
+              "77->81",
+              "77->84",
+              "81->77",
+              "81->82"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 51.35,
+            "killed": 19,
+            "survived": 17,
+            "timeout": 1,
+            "total_mutants": 37
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 8,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 8,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 71.43,
+          "cov_current": 71.43,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 8,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 10,
+          "cur_tests_passed": 10,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 2,
+          "cov_it1": 71.43,
+          "cov_current": 71.43,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

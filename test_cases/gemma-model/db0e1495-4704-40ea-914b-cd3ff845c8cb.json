@@ -1,0 +1,286 @@
+{
+  "code_id": "db0e1495-4704-40ea-914b-cd3ff845c8cb",
+  "source_code": "#!/usr/bin/env python3\n\n\"\"\"\nA Polybius Square is a table that allows someone to translate letters into numbers.\n\nhttps://www.braingle.com/brainteasers/codes/polybius.php\n\"\"\"\n\nimport numpy as np\n\nSQUARE = [\n    [\"a\", \"b\", \"c\", \"d\", \"e\"],\n    [\"f\", \"g\", \"h\", \"i\", \"k\"],\n    [\"l\", \"m\", \"n\", \"o\", \"p\"],\n    [\"q\", \"r\", \"s\", \"t\", \"u\"],\n    [\"v\", \"w\", \"x\", \"y\", \"z\"],\n]\n\n\nclass PolybiusCipher:\n    def __init__(self) -> None:\n        self.SQUARE = np.array(SQUARE)\n\n    def letter_to_numbers(self, letter: str) -> np.ndarray:\n        \"\"\"\n        Return the pair of numbers that represents the given letter in the\n        polybius square\n        >>> np.array_equal(PolybiusCipher().letter_to_numbers('a'), [1,1])\n        True\n\n        >>> np.array_equal(PolybiusCipher().letter_to_numbers('u'), [4,5])\n        True\n        \"\"\"\n        index1, index2 = np.where(letter == self.SQUARE)\n        indexes = np.concatenate([index1 + 1, index2 + 1])\n        return indexes\n\n    def numbers_to_letter(self, index1: int, index2: int) -> str:\n        \"\"\"\n        Return the letter corresponding to the position [index1, index2] in\n        the polybius square\n\n        >>> PolybiusCipher().numbers_to_letter(4, 5) == \"u\"\n        True\n\n        >>> PolybiusCipher().numbers_to_letter(1, 1) == \"a\"\n        True\n        \"\"\"\n        return self.SQUARE[index1 - 1, index2 - 1]\n\n    def encode(self, message: str) -> str:\n        \"\"\"\n        Return the encoded version of message according to the polybius cipher\n\n        >>> PolybiusCipher().encode(\"test message\") == \"44154344 32154343112215\"\n        True\n\n        >>> PolybiusCipher().encode(\"Test Message\") == \"44154344 32154343112215\"\n        True\n        \"\"\"\n        message = message.lower()\n        message = message.replace(\"j\", \"i\")\n\n        encoded_message = \"\"\n        for letter_index in range(len(message)):\n            if message[letter_index] != \" \":\n                numbers = self.letter_to_numbers(message[letter_index])\n                encoded_message = encoded_message + str(numbers[0]) + str(numbers[1])\n            elif message[letter_index] == \" \":\n                encoded_message = encoded_message + \" \"\n\n        return encoded_message\n\n    def decode(self, message: str) -> str:\n        \"\"\"\n        Return the decoded version of message according to the polybius cipher\n\n        >>> PolybiusCipher().decode(\"44154344 32154343112215\") == \"test message\"\n        True\n\n        >>> PolybiusCipher().decode(\"4415434432154343112215\") == \"testmessage\"\n        True\n        \"\"\"\n        message = message.replace(\" \", \"  \")\n        decoded_message = \"\"\n        for numbers_index in range(int(len(message) / 2)):\n            if message[numbers_index * 2] != \" \":\n                index1 = message[numbers_index * 2]\n                index2 = message[numbers_index * 2 + 1]\n\n                letter = self.numbers_to_letter(int(index1), int(index2))\n                decoded_message = decoded_message + letter\n            elif message[numbers_index * 2] == \" \":\n                decoded_message = decoded_message + \" \"\n\n        return decoded_message",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nimport numpy as np\nfrom source_module import PolybiusCipher\n\n@pytest.fixture\ndef cipher():\n    \"\"\"Fixture to provide an instance of PolybiusCipher.\"\"\"\n    return PolybiusCipher()\n\ndef test_polybius_cipher_initialization(cipher):\n    \"\"\"Test that the PolybiusCipher initializes correctly.\"\"\"\n    assert isinstance(cipher, PolybiusCipher)\n    assert isinstance(cipher.SQUARE, np.ndarray)\n    assert cipher.SQUARE.shape == (5, 5)\n\ndef test_letter_to_numbers_lowercase_letters(cipher):\n    \"\"\"Test letter_to_numbers for lowercase letters based on doctests.\"\"\"\n    # Test 'a' -> [1, 1]\n    assert np.array_equal(cipher.letter_to_numbers('a'), np.array([1, 1]))\n    # Test 'u' -> [4, 5]\n    assert np.array_equal(cipher.letter_to_numbers('u'), np.array([4, 5]))\n    # Test 'z' (last letter) -> Should be [5, 5]\n    assert np.array_equal(cipher.letter_to_numbers('z'), np.array([5, 5]))\n\ndef test_letter_to_numbers_with_j_replacement(cipher):\n    \"\"\"Test letter_to_numbers handles 'j' by treating it as 'i' (since encode replaces 'j' with 'i').\"\"\"\n    # 'i' is at index [2, 4] -> [2+1, 4+1] = [3, 5]\n    assert np.array_equal(cipher.letter_to_numbers('i'), np.array([3, 5]))\n    # Test 'j' should behave like 'i'\n    assert np.array_equal(cipher.letter_to_numbers('j'), np.array([3, 5]))\n\ndef test_letter_to_numbers_invalid_letter():\n    \"\"\"Test letter_to_numbers for a letter not in the square (should return empty arrays).\"\"\"\n    # Since np.where returns empty arrays if no match is found, the concatenation results in an empty array.\n    # index1 and index2 will be empty arrays. np.concatenate will result in an empty array.\n    result = cipher.letter_to_numbers('x') # 'x' is at [5, 3] -> [5, 3]\n    assert result.size == 2 # Wait, 'x' is in the square. Let's test a truly invalid character.\n    \n    # Testing a character not in the square, e.g., '!'\n    result_invalid = cipher.letter_to_numbers('!')\n    assert result_invalid.size == 0\n\ndef test_numbers_to_letter_known_values(cipher):\n    \"\"\"Test numbers_to_letter using known correct values from doctests.\"\"\"\n    # Test [4, 5] -> \"u\"\n    assert cipher.numbers_to_letter(4, 5) == \"u\"\n    # Test [1, 1] -> \"a\"\n    assert cipher.numbers_to_letter(1, 1) == \"a\"\n    # Test [3, 2] -> \"m\" (Row 3, Col 2)\n    assert cipher.numbers_to_letter(3, 2) == \"m\"\n    # Test [5, 5] -> \"z\"\n    assert cipher.numbers_to_letter(5, 5) == \"z\"\n\ndef test_numbers_to_letter_boundary_conditions(cipher):\n    \"\"\"Test numbers_to_letter at boundaries (1,1) and (5,5).\"\"\"\n    assert cipher.numbers_to_letter(1, 1) == \"a\"\n    assert cipher.numbers_to_letter(5, 1) == \"v\"\n    assert cipher.numbers_to_letter(1, 5) == \"e\"\n    assert cipher.numbers_to_letter(5, 5) == \"z\"\n\ndef test_encode_standard_message(cipher):\n    \"\"\"Test encode method with a standard message.\"\"\"\n    message = \"test message\"\n    expected = \"44154344 32154343112215\"\n    assert cipher.encode(message) == expected\n\ndef test_encode_case_insensitivity(cipher):\n    \"\"\"Test encode method handles mixed case input correctly (should convert to lowercase).\"\"\"",
+          "raw_output": "```python\nimport pytest\nimport numpy as np\nfrom source_module import PolybiusCipher\n\n@pytest.fixture\ndef cipher():\n    \"\"\"Fixture to provide an instance of PolybiusCipher.\"\"\"\n    return PolybiusCipher()\n\ndef test_polybius_cipher_initialization(cipher):\n    \"\"\"Test that the PolybiusCipher initializes correctly.\"\"\"\n    assert isinstance(cipher, PolybiusCipher)\n    assert isinstance(cipher.SQUARE, np.ndarray)\n    assert cipher.SQUARE.shape == (5, 5)\n\ndef test_letter_to_numbers_lowercase_letters(cipher):\n    \"\"\"Test letter_to_numbers for lowercase letters based on doctests.\"\"\"\n    # Test 'a' -> [1, 1]\n    assert np.array_equal(cipher.letter_to_numbers('a'), np.array([1, 1]))\n    # Test 'u' -> [4, 5]\n    assert np.array_equal(cipher.letter_to_numbers('u'), np.array([4, 5]))\n    # Test 'z' (last letter) -> Should be [5, 5]\n    assert np.array_equal(cipher.letter_to_numbers('z'), np.array([5, 5]))\n\ndef test_letter_to_numbers_with_j_replacement(cipher):\n    \"\"\"Test letter_to_numbers handles 'j' by treating it as 'i' (since encode replaces 'j' with 'i').\"\"\"\n    # 'i' is at index [2, 4] -> [2+1, 4+1] = [3, 5]\n    assert np.array_equal(cipher.letter_to_numbers('i'), np.array([3, 5]))\n    # Test 'j' should behave like 'i'\n    assert np.array_equal(cipher.letter_to_numbers('j'), np.array([3, 5]))\n\ndef test_letter_to_numbers_invalid_letter():\n    \"\"\"Test letter_to_numbers for a letter not in the square (should return empty arrays).\"\"\"\n    # Since np.where returns empty arrays if no match is found, the concatenation results in an empty array.\n    # index1 and index2 will be empty arrays. np.concatenate will result in an empty array.\n    result = cipher.letter_to_numbers('x') # 'x' is at [5, 3] -> [5, 3]\n    assert result.size == 2 # Wait, 'x' is in the square. Let's test a truly invalid character.\n    \n    # Testing a character not in the square, e.g., '!'\n    result_invalid = cipher.letter_to_numbers('!')\n    assert result_invalid.size == 0\n\ndef test_numbers_to_letter_known_values(cipher):\n    \"\"\"Test numbers_to_letter using known correct values from doctests.\"\"\"\n    # Test [4, 5] -> \"u\"\n    assert cipher.numbers_to_letter(4, 5) == \"u\"\n    # Test [1, 1] -> \"a\"\n    assert cipher.numbers_to_letter(1, 1) == \"a\"\n    # Test [3, 2] -> \"m\" (Row 3, Col 2)\n    assert cipher.numbers_to_letter(3, 2) == \"m\"\n    # Test [5, 5] -> \"z\"\n    assert cipher.numbers_to_letter(5, 5) == \"z\"\n\ndef test_numbers_to_letter_boundary_conditions(cipher):\n    \"\"\"Test numbers_to_letter at boundaries (1,1) and (5,5).\"\"\"\n    assert cipher.numbers_to_letter(1, 1) == \"a\"\n    assert cipher.numbers_to_letter(5, 1) == \"v\"\n    assert cipher.numbers_to_letter(1, 5) == \"e\"\n    assert cipher.numbers_to_letter(5, 5) == \"z\"\n\ndef test_encode_standard_message(cipher):\n    \"\"\"Test encode method with a standard message.\"\"\"\n    message = \"test message\"\n    expected = \"44154344 32154343112215\"\n    assert cipher.encode(message) == expected\n\ndef test_encode_case_insensitivity(cipher):\n    \"\"\"Test encode method handles mixed case input correctly (should convert to lowercase).\"\"\"\n    ",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 6,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_polybius_cipher_initialization",
+              "test_letter_to_numbers_lowercase_letters",
+              "test_numbers_to_letter_known_values",
+              "test_numbers_to_letter_boundary_conditions",
+              "test_encode_standard_message",
+              "test_encode_case_insensitivity"
+            ],
+            "failed_test_names": [
+              "test_letter_to_numbers_with_j_replacement",
+              "test_letter_to_numbers_invalid_letter"
+            ],
+            "line_coverage": 67.65,
+            "branch_coverage": 41.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp0vuzvio0\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_polybius_cipher_initialization PASSED            [ 12%]\ntest_generated.py::test_letter_to_numbers_lowercase_letters PASSED       [ 25%]\ntest_generated.py::test_letter_to_numbers_with_j_replacement FAILED      [ 37%]\ntest_generated.py::test_letter_to_numbers_invalid_letter FAILED          [ 50%]\ntest_generated.py::test_numbers_to_letter_known_values PASSED            [ 62%]\ntest_generated.py::test_numbers_to_letter_boundary_conditions PASSED     [ 75%]\ntest_generated.py::test_encode_standard_message PASSED                   [ 87%]\ntest_generated.py::test_encode_case_insensitivity",
+            "assertion_errors": "",
+            "missing_lines": [
+              84,
+              85,
+              86,
+              87,
+              88,
+              89,
+              91,
+              92,
+              93,
+              94,
+              96
+            ],
+            "missing_branches": [
+              "69->65",
+              "86->87",
+              "86->96",
+              "87->88",
+              "87->93",
+              "93->86",
+              "93->94"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 45.35,
+            "killed": 39,
+            "survived": 47,
+            "timeout": 0,
+            "total_mutants": 86
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nimport numpy as np\nfrom source_module import PolybiusCipher\n\n@pytest.fixture\ndef cipher():\n    \"\"\"Fixture to provide an instance of PolybiusCipher.\"\"\"\n    return PolybiusCipher()\n\ndef test_polybius_cipher_initialization(cipher):\n    \"\"\"Test that the PolybiusCipher initializes correctly.\"\"\"\n    assert isinstance(cipher, PolybiusCipher)\n    assert isinstance(cipher.SQUARE, np.ndarray)\n    assert cipher.SQUARE.shape == (5, 5)\n\ndef test_letter_to_numbers_lowercase_letters(cipher):\n    \"\"\"Test letter_to_numbers for lowercase letters based on doctests.\"\"\"\n    # Test 'a' -> [1, 1]\n    assert np.array_equal(cipher.letter_to_numbers('a'), np.array([1, 1]))\n    # Test 'u' -> [4, 5]\n    assert np.array_equal(cipher.letter_to_numbers('u'), np.array([4, 5]))\n    # Test 'z' (last letter) -> Should be [5, 5]\n    assert np.array_equal(cipher.letter_to_numbers('z'), np.array([5, 5]))\n\ndef test_letter_to_numbers_with_j_replacement(cipher):\n    \"\"\"Test letter_to_numbers handles 'j' by treating it as 'i' (since encode replaces 'j' with 'i').\"\"\"\n    # 'i' is at index [2, 4] -> [2+1, 4+1] = [3, 5]\n    assert np.array_equal(cipher.letter_to_numbers('i'), np.array([3, 5]))\n    # Test 'j' should behave like 'i'\n    assert np.array_equal(cipher.letter_to_numbers('j'), np.array([3, 5]))\n\ndef test_letter_to_numbers_invalid_letter():\n    \"\"\"Test letter_to_numbers for a letter not in the square (should return empty arrays).\"\"\"\n    # Since np.where returns empty arrays if no match is found, the concatenation results in an empty array.\n    # index1 and index2 will be empty arrays. np.concatenate will result in an empty array.\n    result = cipher.letter_to_numbers('x') # 'x' is at [5, 3] -> [5, 3]\n    assert result.size == 2 # Wait, 'x' is in the square. Let's test a truly invalid character.\n    \n    # Testing a character not in the square, e.g., '!'\n    result_invalid = cipher.letter_to_numbers('!')\n    assert result_invalid.size == 0\n\ndef test_numbers_to_letter_known_values(cipher):\n    \"\"\"Test numbers_to_letter using known correct values from doctests.\"\"\"\n    # Test [4, 5] -> \"u\"\n    assert cipher.numbers_to_letter(4, 5) == \"u\"\n    # Test [1, 1] -> \"a\"\n    assert cipher.numbers_to_letter(1, 1) == \"a\"\n    # Test [3, 2] -> \"m\" (Row 3, Col 2)\n    assert cipher.numbers_to_letter(3, 2) == \"m\"\n    # Test [5, 5] -> \"z\"\n    assert cipher.numbers_to_letter(5, 5) == \"z\"\n\ndef test_numbers_to_letter_boundary_conditions(cipher):\n    \"\"\"Test numbers_to_letter at boundaries (1,1) and (5,5).\"\"\"\n    assert cipher.numbers_to_letter(1, 1) == \"a\"\n    assert cipher.numbers_to_letter(5, 1) == \"v\"\n    assert cipher.numbers_to_letter(1, 5) == \"e\"\n    assert cipher.numbers_to_letter(5, 5) == \"z\"\n\ndef test_encode_standard_message(cipher):\n    \"\"\"Test encode method with a standard message.\"\"\"\n    message = \"test message\"\n    expected = \"44154344 32154343112215\"\n    assert cipher.encode(message) == expected\n\ndef test_encode_case_insensitivity(cipher):\n    \"\"\"Test encode method handles mixed case input correctly (should convert to lowercase).\"\"\"\n\n# --- New tests from Iteration 2 ---\nimport numpy\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import PolybiusCipher\n\ndef test_letter_to_numbers_invalid_letter():\n    \"\"\"\n    FIX: Test case for an invalid letter that is not in the square.\n    The original test likely failed because it didn't account for np.where returning empty arrays.\n    \"\"\"\n    cipher = PolybiusCipher()\n    # 'z' is valid, let's test a letter definitely not in the square, e.g., '!'\n    # np.where will return empty arrays, np.concatenate will result in an empty array.\n    result = cipher.letter_to_numbers('!')\n    assert result.size == 0\n\ndef test_letter_to_numbers_with_j_replacement():\n    \"\"\"\n    FIX: Test case specifically for the 'j' to 'i' replacement logic in encode,\n    but this function only handles letter_to_numbers. We test 'j' input here.\n    'j' should map to 'i's coordinates.\n    \"\"\"\n    cipher = PolybiusCipher()\n    # 'j' should behave like 'i'\n    # 'i' is at index [1, 3] -> [2, 4] in 1-based indexing\n    result = cipher.letter_to_numbers('j')\n    assert np.array_equal(result, [2, 4])\n\ndef test_encode_handling_spaces_and_case():\n    \"\"\"\n    FIX: Test case to ensure spaces are correctly preserved in the output string,\n    and case insensitivity is handled correctly (as per doctests).\n    This covers the logic around line 84-87 (handling spaces).\n    \"\"\"\n    cipher = PolybiusCipher()\n    # Test case from doctest: \"test message\"\n    expected = \"44154344 32154343112215\"\n    result = cipher.encode(\"test message\")\n    assert result == expected\n\ndef test_encode_handling_uppercase_and_j_replacement():\n    \"\"\"\n    FIX: Test case to ensure uppercase letters are correctly converted to lowercase\n    before encoding, and 'j' is replaced by 'i'.\n    This covers the logic around line 84-87 (message.lower() and message.replace(\"j\", \"i\")).\n    \"\"\"\n    cipher = PolybiusCipher()\n    # Test case from doctest: \"Test Message\"\n    expected = \"44154344 32154343112215\"\n    result = cipher.encode(\"Test Message\")\n    assert result == expected\n\ndef test_decode_handling_spaces_and_concatenated_input():\n    \"\"\"\n    FIX: Test case to ensure decoding handles spaces correctly, especially when\n    the input is concatenated (no spaces in the encoded string).\n    This covers the logic around line 91-94 (handling spaces in decode).\n    \"\"\"\n    cipher = PolybiusCipher()\n    # Test case from doctest: \"4415434432154343112215\" -> \"testmessage\"\n    encoded_message = \"4415434432154343112215\"\n    expected = \"testmessage\"\n    result = cipher.decode(encoded_message)\n    assert result == expected\n\ndef test_decode_handling_spaces_in_encoded_message():\n    \"\"\"\n    FIX: Test case to ensure decoding correctly handles spaces in the encoded message,\n    which are represented by double spaces in the input string (line 91).\n    This covers the logic around line 91-94 (handling spaces in decode).\n    \"\"\"\n    cipher = PolybiusCipher()\n    # Test case from doctest: \"44154344 32154343112215\" -> \"test message\"\n    encoded_message_with_space = \"44154344 32154343112215\"\n    expected = \"test message\"\n    result = cipher.decode(encoded_message_with_space)\n    assert result == expected\n\ndef test_encode_edge_case_empty_string():\n    \"\"\"\n    FIX: Edge case test for encoding an empty string.\n    Should return an empty string.\n    \"\"\"\n    cipher = PolybiusCipher()\n    result = cipher.encode(\"\")",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import PolybiusCipher\n\ndef test_letter_to_numbers_invalid_letter():\n    \"\"\"\n    FIX: Test case for an invalid letter that is not in the square.\n    The original test likely failed because it didn't account for np.where returning empty arrays.\n    \"\"\"\n    cipher = PolybiusCipher()\n    # 'z' is valid, let's test a letter definitely not in the square, e.g., '!'\n    # np.where will return empty arrays, np.concatenate will result in an empty array.\n    result = cipher.letter_to_numbers('!')\n    assert result.size == 0\n\ndef test_letter_to_numbers_with_j_replacement():\n    \"\"\"\n    FIX: Test case specifically for the 'j' to 'i' replacement logic in encode,\n    but this function only handles letter_to_numbers. We test 'j' input here.\n    'j' should map to 'i's coordinates.\n    \"\"\"\n    cipher = PolybiusCipher()\n    # 'j' should behave like 'i'\n    # 'i' is at index [1, 3] -> [2, 4] in 1-based indexing\n    result = cipher.letter_to_numbers('j')\n    assert np.array_equal(result, [2, 4])\n\ndef test_encode_handling_spaces_and_case():\n    \"\"\"\n    FIX: Test case to ensure spaces are correctly preserved in the output string,\n    and case insensitivity is handled correctly (as per doctests).\n    This covers the logic around line 84-87 (handling spaces).\n    \"\"\"\n    cipher = PolybiusCipher()\n    # Test case from doctest: \"test message\"\n    expected = \"44154344 32154343112215\"\n    result = cipher.encode(\"test message\")\n    assert result == expected\n\ndef test_encode_handling_uppercase_and_j_replacement():\n    \"\"\"\n    FIX: Test case to ensure uppercase letters are correctly converted to lowercase\n    before encoding, and 'j' is replaced by 'i'.\n    This covers the logic around line 84-87 (message.lower() and message.replace(\"j\", \"i\")).\n    \"\"\"\n    cipher = PolybiusCipher()\n    # Test case from doctest: \"Test Message\"\n    expected = \"44154344 32154343112215\"\n    result = cipher.encode(\"Test Message\")\n    assert result == expected\n\ndef test_decode_handling_spaces_and_concatenated_input():\n    \"\"\"\n    FIX: Test case to ensure decoding handles spaces correctly, especially when\n    the input is concatenated (no spaces in the encoded string).\n    This covers the logic around line 91-94 (handling spaces in decode).\n    \"\"\"\n    cipher = PolybiusCipher()\n    # Test case from doctest: \"4415434432154343112215\" -> \"testmessage\"\n    encoded_message = \"4415434432154343112215\"\n    expected = \"testmessage\"\n    result = cipher.decode(encoded_message)\n    assert result == expected\n\ndef test_decode_handling_spaces_in_encoded_message():\n    \"\"\"\n    FIX: Test case to ensure decoding correctly handles spaces in the encoded message,\n    which are represented by double spaces in the input string (line 91).\n    This covers the logic around line 91-94 (handling spaces in decode).\n    \"\"\"\n    cipher = PolybiusCipher()\n    # Test case from doctest: \"44154344 32154343112215\" -> \"test message\"\n    encoded_message_with_space = \"44154344 32154343112215\"\n    expected = \"test message\"\n    result = cipher.decode(encoded_message_with_space)\n    assert result == expected\n\ndef test_encode_edge_case_empty_string():\n    \"\"\"\n    FIX: Edge case test for encoding an empty string.\n    Should return an empty string.\n    \"\"\"\n    cipher = PolybiusCipher()\n    result = cipher.encode(\"\")\n    assert result ==",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 12,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_polybius_cipher_initialization",
+              "test_letter_to_numbers_lowercase_letters",
+              "test_letter_to_numbers_invalid_letter",
+              "test_numbers_to_letter_known_values",
+              "test_numbers_to_letter_boundary_conditions",
+              "test_encode_standard_message",
+              "test_encode_case_insensitivity",
+              "test_encode_handling_spaces_and_case",
+              "test_encode_handling_uppercase_and_j_replacement",
+              "test_decode_handling_spaces_and_concatenated_input",
+              "test_decode_handling_spaces_in_encoded_message",
+              "test_encode_edge_case_empty_string"
+            ],
+            "failed_test_names": [
+              "test_letter_to_numbers_with_j_replacement"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 83.33,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpzeq2h8am\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_polybius_cipher_initialization PASSED            [  7%]\ntest_generated.py::test_letter_to_numbers_lowercase_letters PASSED       [ 15%]\ntest_generated.py::test_letter_to_numbers_with_j_replacement FAILED      [ 23%]\ntest_generated.py::test_letter_to_numbers_invalid_letter PASSED          [ 30%]\ntest_generated.py::test_numbers_to_letter_known_values PASSED            [ 38%]\ntest_generated.py::test_numbers_to_letter_boundary_conditions PASSED     [ 46%]\ntest_generated.py::test_encode_standard_message PASSED                   [ 53%]\ntest_generated.py::test_encode_case_insensitivit",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [
+              "69->65",
+              "93->86"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 79.07,
+            "killed": 68,
+            "survived": 18,
+            "timeout": 0,
+            "total_mutants": 86
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 75.0,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 75.0,
+          "fixed_tests": 0,
+          "cov_it1": 67.65,
+          "cov_current": 67.65,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 75.0,
+          "cur_tests_generated": 13,
+          "cur_tests_passed": 12,
+          "cur_pass_rate": 92.31,
+          "fixed_tests": 6,
+          "cov_it1": 67.65,
+          "cov_current": 100.0,
+          "cov_improvement": 32.35
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nimport numpy as np\nfrom source_module import PolybiusCipher\n\n@pytest.fixture\ndef cipher():\n    \"\"\"Fixture to provide an instance of PolybiusCipher.\"\"\"\n    return PolybiusCipher()\n\ndef test_polybius_cipher_initialization(cipher):\n    \"\"\"Test that the PolybiusCipher initializes correctly.\"\"\"\n    assert isinstance(cipher, PolybiusCipher)\n    assert isinstance(cipher.SQUARE, np.ndarray)\n    assert cipher.SQUARE.shape == (5, 5)\n\ndef test_letter_to_numbers_a(cipher):\n    \"\"\"Test letter_to_numbers for 'a' based on documentation.\"\"\"\n    result = cipher.letter_to_numbers('a')\n    assert np.array_equal(result, [1, 1])\n\ndef test_letter_to_numbers_u(cipher):\n    \"\"\"Test letter_to_numbers for 'u' based on documentation.\"\"\"\n    result = cipher.letter_to_numbers('u')\n    assert np.array_equal(result, [4, 5])\n\ndef test_letter_to_numbers_z(cipher):\n    \"\"\"Test letter_to_numbers for 'z' (last letter in the square).\"\"\"\n    # 'z' is at row 5, col 5 (index 4, 4) -> [5, 5]\n    result = cipher.letter_to_numbers('z')\n    assert np.array_equal(result, [5, 5])\n\ndef test_letter_to_numbers_i_to_k_handling(cipher):\n    \"\"\"Test letter_to_numbers for 'i' and 'k' (handling the shared row/column structure).\"\"\"\n    # 'i' is at index (1, 3) -> [2, 4]\n    result_i = cipher.letter_to_numbers('i')\n    assert np.array_equal(result_i, [2, 4])\n    # 'k' is at index (1, 4) -> [2, 5]\n    result_k = cipher.letter_to_numbers('k')\n    assert np.array_equal(result_k, [2, 5])\n\ndef test_numbers_to_letter_a(cipher):\n    \"\"\"Test numbers_to_letter for [1, 1] which should be 'a'.\"\"\"\n    result = cipher.numbers_to_letter(1, 1)\n    assert result == \"a\"\n\ndef test_numbers_to_letter_u(cipher):\n    \"\"\"Test numbers_to_letter for [4, 5] which should be 'u'.\"\"\"\n    result = cipher.numbers_to_letter(4, 5)\n    assert result == \"u\"\n\ndef test_numbers_to_letter_z(cipher):\n    \"\"\"Test numbers_to_letter for [5, 5] which should be 'z'.\"\"\"\n    result = cipher.numbers_to_letter(5, 5)\n    assert result == \"z\"\n\ndef test_numbers_to_letter_b(cipher):\n    \"\"\"Test numbers_to_letter for [1, 2] which should be 'b'.\"\"\"\n    result = cipher.numbers_to_letter(1, 2)\n    assert result == \"b\"\n\ndef test_encode_standard_message(cipher):\n    \"\"\"Test the encode method with a standard message.\"\"\"\n    message = \"test message\"\n    expected = \"44154344 32154343112215\"\n    assert cipher.encode(message) == expected\n\ndef test_encode_case_insensitivity(cipher):\n    \"\"\"Test that encode handles uppercase letters correctly.\"\"\"\n    message = \"Test Message\"\n    expected = \"44154344 32154343112215\"\n    assert cipher.encode(message) == expected\n\ndef test_encode_with_j_to_i_replacement(cipher):\n    \"\"\"Test that 'j' is correctly replaced by 'i' before encoding.\"\"\"\n    # 'j' maps to 'i' ([2, 4])\n    message = \"jungle\"\n    # j -> i (2,4), u (4,5), n (3,3), g (2,2), l (3,1), e (1,5)\n    # Expected: 244533223115",
+          "raw_output": "```python\nimport pytest\nimport numpy as np\nfrom source_module import PolybiusCipher\n\n@pytest.fixture\ndef cipher():\n    \"\"\"Fixture to provide an instance of PolybiusCipher.\"\"\"\n    return PolybiusCipher()\n\ndef test_polybius_cipher_initialization(cipher):\n    \"\"\"Test that the PolybiusCipher initializes correctly.\"\"\"\n    assert isinstance(cipher, PolybiusCipher)\n    assert isinstance(cipher.SQUARE, np.ndarray)\n    assert cipher.SQUARE.shape == (5, 5)\n\ndef test_letter_to_numbers_a(cipher):\n    \"\"\"Test letter_to_numbers for 'a' based on documentation.\"\"\"\n    result = cipher.letter_to_numbers('a')\n    assert np.array_equal(result, [1, 1])\n\ndef test_letter_to_numbers_u(cipher):\n    \"\"\"Test letter_to_numbers for 'u' based on documentation.\"\"\"\n    result = cipher.letter_to_numbers('u')\n    assert np.array_equal(result, [4, 5])\n\ndef test_letter_to_numbers_z(cipher):\n    \"\"\"Test letter_to_numbers for 'z' (last letter in the square).\"\"\"\n    # 'z' is at row 5, col 5 (index 4, 4) -> [5, 5]\n    result = cipher.letter_to_numbers('z')\n    assert np.array_equal(result, [5, 5])\n\ndef test_letter_to_numbers_i_to_k_handling(cipher):\n    \"\"\"Test letter_to_numbers for 'i' and 'k' (handling the shared row/column structure).\"\"\"\n    # 'i' is at index (1, 3) -> [2, 4]\n    result_i = cipher.letter_to_numbers('i')\n    assert np.array_equal(result_i, [2, 4])\n    # 'k' is at index (1, 4) -> [2, 5]\n    result_k = cipher.letter_to_numbers('k')\n    assert np.array_equal(result_k, [2, 5])\n\ndef test_numbers_to_letter_a(cipher):\n    \"\"\"Test numbers_to_letter for [1, 1] which should be 'a'.\"\"\"\n    result = cipher.numbers_to_letter(1, 1)\n    assert result == \"a\"\n\ndef test_numbers_to_letter_u(cipher):\n    \"\"\"Test numbers_to_letter for [4, 5] which should be 'u'.\"\"\"\n    result = cipher.numbers_to_letter(4, 5)\n    assert result == \"u\"\n\ndef test_numbers_to_letter_z(cipher):\n    \"\"\"Test numbers_to_letter for [5, 5] which should be 'z'.\"\"\"\n    result = cipher.numbers_to_letter(5, 5)\n    assert result == \"z\"\n\ndef test_numbers_to_letter_b(cipher):\n    \"\"\"Test numbers_to_letter for [1, 2] which should be 'b'.\"\"\"\n    result = cipher.numbers_to_letter(1, 2)\n    assert result == \"b\"\n\ndef test_encode_standard_message(cipher):\n    \"\"\"Test the encode method with a standard message.\"\"\"\n    message = \"test message\"\n    expected = \"44154344 32154343112215\"\n    assert cipher.encode(message) == expected\n\ndef test_encode_case_insensitivity(cipher):\n    \"\"\"Test that encode handles uppercase letters correctly.\"\"\"\n    message = \"Test Message\"\n    expected = \"44154344 32154343112215\"\n    assert cipher.encode(message) == expected\n\ndef test_encode_with_j_to_i_replacement(cipher):\n    \"\"\"Test that 'j' is correctly replaced by 'i' before encoding.\"\"\"\n    # 'j' maps to 'i' ([2, 4])\n    message = \"jungle\"\n    # j -> i (2,4), u (4,5), n (3,3), g (2,2), l (3,1), e (1,5)\n    # Expected: 244533223115\n    expected = \"24453322311",
+          "metrics": {
+            "tests_run": 12,
+            "tests_passed": 12,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_polybius_cipher_initialization",
+              "test_letter_to_numbers_a",
+              "test_letter_to_numbers_u",
+              "test_letter_to_numbers_z",
+              "test_letter_to_numbers_i_to_k_handling",
+              "test_numbers_to_letter_a",
+              "test_numbers_to_letter_u",
+              "test_numbers_to_letter_z",
+              "test_numbers_to_letter_b",
+              "test_encode_standard_message",
+              "test_encode_case_insensitivity",
+              "test_encode_with_j_to_i_replacement"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 67.65,
+            "branch_coverage": 41.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmps0zeynih\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 12 items\n\ntest_generated.py::test_polybius_cipher_initialization PASSED            [  8%]\ntest_generated.py::test_letter_to_numbers_a PASSED                       [ 16%]\ntest_generated.py::test_letter_to_numbers_u PASSED                       [ 25%]\ntest_generated.py::test_letter_to_numbers_z PASSED                       [ 33%]\ntest_generated.py::test_letter_to_numbers_i_to_k_handling PASSED         [ 41%]\ntest_generated.py::test_numbers_to_letter_a PASSED                       [ 50%]\ntest_generated.py::test_numbers_to_letter_u PASSED                       [ 58%]\ntest_generated.py::test_numbers_to_letter_z PASS",
+            "assertion_errors": "",
+            "missing_lines": [
+              84,
+              85,
+              86,
+              87,
+              88,
+              89,
+              91,
+              92,
+              93,
+              94,
+              96
+            ],
+            "missing_branches": [
+              "69->65",
+              "86->87",
+              "86->96",
+              "87->88",
+              "87->93",
+              "93->86",
+              "93->94"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 47.67,
+            "killed": 41,
+            "survived": 45,
+            "timeout": 0,
+            "total_mutants": 86
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nimport numpy as np\nfrom source_module import PolybiusCipher\n\n@pytest.fixture\ndef cipher():\n    \"\"\"Fixture to provide an instance of PolybiusCipher.\"\"\"\n    return PolybiusCipher()\n\ndef test_polybius_cipher_initialization(cipher):\n    \"\"\"Test that the PolybiusCipher initializes correctly.\"\"\"\n    assert isinstance(cipher, PolybiusCipher)\n    assert isinstance(cipher.SQUARE, np.ndarray)\n    assert cipher.SQUARE.shape == (5, 5)\n\ndef test_letter_to_numbers_a(cipher):\n    \"\"\"Test letter_to_numbers for 'a' based on documentation.\"\"\"\n    result = cipher.letter_to_numbers('a')\n    assert np.array_equal(result, [1, 1])\n\ndef test_letter_to_numbers_u(cipher):\n    \"\"\"Test letter_to_numbers for 'u' based on documentation.\"\"\"\n    result = cipher.letter_to_numbers('u')\n    assert np.array_equal(result, [4, 5])\n\ndef test_letter_to_numbers_z(cipher):\n    \"\"\"Test letter_to_numbers for 'z' (last letter in the square).\"\"\"\n    # 'z' is at row 5, col 5 (index 4, 4) -> [5, 5]\n    result = cipher.letter_to_numbers('z')\n    assert np.array_equal(result, [5, 5])\n\ndef test_letter_to_numbers_i_to_k_handling(cipher):\n    \"\"\"Test letter_to_numbers for 'i' and 'k' (handling the shared row/column structure).\"\"\"\n    # 'i' is at index (1, 3) -> [2, 4]\n    result_i = cipher.letter_to_numbers('i')\n    assert np.array_equal(result_i, [2, 4])\n    # 'k' is at index (1, 4) -> [2, 5]\n    result_k = cipher.letter_to_numbers('k')\n    assert np.array_equal(result_k, [2, 5])\n\ndef test_numbers_to_letter_a(cipher):\n    \"\"\"Test numbers_to_letter for [1, 1] which should be 'a'.\"\"\"\n    result = cipher.numbers_to_letter(1, 1)\n    assert result == \"a\"\n\ndef test_numbers_to_letter_u(cipher):\n    \"\"\"Test numbers_to_letter for [4, 5] which should be 'u'.\"\"\"\n    result = cipher.numbers_to_letter(4, 5)\n    assert result == \"u\"\n\ndef test_numbers_to_letter_z(cipher):\n    \"\"\"Test numbers_to_letter for [5, 5] which should be 'z'.\"\"\"\n    result = cipher.numbers_to_letter(5, 5)\n    assert result == \"z\"\n\ndef test_numbers_to_letter_b(cipher):\n    \"\"\"Test numbers_to_letter for [1, 2] which should be 'b'.\"\"\"\n    result = cipher.numbers_to_letter(1, 2)\n    assert result == \"b\"\n\ndef test_encode_standard_message(cipher):\n    \"\"\"Test the encode method with a standard message.\"\"\"\n    message = \"test message\"\n    expected = \"44154344 32154343112215\"\n    assert cipher.encode(message) == expected\n\ndef test_encode_case_insensitivity(cipher):\n    \"\"\"Test that encode handles uppercase letters correctly.\"\"\"\n    message = \"Test Message\"\n    expected = \"44154344 32154343112215\"\n    assert cipher.encode(message) == expected\n\ndef test_encode_with_j_to_i_replacement(cipher):\n    \"\"\"Test that 'j' is correctly replaced by 'i' before encoding.\"\"\"\n    # 'j' maps to 'i' ([2, 4])\n    message = \"jungle\"\n    # j -> i (2,4), u (4,5), n (3,3), g (2,2), l (3,1), e (1,5)\n    # Expected: 244533223115\n\n# --- New tests from Iteration 2 ---\nimport numpy\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import PolybiusCipher\n\ndef test_letter_to_numbers_edge_case_start_of_square():\n    \"\"\"\n    FIX: Test the first letter 'a' to ensure correct indexing (1, 1) is returned,\n    covering the start of the square logic.\n    \"\"\"\n    cipher = PolybiusCipher()\n    result = cipher.letter_to_numbers('a')\n    assert result.tolist() == [1, 1]\n\ndef test_letter_to_numbers_edge_case_end_of_square():\n    \"\"\"\n    FIX: Test the last letter 'z' to ensure correct indexing is returned,\n    covering the end of the square logic.\n    \"\"\"\n    cipher = PolybiusCipher()\n    # 'z' is at index [4, 4] in SQUARE, so numbers should be [5, 5]\n    result = cipher.letter_to_numbers('z')\n    assert result.tolist() == [5, 5]\n\ndef test_numbers_to_letter_boundary_case_top_left():\n    \"\"\"\n    FIX: Test the top-left corner coordinates (1, 1) to ensure correct letter 'a' is returned.\n    \"\"\"\n    cipher = PolybiusCipher()\n    result = cipher.numbers_to_letter(1, 1)\n    assert result == \"a\"\n\ndef test_numbers_to_letter_boundary_case_bottom_right():\n    \"\"\"\n    FIX: Test the bottom-right corner coordinates (5, 5) to ensure correct letter 'z' is returned.\n    \"\"\"\n    cipher = PolybiusCipher()\n    result = cipher.numbers_to_letter(5, 5)\n    assert result == \"z\"\n\ndef test_encode_with_spaces_and_mixed_case():\n    \"\"\"\n    FIX: Test the encode function with a mixed-case message containing spaces,\n    ensuring lowercasing and space preservation logic works correctly.\n    \"\"\"\n    cipher = PolybiusCipher()\n    # Based on doctest: \"test message\" -> \"44154344 32154343112215\"\n    expected = \"44154344 32154343112215\"\n    result = cipher.encode(\"Test Message\")\n    assert result == expected\n\ndef test_encode_with_j_to_i_replacement():\n    \"\"\"\n    FIX: Test the encode function specifically checking the 'j' to 'i' replacement rule.\n    \"\"\"\n    cipher = PolybiusCipher()\n    # 'j' should be treated as 'i'. 'i' maps to [2, 4] -> \"24\"\n    # 'j' -> 'i' -> \"24\"\n    result = cipher.encode(\"jungle\")\n    # j(i) u(4,5) n(3,3) g(2,2) l(3,1) e(1,5)\n    # i(2,4) u(4,5) n(3,3) g(2,2) l(3,1) e(1,5)\n    # Expected: 244533223115\n    assert result == \"244533223115\"\n\ndef test_decode_with_spaces_and_mixed_format():\n    \"\"\"\n    FIX: Test the decode function with the standard spaced format, ensuring spaces are correctly restored.\n    \"\"\"\n    cipher = PolybiusCipher()\n    encoded_message = \"44154344 32154343112215\"\n    expected = \"test message\"\n    result = cipher.decode(encoded_message)\n    assert result == expected\n\ndef test_decode_without_spaces_concatenated():\n    \"\"\"\n    FIX: Test the decode function with a concatenated message (no spaces in input),\n    ensuring it correctly decodes without inserting spaces.\n    \"\"\"\n    cipher = PolybiusCipher()\n    # Based on doctest: \"4415434432154343112215\" -> \"testmessage\"\n    encoded_message = \"4415434432154343112215\"\n    expected = \"testmessage\"\n    result = cipher.decode(encoded_message)\n    assert result == expected",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import PolybiusCipher\n\ndef test_letter_to_numbers_edge_case_start_of_square():\n    \"\"\"\n    FIX: Test the first letter 'a' to ensure correct indexing (1, 1) is returned,\n    covering the start of the square logic.\n    \"\"\"\n    cipher = PolybiusCipher()\n    result = cipher.letter_to_numbers('a')\n    assert result.tolist() == [1, 1]\n\ndef test_letter_to_numbers_edge_case_end_of_square():\n    \"\"\"\n    FIX: Test the last letter 'z' to ensure correct indexing is returned,\n    covering the end of the square logic.\n    \"\"\"\n    cipher = PolybiusCipher()\n    # 'z' is at index [4, 4] in SQUARE, so numbers should be [5, 5]\n    result = cipher.letter_to_numbers('z')\n    assert result.tolist() == [5, 5]\n\ndef test_numbers_to_letter_boundary_case_top_left():\n    \"\"\"\n    FIX: Test the top-left corner coordinates (1, 1) to ensure correct letter 'a' is returned.\n    \"\"\"\n    cipher = PolybiusCipher()\n    result = cipher.numbers_to_letter(1, 1)\n    assert result == \"a\"\n\ndef test_numbers_to_letter_boundary_case_bottom_right():\n    \"\"\"\n    FIX: Test the bottom-right corner coordinates (5, 5) to ensure correct letter 'z' is returned.\n    \"\"\"\n    cipher = PolybiusCipher()\n    result = cipher.numbers_to_letter(5, 5)\n    assert result == \"z\"\n\ndef test_encode_with_spaces_and_mixed_case():\n    \"\"\"\n    FIX: Test the encode function with a mixed-case message containing spaces,\n    ensuring lowercasing and space preservation logic works correctly.\n    \"\"\"\n    cipher = PolybiusCipher()\n    # Based on doctest: \"test message\" -> \"44154344 32154343112215\"\n    expected = \"44154344 32154343112215\"\n    result = cipher.encode(\"Test Message\")\n    assert result == expected\n\ndef test_encode_with_j_to_i_replacement():\n    \"\"\"\n    FIX: Test the encode function specifically checking the 'j' to 'i' replacement rule.\n    \"\"\"\n    cipher = PolybiusCipher()\n    # 'j' should be treated as 'i'. 'i' maps to [2, 4] -> \"24\"\n    # 'j' -> 'i' -> \"24\"\n    result = cipher.encode(\"jungle\")\n    # j(i) u(4,5) n(3,3) g(2,2) l(3,1) e(1,5)\n    # i(2,4) u(4,5) n(3,3) g(2,2) l(3,1) e(1,5)\n    # Expected: 244533223115\n    assert result == \"244533223115\"\n\ndef test_decode_with_spaces_and_mixed_format():\n    \"\"\"\n    FIX: Test the decode function with the standard spaced format, ensuring spaces are correctly restored.\n    \"\"\"\n    cipher = PolybiusCipher()\n    encoded_message = \"44154344 32154343112215\"\n    expected = \"test message\"\n    result = cipher.decode(encoded_message)\n    assert result == expected\n\ndef test_decode_without_spaces_concatenated():\n    \"\"\"\n    FIX: Test the decode function with a concatenated message (no spaces in input),\n    ensuring it correctly decodes without inserting spaces.\n    \"\"\"\n    cipher = PolybiusCipher()\n    # Based on doctest: \"4415434432154343112215\" -> \"testmessage\"\n    encoded_message = \"4415434432154343112215\"\n    expected = \"testmessage\"\n    result = cipher.decode(encoded_message)\n    assert result == expected",
+          "metrics": {
+            "tests_run": 19,
+            "tests_passed": 19,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_polybius_cipher_initialization",
+              "test_letter_to_numbers_a",
+              "test_letter_to_numbers_u",
+              "test_letter_to_numbers_z",
+              "test_letter_to_numbers_i_to_k_handling",
+              "test_numbers_to_letter_a",
+              "test_numbers_to_letter_u",
+              "test_numbers_to_letter_z",
+              "test_numbers_to_letter_b",
+              "test_encode_standard_message",
+              "test_encode_case_insensitivity",
+              "test_encode_with_j_to_i_replacement",
+              "test_letter_to_numbers_edge_case_start_of_square",
+              "test_letter_to_numbers_edge_case_end_of_square",
+              "test_numbers_to_letter_boundary_case_top_left",
+              "test_numbers_to_letter_boundary_case_bottom_right",
+              "test_encode_with_spaces_and_mixed_case",
+              "test_decode_with_spaces_and_mixed_format",
+              "test_decode_without_spaces_concatenated"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 83.33,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpheoogkol\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 19 items\n\ntest_generated.py::test_polybius_cipher_initialization PASSED            [  5%]\ntest_generated.py::test_letter_to_numbers_a PASSED                       [ 10%]\ntest_generated.py::test_letter_to_numbers_u PASSED                       [ 15%]\ntest_generated.py::test_letter_to_numbers_z PASSED                       [ 21%]\ntest_generated.py::test_letter_to_numbers_i_to_k_handling PASSED         [ 26%]\ntest_generated.py::test_numbers_to_letter_a PASSED                       [ 31%]\ntest_generated.py::test_numbers_to_letter_u PASSED                       [ 36%]\ntest_generated.py::test_numbers_to_letter_z PASS",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [
+              "69->65",
+              "93->86"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 86.05,
+            "killed": 74,
+            "survived": 12,
+            "timeout": 0,
+            "total_mutants": 86
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 12,
+          "it1_tests_passed": 12,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 12,
+          "cur_tests_passed": 12,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 67.65,
+          "cov_current": 67.65,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 12,
+          "it1_tests_passed": 12,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 19,
+          "cur_tests_passed": 19,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 7,
+          "cov_it1": 67.65,
+          "cov_current": 100.0,
+          "cov_improvement": 32.35
+        }
+      ]
+    }
+  }
+}

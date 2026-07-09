@@ -1,0 +1,290 @@
+{
+  "code_id": "398670b1-ce4c-437d-a9ff-9bf13f70e372",
+  "source_code": "\"\"\"\nDefines the Union-Find (or Disjoint Set) data structure.\n\nA disjoint set is made up of a number of elements contained within another\nnumber of sets. Initially, elements are put in their own set, but sets may be\nmerged using the `unite` operation. We can check if two elements are in the\nsame seet by comparing their `root`s. If they are identical, the two elements\nare in the same set. All operations can be completed in O(a(n)) where `n` is\nthe number of elements, and `a` the inverse ackermann function. a(n) grows so\nslowly that it might as well be constant for any conceivable `n`.\n\"\"\"\n\nclass Union:\n    \"\"\"\n    A Union-Find data structure.\n\n    Consider the following sequence of events:\n    Starting with the elements 1, 2, 3, and 4:\n\n        {1} {2} {3} {4}\n\n    Initally they all live in their own sets, which means that `root(1) !=\n    root(3)`, however, if we call `unite(1, 3)` we would then have the following:\n\n        {1,3} {2} {4}\n\n    Now we have `root(1) == root(3)`, but it is still the case that `root(1) != root(2)`.\n\n    We may call `unite(2, 4)` and end up with:\n\n        {1,3} {2,4}\n\n    Again we have `root(1) != root(2)`. But after `unite(3, 4)` we end up with:\n\n        {1,2,3,4}\n\n    which results in `root(1) == root(2)`.\n    \"\"\"\n\n    def __init__(self):\n        self.parents = {}\n        self.size = {}\n        self.count = 0\n\n    def add(self, element):\n        \"\"\"\n        Add a new set containing the single element\n        \"\"\"\n\n        self.parents[element] = element\n        self.size[element] = 1\n        self.count += 1\n\n    def root(self, element):\n        \"\"\"\n        Find the root element which represents the set of a given element.\n        That is, all elements that are in the same set will return the same\n        root element.\n        \"\"\"\n\n        while element != self.parents[element]:\n            self.parents[element] = self.parents[self.parents[element]]\n            element = self.parents[element]\n        return element\n\n    def unite(self, element1, element2):\n        \"\"\"\n        Finds the sets which contains the two elements and merges them into a\n        single set.\n        \"\"\"\n\n        root1, root2 = self.root(element1), self.root(element2)\n        if root1 == root2:\n            return\n        if self.size[root1] > self.size[root2]:\n            root1, root2 = root2, root1\n        self.parents[root1] = root2\n        self.size[root2] += self.size[root1]\n        self.count -= 1\n\ndef num_islands(positions):\n    \"\"\"\n    Given a list of positions to operate, count the number of islands\n    after each addLand operation. An island is surrounded by water and is\n    formed by connecting adjacent lands horizontally or vertically. You may\n    assume all four edges of the grid are all surrounded by water.\n\n    Given a 3x3 grid, positions = [[0,0], [0,1], [1,2], [2,1]].\n    Initially, the 2d grid grid is filled with water.\n    (Assume 0 represents water and 1 represents land).\n\n    0 0 0\n    0 0 0\n    0 0 0\n    Operation #1: addLand(0, 0) turns the water at grid[0][0] into a land.\n\n    1 0 0\n    0 0 0   Number of islands = 1\n    0 0 0\n    Operation #2: addLand(0, 1) turns the water at grid[0][1] into a land.\n\n    1 1 0\n    0 0 0   Number of islands = 1\n    0 0 0\n    Operation #3: addLand(1, 2) turns the water at grid[1][2] into a land.\n\n    1 1 0\n    0 0 1   Number of islands = 2\n    0 0 0\n    Operation #4: addLand(2, 1) turns the water at grid[2][1] into a land.\n\n    1 1 0\n    0 0 1   Number of islands = 3\n    0 1 0\n    \"\"\"\n\n    ans = []\n    islands = Union()\n    for position in map(tuple, positions):\n        islands.add(position)\n        for delta in (0, 1), (0, -1), (1, 0), (-1, 0):\n            adjacent = (position[0] + delta[0], position[1] + delta[1])\n            if adjacent in islands.parents:\n                islands.unite(position, adjacent)\n        ans += [islands.count]\n    return ans",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import Union, num_islands\n\nclass TestUnion:\n    \"\"\"Tests for the Union-Find (Union) class.\"\"\"\n\n    def test_initialization(self):\n        \"\"\"Test that the Union object initializes correctly.\"\"\"\n        u = Union()\n        assert u.parents == {}\n        assert u.size == {}\n        assert u.count == 0\n\n    def test_add_element(self):\n        \"\"\"Test adding a single element to the set.\"\"\"\n        u = Union()\n        u.add(1)\n        assert u.parents == {1: 1}\n        assert u.size == {1: 1}\n        assert u.count == 1\n\n        u.add(2)\n        assert u.parents == {1: 1, 2: 2}\n        assert u.size == {1: 1, 2: 1}\n        assert u.count == 2\n\n    def test_root_of_single_element(self):\n        \"\"\"Test finding the root of an element that is its own parent.\"\"\"\n        u = Union()\n        u.add(5)\n        assert u.root(5) == 5\n\n    def test_root_after_unite(self):\n        \"\"\"Test finding the root after elements have been united.\"\"\"\n        u = Union()\n        u.add(1)\n        u.add(2)\n        u.add(3)\n        u.unite(1, 2)  # Assume 2 becomes root of 1's set (or vice versa based on size)\n        \n        # Check if root(1) == root(2)\n        root1 = u.root(1)\n        root2 = u.root(2)\n        assert root1 == root2\n        \n        # Check if root(3) is different from root(1)\n        root3 = u.root(3)\n        assert root1 != root3\n\n    def test_unite_no_change_when_already_united(self):\n        \"\"\"Test uniting two elements already in the same set.\"\"\"\n        u = Union()\n        u.add(1)\n        u.add(2)\n        u.unite(1, 2)\n        \n        # Check initial state after unite(1, 2)\n        initial_count = u.count\n        \n        # Unite again\n        u.unite(1, 2)\n        \n        # Count should not decrease if roots are the same\n        assert u.count == initial_count\n\n    def test_unite_merging_sets(self):\n        \"\"\"Test merging two distinct sets and updating size/count.\"\"\"\n        u = Union()\n        u.add(1)\n        u.add(2)\n        u.add(3)\n        u.add(4)\n\n        # Initial state: count=4, sizes={1:1, 2:1, 3:1, 4:1}\n        \n        # Unite 1 and 2. Assume root(1) becomes root(2) (or vice versa)\n        u.unite(1, 2)\n        # After unite(1, 2), one set of size 1 merges into another of size 1.\n        # Let's trace: If size[root1] > size[root2] is false (1==1), root1=1, root2=2 (arbitrary choice if sizes are equal)\n        # parents[1] = 2, size[2] = 2, count = 3\n        assert u.count == 3\n        assert u.size == {1: 1, 2: 2, 3: 1, 4: 1} # Size of root 1 is now 1, size of root 2 is now 2\n\n        # Unite 3 and 4.\n        u.unite(3, 4)\n        # root(3) and root(4) are different. Sizes are equal (1==1).\n        # Let's assume root(3) becomes root(4).\n        # parents[3] = 4, size[4] = 2, count = 2\n        assert u.count == 2\n        assert u.size == {1: 1, 2: 2, 3: 1, 4: 2} # Size of root 4 is now 2\n\n        # Unite root(1) (which is 2) and root(3) (",
+          "raw_output": "```python\nimport pytest\nfrom source_module import Union, num_islands\n\nclass TestUnion:\n    \"\"\"Tests for the Union-Find (Union) class.\"\"\"\n\n    def test_initialization(self):\n        \"\"\"Test that the Union object initializes correctly.\"\"\"\n        u = Union()\n        assert u.parents == {}\n        assert u.size == {}\n        assert u.count == 0\n\n    def test_add_element(self):\n        \"\"\"Test adding a single element to the set.\"\"\"\n        u = Union()\n        u.add(1)\n        assert u.parents == {1: 1}\n        assert u.size == {1: 1}\n        assert u.count == 1\n\n        u.add(2)\n        assert u.parents == {1: 1, 2: 2}\n        assert u.size == {1: 1, 2: 1}\n        assert u.count == 2\n\n    def test_root_of_single_element(self):\n        \"\"\"Test finding the root of an element that is its own parent.\"\"\"\n        u = Union()\n        u.add(5)\n        assert u.root(5) == 5\n\n    def test_root_after_unite(self):\n        \"\"\"Test finding the root after elements have been united.\"\"\"\n        u = Union()\n        u.add(1)\n        u.add(2)\n        u.add(3)\n        u.unite(1, 2)  # Assume 2 becomes root of 1's set (or vice versa based on size)\n        \n        # Check if root(1) == root(2)\n        root1 = u.root(1)\n        root2 = u.root(2)\n        assert root1 == root2\n        \n        # Check if root(3) is different from root(1)\n        root3 = u.root(3)\n        assert root1 != root3\n\n    def test_unite_no_change_when_already_united(self):\n        \"\"\"Test uniting two elements already in the same set.\"\"\"\n        u = Union()\n        u.add(1)\n        u.add(2)\n        u.unite(1, 2)\n        \n        # Check initial state after unite(1, 2)\n        initial_count = u.count\n        \n        # Unite again\n        u.unite(1, 2)\n        \n        # Count should not decrease if roots are the same\n        assert u.count == initial_count\n\n    def test_unite_merging_sets(self):\n        \"\"\"Test merging two distinct sets and updating size/count.\"\"\"\n        u = Union()\n        u.add(1)\n        u.add(2)\n        u.add(3)\n        u.add(4)\n\n        # Initial state: count=4, sizes={1:1, 2:1, 3:1, 4:1}\n        \n        # Unite 1 and 2. Assume root(1) becomes root(2) (or vice versa)\n        u.unite(1, 2)\n        # After unite(1, 2), one set of size 1 merges into another of size 1.\n        # Let's trace: If size[root1] > size[root2] is false (1==1), root1=1, root2=2 (arbitrary choice if sizes are equal)\n        # parents[1] = 2, size[2] = 2, count = 3\n        assert u.count == 3\n        assert u.size == {1: 1, 2: 2, 3: 1, 4: 1} # Size of root 1 is now 1, size of root 2 is now 2\n\n        # Unite 3 and 4.\n        u.unite(3, 4)\n        # root(3) and root(4) are different. Sizes are equal (1==1).\n        # Let's assume root(3) becomes root(4).\n        # parents[3] = 4, size[4] = 2, count = 2\n        assert u.count == 2\n        assert u.size == {1: 1, 2: 2, 3: 1, 4: 2} # Size of root 4 is now 2\n\n        # Unite root(1) (which is 2) and root(3) (",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 6,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "TestUnion::test_initialization",
+              "TestUnion::test_add_element",
+              "TestUnion::test_root_of_single_element",
+              "TestUnion::test_root_after_unite",
+              "TestUnion::test_unite_no_change_when_already_united",
+              "TestUnion::test_unite_merging_sets"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 67.65,
+            "branch_coverage": 41.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp8eqmq2dd\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::TestUnion::test_initialization PASSED                 [ 16%]\ntest_generated.py::TestUnion::test_add_element PASSED                    [ 33%]\ntest_generated.py::TestUnion::test_root_of_single_element PASSED         [ 50%]\ntest_generated.py::TestUnion::test_root_after_unite PASSED               [ 66%]\ntest_generated.py::TestUnion::test_unite_no_change_when_already_united PASSED [ 83%]\ntest_generated.py::TestUnion::test_unite_merging_sets PASSED             [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, ",
+            "assertion_errors": "",
+            "missing_lines": [
+              76,
+              117,
+              118,
+              119,
+              120,
+              121,
+              122,
+              123,
+              124,
+              125,
+              126
+            ],
+            "missing_branches": [
+              "75->76",
+              "119->120",
+              "119->126",
+              "121->122",
+              "121->125",
+              "123->121",
+              "123->124"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 46.67,
+            "killed": 21,
+            "survived": 23,
+            "timeout": 1,
+            "total_mutants": 45
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import Union, num_islands\n\nclass TestUnion:\n    \"\"\"Tests for the Union-Find (Union) class.\"\"\"\n\n    def test_initialization(self):\n        \"\"\"Test that the Union object initializes correctly.\"\"\"\n        u = Union()\n        assert u.parents == {}\n        assert u.size == {}\n        assert u.count == 0\n\n    def test_add_element(self):\n        \"\"\"Test adding a single element to the set.\"\"\"\n        u = Union()\n        u.add(1)\n        assert u.parents == {1: 1}\n        assert u.size == {1: 1}\n        assert u.count == 1\n\n        u.add(2)\n        assert u.parents == {1: 1, 2: 2}\n        assert u.size == {1: 1, 2: 1}\n        assert u.count == 2\n\n    def test_root_of_single_element(self):\n        \"\"\"Test finding the root of an element that is its own parent.\"\"\"\n        u = Union()\n        u.add(5)\n        assert u.root(5) == 5\n\n    def test_root_after_unite(self):\n        \"\"\"Test finding the root after elements have been united.\"\"\"\n        u = Union()\n        u.add(1)\n        u.add(2)\n        u.add(3)\n        u.unite(1, 2)  # Assume 2 becomes root of 1's set (or vice versa based on size)\n        \n        # Check if root(1) == root(2)\n        root1 = u.root(1)\n        root2 = u.root(2)\n        assert root1 == root2\n        \n        # Check if root(3) is different from root(1)\n        root3 = u.root(3)\n        assert root1 != root3\n\n    def test_unite_no_change_when_already_united(self):\n        \"\"\"Test uniting two elements already in the same set.\"\"\"\n        u = Union()\n        u.add(1)\n        u.add(2)\n        u.unite(1, 2)\n        \n        # Check initial state after unite(1, 2)\n        initial_count = u.count\n        \n        # Unite again\n        u.unite(1, 2)\n        \n        # Count should not decrease if roots are the same\n        assert u.count == initial_count\n\n    def test_unite_merging_sets(self):\n        \"\"\"Test merging two distinct sets and updating size/count.\"\"\"\n        u = Union()\n        u.add(1)\n        u.add(2)\n        u.add(3)\n        u.add(4)\n\n        # Initial state: count=4, sizes={1:1, 2:1, 3:1, 4:1}\n        \n        # Unite 1 and 2. Assume root(1) becomes root(2) (or vice versa)\n        u.unite(1, 2)\n        # After unite(1, 2), one set of size 1 merges into another of size 1.\n        # Let's trace: If size[root1] > size[root2] is false (1==1), root1=1, root2=2 (arbitrary choice if sizes are equal)\n        # parents[1] = 2, size[2] = 2, count = 3\n        assert u.count == 3\n        assert u.size == {1: 1, 2: 2, 3: 1, 4: 1} # Size of root 1 is now 1, size of root 2 is now 2\n\n        # Unite 3 and 4.\n        u.unite(3, 4)\n        # root(3) and root(4) are different. Sizes are equal (1==1).\n        # Let's assume root(3) becomes root(4).\n        # parents[3] = 4, size[4] = 2, count = 2\n        assert u.count == 2\n        assert u.size == {1: 1, 2: 2, 3: 1, 4: 2} # Size of root 4 is now 2\n\n        # Unite root(1) (which is 2) and root(3) (",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import Union, num_islands\n\nclass TestUnion:\n    \"\"\"Tests for the Union-Find data structure class.\"\"\"\n\n    def test_initialization(self):\n        \"\"\"Test that the Union object initializes correctly with empty structures.\"\"\"\n        u = Union()\n        assert u.parents == {}\n        assert u.size == {}\n        assert u.count == 0\n\n    def test_add_element(self):\n        \"\"\"Test adding a single element initializes its parent and size correctly.\"\"\"\n        u = Union()\n        element = 5\n        u.add(element)\n        assert u.parents == {5: 5}\n        assert u.size == {5: 1}\n        assert u.count == 1\n\n    def test_root_of_single_element(self):\n        \"\"\"Test finding the root of an element that is its own parent.\"\"\"\n        u = Union()\n        u.add(10)\n        assert u.root(10) == 10\n\n    def test_unite_no_change_when_already_united(self):\n        \"\"\"Test uniting two elements already in the same set results in no change.\"\"\"\n        u = Union()\n        u.add(1)\n        u.add(2)\n        u.unite(1, 2)\n        # Check state after first unite\n        assert u.root(1) == u.root(2)\n        assert u.count == 1 # Count should decrease by 1 upon successful merge\n        \n        # Test uniting them again\n        initial_count = u.count\n        u.unite(1, 2)\n        assert u.count == initial_count # Count should not change if already united\n\n    def test_unite_merging_sets(self):\n        \"\"\"Test uniting two distinct sets and verifying size and parent updates.\"\"\"\n        u = Union()\n        u.add(1)\n        u.add(2)\n        u.add(3)\n        u.add(4)\n\n        # Initial state check (optional, but good for context)\n        assert u.count == 4\n\n        # Unite 1 and 3. Assume 1 becomes root, 3 joins 1.\n        u.unite(1, 3)\n        # Check root relationship\n        assert u.root(1) == u.root(3)\n        # Check size update: root1 (1) size was 1, root2 (3) size was 1. New root (3) size should be 2.\n        # Since size comparison ensures root1 is smaller or equal, root2 (3) becomes the new parent.\n        assert u.parents[1] == 3\n        assert u.size[3] == 2\n        assert u.size[1] == 1 # Size of the old root (1) is preserved in the structure if it wasn't the new root\n        assert u.count == 3\n\n        # Unite 2 and 4. Assume 2 becomes root, 4 joins 2.\n        u.unite(2, 4)\n        # Check size update: root1 (2) size was 1, root2 (4) size was 1. New root (4) size should be 2.\n        assert u.parents[2] == 4\n        assert u.size[4] == 2\n        assert u.count == 2\n\n        # Unite the two resulting sets (e.g., root of {1,3} and root of {2,4})\n        # Let's unite 1 and 2. root(1) is 3 (or whatever the representative is), root(2) is 4.\n        # Assume size[3]=2, size[4]=2. If size[3] > size[4], 4 becomes the new root.\n        u.unite(1, 2)\n        # Check final state: all elements should share one root, and count should be 1.\n        final_root = u.root(1)\n        assert u.root(3) == final_root\n        assert u.root(4) == final_root\n        assert u.count == 1\n\n    # --- Coverage Tests for Union (Focusing on complex path coverage) ---\n\n    def test_unite_size_comparison_root1_becomes_root2(self):\n        \"\"\"FIX: Test the branch where size[root1] > size[root2], ensuring root2 becomes the new parent.\"\"\"",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 6,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "TestUnion::test_initialization",
+              "TestUnion::test_add_element",
+              "TestUnion::test_root_of_single_element",
+              "TestUnion::test_root_after_unite",
+              "TestUnion::test_unite_no_change_when_already_united",
+              "TestUnion::test_unite_merging_sets"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 67.65,
+            "branch_coverage": 41.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp8eqmq2dd\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::TestUnion::test_initialization PASSED                 [ 16%]\ntest_generated.py::TestUnion::test_add_element PASSED                    [ 33%]\ntest_generated.py::TestUnion::test_root_of_single_element PASSED         [ 50%]\ntest_generated.py::TestUnion::test_root_after_unite PASSED               [ 66%]\ntest_generated.py::TestUnion::test_unite_no_change_when_already_united PASSED [ 83%]\ntest_generated.py::TestUnion::test_unite_merging_sets PASSED             [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, ",
+            "assertion_errors": "",
+            "missing_lines": [
+              76,
+              117,
+              118,
+              119,
+              120,
+              121,
+              122,
+              123,
+              124,
+              125,
+              126
+            ],
+            "missing_branches": [
+              "75->76",
+              "119->120",
+              "119->126",
+              "121->122",
+              "121->125",
+              "123->121",
+              "123->124"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 46.67,
+            "killed": 21,
+            "survived": 23,
+            "timeout": 1,
+            "total_mutants": 45
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 67.65,
+          "cov_current": 67.65,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 67.65,
+          "cov_current": 67.65,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import Union, num_islands\n\nclass TestUnion:\n    \"\"\"Tests for the Union-Find data structure class.\"\"\"\n\n    def test_union_initialization(self):\n        \"\"\"Tests that the Union object initializes correctly.\"\"\"\n        u = Union()\n        assert u.parents == {}\n        assert u.size == {}\n        assert u.count == 0\n\n    def test_add_element(self):\n        \"\"\"Tests adding a single element to the set.\"\"\"\n        u = Union()\n        u.add(1)\n        assert u.parents == {1: 1}\n        assert u.size == {1: 1}\n        assert u.count == 1\n\n        u.add(2)\n        assert u.parents == {1: 1, 2: 2}\n        assert u.size == {1: 1, 2: 1}\n        assert u.count == 2\n\n    def test_root_initial_element(self):\n        \"\"\"Tests finding the root of a newly added element.\"\"\"\n        u = Union()\n        u.add(5)\n        assert u.root(5) == 5\n\n    def test_root_after_unite(self):\n        \"\"\"Tests finding the root after elements have been united.\"\"\"\n        u = Union()\n        u.add(1)\n        u.add(2)\n        u.unite(1, 2)\n        \n        root1 = u.root(1)\n        root2 = u.root(2)\n        \n        assert root1 == root2\n        # Check if the root is the representative (which depends on size comparison in unite)\n        # Since size[1] (or root1) will be <= size[2] (or root2) after unite, root2 should be the final root if size[root1] <= size[root2]\n        # In this case, size[1]=1, size[2]=1. If size[root1] > size[root2] is false, root1 becomes root2.\n        assert u.parents[root1] == root2 # root1 was merged into root2\n\n    def test_unite_same_set(self):\n        \"\"\"Tests uniting two elements already in the same set (should do nothing).\"\"\"\n        u = Union()\n        u.add(1)\n        u.add(2)\n        u.unite(1, 2)\n        \n        initial_count = u.count\n        u.unite(1, 2)\n        \n        assert u.count == initial_count\n        assert u.root(1) == u.root(2)\n\n    def test_unite_merging(self):\n        \"\"\"Tests merging two distinct sets and updating size and count.\"\"\"\n        u = Union()\n        u.add(1)\n        u.add(2)\n        u.add(3)\n        u.add(4)\n        \n        # Initial state: count=4, sizes={1:1, 2:1, 3:1, 4:1}\n        \n        # Unite 1 and 3. Assume root1=1, root2=3. If size[1] <= size[3], 1 merges into 3.\n        u.unite(1, 3)\n        \n        # Check state after uniting 1 and 3\n        root_of_1_3 = u.root(1)\n        assert u.root(3) == root_of_1_3\n        assert u.count == 3\n        \n        # Check sizes: The new root (say R) should have size 2 (1+1)\n        # We need to find the actual root to check its size, but we can check the parent structure.\n        # Since unite prioritizes the smaller root becoming the child of the larger root, \n        # we check the size of the resulting root.\n        \n        # If 1 merged into 3 (i.e., root1=1, root2=3, and size[1] <= size[3]):\n        # parents[1] = 3, size[3] = 2\n        \n        # We check the size of the representative element (which might be 3 or 1 depending on implementation details, but size is tracked at the root)\n        final_root = u.root(1)\n        assert u.size[final_root] == 2\n        assert u.count == 3",
+          "raw_output": "```python\nimport pytest\nfrom source_module import Union, num_islands\n\nclass TestUnion:\n    \"\"\"Tests for the Union-Find data structure class.\"\"\"\n\n    def test_union_initialization(self):\n        \"\"\"Tests that the Union object initializes correctly.\"\"\"\n        u = Union()\n        assert u.parents == {}\n        assert u.size == {}\n        assert u.count == 0\n\n    def test_add_element(self):\n        \"\"\"Tests adding a single element to the set.\"\"\"\n        u = Union()\n        u.add(1)\n        assert u.parents == {1: 1}\n        assert u.size == {1: 1}\n        assert u.count == 1\n\n        u.add(2)\n        assert u.parents == {1: 1, 2: 2}\n        assert u.size == {1: 1, 2: 1}\n        assert u.count == 2\n\n    def test_root_initial_element(self):\n        \"\"\"Tests finding the root of a newly added element.\"\"\"\n        u = Union()\n        u.add(5)\n        assert u.root(5) == 5\n\n    def test_root_after_unite(self):\n        \"\"\"Tests finding the root after elements have been united.\"\"\"\n        u = Union()\n        u.add(1)\n        u.add(2)\n        u.unite(1, 2)\n        \n        root1 = u.root(1)\n        root2 = u.root(2)\n        \n        assert root1 == root2\n        # Check if the root is the representative (which depends on size comparison in unite)\n        # Since size[1] (or root1) will be <= size[2] (or root2) after unite, root2 should be the final root if size[root1] <= size[root2]\n        # In this case, size[1]=1, size[2]=1. If size[root1] > size[root2] is false, root1 becomes root2.\n        assert u.parents[root1] == root2 # root1 was merged into root2\n\n    def test_unite_same_set(self):\n        \"\"\"Tests uniting two elements already in the same set (should do nothing).\"\"\"\n        u = Union()\n        u.add(1)\n        u.add(2)\n        u.unite(1, 2)\n        \n        initial_count = u.count\n        u.unite(1, 2)\n        \n        assert u.count == initial_count\n        assert u.root(1) == u.root(2)\n\n    def test_unite_merging(self):\n        \"\"\"Tests merging two distinct sets and updating size and count.\"\"\"\n        u = Union()\n        u.add(1)\n        u.add(2)\n        u.add(3)\n        u.add(4)\n        \n        # Initial state: count=4, sizes={1:1, 2:1, 3:1, 4:1}\n        \n        # Unite 1 and 3. Assume root1=1, root2=3. If size[1] <= size[3], 1 merges into 3.\n        u.unite(1, 3)\n        \n        # Check state after uniting 1 and 3\n        root_of_1_3 = u.root(1)\n        assert u.root(3) == root_of_1_3\n        assert u.count == 3\n        \n        # Check sizes: The new root (say R) should have size 2 (1+1)\n        # We need to find the actual root to check its size, but we can check the parent structure.\n        # Since unite prioritizes the smaller root becoming the child of the larger root, \n        # we check the size of the resulting root.\n        \n        # If 1 merged into 3 (i.e., root1=1, root2=3, and size[1] <= size[3]):\n        # parents[1] = 3, size[3] = 2\n        \n        # We check the size of the representative element (which might be 3 or 1 depending on implementation details, but size is tracked at the root)\n        final_root = u.root(1)\n        assert u.size[final_root] == 2\n        assert u.count == 3\n\n    def test_unite",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 6,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "TestUnion::test_union_initialization",
+              "TestUnion::test_add_element",
+              "TestUnion::test_root_initial_element",
+              "TestUnion::test_root_after_unite",
+              "TestUnion::test_unite_same_set",
+              "TestUnion::test_unite_merging"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 67.65,
+            "branch_coverage": 41.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpdm9h50kc\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::TestUnion::test_union_initialization PASSED           [ 16%]\ntest_generated.py::TestUnion::test_add_element PASSED                    [ 33%]\ntest_generated.py::TestUnion::test_root_initial_element PASSED           [ 50%]\ntest_generated.py::TestUnion::test_root_after_unite PASSED               [ 66%]\ntest_generated.py::TestUnion::test_unite_same_set PASSED                 [ 83%]\ntest_generated.py::TestUnion::test_unite_merging PASSED                  [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, pytho",
+            "assertion_errors": "",
+            "missing_lines": [
+              76,
+              117,
+              118,
+              119,
+              120,
+              121,
+              122,
+              123,
+              124,
+              125,
+              126
+            ],
+            "missing_branches": [
+              "75->76",
+              "119->120",
+              "119->126",
+              "121->122",
+              "121->125",
+              "123->121",
+              "123->124"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 44.44,
+            "killed": 20,
+            "survived": 24,
+            "timeout": 1,
+            "total_mutants": 45
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import Union, num_islands\n\nclass TestUnion:\n    \"\"\"Tests for the Union-Find data structure class.\"\"\"\n\n    def test_union_initialization(self):\n        \"\"\"Tests that the Union object initializes correctly.\"\"\"\n        u = Union()\n        assert u.parents == {}\n        assert u.size == {}\n        assert u.count == 0\n\n    def test_add_element(self):\n        \"\"\"Tests adding a single element to the set.\"\"\"\n        u = Union()\n        u.add(1)\n        assert u.parents == {1: 1}\n        assert u.size == {1: 1}\n        assert u.count == 1\n\n        u.add(2)\n        assert u.parents == {1: 1, 2: 2}\n        assert u.size == {1: 1, 2: 1}\n        assert u.count == 2\n\n    def test_root_initial_element(self):\n        \"\"\"Tests finding the root of a newly added element.\"\"\"\n        u = Union()\n        u.add(5)\n        assert u.root(5) == 5\n\n    def test_root_after_unite(self):\n        \"\"\"Tests finding the root after elements have been united.\"\"\"\n        u = Union()\n        u.add(1)\n        u.add(2)\n        u.unite(1, 2)\n        \n        root1 = u.root(1)\n        root2 = u.root(2)\n        \n        assert root1 == root2\n        # Check if the root is the representative (which depends on size comparison in unite)\n        # Since size[1] (or root1) will be <= size[2] (or root2) after unite, root2 should be the final root if size[root1] <= size[root2]\n        # In this case, size[1]=1, size[2]=1. If size[root1] > size[root2] is false, root1 becomes root2.\n        assert u.parents[root1] == root2 # root1 was merged into root2\n\n    def test_unite_same_set(self):\n        \"\"\"Tests uniting two elements already in the same set (should do nothing).\"\"\"\n        u = Union()\n        u.add(1)\n        u.add(2)\n        u.unite(1, 2)\n        \n        initial_count = u.count\n        u.unite(1, 2)\n        \n        assert u.count == initial_count\n        assert u.root(1) == u.root(2)\n\n    def test_unite_merging(self):\n        \"\"\"Tests merging two distinct sets and updating size and count.\"\"\"\n        u = Union()\n        u.add(1)\n        u.add(2)\n        u.add(3)\n        u.add(4)\n        \n        # Initial state: count=4, sizes={1:1, 2:1, 3:1, 4:1}\n        \n        # Unite 1 and 3. Assume root1=1, root2=3. If size[1] <= size[3], 1 merges into 3.\n        u.unite(1, 3)\n        \n        # Check state after uniting 1 and 3\n        root_of_1_3 = u.root(1)\n        assert u.root(3) == root_of_1_3\n        assert u.count == 3\n        \n        # Check sizes: The new root (say R) should have size 2 (1+1)\n        # We need to find the actual root to check its size, but we can check the parent structure.\n        # Since unite prioritizes the smaller root becoming the child of the larger root, \n        # we check the size of the resulting root.\n        \n        # If 1 merged into 3 (i.e., root1=1, root2=3, and size[1] <= size[3]):\n        # parents[1] = 3, size[3] = 2\n        \n        # We check the size of the representative element (which might be 3 or 1 depending on implementation details, but size is tracked at the root)\n        final_root = u.root(1)\n        assert u.size[final_root] == 2\n        assert u.count == 3",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import Union, num_islands\n\nclass TestUnion:\n    \"\"\"Tests for the Union-Find data structure class.\"\"\"\n\n    def test_union_initialization(self):\n        \"\"\"Tests that the Union object initializes correctly with empty structures.\"\"\"\n        u = Union()\n        assert u.parents == {}\n        assert u.size == {}\n        assert u.count == 0\n\n    def test_add_element(self):\n        \"\"\"Tests the add method correctly initializes a new element's set.\"\"\"\n        u = Union()\n        u.add(1)\n        assert u.parents == {1: 1}\n        assert u.size == {1: 1}\n        assert u.count == 1\n\n        u.add(2)\n        assert u.parents == {1: 1, 2: 2}\n        assert u.size == {1: 1, 2: 1}\n        assert u.count == 2\n\n    def test_root_initial_element(self):\n        \"\"\"Tests finding the root of an element that is its own parent.\"\"\"\n        u = Union()\n        u.add(5)\n        assert u.root(5) == 5\n\n    def test_root_after_unite(self):\n        \"\"\"Tests finding the root after elements have been united.\"\"\"\n        u = Union()\n        u.add(1)\n        u.add(2)\n        u.unite(1, 2)\n        # After unite, root(1) should equal root(2)\n        root1 = u.root(1)\n        root2 = u.root(2)\n        assert root1 == root2\n        # The root should be the representative of the merged set (which depends on size comparison in unite)\n        # Since size[1] was 1 and size[2] was 1, root(2) might become the parent of root(1) or vice versa.\n        # We just check they are equal.\n\n    def test_unite_same_set(self):\n        \"\"\"Tests that uniting two elements already in the same set does nothing.\"\"\"\n        u = Union()\n        u.add(1)\n        u.add(2)\n        u.unite(1, 2)\n        # Check initial state after first unite\n        initial_count = u.count\n        \n        # Attempt to unite them again\n        u.unite(1, 2)\n        \n        # The count should not decrease if they were already connected\n        assert u.count == initial_count\n\n    def test_unite_merging(self):\n        \"\"\"Tests the merging logic when two distinct sets are united.\"\"\"\n        u = Union()\n        u.add(1)\n        u.add(2)\n        u.add(3)\n        u.add(4)\n\n        # Initial state: {1}, {2}, {3}, {4}. count=4\n        \n        # Unite 1 and 3. Assume root(1) becomes parent of root(3) (or vice versa based on size).\n        u.unite(1, 3)\n        # One set merged. count should be 3.\n        assert u.count == 3\n        \n        # Check structure after unite(1, 3)\n        root1_after = u.root(1)\n        root3_after = u.root(3)\n        assert root1_after == root3_after\n        \n        # Check sizes: one root should have size 2, the other size 1.\n        # We need to find which root is the new parent.\n        # Since size[1]=1, size[3]=1, the one with larger index/arbitrary choice becomes the parent.\n        # If root1_after is the parent of root3_after: size[root1_after] should be 2.\n        \n        # Unite 2 and 4.\n        u.unite(2, 4)\n        # Two sets merged. count should be 2.\n        assert u.count == 2\n        \n        # Unite root(1) (which is root of {1,3}) and root(2) (which is root of {2,4})\n        u.unite(1, 2)\n        # Final merge. count should be 1.\n        assert u.count == 1\n        \n        # Check final root equality\n        final_root = u.root(1)",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 6,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "TestUnion::test_union_initialization",
+              "TestUnion::test_add_element",
+              "TestUnion::test_root_initial_element",
+              "TestUnion::test_root_after_unite",
+              "TestUnion::test_unite_same_set",
+              "TestUnion::test_unite_merging"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 67.65,
+            "branch_coverage": 41.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpdm9h50kc\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::TestUnion::test_union_initialization PASSED           [ 16%]\ntest_generated.py::TestUnion::test_add_element PASSED                    [ 33%]\ntest_generated.py::TestUnion::test_root_initial_element PASSED           [ 50%]\ntest_generated.py::TestUnion::test_root_after_unite PASSED               [ 66%]\ntest_generated.py::TestUnion::test_unite_same_set PASSED                 [ 83%]\ntest_generated.py::TestUnion::test_unite_merging PASSED                  [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, pytho",
+            "assertion_errors": "",
+            "missing_lines": [
+              76,
+              117,
+              118,
+              119,
+              120,
+              121,
+              122,
+              123,
+              124,
+              125,
+              126
+            ],
+            "missing_branches": [
+              "75->76",
+              "119->120",
+              "119->126",
+              "121->122",
+              "121->125",
+              "123->121",
+              "123->124"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 44.44,
+            "killed": 20,
+            "survived": 24,
+            "timeout": 1,
+            "total_mutants": 45
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 67.65,
+          "cov_current": 67.65,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 67.65,
+          "cov_current": 67.65,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

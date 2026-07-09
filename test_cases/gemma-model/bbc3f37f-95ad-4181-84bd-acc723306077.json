@@ -1,0 +1,264 @@
+{
+  "code_id": "bbc3f37f-95ad-4181-84bd-acc723306077",
+  "source_code": "\"\"\"Author Alexandre De Zotti\n\nDraws Julia sets of quadratic polynomials and exponential maps.\n More specifically, this iterates the function a fixed number of times\n then plots whether the absolute value of the last iterate is greater than\n a fixed threshold (named \"escape radius\"). For the exponential map this is not\n really an escape radius but rather a convenient way to approximate the Julia\n set with bounded orbits.\n\nThe examples presented here are:\n- The Cauliflower Julia set, see e.g.\nhttps://en.wikipedia.org/wiki/File:Julia_z2%2B0,25.png\n- Other examples from https://en.wikipedia.org/wiki/Julia_set\n- An exponential map Julia set, ambiantly homeomorphic to the examples in\nhttps://www.math.univ-toulouse.fr/~cheritat/GalII/galery.html\n and\nhttps://ddd.uab.cat/pub/pubmat/02141493v43n1/02141493v43n1p27.pdf\n\nRemark: Some overflow runtime warnings are suppressed. This is because of the\n way the iteration loop is implemented, using numpy's efficient computations.\n Overflows and infinites are replaced after each step by a large number.\n\"\"\"\n\nimport warnings\nfrom collections.abc import Callable\nfrom typing import Any\n\nimport matplotlib.pyplot as plt\nimport numpy as np\n\nc_cauliflower = 0.25 + 0.0j\nc_polynomial_1 = -0.4 + 0.6j\nc_polynomial_2 = -0.1 + 0.651j\nc_exponential = -2.0\nnb_iterations = 56\nwindow_size = 2.0\nnb_pixels = 666\n\n\ndef eval_exponential(c_parameter: complex, z_values: np.ndarray) -> np.ndarray:\n    \"\"\"\n    Evaluate $e^z + c$.\n    >>> float(eval_exponential(0, 0))\n    1.0\n    >>> bool(abs(eval_exponential(1, np.pi*1.j)) < 1e-15)\n    True\n    >>> bool(abs(eval_exponential(1.j, 0)-1-1.j) < 1e-15)\n    True\n    \"\"\"\n    return np.exp(z_values) + c_parameter\n\n\ndef eval_quadratic_polynomial(c_parameter: complex, z_values: np.ndarray) -> np.ndarray:\n    \"\"\"\n    >>> eval_quadratic_polynomial(0, 2)\n    4\n    >>> eval_quadratic_polynomial(-1, 1)\n    0\n    >>> round(eval_quadratic_polynomial(1.j, 0).imag)\n    1\n    >>> round(eval_quadratic_polynomial(1.j, 0).real)\n    0\n    \"\"\"\n    return z_values * z_values + c_parameter\n\n\ndef prepare_grid(window_size: float, nb_pixels: int) -> np.ndarray:\n    \"\"\"\n    Create a grid of complex values of size nb_pixels*nb_pixels with real and\n     imaginary parts ranging from -window_size to window_size (inclusive).\n    Returns a numpy array.\n\n    >>> prepare_grid(1,3)\n    array([[-1.-1.j, -1.+0.j, -1.+1.j],\n           [ 0.-1.j,  0.+0.j,  0.+1.j],\n           [ 1.-1.j,  1.+0.j,  1.+1.j]])\n    \"\"\"\n    x = np.linspace(-window_size, window_size, nb_pixels)\n    x = x.reshape((nb_pixels, 1))\n    y = np.linspace(-window_size, window_size, nb_pixels)\n    y = y.reshape((1, nb_pixels))\n    return x + 1.0j * y\n\n\ndef iterate_function(\n    eval_function: Callable[[Any, np.ndarray], np.ndarray],\n    function_params: Any,\n    nb_iterations: int,\n    z_0: np.ndarray,\n    infinity: float | None = None,\n) -> np.ndarray:\n    \"\"\"\n    Iterate the function \"eval_function\" exactly nb_iterations times.\n    The first argument of the function is a parameter which is contained in\n    function_params. The variable z_0 is an array that contains the initial\n    values to iterate from.\n    This function returns the final iterates.\n\n    >>> iterate_function(eval_quadratic_polynomial, 0, 3, np.array([0,1,2])).shape\n    (3,)\n    >>> complex(np.round(iterate_function(eval_quadratic_polynomial,\n    ... 0,\n    ... 3,\n    ... np.array([0,1,2]))[0]))\n    0j\n    >>> complex(np.round(iterate_function(eval_quadratic_polynomial,\n    ... 0,\n    ... 3,\n    ... np.array([0,1,2]))[1]))\n    (1+0j)\n    >>> complex(np.round(iterate_function(eval_quadratic_polynomial,\n    ... 0,\n    ... 3,\n    ... np.array([0,1,2]))[2]))\n    (256+0j)\n    \"\"\"\n\n    z_n = z_0.astype(\"complex64\")\n    for _ in range(nb_iterations):\n        z_n = eval_function(function_params, z_n)\n        if infinity is not None:\n            np.nan_to_num(z_n, copy=False, nan=infinity)\n            z_n[abs(z_n) == np.inf] = infinity\n    return z_n\n\n\ndef show_results(\n    function_label: str,\n    function_params: Any,\n    escape_radius: float,\n    z_final: np.ndarray,\n) -> None:\n    \"\"\"\n    Plots of whether the absolute value of z_final is greater than\n    the value of escape_radius. Adds the function_label and function_params to\n    the title.\n\n    >>> show_results('80', 0, 1, np.array([[0,1,.5],[.4,2,1.1],[.2,1,1.3]]))\n    \"\"\"\n\n    abs_z_final = (abs(z_final)).transpose()\n    abs_z_final[:, :] = abs_z_final[::-1, :]\n    plt.matshow(abs_z_final < escape_radius)\n    plt.title(f\"Julia set of ${function_label}$, $c={function_params}$\")\n    plt.show()\n\n\ndef ignore_overflow_warnings() -> None:\n    \"\"\"\n    Ignore some overflow and invalid value warnings.\n\n    >>> ignore_overflow_warnings()\n    \"\"\"\n    warnings.filterwarnings(\n        \"ignore\", category=RuntimeWarning, message=\"overflow encountered in multiply\"\n    )\n    warnings.filterwarnings(\n        \"ignore\",\n        category=RuntimeWarning,\n        message=\"invalid value encountered in multiply\",\n    )\n    warnings.filterwarnings(\n        \"ignore\", category=RuntimeWarning, message=\"overflow encountered in absolute\"\n    )\n    warnings.filterwarnings(\n        \"ignore\", category=RuntimeWarning, message=\"overflow encountered in exp\"\n    )",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import matplotlib.pyplot\nfrom typing import Any\nfrom collections.abc import Callable\nimport pytest\nimport numpy as np\nfrom source_module import eval_exponential, eval_quadratic_polynomial, prepare_grid, iterate_function, show_results, ignore_overflow_warnings\n\ndef test_eval_exponential_basic():\n    \"\"\"Test basic evaluation of eval_exponential based on doctests.\"\"\"\n    # float(eval_exponential(0, 0)) == 1.0\n    result1 = eval_exponential(0, 0)\n    assert float(result1) == 1.0\n\n    # bool(abs(eval_exponential(1, np.pi*1.j)) < 1e-15) == True\n    result2 = eval_exponential(1, np.pi * 1.j)\n    assert abs(result2) < 1e-15\n\n    # bool(abs(eval_exponential(1.j, 0)-1-1.j) < 1e-15) == True\n    result3 = eval_exponential(1.j, 0)\n    expected3 = 1.j - 1 - 1.j\n    assert abs(result3 - expected3) < 1e-15\n\ndef test_eval_quadratic_polynomial_basic():\n    \"\"\"Test basic evaluation of eval_quadratic_polynomial based on doctests.\"\"\"\n    # eval_quadratic_polynomial(0, 2) == 4\n    result1 = eval_quadratic_polynomial(0, 2)\n    assert result1 == 4\n\n    # eval_quadratic_polynomial(-1, 1) == 0\n    result2 = eval_quadratic_polynomial(-1, 1)\n    assert result2 == 0\n\n    # round(eval_quadratic_polynomial(1.j, 0).imag) == 1\n    result3 = eval_quadratic_polynomial(1.j, 0)\n    assert round(result3.imag) == 1\n\n    # round(eval_quadratic_polynomial(1.j, 0).real) == 0\n    assert round(result3.real) == 0\n\ndef test_prepare_grid_output_shape_and_values():\n    \"\"\"Test prepare_grid output shape and values based on doctests.\"\"\"\n    # prepare_grid(1, 3)\n    grid = prepare_grid(1, 3)\n    \n    expected = np.array([\n        [-1.-1.j, -1.+0.j, -1.+1.j],\n        [ 0.-1.j,  0.+0.j,  0.+1.j],\n        [ 1.-1.j,  1.+0.j,  1.+1.j]\n    ])\n    \n    assert grid.shape == (3, 3)\n    assert np.allclose(grid, expected)\n\ndef test_iterate_function_shape():\n    \"\"\"Test iterate_function returns the correct shape based on doctests.\"\"\"\n    # iterate_function(eval_quadratic_polynomial, 0, 3, np.array([0,1,2])).shape == (3,)\n    z0 = np.array([0, 1, 2])\n    result = iterate_function(eval_quadratic_polynomial, 0, 3, z0)\n    assert result.shape == (3,)\n\ndef test_iterate_function_values():\n    \"\"\"Test iterate_function returns expected complex values based on doctests.\"\"\"\n    # Test case for z_0 = [0, 1, 2], params=0, iterations=3\n    z0 = np.array([0, 1, 2])\n    result = iterate_function(eval_quadratic_polynomial, 0, 3, z0)\n    \n    # complex(np.round(result[0])) == 0j\n    assert np.isclose(result[0], 0.0)\n    \n    # complex(np.round(result[1])) == (1+0j)\n    assert np.isclose(result[1], 1.0)\n    \n    # complex(np.round(result[2])) == (256+0j)\n    assert np.isclose(result[2], 256.0)\n\ndef test_iterate_function_with_infinity_handling():\n    \"\"\"Test iterate_function when infinity is set.\"\"\"\n    # Test case where infinity is set to np.inf\n    z0 = np.array([1.0])\n    infinity_val = np.inf\n    \n    # Use eval_exponential",
+          "raw_output": "```python\nimport pytest\nimport numpy as np\nfrom source_module import eval_exponential, eval_quadratic_polynomial, prepare_grid, iterate_function, show_results, ignore_overflow_warnings\n\ndef test_eval_exponential_basic():\n    \"\"\"Test basic evaluation of eval_exponential based on doctests.\"\"\"\n    # float(eval_exponential(0, 0)) == 1.0\n    result1 = eval_exponential(0, 0)\n    assert float(result1) == 1.0\n\n    # bool(abs(eval_exponential(1, np.pi*1.j)) < 1e-15) == True\n    result2 = eval_exponential(1, np.pi * 1.j)\n    assert abs(result2) < 1e-15\n\n    # bool(abs(eval_exponential(1.j, 0)-1-1.j) < 1e-15) == True\n    result3 = eval_exponential(1.j, 0)\n    expected3 = 1.j - 1 - 1.j\n    assert abs(result3 - expected3) < 1e-15\n\ndef test_eval_quadratic_polynomial_basic():\n    \"\"\"Test basic evaluation of eval_quadratic_polynomial based on doctests.\"\"\"\n    # eval_quadratic_polynomial(0, 2) == 4\n    result1 = eval_quadratic_polynomial(0, 2)\n    assert result1 == 4\n\n    # eval_quadratic_polynomial(-1, 1) == 0\n    result2 = eval_quadratic_polynomial(-1, 1)\n    assert result2 == 0\n\n    # round(eval_quadratic_polynomial(1.j, 0).imag) == 1\n    result3 = eval_quadratic_polynomial(1.j, 0)\n    assert round(result3.imag) == 1\n\n    # round(eval_quadratic_polynomial(1.j, 0).real) == 0\n    assert round(result3.real) == 0\n\ndef test_prepare_grid_output_shape_and_values():\n    \"\"\"Test prepare_grid output shape and values based on doctests.\"\"\"\n    # prepare_grid(1, 3)\n    grid = prepare_grid(1, 3)\n    \n    expected = np.array([\n        [-1.-1.j, -1.+0.j, -1.+1.j],\n        [ 0.-1.j,  0.+0.j,  0.+1.j],\n        [ 1.-1.j,  1.+0.j,  1.+1.j]\n    ])\n    \n    assert grid.shape == (3, 3)\n    assert np.allclose(grid, expected)\n\ndef test_iterate_function_shape():\n    \"\"\"Test iterate_function returns the correct shape based on doctests.\"\"\"\n    # iterate_function(eval_quadratic_polynomial, 0, 3, np.array([0,1,2])).shape == (3,)\n    z0 = np.array([0, 1, 2])\n    result = iterate_function(eval_quadratic_polynomial, 0, 3, z0)\n    assert result.shape == (3,)\n\ndef test_iterate_function_values():\n    \"\"\"Test iterate_function returns expected complex values based on doctests.\"\"\"\n    # Test case for z_0 = [0, 1, 2], params=0, iterations=3\n    z0 = np.array([0, 1, 2])\n    result = iterate_function(eval_quadratic_polynomial, 0, 3, z0)\n    \n    # complex(np.round(result[0])) == 0j\n    assert np.isclose(result[0], 0.0)\n    \n    # complex(np.round(result[1])) == (1+0j)\n    assert np.isclose(result[1], 1.0)\n    \n    # complex(np.round(result[2])) == (256+0j)\n    assert np.isclose(result[2], 256.0)\n\ndef test_iterate_function_with_infinity_handling():\n    \"\"\"Test iterate_function when infinity is set.\"\"\"\n    # Test case where infinity is set to np.inf\n    z0 = np.array([1.0])\n    infinity_val = np.inf\n    \n    # Use eval_exponential",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 5,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_eval_quadratic_polynomial_basic",
+              "test_prepare_grid_output_shape_and_values",
+              "test_iterate_function_shape",
+              "test_iterate_function_values",
+              "test_iterate_function_with_infinity_handling"
+            ],
+            "failed_test_names": [
+              "test_eval_exponential_basic"
+            ],
+            "line_coverage": 73.17,
+            "branch_coverage": 75.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmplskbf7qz\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_eval_exponential_basic FAILED                    [ 16%]\ntest_generated.py::test_eval_quadratic_polynomial_basic PASSED           [ 33%]\ntest_generated.py::test_prepare_grid_output_shape_and_values PASSED      [ 50%]\ntest_generated.py::test_iterate_function_shape PASSED                    [ 66%]\ntest_generated.py::test_iterate_function_values PASSED                   [ 83%]\ntest_generated.py::test_iterate_function_with_infinity_handling PASSED   [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmplskbf7qz/test_generated.py:21: assert n",
+            "assertion_errors": "",
+            "missing_lines": [
+              122,
+              123,
+              141,
+              142,
+              143,
+              144,
+              145,
+              154,
+              157,
+              162,
+              165
+            ],
+            "missing_branches": [
+              "121->122"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 29.31,
+            "killed": 17,
+            "survived": 41,
+            "timeout": 0,
+            "total_mutants": 58
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import matplotlib.pyplot\nfrom typing import Any\nfrom collections.abc import Callable\nimport pytest\nimport numpy as np\nfrom source_module import eval_exponential, eval_quadratic_polynomial, prepare_grid, iterate_function, show_results, ignore_overflow_warnings\n\ndef test_eval_exponential_basic():\n    \"\"\"Test basic evaluation of eval_exponential based on doctests.\"\"\"\n    # float(eval_exponential(0, 0)) == 1.0\n    result1 = eval_exponential(0, 0)\n    assert float(result1) == 1.0\n\n    # bool(abs(eval_exponential(1, np.pi*1.j)) < 1e-15) == True\n    result2 = eval_exponential(1, np.pi * 1.j)\n    assert abs(result2) < 1e-15\n\n    # bool(abs(eval_exponential(1.j, 0)-1-1.j) < 1e-15) == True\n    result3 = eval_exponential(1.j, 0)\n    expected3 = 1.j - 1 - 1.j\n    assert abs(result3 - expected3) < 1e-15\n\ndef test_eval_quadratic_polynomial_basic():\n    \"\"\"Test basic evaluation of eval_quadratic_polynomial based on doctests.\"\"\"\n    # eval_quadratic_polynomial(0, 2) == 4\n    result1 = eval_quadratic_polynomial(0, 2)\n    assert result1 == 4\n\n    # eval_quadratic_polynomial(-1, 1) == 0\n    result2 = eval_quadratic_polynomial(-1, 1)\n    assert result2 == 0\n\n    # round(eval_quadratic_polynomial(1.j, 0).imag) == 1\n    result3 = eval_quadratic_polynomial(1.j, 0)\n    assert round(result3.imag) == 1\n\n    # round(eval_quadratic_polynomial(1.j, 0).real) == 0\n    assert round(result3.real) == 0\n\ndef test_prepare_grid_output_shape_and_values():\n    \"\"\"Test prepare_grid output shape and values based on doctests.\"\"\"\n    # prepare_grid(1, 3)\n    grid = prepare_grid(1, 3)\n    \n    expected = np.array([\n        [-1.-1.j, -1.+0.j, -1.+1.j],\n        [ 0.-1.j,  0.+0.j,  0.+1.j],\n        [ 1.-1.j,  1.+0.j,  1.+1.j]\n    ])\n    \n    assert grid.shape == (3, 3)\n    assert np.allclose(grid, expected)\n\ndef test_iterate_function_shape():\n    \"\"\"Test iterate_function returns the correct shape based on doctests.\"\"\"\n    # iterate_function(eval_quadratic_polynomial, 0, 3, np.array([0,1,2])).shape == (3,)\n    z0 = np.array([0, 1, 2])\n    result = iterate_function(eval_quadratic_polynomial, 0, 3, z0)\n    assert result.shape == (3,)\n\ndef test_iterate_function_values():\n    \"\"\"Test iterate_function returns expected complex values based on doctests.\"\"\"\n    # Test case for z_0 = [0, 1, 2], params=0, iterations=3\n    z0 = np.array([0, 1, 2])\n    result = iterate_function(eval_quadratic_polynomial, 0, 3, z0)\n    \n    # complex(np.round(result[0])) == 0j\n    assert np.isclose(result[0], 0.0)\n    \n    # complex(np.round(result[1])) == (1+0j)\n    assert np.isclose(result[1], 1.0)\n    \n    # complex(np.round(result[2])) == (256+0j)\n    assert np.isclose(result[2], 256.0)\n\ndef test_iterate_function_with_infinity_handling():\n    \"\"\"Test iterate_function when infinity is set.\"\"\"\n    # Test case where infinity is set to np.inf\n    z0 = np.array([1.0])\n    infinity_val = np.inf\n    \n    # Use eval_exponential\n\n# --- New tests from Iteration 2 ---\nfrom typing import Any\nfrom collections.abc import Callable\nimport pytest\nfrom unittest.mock import patch\nimport numpy as np\nfrom source_module import (\n    eval_exponential,\n    eval_quadratic_polynomial,\n    prepare_grid,\n    iterate_function,\n    show_results,\n    ignore_overflow_warnings\n)\n\ndef test_eval_exponential_basic():\n    \"\"\"Test basic functionality of eval_exponential using doctests.\"\"\"\n    # FIX: This test ensures the doctests for eval_exponential pass.\n    assert float(eval_exponential(0, 0)) == 1.0\n    assert bool(abs(eval_exponential(1, np.pi*1.j)) < 1e-15) is True\n    assert bool(abs(eval_exponential(1.j, 0)-1-1.j) < 1e-15) is True\n\ndef test_eval_quadratic_polynomial_basic():\n    \"\"\"Test basic functionality of eval_quadratic_polynomial using doctests.\"\"\"\n    # This test covers the basic cases defined in the doctests.\n    assert eval_quadratic_polynomial(0, 2) == 4\n    assert eval_quadratic_polynomial(-1, 1) == 0\n    assert round(eval_quadratic_polynomial(1.j, 0).imag) == 1\n    assert round(eval_quadratic_polynomial(1.j, 0).real) == 0\n\ndef test_prepare_grid_output_shape_and_values():\n    \"\"\"Test prepare_grid functionality using its doctest.\"\"\"\n    # This test ensures the grid creation matches the expected output from the doctest.\n    expected_grid = np.array([\n        [ -1. -1.j, -1. + 0.j, -1. + 1.j],\n        [  0. -1.j,   0. + 0.j,   0. + 1.j],\n        [  1. -1.j,   1. + 0.j,   1. + 1.j]\n    ])\n    result = prepare_grid(1, 3)\n    assert np.array_equal(result, expected_grid)\n\ndef test_iterate_function_shape():\n    \"\"\"Test iterate_function shape verification using its doctest.\"\"\"\n    # This test verifies the output shape of iterate_function as specified in the doctest.\n    result = iterate_function(eval_quadratic_polynomial, 0, 3, np.array([0, 1, 2]))\n    assert result.shape == (3,)\n\ndef test_iterate_function_values():\n    \"\"\"Test iterate_function values verification using its doctests.\"\"\"\n    # This test verifies the specific complex values returned by iterate_function.\n    result = iterate_function(eval_quadratic_polynomial, 0, 3, np.array([0, 1, 2]))\n    \n    # Check the first element\n    assert complex(np.round(result[0])) == 0j\n    # Check the second element\n    assert complex(np.round(result[1])) == (1 + 0j)\n    # Check the third element\n    assert complex(np.round(result[2])) == (256 + 0j)\n\ndef test_iterate_function_with_infinity_handling():\n    \"\"\"Test iterate_function when infinity handling is enabled.\"\"\"\n    # FIX: This test covers the path where infinity is provided to check the NaN/Inf replacement logic.\n    # We use a function that will produce infinity to test the replacement logic.\n    def always_inf(c, z):\n        return np.inf\n\n    z0 = np.array([1.0 + 1.0j])\n    nb_iter = 1\n    infinity_val = np.inf\n\n    result = iterate_function(always_inf, 0, nb_iter, z0, infinity=infinity_val)\n    \n    # The result should be an array containing infinity\n    assert np.isinf(result[0])\n    assert result[0] == infinity_val\n\ndef test_show_results_plotting_call():\n    \"\"\"Test show_results by mocking matplotlib functions to ensure plotting logic is called correctly.\"\"\"\n    # FIX: Since show_results calls plt.matshow and plt.show(), we mock these to ensure they are called.",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nimport numpy as np\nfrom source_module import (\n    eval_exponential,\n    eval_quadratic_polynomial,\n    prepare_grid,\n    iterate_function,\n    show_results,\n    ignore_overflow_warnings\n)\n\ndef test_eval_exponential_basic():\n    \"\"\"Test basic functionality of eval_exponential using doctests.\"\"\"\n    # FIX: This test ensures the doctests for eval_exponential pass.\n    assert float(eval_exponential(0, 0)) == 1.0\n    assert bool(abs(eval_exponential(1, np.pi*1.j)) < 1e-15) is True\n    assert bool(abs(eval_exponential(1.j, 0)-1-1.j) < 1e-15) is True\n\ndef test_eval_quadratic_polynomial_basic():\n    \"\"\"Test basic functionality of eval_quadratic_polynomial using doctests.\"\"\"\n    # This test covers the basic cases defined in the doctests.\n    assert eval_quadratic_polynomial(0, 2) == 4\n    assert eval_quadratic_polynomial(-1, 1) == 0\n    assert round(eval_quadratic_polynomial(1.j, 0).imag) == 1\n    assert round(eval_quadratic_polynomial(1.j, 0).real) == 0\n\ndef test_prepare_grid_output_shape_and_values():\n    \"\"\"Test prepare_grid functionality using its doctest.\"\"\"\n    # This test ensures the grid creation matches the expected output from the doctest.\n    expected_grid = np.array([\n        [ -1. -1.j, -1. + 0.j, -1. + 1.j],\n        [  0. -1.j,   0. + 0.j,   0. + 1.j],\n        [  1. -1.j,   1. + 0.j,   1. + 1.j]\n    ])\n    result = prepare_grid(1, 3)\n    assert np.array_equal(result, expected_grid)\n\ndef test_iterate_function_shape():\n    \"\"\"Test iterate_function shape verification using its doctest.\"\"\"\n    # This test verifies the output shape of iterate_function as specified in the doctest.\n    result = iterate_function(eval_quadratic_polynomial, 0, 3, np.array([0, 1, 2]))\n    assert result.shape == (3,)\n\ndef test_iterate_function_values():\n    \"\"\"Test iterate_function values verification using its doctests.\"\"\"\n    # This test verifies the specific complex values returned by iterate_function.\n    result = iterate_function(eval_quadratic_polynomial, 0, 3, np.array([0, 1, 2]))\n    \n    # Check the first element\n    assert complex(np.round(result[0])) == 0j\n    # Check the second element\n    assert complex(np.round(result[1])) == (1 + 0j)\n    # Check the third element\n    assert complex(np.round(result[2])) == (256 + 0j)\n\ndef test_iterate_function_with_infinity_handling():\n    \"\"\"Test iterate_function when infinity handling is enabled.\"\"\"\n    # FIX: This test covers the path where infinity is provided to check the NaN/Inf replacement logic.\n    # We use a function that will produce infinity to test the replacement logic.\n    def always_inf(c, z):\n        return np.inf\n\n    z0 = np.array([1.0 + 1.0j])\n    nb_iter = 1\n    infinity_val = np.inf\n\n    result = iterate_function(always_inf, 0, nb_iter, z0, infinity=infinity_val)\n    \n    # The result should be an array containing infinity\n    assert np.isinf(result[0])\n    assert result[0] == infinity_val\n\ndef test_show_results_plotting_call():\n    \"\"\"Test show_results by mocking matplotlib functions to ensure plotting logic is called correctly.\"\"\"\n    # FIX: Since show_results calls plt.matshow and plt.show(), we mock these to ensure they are called.\n    with patch('source_module.plt.matshow') as mock_matshow, \\\n         patch('source_module.plt.title') as mock_title, \\\n         patch('source_module.plt.show')",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 6,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_eval_exponential_basic",
+              "test_eval_quadratic_polynomial_basic",
+              "test_prepare_grid_output_shape_and_values",
+              "test_iterate_function_shape",
+              "test_iterate_function_values",
+              "test_show_results_plotting_call"
+            ],
+            "failed_test_names": [
+              "test_iterate_function_with_infinity_handling"
+            ],
+            "line_coverage": 75.61,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpqe2ix0_1\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_eval_exponential_basic PASSED                    [ 14%]\ntest_generated.py::test_eval_quadratic_polynomial_basic PASSED           [ 28%]\ntest_generated.py::test_prepare_grid_output_shape_and_values PASSED      [ 42%]\ntest_generated.py::test_iterate_function_shape PASSED                    [ 57%]\ntest_generated.py::test_iterate_function_values PASSED                   [ 71%]\ntest_generated.py::test_iterate_function_with_infinity_handling FAILED   [ 85%]\ntest_generated.py::test_show_results_plotting_call PASSED                [100%]\n\n=================================== FAILURES ===",
+            "assertion_errors": "",
+            "missing_lines": [
+              123,
+              141,
+              142,
+              143,
+              144,
+              145,
+              154,
+              157,
+              162,
+              165
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 31.03,
+            "killed": 18,
+            "survived": 40,
+            "timeout": 0,
+            "total_mutants": 58
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 83.33,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 83.33,
+          "fixed_tests": 0,
+          "cov_it1": 73.17,
+          "cov_current": 73.17,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 83.33,
+          "cur_tests_generated": 7,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 85.71,
+          "fixed_tests": 1,
+          "cov_it1": 73.17,
+          "cov_current": 75.61,
+          "cov_improvement": 2.44
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import matplotlib.pyplot\nfrom typing import Any\nfrom collections.abc import Callable\nimport pytest\nimport numpy as np\nfrom source_module import eval_exponential, eval_quadratic_polynomial, prepare_grid, iterate_function, show_results, ignore_overflow_warnings\n\ndef test_eval_exponential_basic_cases():\n    \"\"\"Test basic evaluation of the exponential map function.\"\"\"\n    # Based on doctest: float(eval_exponential(0, 0)) == 1.0\n    assert float(eval_exponential(0, 0)) == 1.0\n\n    # Based on doctest: bool(abs(eval_exponential(1, np.pi*1.j)) < 1e-15) == True\n    result1 = eval_exponential(1, np.pi * 1.j)\n    assert abs(result1) < 1e-15\n\n    # Based on doctest: bool(abs(eval_exponential(1.j, 0)-1-1.j) < 1e-15) == True\n    result2 = eval_exponential(1.j, 0)\n    assert abs(result2 - (1 + 1.j)) < 1e-15\n\ndef test_eval_quadratic_polynomial_basic_cases():\n    \"\"\"Test basic evaluation of the quadratic polynomial function.\"\"\"\n    # Based on doctest: eval_quadratic_polynomial(0, 2) == 4\n    assert eval_quadratic_polynomial(0, 2) == 4\n\n    # Based on doctest: eval_quadratic_polynomial(-1, 1) == 0\n    assert eval_quadratic_polynomial(-1, 1) == 0\n\n    # Based on doctest: round(eval_quadratic_polynomial(1.j, 0).imag) == 1\n    result_imag = eval_quadratic_polynomial(1.j, 0).imag\n    assert round(result_imag) == 1\n\n    # Based on doctest: round(eval_quadratic_polynomial(1.j, 0).real) == 0\n    result_real = eval_quadratic_polynomial(1.j, 0).real\n    assert round(result_real) == 0\n\ndef test_prepare_grid_output_shape_and_values():\n    \"\"\"Test the shape and content of the grid prepared by prepare_grid.\"\"\"\n    # Based on doctest: prepare_grid(1, 3) returns a specific array\n    expected_grid = np.array([\n        [-1.-1.j, -1.+0.j, -1.+1.j],\n        [ 0.-1.j,  0.+0.j,  0.+1.j],\n        [ 1.-1.j,  1.+0.j,  1.+1.j]\n    ])\n    result_grid = prepare_grid(1, 3)\n    \n    assert result_grid.shape == (3, 3)\n    np.testing.assert_array_equal(result_grid, expected_grid)\n\ndef test_iterate_function_shape_and_values():\n    \"\"\"Test the shape and specific values returned by iterate_function.\"\"\"\n    # Based on doctest: iterate_function(eval_quadratic_polynomial, 0, 3, np.array([0,1,2])).shape == (3,)\n    z0 = np.array([0, 1, 2])\n    result = iterate_function(eval_quadratic_polynomial, 0, 3, z0)\n    \n    assert result.shape == (3,)\n    \n    # Based on doctest: complex(np.round(result[0])) == 0j\n    assert np.isclose(result[0].real, 0.0) and np.isclose(result[0].imag, 0.0)\n    \n    # Based on doctest: complex(np.round(result[1])) == (1+0j)\n    assert np.isclose(result[1].real, 1.0) and np.isclose(result[1].imag, 0.0)\n    \n    # Based on doctest: complex(np.round(result[2])) == (256+0j)\n    assert np.isclose(result[2].real, 256.0) and np.isclose(result[2].imag, 0.0)\n\ndef test_iterate_function_with_infinity_handling():\n    \"\"\"Test iterate_function when infinity is set to handle overflows.\"\"\"\n    # Test case where infinity is set to a finite",
+          "raw_output": "```python\nimport pytest\nimport numpy as np\nfrom source_module import eval_exponential, eval_quadratic_polynomial, prepare_grid, iterate_function, show_results, ignore_overflow_warnings\n\ndef test_eval_exponential_basic_cases():\n    \"\"\"Test basic evaluation of the exponential map function.\"\"\"\n    # Based on doctest: float(eval_exponential(0, 0)) == 1.0\n    assert float(eval_exponential(0, 0)) == 1.0\n\n    # Based on doctest: bool(abs(eval_exponential(1, np.pi*1.j)) < 1e-15) == True\n    result1 = eval_exponential(1, np.pi * 1.j)\n    assert abs(result1) < 1e-15\n\n    # Based on doctest: bool(abs(eval_exponential(1.j, 0)-1-1.j) < 1e-15) == True\n    result2 = eval_exponential(1.j, 0)\n    assert abs(result2 - (1 + 1.j)) < 1e-15\n\ndef test_eval_quadratic_polynomial_basic_cases():\n    \"\"\"Test basic evaluation of the quadratic polynomial function.\"\"\"\n    # Based on doctest: eval_quadratic_polynomial(0, 2) == 4\n    assert eval_quadratic_polynomial(0, 2) == 4\n\n    # Based on doctest: eval_quadratic_polynomial(-1, 1) == 0\n    assert eval_quadratic_polynomial(-1, 1) == 0\n\n    # Based on doctest: round(eval_quadratic_polynomial(1.j, 0).imag) == 1\n    result_imag = eval_quadratic_polynomial(1.j, 0).imag\n    assert round(result_imag) == 1\n\n    # Based on doctest: round(eval_quadratic_polynomial(1.j, 0).real) == 0\n    result_real = eval_quadratic_polynomial(1.j, 0).real\n    assert round(result_real) == 0\n\ndef test_prepare_grid_output_shape_and_values():\n    \"\"\"Test the shape and content of the grid prepared by prepare_grid.\"\"\"\n    # Based on doctest: prepare_grid(1, 3) returns a specific array\n    expected_grid = np.array([\n        [-1.-1.j, -1.+0.j, -1.+1.j],\n        [ 0.-1.j,  0.+0.j,  0.+1.j],\n        [ 1.-1.j,  1.+0.j,  1.+1.j]\n    ])\n    result_grid = prepare_grid(1, 3)\n    \n    assert result_grid.shape == (3, 3)\n    np.testing.assert_array_equal(result_grid, expected_grid)\n\ndef test_iterate_function_shape_and_values():\n    \"\"\"Test the shape and specific values returned by iterate_function.\"\"\"\n    # Based on doctest: iterate_function(eval_quadratic_polynomial, 0, 3, np.array([0,1,2])).shape == (3,)\n    z0 = np.array([0, 1, 2])\n    result = iterate_function(eval_quadratic_polynomial, 0, 3, z0)\n    \n    assert result.shape == (3,)\n    \n    # Based on doctest: complex(np.round(result[0])) == 0j\n    assert np.isclose(result[0].real, 0.0) and np.isclose(result[0].imag, 0.0)\n    \n    # Based on doctest: complex(np.round(result[1])) == (1+0j)\n    assert np.isclose(result[1].real, 1.0) and np.isclose(result[1].imag, 0.0)\n    \n    # Based on doctest: complex(np.round(result[2])) == (256+0j)\n    assert np.isclose(result[2].real, 256.0) and np.isclose(result[2].imag, 0.0)\n\ndef test_iterate_function_with_infinity_handling():\n    \"\"\"Test iterate_function when infinity is set to handle overflows.\"\"\"\n    # Test case where infinity is set to a finite",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 5,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_eval_exponential_basic_cases",
+              "test_eval_quadratic_polynomial_basic_cases",
+              "test_prepare_grid_output_shape_and_values",
+              "test_iterate_function_shape_and_values",
+              "test_iterate_function_with_infinity_handling"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 73.17,
+            "branch_coverage": 75.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpl5966c1h\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_eval_exponential_basic_cases PASSED              [ 20%]\ntest_generated.py::test_eval_quadratic_polynomial_basic_cases PASSED     [ 40%]\ntest_generated.py::test_prepare_grid_output_shape_and_values PASSED      [ 60%]\ntest_generated.py::test_iterate_function_shape_and_values PASSED         [ 80%]\ntest_generated.py::test_iterate_function_with_infinity_handling PASSED   [100%]\n\n=============================== warnings summary ===============================\n../../usr/local/lib/python3.12/dist-packages/matplotlib/_fontconfig_pattern.py:64\n  /usr/local/lib/python3.12/dist-packages/mat",
+            "assertion_errors": "",
+            "missing_lines": [
+              122,
+              123,
+              141,
+              142,
+              143,
+              144,
+              145,
+              154,
+              157,
+              162,
+              165
+            ],
+            "missing_branches": [
+              "121->122"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 31.03,
+            "killed": 18,
+            "survived": 40,
+            "timeout": 0,
+            "total_mutants": 58
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import matplotlib.pyplot\nfrom typing import Any\nfrom collections.abc import Callable\nimport pytest\nimport numpy as np\nfrom source_module import eval_exponential, eval_quadratic_polynomial, prepare_grid, iterate_function, show_results, ignore_overflow_warnings\n\ndef test_eval_exponential_basic_cases():\n    \"\"\"Test basic evaluation of the exponential map function.\"\"\"\n    # Based on doctest: float(eval_exponential(0, 0)) == 1.0\n    assert float(eval_exponential(0, 0)) == 1.0\n\n    # Based on doctest: bool(abs(eval_exponential(1, np.pi*1.j)) < 1e-15) == True\n    result1 = eval_exponential(1, np.pi * 1.j)\n    assert abs(result1) < 1e-15\n\n    # Based on doctest: bool(abs(eval_exponential(1.j, 0)-1-1.j) < 1e-15) == True\n    result2 = eval_exponential(1.j, 0)\n    assert abs(result2 - (1 + 1.j)) < 1e-15\n\ndef test_eval_quadratic_polynomial_basic_cases():\n    \"\"\"Test basic evaluation of the quadratic polynomial function.\"\"\"\n    # Based on doctest: eval_quadratic_polynomial(0, 2) == 4\n    assert eval_quadratic_polynomial(0, 2) == 4\n\n    # Based on doctest: eval_quadratic_polynomial(-1, 1) == 0\n    assert eval_quadratic_polynomial(-1, 1) == 0\n\n    # Based on doctest: round(eval_quadratic_polynomial(1.j, 0).imag) == 1\n    result_imag = eval_quadratic_polynomial(1.j, 0).imag\n    assert round(result_imag) == 1\n\n    # Based on doctest: round(eval_quadratic_polynomial(1.j, 0).real) == 0\n    result_real = eval_quadratic_polynomial(1.j, 0).real\n    assert round(result_real) == 0\n\ndef test_prepare_grid_output_shape_and_values():\n    \"\"\"Test the shape and content of the grid prepared by prepare_grid.\"\"\"\n    # Based on doctest: prepare_grid(1, 3) returns a specific array\n    expected_grid = np.array([\n        [-1.-1.j, -1.+0.j, -1.+1.j],\n        [ 0.-1.j,  0.+0.j,  0.+1.j],\n        [ 1.-1.j,  1.+0.j,  1.+1.j]\n    ])\n    result_grid = prepare_grid(1, 3)\n    \n    assert result_grid.shape == (3, 3)\n    np.testing.assert_array_equal(result_grid, expected_grid)\n\ndef test_iterate_function_shape_and_values():\n    \"\"\"Test the shape and specific values returned by iterate_function.\"\"\"\n    # Based on doctest: iterate_function(eval_quadratic_polynomial, 0, 3, np.array([0,1,2])).shape == (3,)\n    z0 = np.array([0, 1, 2])\n    result = iterate_function(eval_quadratic_polynomial, 0, 3, z0)\n    \n    assert result.shape == (3,)\n    \n    # Based on doctest: complex(np.round(result[0])) == 0j\n    assert np.isclose(result[0].real, 0.0) and np.isclose(result[0].imag, 0.0)\n    \n    # Based on doctest: complex(np.round(result[1])) == (1+0j)\n    assert np.isclose(result[1].real, 1.0) and np.isclose(result[1].imag, 0.0)\n    \n    # Based on doctest: complex(np.round(result[2])) == (256+0j)\n    assert np.isclose(result[2].real, 256.0) and np.isclose(result[2].imag, 0.0)\n\ndef test_iterate_function_with_infinity_handling():\n    \"\"\"Test iterate_function when infinity is set to handle overflows.\"\"\"\n    # Test case where infinity is set to a finite",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nimport numpy as np\nfrom source_module import (\n    eval_exponential,\n    eval_quadratic_polynomial,\n    prepare_grid,\n    iterate_function,\n    show_results,\n    ignore_overflow_warnings\n)\n\ndef test_eval_exponential_basic_cases():\n    \"\"\"Test basic cases for eval_exponential based on doctests.\"\"\"\n    # FIX: Ensure the doctests are covered explicitly.\n    assert float(eval_exponential(0, 0)) == 1.0\n    assert bool(abs(eval_exponential(1, np.pi*1.j)) < 1e-15) is True\n    assert bool(abs(eval_exponential(1.j, 0)-1-1.j) < 1e-15) is True\n\ndef test_eval_quadratic_polynomial_basic_cases():\n    \"\"\"Test basic cases for eval_quadratic_polynomial based on doctests.\"\"\"\n    # FIX: Ensure the doctests are covered explicitly.\n    assert eval_quadratic_polynomial(0, 2) == 4\n    assert eval_quadratic_polynomial(-1, 1) == 0\n    assert round(eval_quadratic_polynomial(1.j, 0).imag) == 1\n    assert round(eval_quadratic_polynomial(1.j, 0).real) == 0\n\ndef test_prepare_grid_output_shape_and_values():\n    \"\"\"Test prepare_grid based on its doctest.\"\"\"\n    # FIX: Test the specific output array structure from the doctest.\n    expected_grid = np.array([\n        [ -1. -1.j, -1. + 0.j, -1. + 1.j],\n        [  0. -1.j,   0. + 0.j,   0. + 1.j],\n        [  1. -1.j,   1. + 0.j,   1. + 1.j]\n    ])\n    result = prepare_grid(1, 3)\n    assert np.array_equal(result, expected_grid)\n    assert result.shape == (3, 3)\n\ndef test_iterate_function_shape_and_values():\n    \"\"\"Test iterate_function based on its doctests.\"\"\"\n    # FIX: Test the shape and specific complex values returned by iterate_function.\n    z0 = np.array([0, 1, 2])\n    result = iterate_function(eval_quadratic_polynomial, 0, 3, z0)\n    assert result.shape == (3,)\n    assert np.isclose(np.round(result[0]), 0.0)\n    assert np.isclose(np.round(result[1]), 1.0 + 0.0j)\n    assert np.isclose(np.round(result[2]), 256.0 + 0.0j)\n\ndef test_iterate_function_with_infinity_handling():\n    \"\"\"Test iterate_function when infinity handling is enabled.\"\"\"\n    # FIX: Test the path where infinity is explicitly passed to check np.nan_to_num logic.\n    z0 = np.array([1.0])\n    # Use a function that will produce infinity if z_n is large enough, or just test the path.\n    # Since we cannot easily force infinity in eval_quadratic_polynomial, we test the structure.\n    # We mock eval_function to return infinity to test the handling logic (lines 122-123).\n    \n    def mock_inf_return(c, z):\n        return np.inf\n\n    result = iterate_function(\n        mock_inf_return,\n        0,\n        1,\n        np.array([1.0]),\n        infinity=np.inf\n    )\n    # The function should return an array containing the infinity value\n    assert np.isinf(result[0])\n    assert result[0] == np.inf\n\ndef test_show_results_plotting_behavior():\n    \"\"\"Test show_results by mocking matplotlib functions to ensure correct calls.\"\"\"\n    # FIX: Since show_results calls plt.matshow and plt.show(), we mock these to ensure they are called correctly.\n    with patch('source_module.plt.matshow') as mock_matshow, \\\n         patch('source_module.plt.title') as mock_title, \\\n         patch('source_module.plt.show') as mock_show:\n\n        z",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 5,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_eval_exponential_basic_cases",
+              "test_eval_quadratic_polynomial_basic_cases",
+              "test_prepare_grid_output_shape_and_values",
+              "test_iterate_function_shape_and_values",
+              "test_iterate_function_with_infinity_handling"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 73.17,
+            "branch_coverage": 75.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpl5966c1h\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_eval_exponential_basic_cases PASSED              [ 20%]\ntest_generated.py::test_eval_quadratic_polynomial_basic_cases PASSED     [ 40%]\ntest_generated.py::test_prepare_grid_output_shape_and_values PASSED      [ 60%]\ntest_generated.py::test_iterate_function_shape_and_values PASSED         [ 80%]\ntest_generated.py::test_iterate_function_with_infinity_handling PASSED   [100%]\n\n=============================== warnings summary ===============================\n../../usr/local/lib/python3.12/dist-packages/matplotlib/_fontconfig_pattern.py:64\n  /usr/local/lib/python3.12/dist-packages/mat",
+            "assertion_errors": "",
+            "missing_lines": [
+              122,
+              123,
+              141,
+              142,
+              143,
+              144,
+              145,
+              154,
+              157,
+              162,
+              165
+            ],
+            "missing_branches": [
+              "121->122"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 31.03,
+            "killed": 18,
+            "survived": 40,
+            "timeout": 0,
+            "total_mutants": 58
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 73.17,
+          "cov_current": 73.17,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 73.17,
+          "cov_current": 73.17,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

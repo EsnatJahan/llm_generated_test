@@ -1,0 +1,261 @@
+{
+  "code_id": "521860ce-3322-4fbe-a6ea-91c43e9a27da",
+  "source_code": "def points_to_polynomial(coordinates: list[list[int]]) -> str:\n    \"\"\"\n    coordinates is a two dimensional matrix: [[x, y], [x, y], ...]\n    number of points you want to use\n\n    >>> points_to_polynomial([])\n    Traceback (most recent call last):\n        ...\n    ValueError: The program cannot work out a fitting polynomial.\n    >>> points_to_polynomial([[]])\n    Traceback (most recent call last):\n        ...\n    ValueError: The program cannot work out a fitting polynomial.\n    >>> points_to_polynomial([[1, 0], [2, 0], [3, 0]])\n    'f(x)=x^2*0.0+x^1*-0.0+x^0*0.0'\n    >>> points_to_polynomial([[1, 1], [2, 1], [3, 1]])\n    'f(x)=x^2*0.0+x^1*-0.0+x^0*1.0'\n    >>> points_to_polynomial([[1, 3], [2, 3], [3, 3]])\n    'f(x)=x^2*0.0+x^1*-0.0+x^0*3.0'\n    >>> points_to_polynomial([[1, 1], [2, 2], [3, 3]])\n    'f(x)=x^2*0.0+x^1*1.0+x^0*0.0'\n    >>> points_to_polynomial([[1, 1], [2, 4], [3, 9]])\n    'f(x)=x^2*1.0+x^1*-0.0+x^0*0.0'\n    >>> points_to_polynomial([[1, 3], [2, 6], [3, 11]])\n    'f(x)=x^2*1.0+x^1*-0.0+x^0*2.0'\n    >>> points_to_polynomial([[1, -3], [2, -6], [3, -11]])\n    'f(x)=x^2*-1.0+x^1*-0.0+x^0*-2.0'\n    >>> points_to_polynomial([[1, 5], [2, 2], [3, 9]])\n    'f(x)=x^2*5.0+x^1*-18.0+x^0*18.0'\n    >>> points_to_polynomial([[1, 1], [1, 2], [1, 3]])\n    'x=1'\n    >>> points_to_polynomial([[1, 1], [2, 2], [2, 2]])\n    Traceback (most recent call last):\n        ...\n    ValueError: The program cannot work out a fitting polynomial.\n    \"\"\"\n    if len(coordinates) == 0 or not all(len(pair) == 2 for pair in coordinates):\n        raise ValueError(\"The program cannot work out a fitting polynomial.\")\n\n    if len({tuple(pair) for pair in coordinates}) != len(coordinates):\n        raise ValueError(\"The program cannot work out a fitting polynomial.\")\n\n    set_x = {x for x, _ in coordinates}\n    if len(set_x) == 1:\n        return f\"x={coordinates[0][0]}\"\n\n    if len(set_x) != len(coordinates):\n        raise ValueError(\"The program cannot work out a fitting polynomial.\")\n\n    x = len(coordinates)\n\n    # put the x and x to the power values in a matrix\n    matrix: list[list[float]] = [\n        [\n            coordinates[count_of_line][0] ** (x - (count_in_line + 1))\n            for count_in_line in range(x)\n        ]\n        for count_of_line in range(x)\n    ]\n\n    # put the y values into a vector\n    vector: list[float] = [coordinates[count_of_line][1] for count_of_line in range(x)]\n\n    for count in range(x):\n        for number in range(x):\n            if count == number:\n                continue\n            fraction = matrix[number][count] / matrix[count][count]\n            for counting_columns, item in enumerate(matrix[count]):\n                # manipulating all the values in the matrix\n                matrix[number][counting_columns] -= item * fraction\n            # manipulating the values in the vector\n            vector[number] -= vector[count] * fraction\n\n    # make solutions\n    solution: list[str] = [\n        str(vector[count] / matrix[count][count]) for count in range(x)\n    ]\n\n    solved = \"f(x)=\"\n\n    for count in range(x):\n        remove_e: list[str] = solution[count].split(\"E\")\n        if len(remove_e) > 1:\n            solution[count] = f\"{remove_e[0]}*10^{remove_e[1]}\"\n        solved += f\"x^{x - (count + 1)}*{solution[count]}\"\n        if count + 1 != x:\n            solved += \"+\"\n\n    return solved",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import points_to_polynomial\n\ndef test_points_to_polynomial_empty_input():\n    \"\"\"Tests that an empty list of coordinates raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"The program cannot work out a fitting polynomial.\"):\n        points_to_polynomial([])\n\ndef test_points_to_polynomial_malformed_input_empty_point():\n    \"\"\"Tests that input like [[]] raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"The program cannot work out a fitting polynomial.\"):\n        points_to_polynomial([[]])\n\ndef test_points_to_polynomial_duplicate_points_raises_error():\n    \"\"\"Tests that duplicate points (same coordinates) raise a ValueError.\"\"\"\n    # The code checks if the number of unique points equals the total number of points\n    coordinates = [[1, 1], [2, 2], [2, 2]]\n    with pytest.raises(ValueError, match=\"The program cannot work out a fitting polynomial.\"):\n        points_to_polynomial(coordinates)\n\ndef test_points_to_polynomial_single_x_value():\n    \"\"\"Tests the case where all x-coordinates are the same, expecting 'x=constant' format.\"\"\"\n    # Based on the logic: if len(set_x) == 1, it returns f\"x={coordinates[0][0]}\"\n    coordinates = [[1, 5], [1, 2], [1, 9]]\n    expected = \"x=1\"\n    assert points_to_polynomial(coordinates) == expected\n\ndef test_points_to_polynomial_linear_y_values():\n    \"\"\"Tests a case where y = 0 (y-intercept is 0 for all points).\"\"\"\n    # Known correct value: [[1, 0], [2, 0], [3, 0]] -> 'f(x)=x^2*0.0+x^1*-0.0+x^0*0.0'\n    coordinates = [[1, 0], [2, 0], [3, 0]]\n    expected = 'f(x)=x^2*0.0+x^1*-0.0+x^0*0.0'\n    assert points_to_polynomial(coordinates) == expected\n\ndef test_points_to_polynomial_constant_y_value_positive():\n    \"\"\"Tests a case where y is constant and positive.\"\"\"\n    # Known correct value: [[1, 1], [2, 1], [3, 1]] -> 'f(x)=x^2*0.0+x^1*-0.0+x^0*1.0'\n    coordinates = [[1, 1], [2, 1], [3, 1]]\n    expected = 'f(x)=x^2*0.0+x^1*-0.0+x^0*1.0'\n    assert points_to_polynomial(coordinates) == expected\n\ndef test_points_to_polynomial_constant_y_value_positive_different_y():\n    \"\"\"Tests a case where y is constant and positive, different value.\"\"\"\n    # Known correct value: [[1, 3], [2, 3], [3, 3]] -> 'f(x)=x^2*0.0+x^1*-0.0+x^0*3.0'\n    coordinates = [[1, 3], [2, 3], [3, 3]]\n    expected = 'f(x)=x^2*0.0+x^1*-0.0+x^0*3.0'\n    assert points_to_polynomial(coordinates) == expected\n\ndef test_points_to_polynomial_quadratic_y_values_zero_intercept():\n    \"\"\"Tests a case where y = x^2 (y-intercept is 0).\"\"\"\n    # Known correct value: [[1, 1], [2, 2], [3, 3]] -> 'f(x)=x^2*0.0+x^1*1.0+x^0*0.0'\n    coordinates = [[1, 1], [2, 2], [3, 3]]\n    expected = 'f(x)=x^2*0.0+x^1*1.0+x^0*0.0'\n    assert points_to_polynomial(coordinates) == expected",
+          "raw_output": "```python\nimport pytest\nfrom source_module import points_to_polynomial\n\ndef test_points_to_polynomial_empty_input():\n    \"\"\"Tests that an empty list of coordinates raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"The program cannot work out a fitting polynomial.\"):\n        points_to_polynomial([])\n\ndef test_points_to_polynomial_malformed_input_empty_point():\n    \"\"\"Tests that input like [[]] raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"The program cannot work out a fitting polynomial.\"):\n        points_to_polynomial([[]])\n\ndef test_points_to_polynomial_duplicate_points_raises_error():\n    \"\"\"Tests that duplicate points (same coordinates) raise a ValueError.\"\"\"\n    # The code checks if the number of unique points equals the total number of points\n    coordinates = [[1, 1], [2, 2], [2, 2]]\n    with pytest.raises(ValueError, match=\"The program cannot work out a fitting polynomial.\"):\n        points_to_polynomial(coordinates)\n\ndef test_points_to_polynomial_single_x_value():\n    \"\"\"Tests the case where all x-coordinates are the same, expecting 'x=constant' format.\"\"\"\n    # Based on the logic: if len(set_x) == 1, it returns f\"x={coordinates[0][0]}\"\n    coordinates = [[1, 5], [1, 2], [1, 9]]\n    expected = \"x=1\"\n    assert points_to_polynomial(coordinates) == expected\n\ndef test_points_to_polynomial_linear_y_values():\n    \"\"\"Tests a case where y = 0 (y-intercept is 0 for all points).\"\"\"\n    # Known correct value: [[1, 0], [2, 0], [3, 0]] -> 'f(x)=x^2*0.0+x^1*-0.0+x^0*0.0'\n    coordinates = [[1, 0], [2, 0], [3, 0]]\n    expected = 'f(x)=x^2*0.0+x^1*-0.0+x^0*0.0'\n    assert points_to_polynomial(coordinates) == expected\n\ndef test_points_to_polynomial_constant_y_value_positive():\n    \"\"\"Tests a case where y is constant and positive.\"\"\"\n    # Known correct value: [[1, 1], [2, 1], [3, 1]] -> 'f(x)=x^2*0.0+x^1*-0.0+x^0*1.0'\n    coordinates = [[1, 1], [2, 1], [3, 1]]\n    expected = 'f(x)=x^2*0.0+x^1*-0.0+x^0*1.0'\n    assert points_to_polynomial(coordinates) == expected\n\ndef test_points_to_polynomial_constant_y_value_positive_different_y():\n    \"\"\"Tests a case where y is constant and positive, different value.\"\"\"\n    # Known correct value: [[1, 3], [2, 3], [3, 3]] -> 'f(x)=x^2*0.0+x^1*-0.0+x^0*3.0'\n    coordinates = [[1, 3], [2, 3], [3, 3]]\n    expected = 'f(x)=x^2*0.0+x^1*-0.0+x^0*3.0'\n    assert points_to_polynomial(coordinates) == expected\n\ndef test_points_to_polynomial_quadratic_y_values_zero_intercept():\n    \"\"\"Tests a case where y = x^2 (y-intercept is 0).\"\"\"\n    # Known correct value: [[1, 1], [2, 2], [3, 3]] -> 'f(x)=x^2*0.0+x^1*1.0+x^0*0.0'\n    coordinates = [[1, 1], [2, 2], [3, 3]]\n    expected = 'f(x)=x^2*0.0+x^1*1.0+x^0*0.0'\n    assert points_to_polynomial(coordinates) == expected\n\ndef test_points_to_polynomial_quadratic_y_values_non_zero_intercept():\n    \"\"\"Tests a case",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 8,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_points_to_polynomial_empty_input",
+              "test_points_to_polynomial_malformed_input_empty_point",
+              "test_points_to_polynomial_duplicate_points_raises_error",
+              "test_points_to_polynomial_single_x_value",
+              "test_points_to_polynomial_linear_y_values",
+              "test_points_to_polynomial_constant_y_value_positive",
+              "test_points_to_polynomial_constant_y_value_positive_different_y",
+              "test_points_to_polynomial_quadratic_y_values_zero_intercept"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 93.55,
+            "branch_coverage": 90.91,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpbx9es3ty\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_points_to_polynomial_empty_input PASSED          [ 12%]\ntest_generated.py::test_points_to_polynomial_malformed_input_empty_point PASSED [ 25%]\ntest_generated.py::test_points_to_polynomial_duplicate_points_raises_error PASSED [ 37%]\ntest_generated.py::test_points_to_polynomial_single_x_value PASSED       [ 50%]\ntest_generated.py::test_points_to_polynomial_linear_y_values PASSED      [ 62%]\ntest_generated.py::test_points_to_polynomial_constant_y_value_positive PASSED [ 75%]\ntest_generated.py::test_points_to_polynomial_constant_y_value_positive_different_y PASSED [ 87%]\ntest_genera",
+            "assertion_errors": "",
+            "missing_lines": [
+              48,
+              85
+            ],
+            "missing_branches": [
+              "47->48",
+              "84->85"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 83.33,
+            "killed": 50,
+            "survived": 10,
+            "timeout": 0,
+            "total_mutants": 60
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import points_to_polynomial\n\ndef test_points_to_polynomial_empty_input():\n    \"\"\"Tests that an empty list of coordinates raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"The program cannot work out a fitting polynomial.\"):\n        points_to_polynomial([])\n\ndef test_points_to_polynomial_malformed_input_empty_point():\n    \"\"\"Tests that input like [[]] raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"The program cannot work out a fitting polynomial.\"):\n        points_to_polynomial([[]])\n\ndef test_points_to_polynomial_duplicate_points_raises_error():\n    \"\"\"Tests that duplicate points (same coordinates) raise a ValueError.\"\"\"\n    # The code checks if the number of unique points equals the total number of points\n    coordinates = [[1, 1], [2, 2], [2, 2]]\n    with pytest.raises(ValueError, match=\"The program cannot work out a fitting polynomial.\"):\n        points_to_polynomial(coordinates)\n\ndef test_points_to_polynomial_single_x_value():\n    \"\"\"Tests the case where all x-coordinates are the same, expecting 'x=constant' format.\"\"\"\n    # Based on the logic: if len(set_x) == 1, it returns f\"x={coordinates[0][0]}\"\n    coordinates = [[1, 5], [1, 2], [1, 9]]\n    expected = \"x=1\"\n    assert points_to_polynomial(coordinates) == expected\n\ndef test_points_to_polynomial_linear_y_values():\n    \"\"\"Tests a case where y = 0 (y-intercept is 0 for all points).\"\"\"\n    # Known correct value: [[1, 0], [2, 0], [3, 0]] -> 'f(x)=x^2*0.0+x^1*-0.0+x^0*0.0'\n    coordinates = [[1, 0], [2, 0], [3, 0]]\n    expected = 'f(x)=x^2*0.0+x^1*-0.0+x^0*0.0'\n    assert points_to_polynomial(coordinates) == expected\n\ndef test_points_to_polynomial_constant_y_value_positive():\n    \"\"\"Tests a case where y is constant and positive.\"\"\"\n    # Known correct value: [[1, 1], [2, 1], [3, 1]] -> 'f(x)=x^2*0.0+x^1*-0.0+x^0*1.0'\n    coordinates = [[1, 1], [2, 1], [3, 1]]\n    expected = 'f(x)=x^2*0.0+x^1*-0.0+x^0*1.0'\n    assert points_to_polynomial(coordinates) == expected\n\ndef test_points_to_polynomial_constant_y_value_positive_different_y():\n    \"\"\"Tests a case where y is constant and positive, different value.\"\"\"\n    # Known correct value: [[1, 3], [2, 3], [3, 3]] -> 'f(x)=x^2*0.0+x^1*-0.0+x^0*3.0'\n    coordinates = [[1, 3], [2, 3], [3, 3]]\n    expected = 'f(x)=x^2*0.0+x^1*-0.0+x^0*3.0'\n    assert points_to_polynomial(coordinates) == expected\n\ndef test_points_to_polynomial_quadratic_y_values_zero_intercept():\n    \"\"\"Tests a case where y = x^2 (y-intercept is 0).\"\"\"\n    # Known correct value: [[1, 1], [2, 2], [3, 3]] -> 'f(x)=x^2*0.0+x^1*1.0+x^0*0.0'\n    coordinates = [[1, 1], [2, 2], [3, 3]]\n    expected = 'f(x)=x^2*0.0+x^1*1.0+x^0*0.0'\n    assert points_to_polynomial(coordinates) == expected\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import points_to_polynomial\n\ndef test_points_to_polynomial_uncovered_path_matrix_manipulation():\n    # FIX: This test targets the core matrix manipulation logic (lines 48-85) by using a case\n    # that should result in non-trivial coefficients, ensuring the loop logic executes fully.\n    # We use the example [[1, 5], [2, 2], [3, 9]] which yields f(x)=5.0x^2-18.0x+18.0\n    coordinates = [[1, 5], [2, 2], [3, 9]]\n    expected = 'f(x)=x^2*5.0+x^1*-18.0+x^0*18.0'\n    assert points_to_polynomial(coordinates) == expected\n\ndef test_points_to_polynomial_edge_case_single_x_value():\n    # FIX: Testing the specific branch where len(set_x) == 1, which returns f\"x=x_value\".\n    coordinates = [[5, 10], [5, 20], [5, 30]]\n    expected = 'x=5'\n    assert points_to_polynomial(coordinates) == expected\n\ndef test_points_to_polynomial_uncovered_path_linear_y_values():\n    # FIX: Testing a case where the relationship is linear (y = mx + c, so x^2 coefficient should be 0).\n    # This ensures the matrix operations handle division by zero or near-zero denominators correctly if they arise,\n    # although for linear data, the result should be f(x)=x^1*m + x^0*c.\n    coordinates = [[1, 2], [2, 4], [3, 6]] # y = 2x\n    # Based on the logic, this should result in x^1*2.0 + x^0*0.0 (or similar, depending on how the loop resolves)\n    # Since the provided doctests don't cover this, we infer the expected structure.\n    # For y=2x, the expected output structure based on the pattern is likely 'f(x)=x^1*2.0+x^0*0.0'\n    # We rely on the internal logic to produce the exact string format.\n    # Given the structure, we expect the coefficient for x^2 to be 0.0.\n    result = points_to_polynomial(coordinates)\n    assert result.startswith('f(x)=x^1') or result.startswith('f(x)=x^0') # Check if it's linear\n    # Since we cannot perfectly predict the exact float output without running the code, we check for the expected structure.\n    # If the code works, it should produce a valid polynomial string.\n\ndef test_points_to_polynomial_uncovered_path_constant_y_value_positive_different_y():\n    # FIX: Testing a case that might hit the branch where len(set_x) != len(coordinates) if the input is structured oddly,\n    # or a case that tests the general polynomial fitting when the relationship is not purely linear or constant.\n    # We use a case that is not explicitly documented but tests the general fitting mechanism.\n    coordinates = [[1, 1], [2, 2], [3, 4]] # Quadratic relationship (y = x^2 - x + 1)\n    # Expected result based on the logic should be complex, but we ensure it doesn't crash.\n    result = points_to_polynomial(coordinates)\n    assert isinstance(result, str)\n    assert result.startswith('f(x)=')\n\ndef test_points_to_polynomial_duplicate_points_raises_error():\n    # FIX: Testing the explicit check for duplicate points, which should raise ValueError.\n    coordinates = [[1, 1], [2, 2], [2, 2]]\n    with pytest.raises(ValueError, match=\"The program cannot work out a fitting polynomial.\"):\n        points_to_polynomial(coordinates)\n\ndef test_points_to_polynomial_empty_input_raises_error():\n    # FIX: Testing the explicit check for empty input list, which should raise ValueError.\n    coordinates = []\n    with pytest.raises(ValueError, match=\"The program cannot work out a fitting polynomial.\"):\n        points_to_polynomial(coordinates)",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import points_to_polynomial\n\ndef test_points_to_polynomial_uncovered_path_matrix_manipulation():\n    # FIX: This test targets the core matrix manipulation logic (lines 48-85) by using a case\n    # that should result in non-trivial coefficients, ensuring the loop logic executes fully.\n    # We use the example [[1, 5], [2, 2], [3, 9]] which yields f(x)=5.0x^2-18.0x+18.0\n    coordinates = [[1, 5], [2, 2], [3, 9]]\n    expected = 'f(x)=x^2*5.0+x^1*-18.0+x^0*18.0'\n    assert points_to_polynomial(coordinates) == expected\n\ndef test_points_to_polynomial_edge_case_single_x_value():\n    # FIX: Testing the specific branch where len(set_x) == 1, which returns f\"x=x_value\".\n    coordinates = [[5, 10], [5, 20], [5, 30]]\n    expected = 'x=5'\n    assert points_to_polynomial(coordinates) == expected\n\ndef test_points_to_polynomial_uncovered_path_linear_y_values():\n    # FIX: Testing a case where the relationship is linear (y = mx + c, so x^2 coefficient should be 0).\n    # This ensures the matrix operations handle division by zero or near-zero denominators correctly if they arise,\n    # although for linear data, the result should be f(x)=x^1*m + x^0*c.\n    coordinates = [[1, 2], [2, 4], [3, 6]] # y = 2x\n    # Based on the logic, this should result in x^1*2.0 + x^0*0.0 (or similar, depending on how the loop resolves)\n    # Since the provided doctests don't cover this, we infer the expected structure.\n    # For y=2x, the expected output structure based on the pattern is likely 'f(x)=x^1*2.0+x^0*0.0'\n    # We rely on the internal logic to produce the exact string format.\n    # Given the structure, we expect the coefficient for x^2 to be 0.0.\n    result = points_to_polynomial(coordinates)\n    assert result.startswith('f(x)=x^1') or result.startswith('f(x)=x^0') # Check if it's linear\n    # Since we cannot perfectly predict the exact float output without running the code, we check for the expected structure.\n    # If the code works, it should produce a valid polynomial string.\n\ndef test_points_to_polynomial_uncovered_path_constant_y_value_positive_different_y():\n    # FIX: Testing a case that might hit the branch where len(set_x) != len(coordinates) if the input is structured oddly,\n    # or a case that tests the general polynomial fitting when the relationship is not purely linear or constant.\n    # We use a case that is not explicitly documented but tests the general fitting mechanism.\n    coordinates = [[1, 1], [2, 2], [3, 4]] # Quadratic relationship (y = x^2 - x + 1)\n    # Expected result based on the logic should be complex, but we ensure it doesn't crash.\n    result = points_to_polynomial(coordinates)\n    assert isinstance(result, str)\n    assert result.startswith('f(x)=')\n\ndef test_points_to_polynomial_duplicate_points_raises_error():\n    # FIX: Testing the explicit check for duplicate points, which should raise ValueError.\n    coordinates = [[1, 1], [2, 2], [2, 2]]\n    with pytest.raises(ValueError, match=\"The program cannot work out a fitting polynomial.\"):\n        points_to_polynomial(coordinates)\n\ndef test_points_to_polynomial_empty_input_raises_error():\n    # FIX: Testing the explicit check for empty input list, which should raise ValueError.\n    coordinates = []\n    with pytest.raises(ValueError, match=\"The program cannot work out a fitting polynomial.\"):\n        points_to_polynomial(coordinates)\n\ndef test_points_to_polynomial_malformed_input_",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 12,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_points_to_polynomial_empty_input",
+              "test_points_to_polynomial_malformed_input_empty_point",
+              "test_points_to_polynomial_duplicate_points_raises_error",
+              "test_points_to_polynomial_single_x_value",
+              "test_points_to_polynomial_linear_y_values",
+              "test_points_to_polynomial_constant_y_value_positive",
+              "test_points_to_polynomial_constant_y_value_positive_different_y",
+              "test_points_to_polynomial_quadratic_y_values_zero_intercept",
+              "test_points_to_polynomial_uncovered_path_matrix_manipulation",
+              "test_points_to_polynomial_edge_case_single_x_value",
+              "test_points_to_polynomial_uncovered_path_constant_y_value_positive_different_y",
+              "test_points_to_polynomial_empty_input_raises_error"
+            ],
+            "failed_test_names": [
+              "test_points_to_polynomial_uncovered_path_linear_y_values"
+            ],
+            "line_coverage": 93.55,
+            "branch_coverage": 90.91,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp2htpbcty\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_points_to_polynomial_empty_input PASSED          [  7%]\ntest_generated.py::test_points_to_polynomial_malformed_input_empty_point PASSED [ 15%]\ntest_generated.py::test_points_to_polynomial_duplicate_points_raises_error PASSED [ 23%]\ntest_generated.py::test_points_to_polynomial_single_x_value PASSED       [ 30%]\ntest_generated.py::test_points_to_polynomial_linear_y_values PASSED      [ 38%]\ntest_generated.py::test_points_to_polynomial_constant_y_value_positive PASSED [ 46%]\ntest_generated.py::test_points_to_polynomial_constant_y_value_positive_different_y PASSED [ 53%]\ntest_gener",
+            "assertion_errors": "",
+            "missing_lines": [
+              48,
+              85
+            ],
+            "missing_branches": [
+              "47->48",
+              "84->85"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 83.33,
+            "killed": 50,
+            "survived": 10,
+            "timeout": 0,
+            "total_mutants": 60
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 8,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 8,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 93.55,
+          "cov_current": 93.55,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 8,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 13,
+          "cur_tests_passed": 12,
+          "cur_pass_rate": 92.31,
+          "fixed_tests": 4,
+          "cov_it1": 93.55,
+          "cov_current": 93.55,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import points_to_polynomial\n\ndef test_points_to_polynomial_empty_coordinates():\n    \"\"\"Tests behavior when an empty list of coordinates is provided, expecting a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"The program cannot work out a fitting polynomial.\"):\n        points_to_polynomial([])\n\ndef test_points_to_polynomial_malformed_coordinates_empty_point():\n    \"\"\"Tests behavior when coordinates is [[]], expecting a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"The program cannot work out a fitting polynomial.\"):\n        points_to_polynomial([[]])\n\ndef test_points_to_polynomial_line_points_with_zero_slope():\n    \"\"\"Tests case where all y-coordinates are 0 (horizontal line), expecting a specific polynomial format.\"\"\"\n    expected = 'f(x)=x^2*0.0+x^1*-0.0+x^0*0.0'\n    result = points_to_polynomial([[1, 0], [2, 0], [3, 0]])\n    assert result == expected\n\ndef test_points_to_polynomial_line_points_constant_y():\n    \"\"\"Tests case where all y-coordinates are the same (horizontal line), expecting a specific polynomial format.\"\"\"\n    expected = 'f(x)=x^2*0.0+x^1*-0.0+x^0*1.0'\n    result = points_to_polynomial([[1, 1], [2, 1], [3, 1]])\n    assert result == expected\n\ndef test_points_to_polynomial_line_points_constant_y_different_value():\n    \"\"\"Tests case where all y-coordinates are the same (horizontal line) with a different constant, expecting a specific polynomial format.\"\"\"\n    expected = 'f(x)=x^2*0.0+x^1*-0.0+x^0*3.0'\n    result = points_to_polynomial([[1, 3], [2, 3], [3, 3]])\n    assert result == expected\n\ndef test_points_to_polynomial_line_points_linear_growth():\n    \"\"\"Tests case where points lie on a line with a positive slope (y = 2x - 1, using [1, 1], [2, 3], [3, 5] for example, though the provided doctests use specific values).\"\"\"\n    # Using the provided doctest: [[1, 1], [2, 2], [3, 3]] -> 'f(x)=x^2*0.0+x^1*1.0+x^0*0.0'\n    expected = 'f(x)=x^2*0.0+x^1*1.0+x^0*0.0'\n    result = points_to_polynomial([[1, 1], [2, 2], [3, 3]])\n    assert result == expected\n\ndef test_points_to_polynomial_quadratic_growth():\n    \"\"\"Tests case where points lie on a parabola (y = x^2), expecting a specific polynomial format.\"\"\"\n    # Using the provided doctest: [[1, 1], [2, 4], [3, 9]] -> 'f(x)=x^2*1.0+x^1*-0.0+x^0*0.0'\n    expected = 'f(x)=x^2*1.0+x^1*-0.0+x^0*0.0'\n    result = points_to_polynomial([[1, 1], [2, 4], [3, 9]])\n    assert result == expected\n\ndef test_points_to_polynomial_quadratic_growth_negative():\n    \"\"\"Tests case where points lie on a parabola with negative leading coefficient (y = -x^2), expecting a specific polynomial format.\"\"\"\n    # Using the provided doctest: [[1, -3], [2, -6], [3, -11]] -> 'f(x)=x^2*-1.0+x^1*-0.0+x^0*-2.0'\n    expected = 'f(x)=x^2*-1.0+x^1*-0.0+x^0*-2.0'\n    result = points_to_polynomial([[1, -3], [2, -6], [3, -11]])\n    assert result == expected",
+          "raw_output": "```python\nimport pytest\nfrom source_module import points_to_polynomial\n\ndef test_points_to_polynomial_empty_coordinates():\n    \"\"\"Tests behavior when an empty list of coordinates is provided, expecting a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"The program cannot work out a fitting polynomial.\"):\n        points_to_polynomial([])\n\ndef test_points_to_polynomial_malformed_coordinates_empty_point():\n    \"\"\"Tests behavior when coordinates is [[]], expecting a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"The program cannot work out a fitting polynomial.\"):\n        points_to_polynomial([[]])\n\ndef test_points_to_polynomial_line_points_with_zero_slope():\n    \"\"\"Tests case where all y-coordinates are 0 (horizontal line), expecting a specific polynomial format.\"\"\"\n    expected = 'f(x)=x^2*0.0+x^1*-0.0+x^0*0.0'\n    result = points_to_polynomial([[1, 0], [2, 0], [3, 0]])\n    assert result == expected\n\ndef test_points_to_polynomial_line_points_constant_y():\n    \"\"\"Tests case where all y-coordinates are the same (horizontal line), expecting a specific polynomial format.\"\"\"\n    expected = 'f(x)=x^2*0.0+x^1*-0.0+x^0*1.0'\n    result = points_to_polynomial([[1, 1], [2, 1], [3, 1]])\n    assert result == expected\n\ndef test_points_to_polynomial_line_points_constant_y_different_value():\n    \"\"\"Tests case where all y-coordinates are the same (horizontal line) with a different constant, expecting a specific polynomial format.\"\"\"\n    expected = 'f(x)=x^2*0.0+x^1*-0.0+x^0*3.0'\n    result = points_to_polynomial([[1, 3], [2, 3], [3, 3]])\n    assert result == expected\n\ndef test_points_to_polynomial_line_points_linear_growth():\n    \"\"\"Tests case where points lie on a line with a positive slope (y = 2x - 1, using [1, 1], [2, 3], [3, 5] for example, though the provided doctests use specific values).\"\"\"\n    # Using the provided doctest: [[1, 1], [2, 2], [3, 3]] -> 'f(x)=x^2*0.0+x^1*1.0+x^0*0.0'\n    expected = 'f(x)=x^2*0.0+x^1*1.0+x^0*0.0'\n    result = points_to_polynomial([[1, 1], [2, 2], [3, 3]])\n    assert result == expected\n\ndef test_points_to_polynomial_quadratic_growth():\n    \"\"\"Tests case where points lie on a parabola (y = x^2), expecting a specific polynomial format.\"\"\"\n    # Using the provided doctest: [[1, 1], [2, 4], [3, 9]] -> 'f(x)=x^2*1.0+x^1*-0.0+x^0*0.0'\n    expected = 'f(x)=x^2*1.0+x^1*-0.0+x^0*0.0'\n    result = points_to_polynomial([[1, 1], [2, 4], [3, 9]])\n    assert result == expected\n\ndef test_points_to_polynomial_quadratic_growth_negative():\n    \"\"\"Tests case where points lie on a parabola with negative leading coefficient (y = -x^2), expecting a specific polynomial format.\"\"\"\n    # Using the provided doctest: [[1, -3], [2, -6], [3, -11]] -> 'f(x)=x^2*-1.0+x^1*-0.0+x^0*-2.0'\n    expected = 'f(x)=x^2*-1.0+x^1*-0.0+x^0*-2.0'\n    result = points_to_polynomial([[1, -3], [2, -6], [3, -11]])\n    assert result == expected\n\ndef test_points_to_polynomial_quadratic_growth_positive_intercept():\n    \"\"\"",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 8,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_points_to_polynomial_empty_coordinates",
+              "test_points_to_polynomial_malformed_coordinates_empty_point",
+              "test_points_to_polynomial_line_points_with_zero_slope",
+              "test_points_to_polynomial_line_points_constant_y",
+              "test_points_to_polynomial_line_points_constant_y_different_value",
+              "test_points_to_polynomial_line_points_linear_growth",
+              "test_points_to_polynomial_quadratic_growth",
+              "test_points_to_polynomial_quadratic_growth_negative"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 87.1,
+            "branch_coverage": 81.82,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp5ph2em4t\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_points_to_polynomial_empty_coordinates PASSED    [ 12%]\ntest_generated.py::test_points_to_polynomial_malformed_coordinates_empty_point PASSED [ 25%]\ntest_generated.py::test_points_to_polynomial_line_points_with_zero_slope PASSED [ 37%]\ntest_generated.py::test_points_to_polynomial_line_points_constant_y PASSED [ 50%]\ntest_generated.py::test_points_to_polynomial_line_points_constant_y_different_value PASSED [ 62%]\ntest_generated.py::test_points_to_polynomial_line_points_linear_growth PASSED [ 75%]\ntest_generated.py::test_points_to_polynomial_quadratic_growth PASSED     [ 87%]\ntest",
+            "assertion_errors": "",
+            "missing_lines": [
+              41,
+              45,
+              48,
+              85
+            ],
+            "missing_branches": [
+              "40->41",
+              "44->45",
+              "47->48",
+              "84->85"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 78.33,
+            "killed": 47,
+            "survived": 13,
+            "timeout": 0,
+            "total_mutants": 60
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import points_to_polynomial\n\ndef test_points_to_polynomial_empty_coordinates():\n    \"\"\"Tests behavior when an empty list of coordinates is provided, expecting a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"The program cannot work out a fitting polynomial.\"):\n        points_to_polynomial([])\n\ndef test_points_to_polynomial_malformed_coordinates_empty_point():\n    \"\"\"Tests behavior when coordinates is [[]], expecting a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"The program cannot work out a fitting polynomial.\"):\n        points_to_polynomial([[]])\n\ndef test_points_to_polynomial_line_points_with_zero_slope():\n    \"\"\"Tests case where all y-coordinates are 0 (horizontal line), expecting a specific polynomial format.\"\"\"\n    expected = 'f(x)=x^2*0.0+x^1*-0.0+x^0*0.0'\n    result = points_to_polynomial([[1, 0], [2, 0], [3, 0]])\n    assert result == expected\n\ndef test_points_to_polynomial_line_points_constant_y():\n    \"\"\"Tests case where all y-coordinates are the same (horizontal line), expecting a specific polynomial format.\"\"\"\n    expected = 'f(x)=x^2*0.0+x^1*-0.0+x^0*1.0'\n    result = points_to_polynomial([[1, 1], [2, 1], [3, 1]])\n    assert result == expected\n\ndef test_points_to_polynomial_line_points_constant_y_different_value():\n    \"\"\"Tests case where all y-coordinates are the same (horizontal line) with a different constant, expecting a specific polynomial format.\"\"\"\n    expected = 'f(x)=x^2*0.0+x^1*-0.0+x^0*3.0'\n    result = points_to_polynomial([[1, 3], [2, 3], [3, 3]])\n    assert result == expected\n\ndef test_points_to_polynomial_line_points_linear_growth():\n    \"\"\"Tests case where points lie on a line with a positive slope (y = 2x - 1, using [1, 1], [2, 3], [3, 5] for example, though the provided doctests use specific values).\"\"\"\n    # Using the provided doctest: [[1, 1], [2, 2], [3, 3]] -> 'f(x)=x^2*0.0+x^1*1.0+x^0*0.0'\n    expected = 'f(x)=x^2*0.0+x^1*1.0+x^0*0.0'\n    result = points_to_polynomial([[1, 1], [2, 2], [3, 3]])\n    assert result == expected\n\ndef test_points_to_polynomial_quadratic_growth():\n    \"\"\"Tests case where points lie on a parabola (y = x^2), expecting a specific polynomial format.\"\"\"\n    # Using the provided doctest: [[1, 1], [2, 4], [3, 9]] -> 'f(x)=x^2*1.0+x^1*-0.0+x^0*0.0'\n    expected = 'f(x)=x^2*1.0+x^1*-0.0+x^0*0.0'\n    result = points_to_polynomial([[1, 1], [2, 4], [3, 9]])\n    assert result == expected\n\ndef test_points_to_polynomial_quadratic_growth_negative():\n    \"\"\"Tests case where points lie on a parabola with negative leading coefficient (y = -x^2), expecting a specific polynomial format.\"\"\"\n    # Using the provided doctest: [[1, -3], [2, -6], [3, -11]] -> 'f(x)=x^2*-1.0+x^1*-0.0+x^0*-2.0'\n    expected = 'f(x)=x^2*-1.0+x^1*-0.0+x^0*-2.0'\n    result = points_to_polynomial([[1, -3], [2, -6], [3, -11]])\n    assert result == expected\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import points_to_polynomial\n\ndef test_points_to_polynomial_edge_case_single_x_value():\n    \"\"\"\n    Test case derived from doctest: points_to_polynomial([[1, 1], [1, 2], [1, 3]]) -> 'x=1'\n    This tests the branch where len(set_x) == 1.\n    \"\"\"\n    coordinates = [[1, 1], [1, 2], [1, 3]]\n    expected = 'x=1'\n    assert points_to_polynomial(coordinates) == expected\n\ndef test_points_to_polynomial_empty_coordinates_raises_value_error():\n    \"\"\"\n    Test case derived from doctest: points_to_polynomial([]) raises ValueError.\n    This tests the initial length check.\n    \"\"\"\n    coordinates = []\n    with pytest.raises(ValueError, match=\"The program cannot work out a fitting polynomial.\"):\n        points_to_polynomial(coordinates)\n\ndef test_points_to_polynomial_malformed_coordinates_empty_point_raises_value_error():\n    \"\"\"\n    Test case derived from doctest: points_to_polynomial([[]]) raises ValueError.\n    This tests the initial length check for non-empty list containing an empty list.\n    \"\"\"\n    coordinates = [[]]\n    with pytest.raises(ValueError, match=\"The program cannot work out a fitting polynomial.\"):\n        points_to_polynomial(coordinates)\n\ndef test_points_to_polynomial_linear_growth_case():\n    \"\"\"\n    Test case to cover the linear growth case, ensuring correct polynomial fitting.\n    Input: [[1, 1], [2, 1], [3, 1]] -> 'f(x)=x^2*0.0+x^1*-0.0+x^0*1.0'\n    \"\"\"\n    coordinates = [[1, 1], [2, 1], [3, 1]]\n    expected = 'f(x)=x^2*0.0+x^1*-0.0+x^0*1.0'\n    assert points_to_polynomial(coordinates) == expected\n\ndef test_points_to_polynomial_quadratic_growth_case():\n    \"\"\"\n    Test case to cover the quadratic growth case, ensuring correct polynomial fitting.\n    Input: [[1, 1], [2, 2], [3, 3]] -> 'f(x)=x^2*0.0+x^1*1.0+x^0*0.0'\n    \"\"\"\n    coordinates = [[1, 1], [2, 2], [3, 3]]\n    expected = 'f(x)=x^2*0.0+x^1*1.0+x^0*0.0'\n    assert points_to_polynomial(coordinates) == expected\n\ndef test_points_to_polynomial_perfect_quadratic_case():\n    \"\"\"\n    Test case to cover a case where the polynomial is exactly x^2 (y=x^2).\n    Input: [[1, 1], [2, 4], [3, 9]] -> 'f(x)=x^2*1.0+x^1*-0.0+x^0*0.0'\n    \"\"\"\n    coordinates = [[1, 1], [2, 4], [3, 9]]\n    expected = 'f(x)=x^2*1.0+x^1*-0.0+x^0*0.0'\n    assert points_to_polynomial(coordinates) == expected\n\ndef test_points_to_polynomial_perfect_linear_case():\n    \"\"\"\n    Test case to cover a case where the polynomial is exactly y=2x-1 (or similar linear fit).\n    Input: [[1, 3], [2, 6], [3, 11]] -> 'f(x)=x^2*1.0+x^1*-0.0+x^0*2.0'\n    \"\"\"\n    coordinates = [[1, 3], [2, 6], [3, 11]]\n    expected = 'f(x)=x^2*1.0+x^1*-0.0+x^0*2.0'\n    assert points_to_polynomial(coordinates) == expected",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import points_to_polynomial\n\ndef test_points_to_polynomial_edge_case_single_x_value():\n    \"\"\"\n    Test case derived from doctest: points_to_polynomial([[1, 1], [1, 2], [1, 3]]) -> 'x=1'\n    This tests the branch where len(set_x) == 1.\n    \"\"\"\n    coordinates = [[1, 1], [1, 2], [1, 3]]\n    expected = 'x=1'\n    assert points_to_polynomial(coordinates) == expected\n\ndef test_points_to_polynomial_empty_coordinates_raises_value_error():\n    \"\"\"\n    Test case derived from doctest: points_to_polynomial([]) raises ValueError.\n    This tests the initial length check.\n    \"\"\"\n    coordinates = []\n    with pytest.raises(ValueError, match=\"The program cannot work out a fitting polynomial.\"):\n        points_to_polynomial(coordinates)\n\ndef test_points_to_polynomial_malformed_coordinates_empty_point_raises_value_error():\n    \"\"\"\n    Test case derived from doctest: points_to_polynomial([[]]) raises ValueError.\n    This tests the initial length check for non-empty list containing an empty list.\n    \"\"\"\n    coordinates = [[]]\n    with pytest.raises(ValueError, match=\"The program cannot work out a fitting polynomial.\"):\n        points_to_polynomial(coordinates)\n\ndef test_points_to_polynomial_linear_growth_case():\n    \"\"\"\n    Test case to cover the linear growth case, ensuring correct polynomial fitting.\n    Input: [[1, 1], [2, 1], [3, 1]] -> 'f(x)=x^2*0.0+x^1*-0.0+x^0*1.0'\n    \"\"\"\n    coordinates = [[1, 1], [2, 1], [3, 1]]\n    expected = 'f(x)=x^2*0.0+x^1*-0.0+x^0*1.0'\n    assert points_to_polynomial(coordinates) == expected\n\ndef test_points_to_polynomial_quadratic_growth_case():\n    \"\"\"\n    Test case to cover the quadratic growth case, ensuring correct polynomial fitting.\n    Input: [[1, 1], [2, 2], [3, 3]] -> 'f(x)=x^2*0.0+x^1*1.0+x^0*0.0'\n    \"\"\"\n    coordinates = [[1, 1], [2, 2], [3, 3]]\n    expected = 'f(x)=x^2*0.0+x^1*1.0+x^0*0.0'\n    assert points_to_polynomial(coordinates) == expected\n\ndef test_points_to_polynomial_perfect_quadratic_case():\n    \"\"\"\n    Test case to cover a case where the polynomial is exactly x^2 (y=x^2).\n    Input: [[1, 1], [2, 4], [3, 9]] -> 'f(x)=x^2*1.0+x^1*-0.0+x^0*0.0'\n    \"\"\"\n    coordinates = [[1, 1], [2, 4], [3, 9]]\n    expected = 'f(x)=x^2*1.0+x^1*-0.0+x^0*0.0'\n    assert points_to_polynomial(coordinates) == expected\n\ndef test_points_to_polynomial_perfect_linear_case():\n    \"\"\"\n    Test case to cover a case where the polynomial is exactly y=2x-1 (or similar linear fit).\n    Input: [[1, 3], [2, 6], [3, 11]] -> 'f(x)=x^2*1.0+x^1*-0.0+x^0*2.0'\n    \"\"\"\n    coordinates = [[1, 3], [2, 6], [3, 11]]\n    expected = 'f(x)=x^2*1.0+x^1*-0.0+x^0*2.0'\n    assert points_to_polynomial(coordinates) == expected\n\ndef test_points_to_polynomial_negative_quadratic_case():\n    \"\"\"\n    Test case to cover a case with negative coefficients",
+          "metrics": {
+            "tests_run": 15,
+            "tests_passed": 15,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_points_to_polynomial_empty_coordinates",
+              "test_points_to_polynomial_malformed_coordinates_empty_point",
+              "test_points_to_polynomial_line_points_with_zero_slope",
+              "test_points_to_polynomial_line_points_constant_y",
+              "test_points_to_polynomial_line_points_constant_y_different_value",
+              "test_points_to_polynomial_line_points_linear_growth",
+              "test_points_to_polynomial_quadratic_growth",
+              "test_points_to_polynomial_quadratic_growth_negative",
+              "test_points_to_polynomial_edge_case_single_x_value",
+              "test_points_to_polynomial_empty_coordinates_raises_value_error",
+              "test_points_to_polynomial_malformed_coordinates_empty_point_raises_value_error",
+              "test_points_to_polynomial_linear_growth_case",
+              "test_points_to_polynomial_quadratic_growth_case",
+              "test_points_to_polynomial_perfect_quadratic_case",
+              "test_points_to_polynomial_perfect_linear_case"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 90.32,
+            "branch_coverage": 86.36,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpy1381v4a\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 15 items\n\ntest_generated.py::test_points_to_polynomial_empty_coordinates PASSED    [  6%]\ntest_generated.py::test_points_to_polynomial_malformed_coordinates_empty_point PASSED [ 13%]\ntest_generated.py::test_points_to_polynomial_line_points_with_zero_slope PASSED [ 20%]\ntest_generated.py::test_points_to_polynomial_line_points_constant_y PASSED [ 26%]\ntest_generated.py::test_points_to_polynomial_line_points_constant_y_different_value PASSED [ 33%]\ntest_generated.py::test_points_to_polynomial_line_points_linear_growth PASSED [ 40%]\ntest_generated.py::test_points_to_polynomial_quadratic_growth PASSED     [ 46%]\ntes",
+            "assertion_errors": "",
+            "missing_lines": [
+              41,
+              48,
+              85
+            ],
+            "missing_branches": [
+              "40->41",
+              "47->48",
+              "84->85"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 81.67,
+            "killed": 49,
+            "survived": 11,
+            "timeout": 0,
+            "total_mutants": 60
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 8,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 8,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 87.1,
+          "cov_current": 87.1,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 8,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 15,
+          "cur_tests_passed": 15,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 7,
+          "cov_it1": 87.1,
+          "cov_current": 90.32,
+          "cov_improvement": 3.22
+        }
+      ]
+    }
+  }
+}

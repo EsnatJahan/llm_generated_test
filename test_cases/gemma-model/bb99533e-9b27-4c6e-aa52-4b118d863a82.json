@@ -1,0 +1,267 @@
+{
+  "code_id": "bb99533e-9b27-4c6e-aa52-4b118d863a82",
+  "source_code": "\"\"\"\nNumerical integration or quadrature for a smooth function f with known values at x_i\n\nThis method is the classical approach of summing 'Equally Spaced Abscissas'\n\nmethod 2:\n\"Simpson Rule\"\n\n\"\"\"\n\n\ndef method_2(boundary: list[int], steps: int) -> float:\n    # \"Simpson Rule\"\n    # int(f) = delta_x/2 * (b-a)/3*(f1 + 4f2 + 2f_3 + ... + fn)\n    \"\"\"\n    Calculate the definite integral of a function using Simpson's Rule.\n    :param boundary: A list containing the lower and upper bounds of integration.\n    :param steps: The number of steps or resolution for the integration.\n    :return: The approximate integral value.\n\n    >>> round(method_2([0, 2, 4], 10), 10)\n    2.6666666667\n    >>> round(method_2([2, 0], 10), 10)\n    -0.2666666667\n    >>> round(method_2([-2, -1], 10), 10)\n    2.172\n    >>> round(method_2([0, 1], 10), 10)\n    0.3333333333\n    >>> round(method_2([0, 2], 10), 10)\n    2.6666666667\n    >>> round(method_2([0, 2], 100), 10)\n    2.5621226667\n    >>> round(method_2([0, 1], 1000), 10)\n    0.3320026653\n    >>> round(method_2([0, 2], 0), 10)\n    Traceback (most recent call last):\n        ...\n    ZeroDivisionError: Number of steps must be greater than zero\n    >>> round(method_2([0, 2], -10), 10)\n    Traceback (most recent call last):\n        ...\n    ZeroDivisionError: Number of steps must be greater than zero\n    \"\"\"\n    if steps <= 0:\n        raise ZeroDivisionError(\"Number of steps must be greater than zero\")\n\n    h = (boundary[1] - boundary[0]) / steps\n    a = boundary[0]\n    b = boundary[1]\n    x_i = make_points(a, b, h)\n    y = 0.0\n    y += (h / 3.0) * f(a)\n    cnt = 2\n    for i in x_i:\n        y += (h / 3) * (4 - 2 * (cnt % 2)) * f(i)\n        cnt += 1\n    y += (h / 3.0) * f(b)\n    return y\n\n\ndef make_points(a, b, h):\n    x = a + h\n    while x < (b - h):\n        yield x\n        x = x + h\n\n\ndef f(x):  # enter your function here\n    y = (x - 0) * (x - 0)\n    return y\n\n\ndef main():\n    a = 0.0  # Lower bound of integration\n    b = 1.0  # Upper bound of integration\n    steps = 10.0  # number of steps or resolution\n    boundary = [a, b]  # boundary of integration\n    y = method_2(boundary, steps)\n    print(f\"y = {y}\")",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import method_2, make_points, f\n\ndef test_method_2_positive_integration():\n    \"\"\"Test method_2 with a standard positive integration range [0, 2] and steps=10.\"\"\"\n    # Expected value from doctest: round(method_2([0, 2], 10), 10) == 2.6666666667\n    result = method_2([0, 2], 10)\n    assert round(result, 10) == 2.6666666667\n\ndef test_method_2_negative_integration():\n    \"\"\"Test method_2 with a reversed integration range [2, 0] and steps=10.\"\"\"\n    # Expected value from doctest: round(method_2([2, 0], 10), 10) == -0.2666666667\n    result = method_2([2, 0], 10)\n    assert round(result, 10) == -0.2666666667\n\ndef test_method_2_negative_bounds():\n    \"\"\"Test method_2 with negative bounds [-2, -1] and steps=10.\"\"\"\n    # Expected value from doctest: round(method_2([-2, -1], 10), 10) == 2.172\n    result = method_2([-2, -1], 10)\n    assert round(result, 10) == 2.172\n\ndef test_method_2_unit_interval():\n    \"\"\"Test method_2 for a unit interval [0, 1] and steps=10.\"\"\"\n    # Expected value from doctest: round(method_2([0, 1], 10), 10) == 0.3333333333\n    result = method_2([0, 1], 10)\n    assert round(result, 10) == 0.3333333333\n\ndef test_method_2_high_resolution_standard():\n    \"\"\"Test method_2 with a standard range [0, 2] and high steps=100.\"\"\"\n    # Expected value from doctest: round(method_2([0, 2], 100), 10) == 2.5621226667\n    result = method_2([0, 2], 100)\n    assert round(result, 10) == 2.5621226667\n\ndef test_method_2_high_resolution_unit():\n    \"\"\"Test method_2 with a unit range [0, 1] and high steps=1000.\"\"\"\n    # Expected value from doctest: round(method_2([0, 1], 1000), 10) == 0.3320026653\n    result = method_2([0, 1], 1000)\n    assert round(result, 10) == 0.3320026653\n\ndef test_method_2_zero_steps_raises_error():\n    \"\"\"Test that method_2 raises ZeroDivisionError when steps is zero.\"\"\"\n    with pytest.raises(ZeroDivisionError, match=\"Number of steps must be greater than zero\"):\n        method_2([0, 2], 0)\n\ndef test_method_2_negative_steps_raises_error():\n    \"\"\"Test that method_2 raises ZeroDivisionError when steps is negative.\"\"\"\n    with pytest.raises(ZeroDivisionError, match=\"Number of steps must be greater than zero\"):\n        method_2([0, 2], -10)\n\ndef test_make_points_standard_step():\n    \"\"\"Test make_points generator for a standard step size.\"\"\"\n    a, b = 0, 1\n    h = 0.5\n    points = list(make_points(a, b, h))\n    # Expected points: 0.0, 0.5\n    assert points == [0.0, 0.5]\n\ndef test_make_points_small_step():\n    \"\"\"Test make_points generator for a small step size.\"\"\"\n    a, b = 0, 1\n    h = 0.25",
+          "raw_output": "```python\nimport pytest\nfrom source_module import method_2, make_points, f\n\ndef test_method_2_positive_integration():\n    \"\"\"Test method_2 with a standard positive integration range [0, 2] and steps=10.\"\"\"\n    # Expected value from doctest: round(method_2([0, 2], 10), 10) == 2.6666666667\n    result = method_2([0, 2], 10)\n    assert round(result, 10) == 2.6666666667\n\ndef test_method_2_negative_integration():\n    \"\"\"Test method_2 with a reversed integration range [2, 0] and steps=10.\"\"\"\n    # Expected value from doctest: round(method_2([2, 0], 10), 10) == -0.2666666667\n    result = method_2([2, 0], 10)\n    assert round(result, 10) == -0.2666666667\n\ndef test_method_2_negative_bounds():\n    \"\"\"Test method_2 with negative bounds [-2, -1] and steps=10.\"\"\"\n    # Expected value from doctest: round(method_2([-2, -1], 10), 10) == 2.172\n    result = method_2([-2, -1], 10)\n    assert round(result, 10) == 2.172\n\ndef test_method_2_unit_interval():\n    \"\"\"Test method_2 for a unit interval [0, 1] and steps=10.\"\"\"\n    # Expected value from doctest: round(method_2([0, 1], 10), 10) == 0.3333333333\n    result = method_2([0, 1], 10)\n    assert round(result, 10) == 0.3333333333\n\ndef test_method_2_high_resolution_standard():\n    \"\"\"Test method_2 with a standard range [0, 2] and high steps=100.\"\"\"\n    # Expected value from doctest: round(method_2([0, 2], 100), 10) == 2.5621226667\n    result = method_2([0, 2], 100)\n    assert round(result, 10) == 2.5621226667\n\ndef test_method_2_high_resolution_unit():\n    \"\"\"Test method_2 with a unit range [0, 1] and high steps=1000.\"\"\"\n    # Expected value from doctest: round(method_2([0, 1], 1000), 10) == 0.3320026653\n    result = method_2([0, 1], 1000)\n    assert round(result, 10) == 0.3320026653\n\ndef test_method_2_zero_steps_raises_error():\n    \"\"\"Test that method_2 raises ZeroDivisionError when steps is zero.\"\"\"\n    with pytest.raises(ZeroDivisionError, match=\"Number of steps must be greater than zero\"):\n        method_2([0, 2], 0)\n\ndef test_method_2_negative_steps_raises_error():\n    \"\"\"Test that method_2 raises ZeroDivisionError when steps is negative.\"\"\"\n    with pytest.raises(ZeroDivisionError, match=\"Number of steps must be greater than zero\"):\n        method_2([0, 2], -10)\n\ndef test_make_points_standard_step():\n    \"\"\"Test make_points generator for a standard step size.\"\"\"\n    a, b = 0, 1\n    h = 0.5\n    points = list(make_points(a, b, h))\n    # Expected points: 0.0, 0.5\n    assert points == [0.0, 0.5]\n\ndef test_make_points_small_step():\n    \"\"\"Test make_points generator for a small step size.\"\"\"\n    a, b = 0, 1\n    h = 0.25\n    points = list(make_points(a",
+          "metrics": {
+            "tests_run": 10,
+            "tests_passed": 9,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_method_2_positive_integration",
+              "test_method_2_negative_integration",
+              "test_method_2_negative_bounds",
+              "test_method_2_unit_interval",
+              "test_method_2_high_resolution_standard",
+              "test_method_2_high_resolution_unit",
+              "test_method_2_zero_steps_raises_error",
+              "test_method_2_negative_steps_raises_error",
+              "test_make_points_small_step"
+            ],
+            "failed_test_names": [
+              "test_make_points_standard_step"
+            ],
+            "line_coverage": 80.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp328lj24q\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 10 items\n\ntest_generated.py::test_method_2_positive_integration PASSED             [ 10%]\ntest_generated.py::test_method_2_negative_integration PASSED             [ 20%]\ntest_generated.py::test_method_2_negative_bounds PASSED                  [ 30%]\ntest_generated.py::test_method_2_unit_interval PASSED                    [ 40%]\ntest_generated.py::test_method_2_high_resolution_standard PASSED         [ 50%]\ntest_generated.py::test_method_2_high_resolution_unit PASSED             [ 60%]\ntest_generated.py::test_method_2_zero_steps_raises_error PASSED          [ 70%]\ntest_generated.py::test_method_2_negative_steps_",
+            "assertion_errors": "",
+            "missing_lines": [
+              74,
+              75,
+              76,
+              77,
+              78,
+              79
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 66.67,
+            "killed": 42,
+            "survived": 16,
+            "timeout": 5,
+            "total_mutants": 63
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import method_2, make_points, f\n\ndef test_method_2_positive_integration():\n    \"\"\"Test method_2 with a standard positive integration range [0, 2] and steps=10.\"\"\"\n    # Expected value from doctest: round(method_2([0, 2], 10), 10) == 2.6666666667\n    result = method_2([0, 2], 10)\n    assert round(result, 10) == 2.6666666667\n\ndef test_method_2_negative_integration():\n    \"\"\"Test method_2 with a reversed integration range [2, 0] and steps=10.\"\"\"\n    # Expected value from doctest: round(method_2([2, 0], 10), 10) == -0.2666666667\n    result = method_2([2, 0], 10)\n    assert round(result, 10) == -0.2666666667\n\ndef test_method_2_negative_bounds():\n    \"\"\"Test method_2 with negative bounds [-2, -1] and steps=10.\"\"\"\n    # Expected value from doctest: round(method_2([-2, -1], 10), 10) == 2.172\n    result = method_2([-2, -1], 10)\n    assert round(result, 10) == 2.172\n\ndef test_method_2_unit_interval():\n    \"\"\"Test method_2 for a unit interval [0, 1] and steps=10.\"\"\"\n    # Expected value from doctest: round(method_2([0, 1], 10), 10) == 0.3333333333\n    result = method_2([0, 1], 10)\n    assert round(result, 10) == 0.3333333333\n\ndef test_method_2_high_resolution_standard():\n    \"\"\"Test method_2 with a standard range [0, 2] and high steps=100.\"\"\"\n    # Expected value from doctest: round(method_2([0, 2], 100), 10) == 2.5621226667\n    result = method_2([0, 2], 100)\n    assert round(result, 10) == 2.5621226667\n\ndef test_method_2_high_resolution_unit():\n    \"\"\"Test method_2 with a unit range [0, 1] and high steps=1000.\"\"\"\n    # Expected value from doctest: round(method_2([0, 1], 1000), 10) == 0.3320026653\n    result = method_2([0, 1], 1000)\n    assert round(result, 10) == 0.3320026653\n\ndef test_method_2_zero_steps_raises_error():\n    \"\"\"Test that method_2 raises ZeroDivisionError when steps is zero.\"\"\"\n    with pytest.raises(ZeroDivisionError, match=\"Number of steps must be greater than zero\"):\n        method_2([0, 2], 0)\n\ndef test_method_2_negative_steps_raises_error():\n    \"\"\"Test that method_2 raises ZeroDivisionError when steps is negative.\"\"\"\n    with pytest.raises(ZeroDivisionError, match=\"Number of steps must be greater than zero\"):\n        method_2([0, 2], -10)\n\ndef test_make_points_standard_step():\n    \"\"\"Test make_points generator for a standard step size.\"\"\"\n    a, b = 0, 1\n    h = 0.5\n    points = list(make_points(a, b, h))\n    # Expected points: 0.0, 0.5\n    assert points == [0.0, 0.5]\n\ndef test_make_points_small_step():\n    \"\"\"Test make_points generator for a small step size.\"\"\"\n    a, b = 0, 1\n    h = 0.25\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import method_2, make_points, f\n\n# FIX: Test case derived directly from the doctest for [0, 2, 4] and steps=10.\ndef test_method_2_doctest_case_1():\n    \"\"\"Tests method_2 with boundary [0, 2, 4] and steps=10, matching the doctest.\"\"\"\n    # Expected value: round(method_2([0, 2, 4], 10), 10) == 2.6666666667\n    result = method_2([0, 2, 4], 10)\n    assert round(result, 10) == 2.6666666667\n\n# FIX: Test case derived directly from the doctest for [2, 0] and steps=10.\ndef test_method_2_doctest_case_2():\n    \"\"\"Tests method_2 with boundary [2, 0] and steps=10, matching the doctest.\"\"\"\n    # Expected value: round(method_2([2, 0], 10), 10) == -0.2666666667\n    result = method_2([2, 0], 10)\n    assert round(result, 10) == -0.2666666667\n\n# FIX: Test case derived directly from the doctest for [-2, -1] and steps=10.\ndef test_method_2_doctest_case_3():\n    \"\"\"Tests method_2 with boundary [-2, -1] and steps=10, matching the doctest.\"\"\"\n    # Expected value: round(method_2([-2, -1], 10), 10) == 2.172\n    result = method_2([-2, -1], 10)\n    assert round(result, 10) == 2.172\n\n# FIX: Test case derived directly from the doctest for [0, 1] and steps=10.\ndef test_method_2_doctest_case_4():\n    \"\"\"Tests method_2 with boundary [0, 1] and steps=10, matching the doctest.\"\"\"\n    # Expected value: round(method_2([0, 1], 10), 10) == 0.3333333333\n    result = method_2([0, 1], 10)\n    assert round(result, 10) == 0.3333333333\n\n# FIX: Test case derived directly from the doctest for [0, 2] and steps=10.\ndef test_method_2_doctest_case_5():\n    \"\"\"Tests method_2 with boundary [0, 2] and steps=10, matching the doctest.\"\"\"\n    # Expected value: round(method_2([0, 2], 10), 10) == 2.6666666667\n    result = method_2([0, 2], 10)\n    assert round(result, 10) == 2.6666666667\n\n# FIX: Test case derived directly from the doctest for [0, 2] and steps=100.\ndef test_method_2_doctest_case_6():\n    \"\"\"Tests method_2 with boundary [0, 2] and steps=100, matching the doctest.\"\"\"\n    # Expected value: round(method_2([0, 2], 100), 10) == 2.5621226667\n    result = method_2([0, 2], 100)\n    assert round(result, 10) == 2.5621226667\n\n# FIX: Test case derived directly from the doctest for [0, 1] and steps=1000.\ndef test_method_2_doctest_case_7():\n    \"\"\"Tests method_2 with boundary [0, 1] and steps=1000, matching the doctest.\"\"\"\n    # Expected value: round(method_2([0, 1], 1000), 10) == 0.33200",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import method_2, make_points, f\n\n# FIX: Test case derived directly from the doctest for [0, 2, 4] and steps=10.\ndef test_method_2_doctest_case_1():\n    \"\"\"Tests method_2 with boundary [0, 2, 4] and steps=10, matching the doctest.\"\"\"\n    # Expected value: round(method_2([0, 2, 4], 10), 10) == 2.6666666667\n    result = method_2([0, 2, 4], 10)\n    assert round(result, 10) == 2.6666666667\n\n# FIX: Test case derived directly from the doctest for [2, 0] and steps=10.\ndef test_method_2_doctest_case_2():\n    \"\"\"Tests method_2 with boundary [2, 0] and steps=10, matching the doctest.\"\"\"\n    # Expected value: round(method_2([2, 0], 10), 10) == -0.2666666667\n    result = method_2([2, 0], 10)\n    assert round(result, 10) == -0.2666666667\n\n# FIX: Test case derived directly from the doctest for [-2, -1] and steps=10.\ndef test_method_2_doctest_case_3():\n    \"\"\"Tests method_2 with boundary [-2, -1] and steps=10, matching the doctest.\"\"\"\n    # Expected value: round(method_2([-2, -1], 10), 10) == 2.172\n    result = method_2([-2, -1], 10)\n    assert round(result, 10) == 2.172\n\n# FIX: Test case derived directly from the doctest for [0, 1] and steps=10.\ndef test_method_2_doctest_case_4():\n    \"\"\"Tests method_2 with boundary [0, 1] and steps=10, matching the doctest.\"\"\"\n    # Expected value: round(method_2([0, 1], 10), 10) == 0.3333333333\n    result = method_2([0, 1], 10)\n    assert round(result, 10) == 0.3333333333\n\n# FIX: Test case derived directly from the doctest for [0, 2] and steps=10.\ndef test_method_2_doctest_case_5():\n    \"\"\"Tests method_2 with boundary [0, 2] and steps=10, matching the doctest.\"\"\"\n    # Expected value: round(method_2([0, 2], 10), 10) == 2.6666666667\n    result = method_2([0, 2], 10)\n    assert round(result, 10) == 2.6666666667\n\n# FIX: Test case derived directly from the doctest for [0, 2] and steps=100.\ndef test_method_2_doctest_case_6():\n    \"\"\"Tests method_2 with boundary [0, 2] and steps=100, matching the doctest.\"\"\"\n    # Expected value: round(method_2([0, 2], 100), 10) == 2.5621226667\n    result = method_2([0, 2], 100)\n    assert round(result, 10) == 2.5621226667\n\n# FIX: Test case derived directly from the doctest for [0, 1] and steps=1000.\ndef test_method_2_doctest_case_7():\n    \"\"\"Tests method_2 with boundary [0, 1] and steps=1000, matching the doctest.\"\"\"\n    # Expected value: round(method_2([0, 1], 1000), 10) == 0.33200",
+          "metrics": {
+            "tests_run": 17,
+            "tests_passed": 16,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_method_2_positive_integration",
+              "test_method_2_negative_integration",
+              "test_method_2_negative_bounds",
+              "test_method_2_unit_interval",
+              "test_method_2_high_resolution_standard",
+              "test_method_2_high_resolution_unit",
+              "test_method_2_zero_steps_raises_error",
+              "test_method_2_negative_steps_raises_error",
+              "test_make_points_small_step",
+              "test_method_2_doctest_case_1",
+              "test_method_2_doctest_case_2",
+              "test_method_2_doctest_case_3",
+              "test_method_2_doctest_case_4",
+              "test_method_2_doctest_case_5",
+              "test_method_2_doctest_case_6",
+              "test_method_2_doctest_case_7"
+            ],
+            "failed_test_names": [
+              "test_make_points_standard_step"
+            ],
+            "line_coverage": 80.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpqhh3j62a\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 17 items\n\ntest_generated.py::test_method_2_positive_integration PASSED             [  5%]\ntest_generated.py::test_method_2_negative_integration PASSED             [ 11%]\ntest_generated.py::test_method_2_negative_bounds PASSED                  [ 17%]\ntest_generated.py::test_method_2_unit_interval PASSED                    [ 23%]\ntest_generated.py::test_method_2_high_resolution_standard PASSED         [ 29%]\ntest_generated.py::test_method_2_high_resolution_unit PASSED             [ 35%]\ntest_generated.py::test_method_2_zero_steps_raises_error PASSED          [ 41%]\ntest_generated.py::test_method_2_negative_steps_",
+            "assertion_errors": "",
+            "missing_lines": [
+              74,
+              75,
+              76,
+              77,
+              78,
+              79
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 66.67,
+            "killed": 42,
+            "survived": 16,
+            "timeout": 5,
+            "total_mutants": 63
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 10,
+          "it1_tests_passed": 9,
+          "it1_pass_rate": 90.0,
+          "cur_tests_generated": 10,
+          "cur_tests_passed": 9,
+          "cur_pass_rate": 90.0,
+          "fixed_tests": 0,
+          "cov_it1": 80.0,
+          "cov_current": 80.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 10,
+          "it1_tests_passed": 9,
+          "it1_pass_rate": 90.0,
+          "cur_tests_generated": 17,
+          "cur_tests_passed": 16,
+          "cur_pass_rate": 94.12,
+          "fixed_tests": 7,
+          "cov_it1": 80.0,
+          "cov_current": 80.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import method_2, make_points, f\n\ndef test_method_2_known_values_positive_interval():\n    \"\"\"Tests method_2 with boundary [0, 2, 4] and steps=10, checking against doctest.\"\"\"\n    expected = 2.6666666667\n    result = method_2([0, 2, 4], 10)\n    assert round(result, 10) == expected\n\ndef test_method_2_known_values_negative_interval():\n    \"\"\"Tests method_2 with boundary [2, 0] and steps=10, checking against doctest.\"\"\"\n    expected = -0.2666666667\n    result = method_2([2, 0], 10)\n    assert round(result, 10) == expected\n\ndef test_method_2_known_values_negative_boundary():\n    \"\"\"Tests method_2 with boundary [-2, -1] and steps=10, checking against doctest.\"\"\"\n    expected = 2.172\n    result = method_2([-2, -1], 10)\n    assert round(result, 3) == expected\n\ndef test_method_2_known_values_unit_interval():\n    \"\"\"Tests method_2 with boundary [0, 1] and steps=10, checking against doctest.\"\"\"\n    expected = 0.3333333333\n    result = method_2([0, 1], 10)\n    assert round(result, 10) == expected\n\ndef test_method_2_known_values_standard_interval_high_steps():\n    \"\"\"Tests method_2 with boundary [0, 2] and steps=100, checking against doctest.\"\"\"\n    expected = 2.5621226667\n    result = method_2([0, 2], 100)\n    assert round(result, 10) == expected\n\ndef test_method_2_known_values_unit_interval_high_steps():\n    \"\"\"Tests method_2 with boundary [0, 1] and steps=1000, checking against doctest.\"\"\"\n    expected = 0.3320026653\n    result = method_2([0, 1], 1000)\n    assert round(result, 10) == expected\n\ndef test_method_2_zero_steps_raises_zero_division_error():\n    \"\"\"Tests that method_2 raises ZeroDivisionError when steps is zero.\"\"\"\n    with pytest.raises(ZeroDivisionError, match=\"Number of steps must be greater than zero\"):\n        method_2([0, 2], 0)\n\ndef test_method_2_negative_steps_raises_zero_division_error():\n    \"\"\"Tests that method_2 raises ZeroDivisionError when steps is negative.\"\"\"\n    with pytest.raises(ZeroDivisionError, match=\"Number of steps must be greater than zero\"):\n        method_2([0, 2], -10)\n\ndef test_make_points_standard_interval():\n    \"\"\"Tests make_points generates the correct sequence of points for a standard interval.\"\"\"\n    a, b = 0, 4\n    h = 1.0\n    points = list(make_points(a, b, h))\n    # Expected points: 1, 2, 3\n    assert points == [1.0, 2.0, 3.0]\n\ndef test_make_points_small_step():\n    \"\"\"Tests make_points with a small step size.\"\"\"\n    a, b = 0, 1\n    h = 0.25\n    points = list(make_points(a, b, h))\n    # Expected points: 0.25, 0.5, 0.75\n    assert points == [0.25, 0.5, 0.75]\n\ndef test_make_points_zero_length_interval():\n    \"\"\"Tests make_points when the interval length is zero (a=b).\"\"\"\n    a, b = 5, 5\n    h = 1.0\n    points = list(make_points(a, b, h))\n    # The loop condition `while x < (b - h)` becomes `while x < 4.0`, which is false if x starts at 6.0.",
+          "raw_output": "```python\nimport pytest\nfrom source_module import method_2, make_points, f\n\ndef test_method_2_known_values_positive_interval():\n    \"\"\"Tests method_2 with boundary [0, 2, 4] and steps=10, checking against doctest.\"\"\"\n    expected = 2.6666666667\n    result = method_2([0, 2, 4], 10)\n    assert round(result, 10) == expected\n\ndef test_method_2_known_values_negative_interval():\n    \"\"\"Tests method_2 with boundary [2, 0] and steps=10, checking against doctest.\"\"\"\n    expected = -0.2666666667\n    result = method_2([2, 0], 10)\n    assert round(result, 10) == expected\n\ndef test_method_2_known_values_negative_boundary():\n    \"\"\"Tests method_2 with boundary [-2, -1] and steps=10, checking against doctest.\"\"\"\n    expected = 2.172\n    result = method_2([-2, -1], 10)\n    assert round(result, 3) == expected\n\ndef test_method_2_known_values_unit_interval():\n    \"\"\"Tests method_2 with boundary [0, 1] and steps=10, checking against doctest.\"\"\"\n    expected = 0.3333333333\n    result = method_2([0, 1], 10)\n    assert round(result, 10) == expected\n\ndef test_method_2_known_values_standard_interval_high_steps():\n    \"\"\"Tests method_2 with boundary [0, 2] and steps=100, checking against doctest.\"\"\"\n    expected = 2.5621226667\n    result = method_2([0, 2], 100)\n    assert round(result, 10) == expected\n\ndef test_method_2_known_values_unit_interval_high_steps():\n    \"\"\"Tests method_2 with boundary [0, 1] and steps=1000, checking against doctest.\"\"\"\n    expected = 0.3320026653\n    result = method_2([0, 1], 1000)\n    assert round(result, 10) == expected\n\ndef test_method_2_zero_steps_raises_zero_division_error():\n    \"\"\"Tests that method_2 raises ZeroDivisionError when steps is zero.\"\"\"\n    with pytest.raises(ZeroDivisionError, match=\"Number of steps must be greater than zero\"):\n        method_2([0, 2], 0)\n\ndef test_method_2_negative_steps_raises_zero_division_error():\n    \"\"\"Tests that method_2 raises ZeroDivisionError when steps is negative.\"\"\"\n    with pytest.raises(ZeroDivisionError, match=\"Number of steps must be greater than zero\"):\n        method_2([0, 2], -10)\n\ndef test_make_points_standard_interval():\n    \"\"\"Tests make_points generates the correct sequence of points for a standard interval.\"\"\"\n    a, b = 0, 4\n    h = 1.0\n    points = list(make_points(a, b, h))\n    # Expected points: 1, 2, 3\n    assert points == [1.0, 2.0, 3.0]\n\ndef test_make_points_small_step():\n    \"\"\"Tests make_points with a small step size.\"\"\"\n    a, b = 0, 1\n    h = 0.25\n    points = list(make_points(a, b, h))\n    # Expected points: 0.25, 0.5, 0.75\n    assert points == [0.25, 0.5, 0.75]\n\ndef test_make_points_zero_length_interval():\n    \"\"\"Tests make_points when the interval length is zero (a=b).\"\"\"\n    a, b = 5, 5\n    h = 1.0\n    points = list(make_points(a, b, h))\n    # The loop condition `while x < (b - h)` becomes `while x < 4.0`, which is false if x starts at 6.0.\n    ",
+          "metrics": {
+            "tests_run": 11,
+            "tests_passed": 9,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_method_2_known_values_positive_interval",
+              "test_method_2_known_values_negative_interval",
+              "test_method_2_known_values_negative_boundary",
+              "test_method_2_known_values_unit_interval",
+              "test_method_2_known_values_standard_interval_high_steps",
+              "test_method_2_known_values_unit_interval_high_steps",
+              "test_method_2_zero_steps_raises_zero_division_error",
+              "test_method_2_negative_steps_raises_zero_division_error",
+              "test_make_points_zero_length_interval"
+            ],
+            "failed_test_names": [
+              "test_make_points_standard_interval",
+              "test_make_points_small_step"
+            ],
+            "line_coverage": 80.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp13a5m0aq\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 11 items\n\ntest_generated.py::test_method_2_known_values_positive_interval PASSED   [  9%]\ntest_generated.py::test_method_2_known_values_negative_interval PASSED   [ 18%]\ntest_generated.py::test_method_2_known_values_negative_boundary PASSED   [ 27%]\ntest_generated.py::test_method_2_known_values_unit_interval PASSED       [ 36%]\ntest_generated.py::test_method_2_known_values_standard_interval_high_steps PASSED [ 45%]\ntest_generated.py::test_method_2_known_values_unit_interval_high_steps PASSED [ 54%]\ntest_generated.py::test_method_2_zero_steps_raises_zero_division_error PASSED [ 63%]\ntest_generated.py::test_metho",
+            "assertion_errors": "",
+            "missing_lines": [
+              74,
+              75,
+              76,
+              77,
+              78,
+              79
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 66.67,
+            "killed": 42,
+            "survived": 16,
+            "timeout": 5,
+            "total_mutants": 63
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import method_2, make_points, f\n\ndef test_method_2_known_values_positive_interval():\n    \"\"\"Tests method_2 with boundary [0, 2, 4] and steps=10, checking against doctest.\"\"\"\n    expected = 2.6666666667\n    result = method_2([0, 2, 4], 10)\n    assert round(result, 10) == expected\n\ndef test_method_2_known_values_negative_interval():\n    \"\"\"Tests method_2 with boundary [2, 0] and steps=10, checking against doctest.\"\"\"\n    expected = -0.2666666667\n    result = method_2([2, 0], 10)\n    assert round(result, 10) == expected\n\ndef test_method_2_known_values_negative_boundary():\n    \"\"\"Tests method_2 with boundary [-2, -1] and steps=10, checking against doctest.\"\"\"\n    expected = 2.172\n    result = method_2([-2, -1], 10)\n    assert round(result, 3) == expected\n\ndef test_method_2_known_values_unit_interval():\n    \"\"\"Tests method_2 with boundary [0, 1] and steps=10, checking against doctest.\"\"\"\n    expected = 0.3333333333\n    result = method_2([0, 1], 10)\n    assert round(result, 10) == expected\n\ndef test_method_2_known_values_standard_interval_high_steps():\n    \"\"\"Tests method_2 with boundary [0, 2] and steps=100, checking against doctest.\"\"\"\n    expected = 2.5621226667\n    result = method_2([0, 2], 100)\n    assert round(result, 10) == expected\n\ndef test_method_2_known_values_unit_interval_high_steps():\n    \"\"\"Tests method_2 with boundary [0, 1] and steps=1000, checking against doctest.\"\"\"\n    expected = 0.3320026653\n    result = method_2([0, 1], 1000)\n    assert round(result, 10) == expected\n\ndef test_method_2_zero_steps_raises_zero_division_error():\n    \"\"\"Tests that method_2 raises ZeroDivisionError when steps is zero.\"\"\"\n    with pytest.raises(ZeroDivisionError, match=\"Number of steps must be greater than zero\"):\n        method_2([0, 2], 0)\n\ndef test_method_2_negative_steps_raises_zero_division_error():\n    \"\"\"Tests that method_2 raises ZeroDivisionError when steps is negative.\"\"\"\n    with pytest.raises(ZeroDivisionError, match=\"Number of steps must be greater than zero\"):\n        method_2([0, 2], -10)\n\ndef test_make_points_standard_interval():\n    \"\"\"Tests make_points generates the correct sequence of points for a standard interval.\"\"\"\n    a, b = 0, 4\n    h = 1.0\n    points = list(make_points(a, b, h))\n    # Expected points: 1, 2, 3\n    assert points == [1.0, 2.0, 3.0]\n\ndef test_make_points_small_step():\n    \"\"\"Tests make_points with a small step size.\"\"\"\n    a, b = 0, 1\n    h = 0.25\n    points = list(make_points(a, b, h))\n    # Expected points: 0.25, 0.5, 0.75\n    assert points == [0.25, 0.5, 0.75]\n\ndef test_make_points_zero_length_interval():\n    \"\"\"Tests make_points when the interval length is zero (a=b).\"\"\"\n    a, b = 5, 5\n    h = 1.0\n    points = list(make_points(a, b, h))\n    # The loop condition `while x < (b - h)` becomes `while x < 4.0`, which is false if x starts at 6.0.",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import method_2, f\n\n# FIX: The original source code defines f(x) = x*x.\n# The doctests imply that method_2 integrates f(x) = x^2.\n# We must ensure our tests reflect this, especially for the complex cases.\n\ndef test_method_2_known_values_positive_interval():\n    \"\"\"Test case derived from doctest: round(method_2([0, 2, 4], 10), 10) == 2.6666666667\"\"\"\n    # FIX: This test verifies the known result for the first doctest example.\n    result = method_2([0, 2, 4], 10)\n    assert round(result, 10) == 2.6666666667\n\ndef test_method_2_known_values_negative_interval():\n    \"\"\"Test case derived from doctest: round(method_2([2, 0], 10), 10) == -0.2666666667\"\"\"\n    # FIX: This test verifies the known result for the second doctest example.\n    result = method_2([2, 0], 10)\n    assert round(result, 10) == -0.2666666667\n\ndef test_method_2_known_values_negative_boundary():\n    \"\"\"Test case derived from doctest: round(method_2([-2, -1], 10), 10) == 2.172\"\"\"\n    # FIX: This test verifies the known result for the third doctest example.\n    result = method_2([-2, -1], 10)\n    assert round(result, 10) == 2.172\n\ndef test_method_2_known_values_unit_interval():\n    \"\"\"Test case derived from doctest: round(method_2([0, 1], 10), 10) == 0.3333333333\"\"\"\n    # FIX: This test verifies the known result for the fourth doctest example.\n    result = method_2([0, 1], 10)\n    assert round(result, 10) == 0.3333333333\n\ndef test_method_2_known_values_standard_interval_high_steps():\n    \"\"\"Test case derived from doctest: round(method_2([0, 2], 100), 10) == 2.5621226667\"\"\"\n    # FIX: This test verifies the known result for the sixth doctest example.\n    result = method_2([0, 2], 100)\n    assert round(result, 10) == 2.5621226667\n\ndef test_method_2_known_values_unit_interval_high_steps():\n    \"\"\"Test case derived from doctest: round(method_2([0, 1], 1000), 10) == 0.3320026653\"\"\"\n    # FIX: This test verifies the known result for the seventh doctest example.\n    result = method_2([0, 1], 1000)\n    assert round(result, 10) == 0.3320026653\n\ndef test_method_2_zero_steps_raises_zero_division_error():\n    \"\"\"Test case derived from doctest: method_2([0, 2], 0) raises ZeroDivisionError\"\"\"\n    # FIX: This test verifies the error handling for steps <= 0.\n    with pytest.raises(ZeroDivisionError, match=\"Number of steps must be greater than zero\"):\n        method_2([0, 2], 0)\n\ndef test_method_2_negative_steps_raises_zero_division_error():\n    \"\"\"Test case derived from doctest: method_2([0, 2], -10) raises ZeroDivisionError\"\"\"\n    # FIX: This test verifies the error handling for negative steps.\n    with pytest.raises(ZeroDivisionError, match=\"Number of steps must be greater than zero\"):\n        method_2([0, 2], -10)\n\n# FIX: Test case to explicitly cover the logic inside make_points and the loop structure (lines",
+          "metrics": {
+            "tests_run": 11,
+            "tests_passed": 9,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_method_2_known_values_positive_interval",
+              "test_method_2_known_values_negative_interval",
+              "test_method_2_known_values_negative_boundary",
+              "test_method_2_known_values_unit_interval",
+              "test_method_2_known_values_standard_interval_high_steps",
+              "test_method_2_known_values_unit_interval_high_steps",
+              "test_method_2_zero_steps_raises_zero_division_error",
+              "test_method_2_negative_steps_raises_zero_division_error",
+              "test_make_points_zero_length_interval"
+            ],
+            "failed_test_names": [
+              "test_make_points_standard_interval",
+              "test_make_points_small_step"
+            ],
+            "line_coverage": 80.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp13a5m0aq\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 11 items\n\ntest_generated.py::test_method_2_known_values_positive_interval PASSED   [  9%]\ntest_generated.py::test_method_2_known_values_negative_interval PASSED   [ 18%]\ntest_generated.py::test_method_2_known_values_negative_boundary PASSED   [ 27%]\ntest_generated.py::test_method_2_known_values_unit_interval PASSED       [ 36%]\ntest_generated.py::test_method_2_known_values_standard_interval_high_steps PASSED [ 45%]\ntest_generated.py::test_method_2_known_values_unit_interval_high_steps PASSED [ 54%]\ntest_generated.py::test_method_2_zero_steps_raises_zero_division_error PASSED [ 63%]\ntest_generated.py::test_metho",
+            "assertion_errors": "",
+            "missing_lines": [
+              74,
+              75,
+              76,
+              77,
+              78,
+              79
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 66.67,
+            "killed": 42,
+            "survived": 16,
+            "timeout": 5,
+            "total_mutants": 63
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 11,
+          "it1_tests_passed": 9,
+          "it1_pass_rate": 81.82,
+          "cur_tests_generated": 11,
+          "cur_tests_passed": 9,
+          "cur_pass_rate": 81.82,
+          "fixed_tests": 0,
+          "cov_it1": 80.0,
+          "cov_current": 80.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 11,
+          "it1_tests_passed": 9,
+          "it1_pass_rate": 81.82,
+          "cur_tests_generated": 11,
+          "cur_tests_passed": 9,
+          "cur_pass_rate": 81.82,
+          "fixed_tests": 0,
+          "cov_it1": 80.0,
+          "cov_current": 80.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,206 @@
+{
+  "code_id": "b60c7667-9405-4c6c-be50-0af330211fa4",
+  "source_code": "def topological_sort(graph: dict[int, list[int]]) -> list[int] | None:\n    \"\"\"\n    Perform topological sorting of a Directed Acyclic Graph (DAG)\n    using Kahn's Algorithm via Breadth-First Search (BFS).\n\n    Topological sorting is a linear ordering of vertices in a graph such that for\n    every directed edge u \u2192 v, vertex u comes before vertex v in the ordering.\n\n    Parameters:\n    graph: Adjacency list representing the directed graph where keys are\n           vertices, and values are lists of adjacent vertices.\n\n    Returns:\n    The topologically sorted order of vertices if the graph is a DAG.\n    Returns None if the graph contains a cycle.\n\n    Example:\n    >>> graph = {0: [1, 2], 1: [3], 2: [3], 3: [4, 5], 4: [], 5: []}\n    >>> topological_sort(graph)\n    [0, 1, 2, 3, 4, 5]\n\n    >>> graph_with_cycle = {0: [1], 1: [2], 2: [0]}\n    >>> topological_sort(graph_with_cycle)\n    \"\"\"\n\n    indegree = [0] * len(graph)\n    queue = []\n    topo_order = []\n    processed_vertices_count = 0\n\n    # Calculate the indegree of each vertex\n    for values in graph.values():\n        for i in values:\n            indegree[i] += 1\n\n    # Add all vertices with 0 indegree to the queue\n    for i in range(len(indegree)):\n        if indegree[i] == 0:\n            queue.append(i)\n\n    # Perform BFS\n    while queue:\n        vertex = queue.pop(0)\n        processed_vertices_count += 1\n        topo_order.append(vertex)\n\n        # Traverse neighbors\n        for neighbor in graph[vertex]:\n            indegree[neighbor] -= 1\n            if indegree[neighbor] == 0:\n                queue.append(neighbor)\n\n    if processed_vertices_count != len(graph):\n        return None  # no topological ordering exists due to cycle\n    return topo_order  # valid topological ordering",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import topological_sort\n\ndef test_topological_sort_example_dag():\n    \"\"\"\n    Tests the topological_sort function with the example DAG provided in the docstring.\n    \"\"\"\n    graph = {0: [1, 2], 1: [3], 2: [3], 3: [4, 5], 4: [], 5: []}\n    expected_order = [0, 1, 2, 3, 4, 5]\n    result = topological_sort(graph)\n    assert result == expected_order\n\ndef test_topological_sort_simple_linear_graph():\n    \"\"\"\n    Tests a simple linear graph (0 -> 1 -> 2).\n    \"\"\"\n    graph = {0: [1], 1: [2], 2: []}\n    expected_order = [0, 1, 2]\n    result = topological_sort(graph)\n    assert result == expected_order\n\ndef test_topological_sort_graph_with_multiple_starts():\n    \"\"\"\n    Tests a graph where multiple nodes have an in-degree of zero initially.\n    \"\"\"\n    graph = {0: [2], 1: [2], 2: []}\n    # Possible valid orders: [0, 1, 2] or [1, 0, 2]\n    result = topological_sort(graph)\n    assert result is not None\n    assert len(result) == 3\n    assert result.index(0) < result.index(2)\n    assert result.index(1) < result.index(2)\n\ndef test_topological_sort_empty_graph():\n    \"\"\"\n    Tests the case of an empty graph.\n    \"\"\"\n    graph = {}\n    # len(graph) is 0. indegree will be []. processed_vertices_count will be 0.\n    result = topological_sort(graph)\n    assert result == []\n\ndef test_topological_sort_single_node():\n    \"\"\"\n    Tests a graph with a single isolated node.\n    \"\"\"\n    graph = {0: []}\n    expected_order = [0]\n    result = topological_sort(graph)\n    assert result == expected_order\n\ndef test_topological_sort_graph_with_isolated_nodes():\n    \"\"\"\n    Tests a graph containing isolated nodes alongside a connected component.\n    \"\"\"\n    graph = {0: [1], 1: [], 2: []}\n    # Nodes are 0, 1, 2. 0 must come before 1. 2 can be anywhere relative to 0/1.\n    result = topological_sort(graph)\n    assert result is not None\n    assert len(result) == 3\n    assert result.index(0) < result.index(1)\n\ndef test_topological_sort_graph_with_cycle():\n    \"\"\"\n    Tests the case where the graph contains a cycle, expecting None.\n    Based on the docstring example: {0: [1], 1: [2], 2: [0]}\n    \"\"\"\n    graph_with_cycle = {0: [1], 1: [2], 2: [0]}\n    result = topological_sort(graph_with_cycle)\n    assert result is None\n\ndef test_topological_sort_complex_dag():\n    \"\"\"\n    Tests a more complex DAG structure.\n    Graph: 0 -> 1, 0 -> 2, 1 -> 3, 2 -> 3, 3 -> 4\n    \"\"\"\n    graph = {0: [1, 2], 1: [3], 2: [3], 3: [4], 4: []}\n    result = topological_sort(graph)\n    assert result is not None\n    assert len(result) == 5\n\n    # Check ordering constraints: 0 before 1, 0 before 2, 1/2 before 3, 3 before 4\n    idx_0 = result.index(0)\n    idx_1 = result.index(1)\n    idx_2 = result.index(2)\n    idx_3 = result.index(3)\n    idx_4 = result.index(4)\n\n    assert idx_0 < idx_1\n    assert idx_0 < idx_2\n    assert idx_1 < idx_3\n    assert idx_2 < idx_3\n    assert idx_3 < idx_4",
+          "raw_output": "```python\nimport pytest\nfrom source_module import topological_sort\n\ndef test_topological_sort_example_dag():\n    \"\"\"\n    Tests the topological_sort function with the example DAG provided in the docstring.\n    \"\"\"\n    graph = {0: [1, 2], 1: [3], 2: [3], 3: [4, 5], 4: [], 5: []}\n    expected_order = [0, 1, 2, 3, 4, 5]\n    result = topological_sort(graph)\n    assert result == expected_order\n\ndef test_topological_sort_simple_linear_graph():\n    \"\"\"\n    Tests a simple linear graph (0 -> 1 -> 2).\n    \"\"\"\n    graph = {0: [1], 1: [2], 2: []}\n    expected_order = [0, 1, 2]\n    result = topological_sort(graph)\n    assert result == expected_order\n\ndef test_topological_sort_graph_with_multiple_starts():\n    \"\"\"\n    Tests a graph where multiple nodes have an in-degree of zero initially.\n    \"\"\"\n    graph = {0: [2], 1: [2], 2: []}\n    # Possible valid orders: [0, 1, 2] or [1, 0, 2]\n    result = topological_sort(graph)\n    assert result is not None\n    assert len(result) == 3\n    assert result.index(0) < result.index(2)\n    assert result.index(1) < result.index(2)\n\ndef test_topological_sort_empty_graph():\n    \"\"\"\n    Tests the case of an empty graph.\n    \"\"\"\n    graph = {}\n    # len(graph) is 0. indegree will be []. processed_vertices_count will be 0.\n    result = topological_sort(graph)\n    assert result == []\n\ndef test_topological_sort_single_node():\n    \"\"\"\n    Tests a graph with a single isolated node.\n    \"\"\"\n    graph = {0: []}\n    expected_order = [0]\n    result = topological_sort(graph)\n    assert result == expected_order\n\ndef test_topological_sort_graph_with_isolated_nodes():\n    \"\"\"\n    Tests a graph containing isolated nodes alongside a connected component.\n    \"\"\"\n    graph = {0: [1], 1: [], 2: []}\n    # Nodes are 0, 1, 2. 0 must come before 1. 2 can be anywhere relative to 0/1.\n    result = topological_sort(graph)\n    assert result is not None\n    assert len(result) == 3\n    assert result.index(0) < result.index(1)\n\ndef test_topological_sort_graph_with_cycle():\n    \"\"\"\n    Tests the case where the graph contains a cycle, expecting None.\n    Based on the docstring example: {0: [1], 1: [2], 2: [0]}\n    \"\"\"\n    graph_with_cycle = {0: [1], 1: [2], 2: [0]}\n    result = topological_sort(graph_with_cycle)\n    assert result is None\n\ndef test_topological_sort_complex_dag():\n    \"\"\"\n    Tests a more complex DAG structure.\n    Graph: 0 -> 1, 0 -> 2, 1 -> 3, 2 -> 3, 3 -> 4\n    \"\"\"\n    graph = {0: [1, 2], 1: [3], 2: [3], 3: [4], 4: []}\n    result = topological_sort(graph)\n    assert result is not None\n    assert len(result) == 5\n\n    # Check ordering constraints: 0 before 1, 0 before 2, 1/2 before 3, 3 before 4\n    idx_0 = result.index(0)\n    idx_1 = result.index(1)\n    idx_2 = result.index(2)\n    idx_3 = result.index(3)\n    idx_4 = result.index(4)\n\n    assert idx_0 < idx_1\n    assert idx_0 < idx_2\n    assert idx_1 < idx_3\n    assert idx_2 < idx_3\n    assert idx_3 < idx_4",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 8,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_topological_sort_example_dag",
+              "test_topological_sort_simple_linear_graph",
+              "test_topological_sort_graph_with_multiple_starts",
+              "test_topological_sort_empty_graph",
+              "test_topological_sort_single_node",
+              "test_topological_sort_graph_with_isolated_nodes",
+              "test_topological_sort_graph_with_cycle",
+              "test_topological_sort_complex_dag"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp9ang9s33\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_topological_sort_example_dag PASSED              [ 12%]\ntest_generated.py::test_topological_sort_simple_linear_graph PASSED      [ 25%]\ntest_generated.py::test_topological_sort_graph_with_multiple_starts PASSED [ 37%]\ntest_generated.py::test_topological_sort_empty_graph PASSED              [ 50%]\ntest_generated.py::test_topological_sort_single_node PASSED              [ 62%]\ntest_generated.py::test_topological_sort_graph_with_isolated_nodes PASSED [ 75%]\ntest_generated.py::test_topological_sort_graph_with_cycle PASSED         [ 87%]\ntest_generated.py::test_topological_sort_compl",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 95.65,
+            "killed": 22,
+            "survived": 1,
+            "timeout": 0,
+            "total_mutants": 23
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_early_stop_pad",
+          "generated_tests": "import pytest\nfrom source_module import topological_sort\n\ndef test_topological_sort_example_dag():\n    \"\"\"\n    Tests the topological_sort function with the example DAG provided in the docstring.\n    \"\"\"\n    graph = {0: [1, 2], 1: [3], 2: [3], 3: [4, 5], 4: [], 5: []}\n    expected_order = [0, 1, 2, 3, 4, 5]\n    result = topological_sort(graph)\n    assert result == expected_order\n\ndef test_topological_sort_simple_linear_graph():\n    \"\"\"\n    Tests a simple linear graph (0 -> 1 -> 2).\n    \"\"\"\n    graph = {0: [1], 1: [2], 2: []}\n    expected_order = [0, 1, 2]\n    result = topological_sort(graph)\n    assert result == expected_order\n\ndef test_topological_sort_graph_with_multiple_starts():\n    \"\"\"\n    Tests a graph where multiple nodes have an in-degree of zero initially.\n    \"\"\"\n    graph = {0: [2], 1: [2], 2: []}\n    # Possible valid orders: [0, 1, 2] or [1, 0, 2]\n    result = topological_sort(graph)\n    assert result is not None\n    assert len(result) == 3\n    assert result.index(0) < result.index(2)\n    assert result.index(1) < result.index(2)\n\ndef test_topological_sort_empty_graph():\n    \"\"\"\n    Tests the case of an empty graph.\n    \"\"\"\n    graph = {}\n    # len(graph) is 0. indegree will be []. processed_vertices_count will be 0.\n    result = topological_sort(graph)\n    assert result == []\n\ndef test_topological_sort_single_node():\n    \"\"\"\n    Tests a graph with a single isolated node.\n    \"\"\"\n    graph = {0: []}\n    expected_order = [0]\n    result = topological_sort(graph)\n    assert result == expected_order\n\ndef test_topological_sort_graph_with_isolated_nodes():\n    \"\"\"\n    Tests a graph containing isolated nodes alongside a connected component.\n    \"\"\"\n    graph = {0: [1], 1: [], 2: []}\n    # Nodes are 0, 1, 2. 0 must come before 1. 2 can be anywhere relative to 0/1.\n    result = topological_sort(graph)\n    assert result is not None\n    assert len(result) == 3\n    assert result.index(0) < result.index(1)\n\ndef test_topological_sort_graph_with_cycle():\n    \"\"\"\n    Tests the case where the graph contains a cycle, expecting None.\n    Based on the docstring example: {0: [1], 1: [2], 2: [0]}\n    \"\"\"\n    graph_with_cycle = {0: [1], 1: [2], 2: [0]}\n    result = topological_sort(graph_with_cycle)\n    assert result is None\n\ndef test_topological_sort_complex_dag():\n    \"\"\"\n    Tests a more complex DAG structure.\n    Graph: 0 -> 1, 0 -> 2, 1 -> 3, 2 -> 3, 3 -> 4\n    \"\"\"\n    graph = {0: [1, 2], 1: [3], 2: [3], 3: [4], 4: []}\n    result = topological_sort(graph)\n    assert result is not None\n    assert len(result) == 5\n\n    # Check ordering constraints: 0 before 1, 0 before 2, 1/2 before 3, 3 before 4\n    idx_0 = result.index(0)\n    idx_1 = result.index(1)\n    idx_2 = result.index(2)\n    idx_3 = result.index(3)\n    idx_4 = result.index(4)\n\n    assert idx_0 < idx_1\n    assert idx_0 < idx_2\n    assert idx_1 < idx_3\n    assert idx_2 < idx_3\n    assert idx_3 < idx_4",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 8,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_topological_sort_example_dag",
+              "test_topological_sort_simple_linear_graph",
+              "test_topological_sort_graph_with_multiple_starts",
+              "test_topological_sort_empty_graph",
+              "test_topological_sort_single_node",
+              "test_topological_sort_graph_with_isolated_nodes",
+              "test_topological_sort_graph_with_cycle",
+              "test_topological_sort_complex_dag"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp9ang9s33\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_topological_sort_example_dag PASSED              [ 12%]\ntest_generated.py::test_topological_sort_simple_linear_graph PASSED      [ 25%]\ntest_generated.py::test_topological_sort_graph_with_multiple_starts PASSED [ 37%]\ntest_generated.py::test_topological_sort_empty_graph PASSED              [ 50%]\ntest_generated.py::test_topological_sort_single_node PASSED              [ 62%]\ntest_generated.py::test_topological_sort_graph_with_isolated_nodes PASSED [ 75%]\ntest_generated.py::test_topological_sort_graph_with_cycle PASSED         [ 87%]\ntest_generated.py::test_topological_sort_compl",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 95.65,
+            "killed": 22,
+            "survived": 1,
+            "timeout": 0,
+            "total_mutants": 23
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 8,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 8,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import topological_sort\n\ndef test_topological_sort_example_dag():\n    \"\"\"\n    Tests the topological_sort function with a standard Directed Acyclic Graph (DAG)\n    as provided in the documentation example.\n    \"\"\"\n    graph = {0: [1, 2], 1: [3], 2: [3], 3: [4, 5], 4: [], 5: []}\n    expected_order = [0, 1, 2, 3, 4, 5]\n    result = topological_sort(graph)\n    assert result == expected_order\n\ndef test_topological_sort_graph_with_cycle():\n    \"\"\"\n    Tests the topological_sort function when the graph contains a cycle,\n    expecting None as the result.\n    \"\"\"\n    graph_with_cycle = {0: [1], 1: [2], 2: [0]}\n    result = topological_sort(graph_with_cycle)\n    assert result is None\n\ndef test_topological_sort_simple_linear_graph():\n    \"\"\"\n    Tests a simple linear graph (0 -> 1 -> 2) to ensure correct ordering.\n    \"\"\"\n    graph = {0: [1], 1: [2], 2: []}\n    expected_order = [0, 1, 2]\n    result = topological_sort(graph)\n    assert result == expected_order\n\ndef test_topological_sort_disconnected_dag():\n    \"\"\"\n    Tests a disconnected DAG where multiple starting points exist.\n    \"\"\"\n    graph = {0: [1], 2: [3], 4: []}\n    # Vertices 0, 2, 4 have indegree 0. Order depends on iteration order for 0, 2, 4.\n    # Kahn's algorithm processes based on queue order.\n    result = topological_sort(graph)\n    assert result is not None\n    assert len(result) == 4\n    \n    # Check constraints: 0 must precede 1, 2 must precede 3\n    try:\n        index_0 = result.index(0)\n        index_1 = result.index(1)\n        assert index_0 < index_1\n        \n        index_2 = result.index(2)\n        index_3 = result.index(3)\n        assert index_2 < index_3\n    except ValueError:\n        pytest.fail(\"Graph structure implies missing nodes in result.\")\n\n\ndef test_topological_sort_single_node():\n    \"\"\"\n    Tests the edge case of a graph containing only a single node with no edges.\n    \"\"\"\n    graph = {0: []}\n    expected_order = [0]\n    result = topological_sort(graph)\n    assert result == expected_order\n\ndef test_topological_sort_empty_graph():\n    \"\"\"\n    Tests the edge case of an empty graph.\n    \"\"\"\n    graph = {}\n    result = topological_sort(graph)\n    assert result == []\n\ndef test_topological_sort_self_loop_cycle():\n    \"\"\"\n    Tests a graph containing a self-loop, which constitutes a cycle.\n    \"\"\"\n    graph = {0: [0]}\n    result = topological_sort(graph)\n    assert result is None",
+          "raw_output": "```python\nimport pytest\nfrom source_module import topological_sort\n\ndef test_topological_sort_example_dag():\n    \"\"\"\n    Tests the topological_sort function with a standard Directed Acyclic Graph (DAG)\n    as provided in the documentation example.\n    \"\"\"\n    graph = {0: [1, 2], 1: [3], 2: [3], 3: [4, 5], 4: [], 5: []}\n    expected_order = [0, 1, 2, 3, 4, 5]\n    result = topological_sort(graph)\n    assert result == expected_order\n\ndef test_topological_sort_graph_with_cycle():\n    \"\"\"\n    Tests the topological_sort function when the graph contains a cycle,\n    expecting None as the result.\n    \"\"\"\n    graph_with_cycle = {0: [1], 1: [2], 2: [0]}\n    result = topological_sort(graph_with_cycle)\n    assert result is None\n\ndef test_topological_sort_simple_linear_graph():\n    \"\"\"\n    Tests a simple linear graph (0 -> 1 -> 2) to ensure correct ordering.\n    \"\"\"\n    graph = {0: [1], 1: [2], 2: []}\n    expected_order = [0, 1, 2]\n    result = topological_sort(graph)\n    assert result == expected_order\n\ndef test_topological_sort_disconnected_dag():\n    \"\"\"\n    Tests a disconnected DAG where multiple starting points exist.\n    \"\"\"\n    graph = {0: [1], 2: [3], 4: []}\n    # Vertices 0, 2, 4 have indegree 0. Order depends on iteration order for 0, 2, 4.\n    # Kahn's algorithm processes based on queue order.\n    result = topological_sort(graph)\n    assert result is not None\n    assert len(result) == 4\n    \n    # Check constraints: 0 must precede 1, 2 must precede 3\n    try:\n        index_0 = result.index(0)\n        index_1 = result.index(1)\n        assert index_0 < index_1\n        \n        index_2 = result.index(2)\n        index_3 = result.index(3)\n        assert index_2 < index_3\n    except ValueError:\n        pytest.fail(\"Graph structure implies missing nodes in result.\")\n\n\ndef test_topological_sort_single_node():\n    \"\"\"\n    Tests the edge case of a graph containing only a single node with no edges.\n    \"\"\"\n    graph = {0: []}\n    expected_order = [0]\n    result = topological_sort(graph)\n    assert result == expected_order\n\ndef test_topological_sort_empty_graph():\n    \"\"\"\n    Tests the edge case of an empty graph.\n    \"\"\"\n    graph = {}\n    result = topological_sort(graph)\n    assert result == []\n\ndef test_topological_sort_self_loop_cycle():\n    \"\"\"\n    Tests a graph containing a self-loop, which constitutes a cycle.\n    \"\"\"\n    graph = {0: [0]}\n    result = topological_sort(graph)\n    assert result is None\n```",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 6,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_topological_sort_example_dag",
+              "test_topological_sort_graph_with_cycle",
+              "test_topological_sort_simple_linear_graph",
+              "test_topological_sort_single_node",
+              "test_topological_sort_empty_graph",
+              "test_topological_sort_self_loop_cycle"
+            ],
+            "failed_test_names": [
+              "test_topological_sort_disconnected_dag"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpxfob6yoq\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_topological_sort_example_dag PASSED              [ 14%]\ntest_generated.py::test_topological_sort_graph_with_cycle PASSED         [ 28%]\ntest_generated.py::test_topological_sort_simple_linear_graph PASSED      [ 42%]\ntest_generated.py::test_topological_sort_disconnected_dag FAILED         [ 57%]\ntest_generated.py::test_topological_sort_single_node PASSED              [ 71%]\ntest_generated.py::test_topological_sort_empty_graph PASSED              [ 85%]\ntest_generated.py::test_topological_sort_self_loop_cycle PASSED          [100%]\n\n=================================== FAILURES ===",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 95.65,
+            "killed": 22,
+            "survived": 1,
+            "timeout": 0,
+            "total_mutants": 23
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import topological_sort\n\ndef test_topological_sort_example_dag():\n    \"\"\"\n    Tests the topological_sort function with a standard Directed Acyclic Graph (DAG)\n    as provided in the documentation example.\n    \"\"\"\n    graph = {0: [1, 2], 1: [3], 2: [3], 3: [4, 5], 4: [], 5: []}\n    expected_order = [0, 1, 2, 3, 4, 5]\n    result = topological_sort(graph)\n    assert result == expected_order\n\ndef test_topological_sort_graph_with_cycle():\n    \"\"\"\n    Tests the topological_sort function when the graph contains a cycle,\n    expecting None as the result.\n    \"\"\"\n    graph_with_cycle = {0: [1], 1: [2], 2: [0]}\n    result = topological_sort(graph_with_cycle)\n    assert result is None\n\ndef test_topological_sort_simple_linear_graph():\n    \"\"\"\n    Tests a simple linear graph (0 -> 1 -> 2) to ensure correct ordering.\n    \"\"\"\n    graph = {0: [1], 1: [2], 2: []}\n    expected_order = [0, 1, 2]\n    result = topological_sort(graph)\n    assert result == expected_order\n\ndef test_topological_sort_disconnected_dag():\n    \"\"\"\n    Tests a disconnected DAG where multiple starting points exist.\n    \"\"\"\n    graph = {0: [1], 2: [3], 4: []}\n    # Vertices 0, 2, 4 have indegree 0. Order depends on iteration order for 0, 2, 4.\n    # Kahn's algorithm processes based on queue order.\n    result = topological_sort(graph)\n    assert result is not None\n    assert len(result) == 4\n    \n    # Check constraints: 0 must precede 1, 2 must precede 3\n    try:\n        index_0 = result.index(0)\n        index_1 = result.index(1)\n        assert index_0 < index_1\n        \n        index_2 = result.index(2)\n        index_3 = result.index(3)\n        assert index_2 < index_3\n    except ValueError:\n        pytest.fail(\"Graph structure implies missing nodes in result.\")\n\n\ndef test_topological_sort_single_node():\n    \"\"\"\n    Tests the edge case of a graph containing only a single node with no edges.\n    \"\"\"\n    graph = {0: []}\n    expected_order = [0]\n    result = topological_sort(graph)\n    assert result == expected_order\n\ndef test_topological_sort_empty_graph():\n    \"\"\"\n    Tests the edge case of an empty graph.\n    \"\"\"\n    graph = {}\n    result = topological_sort(graph)\n    assert result == []\n\ndef test_topological_sort_self_loop_cycle():\n    \"\"\"\n    Tests a graph containing a self-loop, which constitutes a cycle.\n    \"\"\"\n    graph = {0: [0]}\n    result = topological_sort(graph)\n    assert result is None\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import topological_sort\n\ndef test_topological_sort_disconnected_dag():\n    \"\"\"\n    FIX: This test failed previously. It tests a disconnected DAG to ensure\n    the algorithm correctly handles multiple components by starting BFS from\n    all zero in-degree nodes.\n    \"\"\"\n    # Create a disconnected DAG: {0: [1], 2: [3]}\n    # Vertices are 0, 1, 2, 3. Total 4 vertices.\n    graph = {0: [1], 2: [3]}\n    # Expected order: 0 must come before 1. 2 must come before 3.\n    # Possible valid orders: [0, 2, 1, 3] or [2, 0, 3, 1] etc.\n    # Since 0 and 2 have in-degree 0, the order depends on queue processing.\n    # If 0 is processed first: [0, 2, 1, 3]\n    # If 2 is processed first: [2, 0, 3, 1]\n    \n    result = topological_sort(graph)\n    \n    # Check if the result is a valid topological sort\n    if result is not None:\n        # Check edge 0 -> 1\n        try:\n            index_0 = result.index(0)\n            index_1 = result.index(1)\n            assert index_0 < index_1\n        except ValueError:\n            pytest.fail(\"Vertex 0 or 1 not found in result.\")\n            \n        # Check edge 2 -> 3\n        try:\n            index_2 = result.index(2)\n            index_3 = result.index(3)\n            assert index_2 < index_3\n        except ValueError:\n            pytest.fail(\"Vertex 2 or 3 not found in result.\")\n            \n        # Check length\n        assert len(result) == 4\n    else:\n        pytest.fail(\"Expected a topological sort, but got None.\")\n\n\ndef test_topological_sort_empty_graph():\n    \"\"\"\n    This test checks the edge case of an empty graph (no vertices).\n    The implementation relies on len(graph) to size indegree, which might fail\n    if graph is truly empty, but if graph is {}, len(graph) is 0.\n    \"\"\"\n    graph = {}\n    result = topological_sort(graph)\n    # If graph is {}, len(graph) is 0. indegree = []. Loop for indegree calculation does nothing.\n    # Loop for adding to queue does nothing. processed_vertices_count = 0. len(graph) = 0.\n    assert result == []\n\n\ndef test_topological_sort_single_node():\n    \"\"\"\n    This test checks the edge case of a graph with a single node and no edges.\n    \"\"\"\n    graph = {0: []}\n    result = topological_sort(graph)\n    assert result == [0]\n\n\ndef test_topological_sort_self_loop_cycle():\n    \"\"\"\n    This test verifies the cycle detection mechanism for a self-loop (0 -> 0).\n    This should result in None because the in-degree of 0 will never drop to 0\n    unless it has an incoming edge from elsewhere, which it doesn't here.\n    \"\"\"\n    graph = {0: [0]}\n    result = topological_sort(graph)\n    assert result is None\n\n\ndef test_topological_sort_complex_dag_with_multiple_starts():\n    \"\"\"\n    FIX: Adding a complex DAG to test robustness, ensuring correct handling of\n    multiple starting nodes and complex dependencies.\n    Graph: {0: [2], 1: [2], 2: [3], 3: []}\n    In-degrees: 0:0, 1:0, 2:2, 3:1.\n    Expected starts: 0, 1.\n    Possible valid orders: [0, 1, 2, 3] or [1, 0, 2, 3].\n    \"\"\"\n    graph = {0: [2], 1: [2], 2: [3], 3: []}\n    result = topological_sort(graph)\n    \n    if result is not None:\n        assert len(result) == 4\n        \n        # Check dependencies: 0 before 2, 1 before 2, 2 before 3",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import topological_sort\n\ndef test_topological_sort_disconnected_dag():\n    \"\"\"\n    FIX: This test failed previously. It tests a disconnected DAG to ensure\n    the algorithm correctly handles multiple components by starting BFS from\n    all zero in-degree nodes.\n    \"\"\"\n    # Create a disconnected DAG: {0: [1], 2: [3]}\n    # Vertices are 0, 1, 2, 3. Total 4 vertices.\n    graph = {0: [1], 2: [3]}\n    # Expected order: 0 must come before 1. 2 must come before 3.\n    # Possible valid orders: [0, 2, 1, 3] or [2, 0, 3, 1] etc.\n    # Since 0 and 2 have in-degree 0, the order depends on queue processing.\n    # If 0 is processed first: [0, 2, 1, 3]\n    # If 2 is processed first: [2, 0, 3, 1]\n    \n    result = topological_sort(graph)\n    \n    # Check if the result is a valid topological sort\n    if result is not None:\n        # Check edge 0 -> 1\n        try:\n            index_0 = result.index(0)\n            index_1 = result.index(1)\n            assert index_0 < index_1\n        except ValueError:\n            pytest.fail(\"Vertex 0 or 1 not found in result.\")\n            \n        # Check edge 2 -> 3\n        try:\n            index_2 = result.index(2)\n            index_3 = result.index(3)\n            assert index_2 < index_3\n        except ValueError:\n            pytest.fail(\"Vertex 2 or 3 not found in result.\")\n            \n        # Check length\n        assert len(result) == 4\n    else:\n        pytest.fail(\"Expected a topological sort, but got None.\")\n\n\ndef test_topological_sort_empty_graph():\n    \"\"\"\n    This test checks the edge case of an empty graph (no vertices).\n    The implementation relies on len(graph) to size indegree, which might fail\n    if graph is truly empty, but if graph is {}, len(graph) is 0.\n    \"\"\"\n    graph = {}\n    result = topological_sort(graph)\n    # If graph is {}, len(graph) is 0. indegree = []. Loop for indegree calculation does nothing.\n    # Loop for adding to queue does nothing. processed_vertices_count = 0. len(graph) = 0.\n    assert result == []\n\n\ndef test_topological_sort_single_node():\n    \"\"\"\n    This test checks the edge case of a graph with a single node and no edges.\n    \"\"\"\n    graph = {0: []}\n    result = topological_sort(graph)\n    assert result == [0]\n\n\ndef test_topological_sort_self_loop_cycle():\n    \"\"\"\n    This test verifies the cycle detection mechanism for a self-loop (0 -> 0).\n    This should result in None because the in-degree of 0 will never drop to 0\n    unless it has an incoming edge from elsewhere, which it doesn't here.\n    \"\"\"\n    graph = {0: [0]}\n    result = topological_sort(graph)\n    assert result is None\n\n\ndef test_topological_sort_complex_dag_with_multiple_starts():\n    \"\"\"\n    FIX: Adding a complex DAG to test robustness, ensuring correct handling of\n    multiple starting nodes and complex dependencies.\n    Graph: {0: [2], 1: [2], 2: [3], 3: []}\n    In-degrees: 0:0, 1:0, 2:2, 3:1.\n    Expected starts: 0, 1.\n    Possible valid orders: [0, 1, 2, 3] or [1, 0, 2, 3].\n    \"\"\"\n    graph = {0: [2], 1: [2], 2: [3], 3: []}\n    result = topological_sort(graph)\n    \n    if result is not None:\n        assert len(result) == 4\n        \n        # Check dependencies: 0 before 2, 1 before 2, 2 before 3\n",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 7,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_topological_sort_example_dag",
+              "test_topological_sort_graph_with_cycle",
+              "test_topological_sort_simple_linear_graph",
+              "test_topological_sort_single_node",
+              "test_topological_sort_empty_graph",
+              "test_topological_sort_self_loop_cycle",
+              "test_topological_sort_complex_dag_with_multiple_starts"
+            ],
+            "failed_test_names": [
+              "test_topological_sort_disconnected_dag"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpi0c0gong\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_topological_sort_example_dag PASSED              [ 12%]\ntest_generated.py::test_topological_sort_graph_with_cycle PASSED         [ 25%]\ntest_generated.py::test_topological_sort_simple_linear_graph PASSED      [ 37%]\ntest_generated.py::test_topological_sort_disconnected_dag FAILED         [ 50%]\ntest_generated.py::test_topological_sort_single_node PASSED              [ 62%]\ntest_generated.py::test_topological_sort_empty_graph PASSED              [ 75%]\ntest_generated.py::test_topological_sort_self_loop_cycle PASSED          [ 87%]\ntest_generated.py::test_topological_sort_complex_",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 95.65,
+            "killed": 22,
+            "survived": 1,
+            "timeout": 0,
+            "total_mutants": 23
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 85.71,
+          "cur_tests_generated": 7,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 85.71,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 85.71,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 7,
+          "cur_pass_rate": 87.5,
+          "fixed_tests": 1,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

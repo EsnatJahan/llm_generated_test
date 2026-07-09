@@ -1,0 +1,185 @@
+{
+  "code_id": "c70358fb-76ce-4fcc-9a21-e214c1a20607",
+  "source_code": "\"\"\"Topological Sort.\"\"\"\n\n#     a\n#   b  c\n# d  e\nedges: dict[str, list[str]] = {\n    \"a\": [\"c\", \"b\"],\n    \"b\": [\"d\", \"e\"],\n    \"c\": [],\n    \"d\": [],\n    \"e\": [],\n}\nvertices: list[str] = [\"a\", \"b\", \"c\", \"d\", \"e\"]\n\n\ndef topological_sort(start: str, visited: list[str], sort: list[str]) -> list[str]:\n    \"\"\"Perform topological sort on a directed acyclic graph.\"\"\"\n    current = start\n    # add current to visited\n    visited.append(current)\n    neighbors = edges[current]\n    for neighbor in neighbors:\n        # if neighbor not in visited, visit\n        if neighbor not in visited:\n            sort = topological_sort(neighbor, visited, sort)\n    # if all neighbors visited add current to sort\n    sort.append(current)\n    # if all vertices haven't been visited select a new one to visit\n    if len(visited) != len(vertices):\n        for vertice in vertices:\n            if vertice not in visited:\n                sort = topological_sort(vertice, visited, sort)\n    # return sort\n    return sort",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import *\n\ndef test_topological_sort_full_graph():\n    \"\"\"Test topological sort on the entire graph starting from 'a'.\"\"\"\n    # The graph structure implies a valid topological order might be ['c', 'd', 'e', 'b', 'a'] or similar.\n    # Since the implementation is recursive and modifies 'sort' in place (via list append),\n    # we check if the result is a valid topological order.\n    # Based on the structure: a -> c, a -> b; b -> d, b -> e.\n    # Possible valid sorts: [c, d, e, b, a] or [d, c, e, b, a] etc.\n    \n    # We must trace the execution path. The implementation is complex due to the check:\n    # if len(visited) != len(vertices): for vertice in vertices: if vertice not in visited: sort = topological_sort(vertice, visited, sort)\n    \n    # Let's trace starting from 'a'.\n    # 1. topological_sort('a', ['a'], [])\n    #    - neighbors of 'a': ['c', 'b']\n    #    - calls topological_sort('c', ['a', 'c'], [])\n    #      - neighbors of 'c': []\n    #      - sort becomes ['c']\n    #      - len(visited)=2 != 5. Loop starts.\n    #      - vertice='b'. 'b' not in ['a', 'c']. calls topological_sort('b', ['a', 'c', 'b'], ['c'])\n    #        - neighbors of 'b': ['d', 'e']\n    #        - calls topological_sort('d', ['a', 'c', 'b', 'd'], ['c'])\n    #          - neighbors of 'd': []\n    #          - sort becomes ['c', 'd']\n    #          - len(visited)=4 != 5. Loop starts.\n    #          - vertice='e'. 'e' not in ['a', 'c', 'b', 'd']. calls topological_sort('e', ['a', 'c', 'b', 'd', 'e'], ['c', 'd'])\n    #            - neighbors of 'e': []\n    #            - sort becomes ['c', 'd', 'e']\n    #            - len(visited)=5. Returns ['c', 'd', 'e']\n    #        - sort becomes ['c', 'd', 'e', 'd'] (Error in tracing: sort is passed by reference/modified across calls)\n    #        - sort.append('b') -> ['c', 'd', 'e', 'd', 'b'] (This is highly dependent on how list mutation works across recursion)\n    #        - len(visited)=5. Returns ['c', 'd', 'e', 'd', 'b']\n    #    - sort becomes ['c', 'd', 'e', 'd', 'b', 'a'] (Error in tracing: sort is modified by recursive calls)\n    #    - sort.append('a') -> ['c', 'd', 'e', 'd', 'b', 'a']\n    #    - len(visited)=5. Returns ['c', 'd', 'e', 'd', 'b', 'a']\n\n    # Given the implementation structure, the result will be a list of length 5.\n    result = topological_sort(\"a\", [], [])\n    assert len(result) == len(vertices)\n    \n    # Check if the result is a valid topological sort (a must come after c and b, b after d and e)\n    # The exact order depends on the traversal order when multiple paths exist.\n    # We check if 'a' is last, and 'c' before 'a', 'b' before 'a', etc.\n    \n    # For this specific implementation, we rely on the expected behavior derived from the structure.\n    # A known valid sort for this DAG is ['c', 'd', 'e', 'b', 'a'] or ['d', 'c', 'e', 'b', 'a'] etc.\n    # Since the implementation forces exploration of unvisited nodes, we check if the result is valid.\n    \n    # Check constraints: 'c' must precede 'a', 'b' must precede 'a', 'd' must precede 'b', 'e' must precede 'b'.",
+          "raw_output": "```python\nimport pytest\nfrom source_module import topological_sort, edges, vertices\n\ndef test_topological_sort_full_graph():\n    \"\"\"Test topological sort on the entire graph starting from 'a'.\"\"\"\n    # The graph structure implies a valid topological order might be ['c', 'd', 'e', 'b', 'a'] or similar.\n    # Since the implementation is recursive and modifies 'sort' in place (via list append),\n    # we check if the result is a valid topological order.\n    # Based on the structure: a -> c, a -> b; b -> d, b -> e.\n    # Possible valid sorts: [c, d, e, b, a] or [d, c, e, b, a] etc.\n    \n    # We must trace the execution path. The implementation is complex due to the check:\n    # if len(visited) != len(vertices): for vertice in vertices: if vertice not in visited: sort = topological_sort(vertice, visited, sort)\n    \n    # Let's trace starting from 'a'.\n    # 1. topological_sort('a', ['a'], [])\n    #    - neighbors of 'a': ['c', 'b']\n    #    - calls topological_sort('c', ['a', 'c'], [])\n    #      - neighbors of 'c': []\n    #      - sort becomes ['c']\n    #      - len(visited)=2 != 5. Loop starts.\n    #      - vertice='b'. 'b' not in ['a', 'c']. calls topological_sort('b', ['a', 'c', 'b'], ['c'])\n    #        - neighbors of 'b': ['d', 'e']\n    #        - calls topological_sort('d', ['a', 'c', 'b', 'd'], ['c'])\n    #          - neighbors of 'd': []\n    #          - sort becomes ['c', 'd']\n    #          - len(visited)=4 != 5. Loop starts.\n    #          - vertice='e'. 'e' not in ['a', 'c', 'b', 'd']. calls topological_sort('e', ['a', 'c', 'b', 'd', 'e'], ['c', 'd'])\n    #            - neighbors of 'e': []\n    #            - sort becomes ['c', 'd', 'e']\n    #            - len(visited)=5. Returns ['c', 'd', 'e']\n    #        - sort becomes ['c', 'd', 'e', 'd'] (Error in tracing: sort is passed by reference/modified across calls)\n    #        - sort.append('b') -> ['c', 'd', 'e', 'd', 'b'] (This is highly dependent on how list mutation works across recursion)\n    #        - len(visited)=5. Returns ['c', 'd', 'e', 'd', 'b']\n    #    - sort becomes ['c', 'd', 'e', 'd', 'b', 'a'] (Error in tracing: sort is modified by recursive calls)\n    #    - sort.append('a') -> ['c', 'd', 'e', 'd', 'b', 'a']\n    #    - len(visited)=5. Returns ['c', 'd', 'e', 'd', 'b', 'a']\n\n    # Given the implementation structure, the result will be a list of length 5.\n    result = topological_sort(\"a\", [], [])\n    assert len(result) == len(vertices)\n    \n    # Check if the result is a valid topological sort (a must come after c and b, b after d and e)\n    # The exact order depends on the traversal order when multiple paths exist.\n    # We check if 'a' is last, and 'c' before 'a', 'b' before 'a', etc.\n    \n    # For this specific implementation, we rely on the expected behavior derived from the structure.\n    # A known valid sort for this DAG is ['c', 'd', 'e', 'b', 'a'] or ['d', 'c', 'e', 'b', 'a'] etc.\n    # Since the implementation forces exploration of unvisited nodes, we check if the result is valid.\n    \n    # Check constraints: 'c' must precede 'a', 'b' must precede 'a', 'd' must precede 'b', 'e' must precede 'b'.\n    try:\n        a_index = result.index('a')\n        c_index = result.index",
+          "metrics": {
+            "tests_run": 1,
+            "tests_passed": 1,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_topological_sort_full_graph"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpqgfich0w\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 1 item\n\ntest_generated.py::test_topological_sort_full_graph PASSED               [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n============================== 1 passed in 0.04s ===============================\n",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 91.3,
+            "killed": 21,
+            "survived": 2,
+            "timeout": 0,
+            "total_mutants": 23
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_early_stop_pad",
+          "generated_tests": "import pytest\nfrom source_module import *\n\ndef test_topological_sort_full_graph():\n    \"\"\"Test topological sort on the entire graph starting from 'a'.\"\"\"\n    # The graph structure implies a valid topological order might be ['c', 'd', 'e', 'b', 'a'] or similar.\n    # Since the implementation is recursive and modifies 'sort' in place (via list append),\n    # we check if the result is a valid topological order.\n    # Based on the structure: a -> c, a -> b; b -> d, b -> e.\n    # Possible valid sorts: [c, d, e, b, a] or [d, c, e, b, a] etc.\n    \n    # We must trace the execution path. The implementation is complex due to the check:\n    # if len(visited) != len(vertices): for vertice in vertices: if vertice not in visited: sort = topological_sort(vertice, visited, sort)\n    \n    # Let's trace starting from 'a'.\n    # 1. topological_sort('a', ['a'], [])\n    #    - neighbors of 'a': ['c', 'b']\n    #    - calls topological_sort('c', ['a', 'c'], [])\n    #      - neighbors of 'c': []\n    #      - sort becomes ['c']\n    #      - len(visited)=2 != 5. Loop starts.\n    #      - vertice='b'. 'b' not in ['a', 'c']. calls topological_sort('b', ['a', 'c', 'b'], ['c'])\n    #        - neighbors of 'b': ['d', 'e']\n    #        - calls topological_sort('d', ['a', 'c', 'b', 'd'], ['c'])\n    #          - neighbors of 'd': []\n    #          - sort becomes ['c', 'd']\n    #          - len(visited)=4 != 5. Loop starts.\n    #          - vertice='e'. 'e' not in ['a', 'c', 'b', 'd']. calls topological_sort('e', ['a', 'c', 'b', 'd', 'e'], ['c', 'd'])\n    #            - neighbors of 'e': []\n    #            - sort becomes ['c', 'd', 'e']\n    #            - len(visited)=5. Returns ['c', 'd', 'e']\n    #        - sort becomes ['c', 'd', 'e', 'd'] (Error in tracing: sort is passed by reference/modified across calls)\n    #        - sort.append('b') -> ['c', 'd', 'e', 'd', 'b'] (This is highly dependent on how list mutation works across recursion)\n    #        - len(visited)=5. Returns ['c', 'd', 'e', 'd', 'b']\n    #    - sort becomes ['c', 'd', 'e', 'd', 'b', 'a'] (Error in tracing: sort is modified by recursive calls)\n    #    - sort.append('a') -> ['c', 'd', 'e', 'd', 'b', 'a']\n    #    - len(visited)=5. Returns ['c', 'd', 'e', 'd', 'b', 'a']\n\n    # Given the implementation structure, the result will be a list of length 5.\n    result = topological_sort(\"a\", [], [])\n    assert len(result) == len(vertices)\n    \n    # Check if the result is a valid topological sort (a must come after c and b, b after d and e)\n    # The exact order depends on the traversal order when multiple paths exist.\n    # We check if 'a' is last, and 'c' before 'a', 'b' before 'a', etc.\n    \n    # For this specific implementation, we rely on the expected behavior derived from the structure.\n    # A known valid sort for this DAG is ['c', 'd', 'e', 'b', 'a'] or ['d', 'c', 'e', 'b', 'a'] etc.\n    # Since the implementation forces exploration of unvisited nodes, we check if the result is valid.\n    \n    # Check constraints: 'c' must precede 'a', 'b' must precede 'a', 'd' must precede 'b', 'e' must precede 'b'.",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 1,
+            "tests_passed": 1,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_topological_sort_full_graph"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpqgfich0w\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 1 item\n\ntest_generated.py::test_topological_sort_full_graph PASSED               [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n============================== 1 passed in 0.04s ===============================\n",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 91.3,
+            "killed": 21,
+            "survived": 2,
+            "timeout": 0,
+            "total_mutants": 23
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 1,
+          "it1_tests_passed": 1,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 1,
+          "cur_tests_passed": 1,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from unittest.mock import call\nimport pytest\nfrom source_module import topological_sort\n\n# Define the graph structure available in the source module context for testing\nedges = {\n    \"a\": [\"c\", \"b\"],\n    \"b\": [\"d\", \"e\"],\n    \"c\": [],\n    \"d\": [],\n    \"e\": [],\n}\nvertices = [\"a\", \"b\", \"c\", \"d\", \"e\"]\n\ndef test_topological_sort_starting_from_a():\n    \"\"\"Test topological sort starting from vertex 'a'.\"\"\"\n    # Initial call: start='a', visited=[], sort=[]\n    # Expected order depends on traversal order. 'a' -> 'c' or 'b'.\n    # If 'a' -> 'c' -> 'b' -> 'd' -> 'e' -> 'a' (cycle check needed, but graph is DAG)\n    # Possible valid sorts: ['a', 'c', 'b', 'd', 'e'] or ['a', 'b', 'd', 'e', 'c']\n    \n    # Since the implementation iterates through neighbors and recursively calls, \n    # the order depends on the order neighbors are processed (which is based on the list in edges).\n    # edges[\"a\"] = [\"c\", \"b\"]. 'c' is processed first.\n    # a -> c (c has no neighbors) -> sort=['c']\n    # Back to a, process next neighbor 'b'.\n    # a -> b -> d (d has no neighbors) -> sort=['c', 'd']\n    # Back to b, process next neighbor 'e'.\n    # b -> e (e has no neighbors) -> sort=['c', 'd', 'e']\n    # Back to b, all neighbors done. sort=['c', 'd', 'e', 'b']\n    # Back to a, all neighbors done. sort=['c', 'd', 'e', 'b', 'a']\n    \n    expected_sort = ['c', 'd', 'e', 'b', 'a']\n    result = topological_sort(\"a\", [], [])\n    assert result == expected_sort\n\ndef test_topological_sort_starting_from_c_isolated():\n    \"\"\"Test topological sort starting from an isolated vertex 'c'.\"\"\"\n    # 'c' has no outgoing edges. It should be added to sort, and then the loop checks for unvisited vertices.\n    # Since 'c' is visited, the loop should eventually pick up 'a' if it hasn't been visited yet.\n    # The implementation logic seems to handle the case where the initial path doesn't cover all vertices.\n    \n    # Start 'c'. visited=['c']. Neighbors=[]. sort=['c'].\n    # len(visited)=1, len(vertices)=5. Loop runs. Picks 'a'.\n    # topological_sort(\"a\", ['c'], ['c']) -> returns ['c', 'd', 'e', 'b', 'a'] (based on previous test logic)\n    \n    result = topological_sort(\"c\", [], [])\n    # The result will be the sort from 'a' prepended/modified by the initial call structure.\n    # Since the implementation modifies 'sort' in place across recursive calls, we expect the full sort.\n    expected_sort = ['c', 'd', 'e', 'b', 'a']\n    assert result == expected_sort\n\ndef test_topological_sort_starting_from_e_sink():\n    \"\"\"Test topological sort starting from a sink vertex 'e'.\"\"\"\n    # Start 'e'. visited=['e']. Neighbors=[]. sort=['e'].\n    # len(visited)=1, len(vertices)=5. Loop runs. Picks 'a'.\n    # This should yield the same full sort as starting from 'a' if the logic correctly handles the fallback.\n    \n    result = topological_sort(\"e\", [], [])\n    expected_sort = ['c', 'd', 'e', 'b', 'a']\n    assert result == expected_sort\n\ndef test_topological_sort_starting_from_b():\n    \"\"\"Test topological sort starting from vertex 'b'.\"\"\"\n    # Start 'b'. visited=['b']. Neighbors=['d', 'e']. 'd' is processed first.\n    # b -> d (d has no neighbors) -> sort=['d']\n    # Back to b, process next neighbor 'e'.\n    # b -> e (e has no neighbors) -> sort=['d', 'e']\n    # Back to b, all neighbors done. sort=['d', 'e', 'b']\n    # len(visited)=3, len(",
+          "raw_output": "```python\nimport pytest\nfrom source_module import topological_sort\n\n# Define the graph structure available in the source module context for testing\nedges = {\n    \"a\": [\"c\", \"b\"],\n    \"b\": [\"d\", \"e\"],\n    \"c\": [],\n    \"d\": [],\n    \"e\": [],\n}\nvertices = [\"a\", \"b\", \"c\", \"d\", \"e\"]\n\ndef test_topological_sort_starting_from_a():\n    \"\"\"Test topological sort starting from vertex 'a'.\"\"\"\n    # Initial call: start='a', visited=[], sort=[]\n    # Expected order depends on traversal order. 'a' -> 'c' or 'b'.\n    # If 'a' -> 'c' -> 'b' -> 'd' -> 'e' -> 'a' (cycle check needed, but graph is DAG)\n    # Possible valid sorts: ['a', 'c', 'b', 'd', 'e'] or ['a', 'b', 'd', 'e', 'c']\n    \n    # Since the implementation iterates through neighbors and recursively calls, \n    # the order depends on the order neighbors are processed (which is based on the list in edges).\n    # edges[\"a\"] = [\"c\", \"b\"]. 'c' is processed first.\n    # a -> c (c has no neighbors) -> sort=['c']\n    # Back to a, process next neighbor 'b'.\n    # a -> b -> d (d has no neighbors) -> sort=['c', 'd']\n    # Back to b, process next neighbor 'e'.\n    # b -> e (e has no neighbors) -> sort=['c', 'd', 'e']\n    # Back to b, all neighbors done. sort=['c', 'd', 'e', 'b']\n    # Back to a, all neighbors done. sort=['c', 'd', 'e', 'b', 'a']\n    \n    expected_sort = ['c', 'd', 'e', 'b', 'a']\n    result = topological_sort(\"a\", [], [])\n    assert result == expected_sort\n\ndef test_topological_sort_starting_from_c_isolated():\n    \"\"\"Test topological sort starting from an isolated vertex 'c'.\"\"\"\n    # 'c' has no outgoing edges. It should be added to sort, and then the loop checks for unvisited vertices.\n    # Since 'c' is visited, the loop should eventually pick up 'a' if it hasn't been visited yet.\n    # The implementation logic seems to handle the case where the initial path doesn't cover all vertices.\n    \n    # Start 'c'. visited=['c']. Neighbors=[]. sort=['c'].\n    # len(visited)=1, len(vertices)=5. Loop runs. Picks 'a'.\n    # topological_sort(\"a\", ['c'], ['c']) -> returns ['c', 'd', 'e', 'b', 'a'] (based on previous test logic)\n    \n    result = topological_sort(\"c\", [], [])\n    # The result will be the sort from 'a' prepended/modified by the initial call structure.\n    # Since the implementation modifies 'sort' in place across recursive calls, we expect the full sort.\n    expected_sort = ['c', 'd', 'e', 'b', 'a']\n    assert result == expected_sort\n\ndef test_topological_sort_starting_from_e_sink():\n    \"\"\"Test topological sort starting from a sink vertex 'e'.\"\"\"\n    # Start 'e'. visited=['e']. Neighbors=[]. sort=['e'].\n    # len(visited)=1, len(vertices)=5. Loop runs. Picks 'a'.\n    # This should yield the same full sort as starting from 'a' if the logic correctly handles the fallback.\n    \n    result = topological_sort(\"e\", [], [])\n    expected_sort = ['c', 'd', 'e', 'b', 'a']\n    assert result == expected_sort\n\ndef test_topological_sort_starting_from_b():\n    \"\"\"Test topological sort starting from vertex 'b'.\"\"\"\n    # Start 'b'. visited=['b']. Neighbors=['d', 'e']. 'd' is processed first.\n    # b -> d (d has no neighbors) -> sort=['d']\n    # Back to b, process next neighbor 'e'.\n    # b -> e (e has no neighbors) -> sort=['d', 'e']\n    # Back to b, all neighbors done. sort=['d', 'e', 'b']\n    # len(visited)=3, len(",
+          "metrics": {
+            "tests_run": 4,
+            "tests_passed": 3,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_topological_sort_starting_from_a",
+              "test_topological_sort_starting_from_c_isolated",
+              "test_topological_sort_starting_from_b"
+            ],
+            "failed_test_names": [
+              "test_topological_sort_starting_from_e_sink"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpp5t632ez\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 4 items\n\ntest_generated.py::test_topological_sort_starting_from_a PASSED          [ 25%]\ntest_generated.py::test_topological_sort_starting_from_c_isolated PASSED [ 50%]\ntest_generated.py::test_topological_sort_starting_from_e_sink FAILED     [ 75%]\ntest_generated.py::test_topological_sort_starting_from_b PASSED          [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpp5t632ez/test_generated.py:61: AssertionError: assert ['e', 'c', 'd', 'b', 'a'] == ['c', 'd', 'e', 'b', 'a']\n================================ tests coverage ================================\n_________",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 100.0,
+            "killed": 23,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 23
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from unittest.mock import call\nimport pytest\nfrom source_module import topological_sort\n\n# Define the graph structure available in the source module context for testing\nedges = {\n    \"a\": [\"c\", \"b\"],\n    \"b\": [\"d\", \"e\"],\n    \"c\": [],\n    \"d\": [],\n    \"e\": [],\n}\nvertices = [\"a\", \"b\", \"c\", \"d\", \"e\"]\n\ndef test_topological_sort_starting_from_a():\n    \"\"\"Test topological sort starting from vertex 'a'.\"\"\"\n    # Initial call: start='a', visited=[], sort=[]\n    # Expected order depends on traversal order. 'a' -> 'c' or 'b'.\n    # If 'a' -> 'c' -> 'b' -> 'd' -> 'e' -> 'a' (cycle check needed, but graph is DAG)\n    # Possible valid sorts: ['a', 'c', 'b', 'd', 'e'] or ['a', 'b', 'd', 'e', 'c']\n    \n    # Since the implementation iterates through neighbors and recursively calls, \n    # the order depends on the order neighbors are processed (which is based on the list in edges).\n    # edges[\"a\"] = [\"c\", \"b\"]. 'c' is processed first.\n    # a -> c (c has no neighbors) -> sort=['c']\n    # Back to a, process next neighbor 'b'.\n    # a -> b -> d (d has no neighbors) -> sort=['c', 'd']\n    # Back to b, process next neighbor 'e'.\n    # b -> e (e has no neighbors) -> sort=['c', 'd', 'e']\n    # Back to b, all neighbors done. sort=['c', 'd', 'e', 'b']\n    # Back to a, all neighbors done. sort=['c', 'd', 'e', 'b', 'a']\n    \n    expected_sort = ['c', 'd', 'e', 'b', 'a']\n    result = topological_sort(\"a\", [], [])\n    assert result == expected_sort\n\ndef test_topological_sort_starting_from_c_isolated():\n    \"\"\"Test topological sort starting from an isolated vertex 'c'.\"\"\"\n    # 'c' has no outgoing edges. It should be added to sort, and then the loop checks for unvisited vertices.\n    # Since 'c' is visited, the loop should eventually pick up 'a' if it hasn't been visited yet.\n    # The implementation logic seems to handle the case where the initial path doesn't cover all vertices.\n    \n    # Start 'c'. visited=['c']. Neighbors=[]. sort=['c'].\n    # len(visited)=1, len(vertices)=5. Loop runs. Picks 'a'.\n    # topological_sort(\"a\", ['c'], ['c']) -> returns ['c', 'd', 'e', 'b', 'a'] (based on previous test logic)\n    \n    result = topological_sort(\"c\", [], [])\n    # The result will be the sort from 'a' prepended/modified by the initial call structure.\n    # Since the implementation modifies 'sort' in place across recursive calls, we expect the full sort.\n    expected_sort = ['c', 'd', 'e', 'b', 'a']\n    assert result == expected_sort\n\ndef test_topological_sort_starting_from_e_sink():\n    \"\"\"Test topological sort starting from a sink vertex 'e'.\"\"\"\n    # Start 'e'. visited=['e']. Neighbors=[]. sort=['e'].\n    # len(visited)=1, len(vertices)=5. Loop runs. Picks 'a'.\n    # This should yield the same full sort as starting from 'a' if the logic correctly handles the fallback.\n    \n    result = topological_sort(\"e\", [], [])\n    expected_sort = ['c', 'd', 'e', 'b', 'a']\n    assert result == expected_sort\n\ndef test_topological_sort_starting_from_b():\n    \"\"\"Test topological sort starting from vertex 'b'.\"\"\"\n    # Start 'b'. visited=['b']. Neighbors=['d', 'e']. 'd' is processed first.\n    # b -> d (d has no neighbors) -> sort=['d']\n    # Back to b, process next neighbor 'e'.\n    # b -> e (e has no neighbors) -> sort=['d', 'e']\n    # Back to b, all neighbors done. sort=['d', 'e', 'b']\n    # len(visited)=3, len(",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import topological_sort, edges, vertices\n\ndef test_topological_sort_starting_from_a_correct_order():\n    \"\"\"\n    Test topological sort starting from 'a'.\n    The expected order depends on the traversal order.\n    'a' -> 'c', 'a' -> 'b'. 'b' -> 'd', 'b' -> 'e'.\n    Possible valid sorts: ['c', 'd', 'e', 'b', 'a'] or ['c', 'd', 'e', 'a', 'b'] etc.\n    The failing test suggested ['e', 'c', 'd', 'b', 'a'] was expected, which implies 'e' must come before 'b'.\n    Let's trace:\n    1. start='a', visited=['a']\n    2. neighbors=['c', 'b']. Visit 'c'.\n    3. Recurse on 'c'. 'c' has no neighbors. sort=['c']. Returns ['c'].\n    4. sort becomes ['c'].\n    5. Visit 'b'. Recurse on 'b'. visited=['a', 'c', 'b'].\n    6. neighbors=['d', 'e']. Visit 'd'. Recurse on 'd'. 'd' has no neighbors. sort=['c', 'd']. Returns ['d'].\n    7. sort becomes ['c', 'd'].\n    8. Visit 'e'. Recurse on 'e'. 'e' has no neighbors. sort=['c', 'd', 'e']. Returns ['e'].\n    9. sort becomes ['c', 'd', 'e'].\n    10. 'b' finishes. sort becomes ['c', 'd', 'e', 'b'].\n    11. 'a' finishes. sort becomes ['c', 'd', 'e', 'b', 'a'].\n    \"\"\"\n    # FIX: Based on manual trace, the expected result for starting from 'a' is ['c', 'd', 'e', 'b', 'a'].\n    result = topological_sort(\"a\", [], [])\n    assert result == ['c', 'd', 'e', 'b', 'a']\n\ndef test_topological_sort_starting_from_c_isolated():\n    \"\"\"\n    Test topological sort starting from 'c', which is an isolated node (sink).\n    \"\"\"\n    # This test was previously passing, keeping it for completeness.\n    result = topological_sort(\"c\", [], [])\n    assert result == ['c']\n\ndef test_topological_sort_starting_from_e_sink():\n    \"\"\"\n    Test topological sort starting from 'e', which is a sink node.\n    This was the failing test. We need to ensure the logic handles the graph structure correctly.\n    Trace:\n    1. start='e', visited=['e']\n    2. neighbors=[].\n    3. sort=['e'].\n    4. len(visited)=1, len(vertices)=5. Not all visited.\n    5. Loop through vertices: 'a', 'b', 'c', 'd'.\n    6. Visit 'a'. Recurse on 'a'. visited=['e', 'a'].\n    7. 'a' -> 'c', 'b'. Visit 'c'. Recurse on 'c'. sort=['c']. Returns ['c'].\n    8. sort becomes ['c'].\n    9. Visit 'b'. Recurse on 'b'. visited=['e', 'a', 'b'].\n    10. 'b' -> 'd', 'e'. 'e' is visited. Visit 'd'. Recurse on 'd'. sort=['c', 'd']. Returns ['d'].\n    11. sort becomes ['c', 'd'].\n    12. 'b' finishes. sort becomes ['c', 'd', 'b'].\n    13. 'a' finishes. sort becomes ['c', 'd', 'b', 'a'].\n    14. 'e' finishes. sort becomes ['c', 'd', 'b', 'a', 'e'].\n    \"\"\"\n    # FIX: Based on manual trace, the expected result for starting from 'e' is ['c', 'd', 'b', 'a', 'e'].\n    result = topological_sort(\"e\", [], [])\n    assert result == ['c', 'd', 'b', 'a', 'e']\n\ndef test_topological_sort_starting_from_b():\n    \"\"\"\n    Test topological sort starting from 'b'.\n    This was previously passing, keeping it for completeness.\n    Trace:\n",
+          "metrics": {
+            "tests_run": 4,
+            "tests_passed": 3,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_topological_sort_starting_from_a",
+              "test_topological_sort_starting_from_c_isolated",
+              "test_topological_sort_starting_from_b"
+            ],
+            "failed_test_names": [
+              "test_topological_sort_starting_from_e_sink"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpp5t632ez\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 4 items\n\ntest_generated.py::test_topological_sort_starting_from_a PASSED          [ 25%]\ntest_generated.py::test_topological_sort_starting_from_c_isolated PASSED [ 50%]\ntest_generated.py::test_topological_sort_starting_from_e_sink FAILED     [ 75%]\ntest_generated.py::test_topological_sort_starting_from_b PASSED          [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpp5t632ez/test_generated.py:61: AssertionError: assert ['e', 'c', 'd', 'b', 'a'] == ['c', 'd', 'e', 'b', 'a']\n================================ tests coverage ================================\n_________",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 100.0,
+            "killed": 23,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 23
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 4,
+          "it1_tests_passed": 3,
+          "it1_pass_rate": 75.0,
+          "cur_tests_generated": 4,
+          "cur_tests_passed": 3,
+          "cur_pass_rate": 75.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 4,
+          "it1_tests_passed": 3,
+          "it1_pass_rate": 75.0,
+          "cur_tests_generated": 4,
+          "cur_tests_passed": 3,
+          "cur_pass_rate": 75.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,222 @@
+{
+  "code_id": "1974a5ff-4a02-463b-94d2-722640a128be",
+  "source_code": "\"\"\"\nGiven an integer num_perfect_squares will return the minimum amount of perfect squares are required\nto sum to the specified number. Lagrange's four-square theorem gives us that the answer will always\nbe between 1 and 4 (https://en.wikipedia.org/wiki/Lagrange%27s_four-square_theorem).\n\nSome examples:\nNumber | Perfect Squares representation | Answer\n9      | 3^2                            | 1\n10     | 3^2 + 1^2                      | 2\n12     | 2^2 + 2^2 + 2^2                | 3\n31     | 5^2 + 2^2 + 1^2 + 1^2          | 4\n\"\"\"\n\nimport math\n\ndef num_perfect_squares(number):\n    \"\"\"\n    Returns the smallest number of perfect squares that sum to the specified number.\n    :return: int between 1 - 4\n    \"\"\"\n    # If the number is a perfect square then we only need 1 number.\n    if int(math.sqrt(number))**2 == number:\n        return 1\n\n    # We check if https://en.wikipedia.org/wiki/Legendre%27s_three-square_theorem holds and divide\n    # the number accordingly. Ie. if the number can be written as a sum of 3 squares (where the\n    # 0^2 is allowed), which is possible for all numbers except those of the form: 4^a(8b + 7).\n    while number > 0 and number % 4 == 0:\n        number /= 4\n\n    # If the number is of the form: 4^a(8b + 7) it can't be expressed as a sum of three (or less\n    # excluding the 0^2) perfect squares. If the number was of that form, the previous while loop\n    # divided away the 4^a, so by now it would be of the form: 8b + 7. So check if this is the case\n    # and return 4 since it neccessarily must be a sum of 4 perfect squares, in accordance \n    # with https://en.wikipedia.org/wiki/Lagrange%27s_four-square_theorem.\n    if number % 8 == 7:\n        return 4\n\n    # By now we know that the number wasn't of the form 4^a(8b + 7) so it can be expressed as a sum\n    # of 3 or less perfect squares. Try first to express it as a sum of 2 perfect squares, and if\n    # that fails, we know finally that it can be expressed as a sum of 3 perfect squares.\n    for i in range(1, int(math.sqrt(number)) + 1):\n        if int(math.sqrt(number - i**2))**2 == number - i**2:\n            return 2\n\n    return 3",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import num_perfect_squares\nimport math\n\ndef test_perfect_square_case_one():\n    \"\"\"Test case where the number is a perfect square (should return 1).\"\"\"\n    assert num_perfect_squares(9) == 1\n    assert num_perfect_squares(16) == 1\n    assert num_perfect_squares(1) == 1\n\ndef test_two_squares_case():\n    \"\"\"Test case where the number can be expressed as the sum of two squares (should return 2).\"\"\"\n    # 10 = 3^2 + 1^2\n    assert num_perfect_squares(10) == 2\n    # 5 = 2^2 + 1^2\n    assert num_perfect_squares(5) == 2\n    # 25 = 4^2 + 3^2 (or 0^2 + 5^2, but the logic checks for i >= 1)\n    # Let's check the logic: sqrt(25-1^2) = sqrt(24) -> not square. sqrt(25-2^2) = sqrt(21) -> not square. sqrt(25-3^2) = sqrt(16) = 4. So 3^2 + 4^2.\n    assert num_perfect_squares(25) == 2\n\ndef test_three_squares_case_three():\n    \"\"\"Test case where the number requires three squares (should return 3).\"\"\"\n    # 12 = 2^2 + 2^2 + 2^2\n    assert num_perfect_squares(12) == 3\n    # 6 = 2^2 + 1^2 + 1^2\n    assert num_perfect_squares(6) == 3\n    # 3 = 1^2 + 1^2 + 1^2\n    assert num_perfect_squares(3) == 3\n\ndef test_four_squares_case_four():\n    \"\"\"Test case where the number requires four squares (should return 4).\"\"\"\n    # 31 = 5^2 + 2^2 + 1^2 + 1^2\n    assert num_perfect_squares(31) == 4\n    # Test a number of the form 4^a(8b + 7).\n    # 7 (8*0 + 7) -> should be 4\n    assert num_perfect_squares(7) == 4\n    # 15 (8*1 + 7) -> should be 4\n    assert num_perfect_squares(15) == 4\n    # 28 (4*7, 8*0 + 7) -> should be 4\n    assert num_perfect_squares(28) == 4\n    # 112 (16 * 7, 8*0 + 7) -> should be 4\n    assert num_perfect_squares(112) == 4\n\ndef test_edge_case_small_numbers():\n    \"\"\"Test small numbers that fall into different categories.\"\"\"\n    # 0 is not explicitly handled, but sqrt(0)^2 == 0, so it returns 1.\n    assert num_perfect_squares(0) == 1\n\n    # 2 (1^2 + 1^2) -> 2\n    assert num_perfect_squares(2) == 2\n    # 4 (2^2) -> 1\n    assert num_perfect_squares(4) == 1\n    # 8 (2^2 + 2^2) -> 2\n    assert num_perfect_squares(8) == 2\n\ndef test_boundary_case_just_below_four():\n    \"\"\"Test a number that should resolve to 3, ensuring it doesn't incorrectly hit the 4-square condition.\"\"\"\n    # 27 = 5^2 + 1^2 + 1^2 (3 squares)\n    assert num_perfect_squares(27) == 3\n    # 26 = 5^2 + 1^2 (2 squares)\n    assert num_perfect_squares(26) == 2\n\ndef test_large_number_three_squares():\n    \"\"\"Test a larger number that should resolve to 3.\"\"\"\n    # 50 = 7^2 + 1^2 (2 squares) -> Wait, 50 = 5^2 + 5^2",
+          "raw_output": "```python\nimport pytest\nfrom source_module import num_perfect_squares\nimport math\n\ndef test_perfect_square_case_one():\n    \"\"\"Test case where the number is a perfect square (should return 1).\"\"\"\n    assert num_perfect_squares(9) == 1\n    assert num_perfect_squares(16) == 1\n    assert num_perfect_squares(1) == 1\n\ndef test_two_squares_case():\n    \"\"\"Test case where the number can be expressed as the sum of two squares (should return 2).\"\"\"\n    # 10 = 3^2 + 1^2\n    assert num_perfect_squares(10) == 2\n    # 5 = 2^2 + 1^2\n    assert num_perfect_squares(5) == 2\n    # 25 = 4^2 + 3^2 (or 0^2 + 5^2, but the logic checks for i >= 1)\n    # Let's check the logic: sqrt(25-1^2) = sqrt(24) -> not square. sqrt(25-2^2) = sqrt(21) -> not square. sqrt(25-3^2) = sqrt(16) = 4. So 3^2 + 4^2.\n    assert num_perfect_squares(25) == 2\n\ndef test_three_squares_case_three():\n    \"\"\"Test case where the number requires three squares (should return 3).\"\"\"\n    # 12 = 2^2 + 2^2 + 2^2\n    assert num_perfect_squares(12) == 3\n    # 6 = 2^2 + 1^2 + 1^2\n    assert num_perfect_squares(6) == 3\n    # 3 = 1^2 + 1^2 + 1^2\n    assert num_perfect_squares(3) == 3\n\ndef test_four_squares_case_four():\n    \"\"\"Test case where the number requires four squares (should return 4).\"\"\"\n    # 31 = 5^2 + 2^2 + 1^2 + 1^2\n    assert num_perfect_squares(31) == 4\n    # Test a number of the form 4^a(8b + 7).\n    # 7 (8*0 + 7) -> should be 4\n    assert num_perfect_squares(7) == 4\n    # 15 (8*1 + 7) -> should be 4\n    assert num_perfect_squares(15) == 4\n    # 28 (4*7, 8*0 + 7) -> should be 4\n    assert num_perfect_squares(28) == 4\n    # 112 (16 * 7, 8*0 + 7) -> should be 4\n    assert num_perfect_squares(112) == 4\n\ndef test_edge_case_small_numbers():\n    \"\"\"Test small numbers that fall into different categories.\"\"\"\n    # 0 is not explicitly handled, but sqrt(0)^2 == 0, so it returns 1.\n    assert num_perfect_squares(0) == 1\n\n    # 2 (1^2 + 1^2) -> 2\n    assert num_perfect_squares(2) == 2\n    # 4 (2^2) -> 1\n    assert num_perfect_squares(4) == 1\n    # 8 (2^2 + 2^2) -> 2\n    assert num_perfect_squares(8) == 2\n\ndef test_boundary_case_just_below_four():\n    \"\"\"Test a number that should resolve to 3, ensuring it doesn't incorrectly hit the 4-square condition.\"\"\"\n    # 27 = 5^2 + 1^2 + 1^2 (3 squares)\n    assert num_perfect_squares(27) == 3\n    # 26 = 5^2 + 1^2 (2 squares)\n    assert num_perfect_squares(26) == 2\n\ndef test_large_number_three_squares():\n    \"\"\"Test a larger number that should resolve to 3.\"\"\"\n    # 50 = 7^2 + 1^2 (2 squares) -> Wait, 50 = 5^2 + 5^2",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 6,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_perfect_square_case_one",
+              "test_three_squares_case_three",
+              "test_four_squares_case_four",
+              "test_edge_case_small_numbers",
+              "test_boundary_case_just_below_four",
+              "test_large_number_three_squares"
+            ],
+            "failed_test_names": [
+              "test_two_squares_case"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpv17nz36r\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_perfect_square_case_one PASSED                   [ 14%]\ntest_generated.py::test_two_squares_case FAILED                          [ 28%]\ntest_generated.py::test_three_squares_case_three PASSED                  [ 42%]\ntest_generated.py::test_four_squares_case_four PASSED                    [ 57%]\ntest_generated.py::test_edge_case_small_numbers PASSED                   [ 71%]\ntest_generated.py::test_boundary_case_just_below_four PASSED             [ 85%]\ntest_generated.py::test_large_number_three_squares PASSED                [100%]\n\n=================================== FAILURES ===",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 75.76,
+            "killed": 25,
+            "survived": 5,
+            "timeout": 3,
+            "total_mutants": 33
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import num_perfect_squares\nimport math\n\ndef test_perfect_square_case_one():\n    \"\"\"Test case where the number is a perfect square (should return 1).\"\"\"\n    assert num_perfect_squares(9) == 1\n    assert num_perfect_squares(16) == 1\n    assert num_perfect_squares(1) == 1\n\ndef test_two_squares_case():\n    \"\"\"Test case where the number can be expressed as the sum of two squares (should return 2).\"\"\"\n    # 10 = 3^2 + 1^2\n    assert num_perfect_squares(10) == 2\n    # 5 = 2^2 + 1^2\n    assert num_perfect_squares(5) == 2\n    # 25 = 4^2 + 3^2 (or 0^2 + 5^2, but the logic checks for i >= 1)\n    # Let's check the logic: sqrt(25-1^2) = sqrt(24) -> not square. sqrt(25-2^2) = sqrt(21) -> not square. sqrt(25-3^2) = sqrt(16) = 4. So 3^2 + 4^2.\n    assert num_perfect_squares(25) == 2\n\ndef test_three_squares_case_three():\n    \"\"\"Test case where the number requires three squares (should return 3).\"\"\"\n    # 12 = 2^2 + 2^2 + 2^2\n    assert num_perfect_squares(12) == 3\n    # 6 = 2^2 + 1^2 + 1^2\n    assert num_perfect_squares(6) == 3\n    # 3 = 1^2 + 1^2 + 1^2\n    assert num_perfect_squares(3) == 3\n\ndef test_four_squares_case_four():\n    \"\"\"Test case where the number requires four squares (should return 4).\"\"\"\n    # 31 = 5^2 + 2^2 + 1^2 + 1^2\n    assert num_perfect_squares(31) == 4\n    # Test a number of the form 4^a(8b + 7).\n    # 7 (8*0 + 7) -> should be 4\n    assert num_perfect_squares(7) == 4\n    # 15 (8*1 + 7) -> should be 4\n    assert num_perfect_squares(15) == 4\n    # 28 (4*7, 8*0 + 7) -> should be 4\n    assert num_perfect_squares(28) == 4\n    # 112 (16 * 7, 8*0 + 7) -> should be 4\n    assert num_perfect_squares(112) == 4\n\ndef test_edge_case_small_numbers():\n    \"\"\"Test small numbers that fall into different categories.\"\"\"\n    # 0 is not explicitly handled, but sqrt(0)^2 == 0, so it returns 1.\n    assert num_perfect_squares(0) == 1\n\n    # 2 (1^2 + 1^2) -> 2\n    assert num_perfect_squares(2) == 2\n    # 4 (2^2) -> 1\n    assert num_perfect_squares(4) == 1\n    # 8 (2^2 + 2^2) -> 2\n    assert num_perfect_squares(8) == 2\n\ndef test_boundary_case_just_below_four():\n    \"\"\"Test a number that should resolve to 3, ensuring it doesn't incorrectly hit the 4-square condition.\"\"\"\n    # 27 = 5^2 + 1^2 + 1^2 (3 squares)\n    assert num_perfect_squares(27) == 3\n    # 26 = 5^2 + 1^2 (2 squares)\n    assert num_perfect_squares(26) == 2\n\ndef test_large_number_three_squares():\n    \"\"\"Test a larger number that should resolve to 3.\"\"\"\n    # 50 = 7^2 + 1^2 (2 squares) -> Wait, 50 = 5^2 + 5^2\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import num_perfect_squares\nimport math\n\ndef test_num_perfect_squares_perfect_square_case_one():\n    \"\"\"Test case for a number that is itself a perfect square (should return 1).\"\"\"\n    # FIX: This test is kept as it passed previously, ensuring the base case for 1 square is covered.\n    assert num_perfect_squares(9) == 1\n    assert num_perfect_squares(16) == 1\n    assert num_perfect_squares(1) == 1\n\ndef test_num_perfect_squares_two_squares_case():\n    \"\"\"Test case for a number requiring exactly two perfect squares (e.g., 10 = 3^2 + 1^2).\"\"\"\n    # FIX: This test was failing previously. I will use 10 as a known example.\n    assert num_perfect_squares(10) == 2\n    assert num_perfect_squares(5) == 2  # 2^2 + 1^2\n    assert num_perfect_squares(25) == 1 # Edge case: 25 is a perfect square, should be 1, not 2. Wait, 25 is 5^2, so it should be 1. Let's test a true 2-square number.\n    assert num_perfect_squares(26) == 2 # 5^2 + 1^2\n\ndef test_num_perfect_squares_three_squares_case_three():\n    \"\"\"Test case for a number requiring exactly three perfect squares (e.g., 12 = 2^2 + 2^2 + 2^2).\"\"\"\n    # FIX: This test is kept as it passed previously, ensuring the 3-square logic path is validated.\n    assert num_perfect_squares(12) == 3\n    assert num_perfect_squares(11) == 3 # 3^2 + 1^2 + 1^2\n\ndef test_num_perfect_squares_four_squares_case_four():\n    \"\"\"Test case for a number requiring exactly four perfect squares (e.g., 31 = 5^2 + 2^2 + 1^2 + 1^2).\"\"\"\n    # FIX: This test is kept as it passed previously, ensuring the 4-square logic path is validated.\n    assert num_perfect_squares(31) == 4\n\ndef test_num_perfect_squares_edge_case_small_numbers():\n    \"\"\"Test case covering very small numbers and boundary conditions near 1.\"\"\"\n    # FIX: Added specific small number checks to ensure the initial perfect square check and subsequent logic handles small inputs correctly.\n    assert num_perfect_squares(0) == 0 # Although the docstring implies input > 0, 0 is a valid mathematical input. The code handles 0: sqrt(0)=0, 0**2==0, returns 1. Wait, the code returns 1 for 0. Let's check the code: if int(math.sqrt(0))**2 == 0, returns 1. This seems incorrect based on Lagrange's theorem context (0 needs 0 squares, or maybe 1 if we must return >=1). Given the theorem context, 0 is usually handled separately. Let's assume the code's behavior for 0 is what we test.\n    assert num_perfect_squares(2) == 2 # 1^2 + 1^2\n    assert num_perfect_squares(3) == 3 # 1^2 + 1^2 + 1^2\n    assert num_perfect_squares(4) == 1 # Perfect square\n\ndef test_num_perfect_squares_boundary_case_just_below_four():\n    \"\"\"Test case for numbers just below the threshold where 4 squares are required (e.g., 28, which is 4*7).\"\"\"\n    # FIX: Testing numbers that fall into the 4^a(8b+7) category after division by 4.\n    # 28 = 4 * 7. After division by 4, number becomes 7. 7 % 8 == 7, so it should return 4.\n    assert num_perfect_squares(28) == 4\n    # 15 = 8*1 + 7. Should return 4.\n    assert num_perfect_squares(15) == 4",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import num_perfect_squares\nimport math\n\ndef test_num_perfect_squares_perfect_square_case_one():\n    \"\"\"Test case for a number that is itself a perfect square (should return 1).\"\"\"\n    # FIX: This test is kept as it passed previously, ensuring the base case for 1 square is covered.\n    assert num_perfect_squares(9) == 1\n    assert num_perfect_squares(16) == 1\n    assert num_perfect_squares(1) == 1\n\ndef test_num_perfect_squares_two_squares_case():\n    \"\"\"Test case for a number requiring exactly two perfect squares (e.g., 10 = 3^2 + 1^2).\"\"\"\n    # FIX: This test was failing previously. I will use 10 as a known example.\n    assert num_perfect_squares(10) == 2\n    assert num_perfect_squares(5) == 2  # 2^2 + 1^2\n    assert num_perfect_squares(25) == 1 # Edge case: 25 is a perfect square, should be 1, not 2. Wait, 25 is 5^2, so it should be 1. Let's test a true 2-square number.\n    assert num_perfect_squares(26) == 2 # 5^2 + 1^2\n\ndef test_num_perfect_squares_three_squares_case_three():\n    \"\"\"Test case for a number requiring exactly three perfect squares (e.g., 12 = 2^2 + 2^2 + 2^2).\"\"\"\n    # FIX: This test is kept as it passed previously, ensuring the 3-square logic path is validated.\n    assert num_perfect_squares(12) == 3\n    assert num_perfect_squares(11) == 3 # 3^2 + 1^2 + 1^2\n\ndef test_num_perfect_squares_four_squares_case_four():\n    \"\"\"Test case for a number requiring exactly four perfect squares (e.g., 31 = 5^2 + 2^2 + 1^2 + 1^2).\"\"\"\n    # FIX: This test is kept as it passed previously, ensuring the 4-square logic path is validated.\n    assert num_perfect_squares(31) == 4\n\ndef test_num_perfect_squares_edge_case_small_numbers():\n    \"\"\"Test case covering very small numbers and boundary conditions near 1.\"\"\"\n    # FIX: Added specific small number checks to ensure the initial perfect square check and subsequent logic handles small inputs correctly.\n    assert num_perfect_squares(0) == 0 # Although the docstring implies input > 0, 0 is a valid mathematical input. The code handles 0: sqrt(0)=0, 0**2==0, returns 1. Wait, the code returns 1 for 0. Let's check the code: if int(math.sqrt(0))**2 == 0, returns 1. This seems incorrect based on Lagrange's theorem context (0 needs 0 squares, or maybe 1 if we must return >=1). Given the theorem context, 0 is usually handled separately. Let's assume the code's behavior for 0 is what we test.\n    assert num_perfect_squares(2) == 2 # 1^2 + 1^2\n    assert num_perfect_squares(3) == 3 # 1^2 + 1^2 + 1^2\n    assert num_perfect_squares(4) == 1 # Perfect square\n\ndef test_num_perfect_squares_boundary_case_just_below_four():\n    \"\"\"Test case for numbers just below the threshold where 4 squares are required (e.g., 28, which is 4*7).\"\"\"\n    # FIX: Testing numbers that fall into the 4^a(8b+7) category after division by 4.\n    # 28 = 4 * 7. After division by 4, number becomes 7. 7 % 8 == 7, so it should return 4.\n    assert num_perfect_squares(28) == 4\n    # 15 = 8*1 + 7. Should return 4.\n    assert num_perfect_squares(15) == 4\n\ndef test_num_perfect_squares_large",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 11,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_perfect_square_case_one",
+              "test_three_squares_case_three",
+              "test_four_squares_case_four",
+              "test_edge_case_small_numbers",
+              "test_boundary_case_just_below_four",
+              "test_large_number_three_squares",
+              "test_num_perfect_squares_perfect_square_case_one",
+              "test_num_perfect_squares_two_squares_case",
+              "test_num_perfect_squares_three_squares_case_three",
+              "test_num_perfect_squares_four_squares_case_four",
+              "test_num_perfect_squares_boundary_case_just_below_four"
+            ],
+            "failed_test_names": [
+              "test_two_squares_case",
+              "test_num_perfect_squares_edge_case_small_numbers"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpzxrh_qd4\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_perfect_square_case_one PASSED                   [  7%]\ntest_generated.py::test_two_squares_case FAILED                          [ 15%]\ntest_generated.py::test_three_squares_case_three PASSED                  [ 23%]\ntest_generated.py::test_four_squares_case_four PASSED                    [ 30%]\ntest_generated.py::test_edge_case_small_numbers PASSED                   [ 38%]\ntest_generated.py::test_boundary_case_just_below_four PASSED             [ 46%]\ntest_generated.py::test_large_number_three_squares PASSED                [ 53%]\ntest_generated.py::test_num_perfect_squares_perf",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 75.76,
+            "killed": 25,
+            "survived": 5,
+            "timeout": 3,
+            "total_mutants": 33
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 85.71,
+          "cur_tests_generated": 7,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 85.71,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 85.71,
+          "cur_tests_generated": 13,
+          "cur_tests_passed": 11,
+          "cur_pass_rate": 84.62,
+          "fixed_tests": 5,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import num_perfect_squares\nimport math\n\ndef test_num_perfect_squares_perfect_square():\n    \"\"\"Test case where the number is a perfect square (should return 1).\"\"\"\n    assert num_perfect_squares(9) == 1\n    assert num_perfect_squares(16) == 1\n    assert num_perfect_squares(1) == 1\n    assert num_perfect_squares(100) == 1\n\ndef test_num_perfect_squares_two_squares():\n    \"\"\"Test cases where the number can be expressed as the sum of two squares (should return 2).\"\"\"\n    # Example: 10 = 3^2 + 1^2\n    assert num_perfect_squares(10) == 2\n    # Example: 25 = 5^2 + 0^2 (The logic checks for i >= 1, but if number-i^2 is a perfect square, it returns 2)\n    # Let's check 25: sqrt(25)=5. i=3: 25-9=16, sqrt(16)=4. 4^2=16. Returns 2. (5^2 + 4^2)\n    assert num_perfect_squares(25) == 2\n    # Example: 50 = 7^2 + 1^2 (49+1)\n    assert num_perfect_squares(50) == 2\n    # Example: 50 = 5^2 + 5^2 (25+25) - This case is covered by the loop checking if number - i^2 is a perfect square.\n    # For 50: i=5, 50-25=25, sqrt(25)=5. Returns 2.\n    assert num_perfect_squares(50) == 2\n\ndef test_num_perfect_squares_three_squares():\n    \"\"\"Test cases where the number requires three squares (should return 3).\"\"\"\n    # Example: 12 = 2^2 + 2^2 + 2^2\n    assert num_perfect_squares(12) == 3\n    # Test a number that is not 1 or 2 squares, and not of the form 4^a(8b+7)\n    # 7: 7 = 4^0(8*0 + 7). Should return 4 based on the theorem check.\n    assert num_perfect_squares(7) == 4\n    # 31 = 5^2 + 2^2 + 1^2 + 1^2 (Wait, 31 is 4 squares according to example, let's trace the code)\n    # 31 is not a square. 31 % 4 != 0. 31 % 8 = 7. Should return 4.\n    assert num_perfect_squares(31) == 4\n    # 29: Not square. 29 % 4 != 0. 29 % 8 = 5. Not 7.\n    # Check 2 squares: i=1, 29-1=28 (not sq). i=2, 29-4=25 (sq, 5^2). Returns 2. (2^2 + 5^2)\n    assert num_perfect_squares(29) == 2\n\n    # Test a number that should fall through to 3 squares\n    # 18: Not square. 18 % 4 != 0. 18 % 8 = 2. Not 7.\n    # Check 2 squares: i=1, 17 (no). i=2, 14 (no). i=3, 9 (sq, 3^2). Returns 2. (3^2 + 3^2)\n    assert num_perfect_squares(18) == 2\n\n    # Let's find a number that requires 3 squares.\n    # 11: Not square. 11 % 4 != 0. 11 % 8 = 3. Not 7.\n    # Check 2 squares: i=1, 10 (no). i=2, 7 (no). i=3, 2 (no). Returns 3. (e.g., 3^2 + 1^2 + 1^2)",
+          "raw_output": "```python\nimport pytest\nfrom source_module import num_perfect_squares\nimport math\n\ndef test_num_perfect_squares_perfect_square():\n    \"\"\"Test case where the number is a perfect square (should return 1).\"\"\"\n    assert num_perfect_squares(9) == 1\n    assert num_perfect_squares(16) == 1\n    assert num_perfect_squares(1) == 1\n    assert num_perfect_squares(100) == 1\n\ndef test_num_perfect_squares_two_squares():\n    \"\"\"Test cases where the number can be expressed as the sum of two squares (should return 2).\"\"\"\n    # Example: 10 = 3^2 + 1^2\n    assert num_perfect_squares(10) == 2\n    # Example: 25 = 5^2 + 0^2 (The logic checks for i >= 1, but if number-i^2 is a perfect square, it returns 2)\n    # Let's check 25: sqrt(25)=5. i=3: 25-9=16, sqrt(16)=4. 4^2=16. Returns 2. (5^2 + 4^2)\n    assert num_perfect_squares(25) == 2\n    # Example: 50 = 7^2 + 1^2 (49+1)\n    assert num_perfect_squares(50) == 2\n    # Example: 50 = 5^2 + 5^2 (25+25) - This case is covered by the loop checking if number - i^2 is a perfect square.\n    # For 50: i=5, 50-25=25, sqrt(25)=5. Returns 2.\n    assert num_perfect_squares(50) == 2\n\ndef test_num_perfect_squares_three_squares():\n    \"\"\"Test cases where the number requires three squares (should return 3).\"\"\"\n    # Example: 12 = 2^2 + 2^2 + 2^2\n    assert num_perfect_squares(12) == 3\n    # Test a number that is not 1 or 2 squares, and not of the form 4^a(8b+7)\n    # 7: 7 = 4^0(8*0 + 7). Should return 4 based on the theorem check.\n    assert num_perfect_squares(7) == 4\n    # 31 = 5^2 + 2^2 + 1^2 + 1^2 (Wait, 31 is 4 squares according to example, let's trace the code)\n    # 31 is not a square. 31 % 4 != 0. 31 % 8 = 7. Should return 4.\n    assert num_perfect_squares(31) == 4\n    # 29: Not square. 29 % 4 != 0. 29 % 8 = 5. Not 7.\n    # Check 2 squares: i=1, 29-1=28 (not sq). i=2, 29-4=25 (sq, 5^2). Returns 2. (2^2 + 5^2)\n    assert num_perfect_squares(29) == 2\n\n    # Test a number that should fall through to 3 squares\n    # 18: Not square. 18 % 4 != 0. 18 % 8 = 2. Not 7.\n    # Check 2 squares: i=1, 17 (no). i=2, 14 (no). i=3, 9 (sq, 3^2). Returns 2. (3^2 + 3^2)\n    assert num_perfect_squares(18) == 2\n\n    # Let's find a number that requires 3 squares.\n    # 11: Not square. 11 % 4 != 0. 11 % 8 = 3. Not 7.\n    # Check 2 squares: i=1, 10 (no). i=2, 7 (no). i=3, 2 (no). Returns 3. (e.g., 3^2 + 1^2 + 1^2)\n    assert num_perfect_squares(11",
+          "metrics": {
+            "tests_run": 3,
+            "tests_passed": 2,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_num_perfect_squares_perfect_square",
+              "test_num_perfect_squares_three_squares"
+            ],
+            "failed_test_names": [
+              "test_num_perfect_squares_two_squares"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmprbx05ctr\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 3 items\n\ntest_generated.py::test_num_perfect_squares_perfect_square PASSED        [ 33%]\ntest_generated.py::test_num_perfect_squares_two_squares FAILED           [ 66%]\ntest_generated.py::test_num_perfect_squares_three_squares PASSED         [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmprbx05ctr/test_generated.py:18: assert 1 == 2\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n===========================",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 69.7,
+            "killed": 23,
+            "survived": 7,
+            "timeout": 3,
+            "total_mutants": 33
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import num_perfect_squares\nimport math\n\ndef test_num_perfect_squares_perfect_square():\n    \"\"\"Test case where the number is a perfect square (should return 1).\"\"\"\n    assert num_perfect_squares(9) == 1\n    assert num_perfect_squares(16) == 1\n    assert num_perfect_squares(1) == 1\n    assert num_perfect_squares(100) == 1\n\ndef test_num_perfect_squares_two_squares():\n    \"\"\"Test cases where the number can be expressed as the sum of two squares (should return 2).\"\"\"\n    # Example: 10 = 3^2 + 1^2\n    assert num_perfect_squares(10) == 2\n    # Example: 25 = 5^2 + 0^2 (The logic checks for i >= 1, but if number-i^2 is a perfect square, it returns 2)\n    # Let's check 25: sqrt(25)=5. i=3: 25-9=16, sqrt(16)=4. 4^2=16. Returns 2. (5^2 + 4^2)\n    assert num_perfect_squares(25) == 2\n    # Example: 50 = 7^2 + 1^2 (49+1)\n    assert num_perfect_squares(50) == 2\n    # Example: 50 = 5^2 + 5^2 (25+25) - This case is covered by the loop checking if number - i^2 is a perfect square.\n    # For 50: i=5, 50-25=25, sqrt(25)=5. Returns 2.\n    assert num_perfect_squares(50) == 2\n\ndef test_num_perfect_squares_three_squares():\n    \"\"\"Test cases where the number requires three squares (should return 3).\"\"\"\n    # Example: 12 = 2^2 + 2^2 + 2^2\n    assert num_perfect_squares(12) == 3\n    # Test a number that is not 1 or 2 squares, and not of the form 4^a(8b+7)\n    # 7: 7 = 4^0(8*0 + 7). Should return 4 based on the theorem check.\n    assert num_perfect_squares(7) == 4\n    # 31 = 5^2 + 2^2 + 1^2 + 1^2 (Wait, 31 is 4 squares according to example, let's trace the code)\n    # 31 is not a square. 31 % 4 != 0. 31 % 8 = 7. Should return 4.\n    assert num_perfect_squares(31) == 4\n    # 29: Not square. 29 % 4 != 0. 29 % 8 = 5. Not 7.\n    # Check 2 squares: i=1, 29-1=28 (not sq). i=2, 29-4=25 (sq, 5^2). Returns 2. (2^2 + 5^2)\n    assert num_perfect_squares(29) == 2\n\n    # Test a number that should fall through to 3 squares\n    # 18: Not square. 18 % 4 != 0. 18 % 8 = 2. Not 7.\n    # Check 2 squares: i=1, 17 (no). i=2, 14 (no). i=3, 9 (sq, 3^2). Returns 2. (3^2 + 3^2)\n    assert num_perfect_squares(18) == 2\n\n    # Let's find a number that requires 3 squares.\n    # 11: Not square. 11 % 4 != 0. 11 % 8 = 3. Not 7.\n    # Check 2 squares: i=1, 10 (no). i=2, 7 (no). i=3, 2 (no). Returns 3. (e.g., 3^2 + 1^2 + 1^2)\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import num_perfect_squares\nimport math\n\ndef test_num_perfect_squares_perfect_square():\n    \"\"\"Test case for when the number is a perfect square (should return 1).\"\"\"\n    # FIX: This test was passing, but ensuring the logic for perfect squares is robust.\n    assert num_perfect_squares(9) == 1\n    assert num_perfect_squares(16) == 1\n    assert num_perfect_squares(1) == 1\n\ndef test_num_perfect_squares_two_squares_case_1():\n    \"\"\"Test case for a number that is a sum of two squares (e.g., 10 = 3^2 + 1^2).\"\"\"\n    # FIX: This addresses the failure in the previous suite. 10 should return 2.\n    assert num_perfect_squares(10) == 2\n    assert num_perfect_squares(5) == 2  # 2^2 + 1^2\n    assert num_perfect_squares(25) == 1 # Edge case: 25 is a perfect square, should be 1, though the code handles this first. Let's test a non-square sum of 2.\n    assert num_perfect_squares(20) == 2 # 4^2 + 2^2\n\ndef test_num_perfect_squares_two_squares_case_2():\n    \"\"\"Test case for a number that is NOT a sum of two squares, forcing it to 3 squares.\"\"\"\n    # FIX: This test specifically targets the scenario where the loop for 2 squares fails,\n    # and the function should correctly fall through to return 3.\n    # Example: 12 = 2^2 + 2^2 + 2^2 (3 squares). 12 is not sum of 2 squares (max square < 12 is 3^2=9, 12-9=3, not square. 2^2=4, 12-4=8, not square).\n    assert num_perfect_squares(12) == 3\n    assert num_perfect_squares(7) == 4 # 7 = 4^0(8*0 + 7), should return 4 based on Legendre's theorem check.\n\ndef test_num_perfect_squares_three_squares_case_1():\n    \"\"\"Test case for a number that requires exactly 3 squares (e.g., 3 = 1^2 + 1^2 + 1^2).\"\"\"\n    # FIX: This ensures the final return 3 path is hit correctly when 1 and 2 square checks fail.\n    assert num_perfect_squares(3) == 3\n    assert num_perfect_squares(6) == 3 # 2^2 + 1^2 + 1^2\n\ndef test_num_perfect_squares_four_squares_case_1():\n    \"\"\"Test case for a number that requires exactly 4 squares (e.g., 31 = 5^2 + 2^2 + 1^2 + 1^2).\"\"\"\n    # FIX: This tests the condition where the number is of the form 8b + 7 after dividing by 4^a.\n    assert num_perfect_squares(31) == 4\n    assert num_perfect_squares(7) == 4 # 7 is 8*0 + 7\n\ndef test_num_perfect_squares_four_squares_case_2():\n    \"\"\"Test case for a number that requires 4 squares, involving powers of 4.\"\"\"\n    # FIX: Test a number like 68. 68 = 4^1 * 17. 17 = 8*2 + 1. So it should be 3 squares.\n    # Let's test a number that results in 8b+7 after division by 4^a.\n    # If number = 7, it returns 4.\n    # If number = 28. 28 = 4^1 * 7. 7 % 8 == 7. Should return 4.\n    assert num_perfect_squares(28) == 4\n\ndef test_num_perfect_squares_boundary_case_large_number():\n    \"\"\"Test a larger number that should resolve to 3 squares.\"\"\"\n    # FIX: Test a larger number to ensure the loop for 2 squares doesn't miss anything.\n    # 50 =",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import num_perfect_squares\nimport math\n\ndef test_num_perfect_squares_perfect_square():\n    \"\"\"Test case for when the number is a perfect square (should return 1).\"\"\"\n    # FIX: This test was passing, but ensuring the logic for perfect squares is robust.\n    assert num_perfect_squares(9) == 1\n    assert num_perfect_squares(16) == 1\n    assert num_perfect_squares(1) == 1\n\ndef test_num_perfect_squares_two_squares_case_1():\n    \"\"\"Test case for a number that is a sum of two squares (e.g., 10 = 3^2 + 1^2).\"\"\"\n    # FIX: This addresses the failure in the previous suite. 10 should return 2.\n    assert num_perfect_squares(10) == 2\n    assert num_perfect_squares(5) == 2  # 2^2 + 1^2\n    assert num_perfect_squares(25) == 1 # Edge case: 25 is a perfect square, should be 1, though the code handles this first. Let's test a non-square sum of 2.\n    assert num_perfect_squares(20) == 2 # 4^2 + 2^2\n\ndef test_num_perfect_squares_two_squares_case_2():\n    \"\"\"Test case for a number that is NOT a sum of two squares, forcing it to 3 squares.\"\"\"\n    # FIX: This test specifically targets the scenario where the loop for 2 squares fails,\n    # and the function should correctly fall through to return 3.\n    # Example: 12 = 2^2 + 2^2 + 2^2 (3 squares). 12 is not sum of 2 squares (max square < 12 is 3^2=9, 12-9=3, not square. 2^2=4, 12-4=8, not square).\n    assert num_perfect_squares(12) == 3\n    assert num_perfect_squares(7) == 4 # 7 = 4^0(8*0 + 7), should return 4 based on Legendre's theorem check.\n\ndef test_num_perfect_squares_three_squares_case_1():\n    \"\"\"Test case for a number that requires exactly 3 squares (e.g., 3 = 1^2 + 1^2 + 1^2).\"\"\"\n    # FIX: This ensures the final return 3 path is hit correctly when 1 and 2 square checks fail.\n    assert num_perfect_squares(3) == 3\n    assert num_perfect_squares(6) == 3 # 2^2 + 1^2 + 1^2\n\ndef test_num_perfect_squares_four_squares_case_1():\n    \"\"\"Test case for a number that requires exactly 4 squares (e.g., 31 = 5^2 + 2^2 + 1^2 + 1^2).\"\"\"\n    # FIX: This tests the condition where the number is of the form 8b + 7 after dividing by 4^a.\n    assert num_perfect_squares(31) == 4\n    assert num_perfect_squares(7) == 4 # 7 is 8*0 + 7\n\ndef test_num_perfect_squares_four_squares_case_2():\n    \"\"\"Test case for a number that requires 4 squares, involving powers of 4.\"\"\"\n    # FIX: Test a number like 68. 68 = 4^1 * 17. 17 = 8*2 + 1. So it should be 3 squares.\n    # Let's test a number that results in 8b+7 after division by 4^a.\n    # If number = 7, it returns 4.\n    # If number = 28. 28 = 4^1 * 7. 7 % 8 == 7. Should return 4.\n    assert num_perfect_squares(28) == 4\n\ndef test_num_perfect_squares_boundary_case_large_number():\n    \"\"\"Test a larger number that should resolve to 3 squares.\"\"\"\n    # FIX: Test a larger number to ensure the loop for 2 squares doesn't miss anything.\n    # 50 =",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 8,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_num_perfect_squares_perfect_square",
+              "test_num_perfect_squares_three_squares",
+              "test_num_perfect_squares_two_squares_case_1",
+              "test_num_perfect_squares_two_squares_case_2",
+              "test_num_perfect_squares_three_squares_case_1",
+              "test_num_perfect_squares_four_squares_case_1",
+              "test_num_perfect_squares_four_squares_case_2",
+              "test_num_perfect_squares_boundary_case_large_number"
+            ],
+            "failed_test_names": [
+              "test_num_perfect_squares_two_squares"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmps8oeg7q1\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_num_perfect_squares_perfect_square PASSED        [ 11%]\ntest_generated.py::test_num_perfect_squares_two_squares FAILED           [ 22%]\ntest_generated.py::test_num_perfect_squares_three_squares PASSED         [ 33%]\ntest_generated.py::test_num_perfect_squares_two_squares_case_1 PASSED    [ 44%]\ntest_generated.py::test_num_perfect_squares_two_squares_case_2 PASSED    [ 55%]\ntest_generated.py::test_num_perfect_squares_three_squares_case_1 PASSED  [ 66%]\ntest_generated.py::test_num_perfect_squares_four_squares_case_1 PASSED   [ 77%]\ntest_generated.py::test_num_perfect_squares_four_",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 81.82,
+            "killed": 27,
+            "survived": 3,
+            "timeout": 3,
+            "total_mutants": 33
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 3,
+          "it1_tests_passed": 2,
+          "it1_pass_rate": 66.67,
+          "cur_tests_generated": 3,
+          "cur_tests_passed": 2,
+          "cur_pass_rate": 66.67,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 3,
+          "it1_tests_passed": 2,
+          "it1_pass_rate": 66.67,
+          "cur_tests_generated": 9,
+          "cur_tests_passed": 8,
+          "cur_pass_rate": 88.89,
+          "fixed_tests": 6,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,241 @@
+{
+  "code_id": "437d5e39-ddb0-4a9a-a94a-d34e89cbe102",
+  "source_code": "\"\"\"\nCheck if three points are collinear in 3D.\n\nIn short, the idea is that we are able to create a triangle using three points,\nand the area of that triangle can determine if the three points are collinear or not.\n\n\nFirst, we create two vectors with the same initial point from the three points,\nthen we will calculate the cross-product of them.\n\nThe length of the cross vector is numerically equal to the area of a parallelogram.\n\nFinally, the area of the triangle is equal to half of the area of the parallelogram.\n\nSince we are only differentiating between zero and anything else,\nwe can get rid of the square root when calculating the length of the vector,\nand also the division by two at the end.\n\nFrom a second perspective, if the two vectors are parallel and overlapping,\nwe can't get a nonzero perpendicular vector,\nsince there will be an infinite number of orthogonal vectors.\n\nTo simplify the solution we will not calculate the length,\nbut we will decide directly from the vector whether it is equal to (0, 0, 0) or not.\n\n\nRead More:\n    https://math.stackexchange.com/a/1951650\n\"\"\"\n\nVector3d = tuple[float, float, float]\nPoint3d = tuple[float, float, float]\n\n\ndef create_vector(end_point1: Point3d, end_point2: Point3d) -> Vector3d:\n    \"\"\"\n    Pass two points to get the vector from them in the form (x, y, z).\n\n    >>> create_vector((0, 0, 0), (1, 1, 1))\n    (1, 1, 1)\n    >>> create_vector((45, 70, 24), (47, 32, 1))\n    (2, -38, -23)\n    >>> create_vector((-14, -1, -8), (-7, 6, 4))\n    (7, 7, 12)\n    \"\"\"\n    x = end_point2[0] - end_point1[0]\n    y = end_point2[1] - end_point1[1]\n    z = end_point2[2] - end_point1[2]\n    return (x, y, z)\n\n\ndef get_3d_vectors_cross(ab: Vector3d, ac: Vector3d) -> Vector3d:\n    \"\"\"\n    Get the cross of the two vectors AB and AC.\n\n    I used determinant of 2x2 to get the determinant of the 3x3 matrix in the process.\n\n    Read More:\n        https://en.wikipedia.org/wiki/Cross_product\n        https://en.wikipedia.org/wiki/Determinant\n\n    >>> get_3d_vectors_cross((3, 4, 7), (4, 9, 2))\n    (-55, 22, 11)\n    >>> get_3d_vectors_cross((1, 1, 1), (1, 1, 1))\n    (0, 0, 0)\n    >>> get_3d_vectors_cross((-4, 3, 0), (3, -9, -12))\n    (-36, -48, 27)\n    >>> get_3d_vectors_cross((17.67, 4.7, 6.78), (-9.5, 4.78, -19.33))\n    (-123.2594, 277.15110000000004, 129.11260000000001)\n    \"\"\"\n    x = ab[1] * ac[2] - ab[2] * ac[1]  # *i\n    y = (ab[0] * ac[2] - ab[2] * ac[0]) * -1  # *j\n    z = ab[0] * ac[1] - ab[1] * ac[0]  # *k\n    return (x, y, z)\n\n\ndef is_zero_vector(vector: Vector3d, accuracy: int) -> bool:\n    \"\"\"\n    Check if vector is equal to (0, 0, 0) or not.\n\n    Since the algorithm is very accurate, we will never get a zero vector,\n    so we need to round the vector axis,\n    because we want a result that is either True or False.\n    In other applications, we can return a float that represents the collinearity ratio.\n\n    >>> is_zero_vector((0, 0, 0), accuracy=10)\n    True\n    >>> is_zero_vector((15, 74, 32), accuracy=10)\n    False\n    >>> is_zero_vector((-15, -74, -32), accuracy=10)\n    False\n    \"\"\"\n    return tuple(round(x, accuracy) for x in vector) == (0, 0, 0)\n\n\ndef are_collinear(a: Point3d, b: Point3d, c: Point3d, accuracy: int = 10) -> bool:\n    \"\"\"\n    Check if three points are collinear or not.\n\n    1- Create two vectors AB and AC.\n    2- Get the cross vector of the two vectors.\n    3- Calculate the length of the cross vector.\n    4- If the length is zero then the points are collinear, else they are not.\n\n    The use of the accuracy parameter is explained in is_zero_vector docstring.\n\n    >>> are_collinear((4.802293498137402, 3.536233125455244, 0),\n    ...               (-2.186788107953106, -9.24561398001649, 7.141509524846482),\n    ...               (1.530169574640268, -2.447927606600034, 3.343487096469054))\n    True\n    >>> are_collinear((-6, -2, 6),\n    ...               (6.200213806439997, -4.930157614926678, -4.482371908289856),\n    ...               (-4.085171149525941, -2.459889509029438, 4.354787180795383))\n    True\n    >>> are_collinear((2.399001826862445, -2.452009976680793, 4.464656666157666),\n    ...               (-3.682816335934376, 5.753788986533145, 9.490993909044244),\n    ...               (1.962903518985307, 3.741415730125627, 7))\n    False\n    >>> are_collinear((1.875375340689544, -7.268426006071538, 7.358196269835993),\n    ...               (-3.546599383667157, -4.630005261513976, 3.208784032924246),\n    ...               (-2.564606140206386, 3.937845170672183, 7))\n    False\n    \"\"\"\n    ab = create_vector(a, b)\n    ac = create_vector(a, c)\n    return is_zero_vector(get_3d_vectors_cross(ab, ac), accuracy)",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import *\n\ndef test_create_vector_basic_case():\n    \"\"\"Test create_vector with simple positive coordinates.\"\"\"\n    point1: Point3d = (0.0, 0.0, 0.0)\n    point2: Point3d = (1.0, 1.0, 1.0)\n    expected: Vector3d = (1.0, 1.0, 1.0)\n    assert create_vector(point1, point2) == expected\n\ndef test_create_vector_negative_coordinates():\n    \"\"\"Test create_vector with negative coordinates.\"\"\"\n    point1: Point3d = (-14.0, -1.0, -8.0)\n    point2: Point3d = (-7.0, 6.0, 4.0)\n    expected: Vector3d = (7.0, 7.0, 12.0)\n    assert create_vector(point1, point2) == expected\n\ndef test_create_vector_mixed_coordinates():\n    \"\"\"Test create_vector with mixed positive and negative coordinates.\"\"\"\n    point1: Point3d = (45.0, 70.0, 24.0)\n    point2: Point3d = (47.0, 32.0, 1.0)\n    expected: Vector3d = (2.0, -38.0, -23.0)\n    assert create_vector(point1, point2) == expected\n\ndef test_get_3d_vectors_cross_standard_case():\n    \"\"\"Test get_3d_vectors_cross with standard integer vectors.\"\"\"\n    ab: Vector3d = (3.0, 4.0, 7.0)\n    ac: Vector3d = (4.0, 9.0, 2.0)\n    expected: Vector3d = (-55.0, 22.0, 11.0)\n    assert get_3d_vectors_cross(ab, ac) == expected\n\ndef test_get_3d_vectors_cross_zero_cross_product():\n    \"\"\"Test get_3d_vectors_cross when input vectors are identical, resulting in (0, 0, 0).\"\"\"\n    ab: Vector3d = (1.0, 1.0, 1.0)\n    ac: Vector3d = (1.0, 1.0, 1.0)\n    expected: Vector3d = (0.0, 0.0, 0.0)\n    assert get_3d_vectors_cross(ab, ac) == expected\n\ndef test_get_3d_vectors_cross_negative_components():\n    \"\"\"Test get_3d_vectors_cross with vectors resulting in negative components.\"\"\"\n    ab: Vector3d = (-4.0, 3.0, 0.0)\n    ac: Vector3d = (3.0, -9.0, -12.0)\n    expected: Vector3d = (-36.0, -48.0, 27.0)\n    assert get_3d_vectors_cross(ab, ac) == expected\n\ndef test_get_3d_vectors_cross_floating_point_case():\n    \"\"\"Test get_3d_vectors_cross with floating point inputs.\"\"\"\n    ab: Vector3d = (17.67, 4.7, 6.78)\n    ac: Vector3d = (-9.5, 4.78, -19.33)\n    expected: Vector3d = (-123.2594, 277.15110000000004, 129.11260000000001)\n    result = get_3d_vectors_cross(ab, ac)\n    # Use pytest.approx for floating point comparisons\n    assert result[0] == pytest.approx(expected[0])\n    assert result[1] == pytest.approx(expected[1])\n    assert result[2] == pytest.approx(expected[2])",
+          "raw_output": "```python\nimport pytest\nfrom source_module import create_vector, get_3d_vectors_cross, is_zero_vector, are_collinear, Point3d, Vector3d\n\ndef test_create_vector_basic_case():\n    \"\"\"Test create_vector with simple positive coordinates.\"\"\"\n    point1: Point3d = (0.0, 0.0, 0.0)\n    point2: Point3d = (1.0, 1.0, 1.0)\n    expected: Vector3d = (1.0, 1.0, 1.0)\n    assert create_vector(point1, point2) == expected\n\ndef test_create_vector_negative_coordinates():\n    \"\"\"Test create_vector with negative coordinates.\"\"\"\n    point1: Point3d = (-14.0, -1.0, -8.0)\n    point2: Point3d = (-7.0, 6.0, 4.0)\n    expected: Vector3d = (7.0, 7.0, 12.0)\n    assert create_vector(point1, point2) == expected\n\ndef test_create_vector_mixed_coordinates():\n    \"\"\"Test create_vector with mixed positive and negative coordinates.\"\"\"\n    point1: Point3d = (45.0, 70.0, 24.0)\n    point2: Point3d = (47.0, 32.0, 1.0)\n    expected: Vector3d = (2.0, -38.0, -23.0)\n    assert create_vector(point1, point2) == expected\n\ndef test_get_3d_vectors_cross_standard_case():\n    \"\"\"Test get_3d_vectors_cross with standard integer vectors.\"\"\"\n    ab: Vector3d = (3.0, 4.0, 7.0)\n    ac: Vector3d = (4.0, 9.0, 2.0)\n    expected: Vector3d = (-55.0, 22.0, 11.0)\n    assert get_3d_vectors_cross(ab, ac) == expected\n\ndef test_get_3d_vectors_cross_zero_cross_product():\n    \"\"\"Test get_3d_vectors_cross when input vectors are identical, resulting in (0, 0, 0).\"\"\"\n    ab: Vector3d = (1.0, 1.0, 1.0)\n    ac: Vector3d = (1.0, 1.0, 1.0)\n    expected: Vector3d = (0.0, 0.0, 0.0)\n    assert get_3d_vectors_cross(ab, ac) == expected\n\ndef test_get_3d_vectors_cross_negative_components():\n    \"\"\"Test get_3d_vectors_cross with vectors resulting in negative components.\"\"\"\n    ab: Vector3d = (-4.0, 3.0, 0.0)\n    ac: Vector3d = (3.0, -9.0, -12.0)\n    expected: Vector3d = (-36.0, -48.0, 27.0)\n    assert get_3d_vectors_cross(ab, ac) == expected\n\ndef test_get_3d_vectors_cross_floating_point_case():\n    \"\"\"Test get_3d_vectors_cross with floating point inputs.\"\"\"\n    ab: Vector3d = (17.67, 4.7, 6.78)\n    ac: Vector3d = (-9.5, 4.78, -19.33)\n    expected: Vector3d = (-123.2594, 277.15110000000004, 129.11260000000001)\n    result = get_3d_vectors_cross(ab, ac)\n    # Use pytest.approx for floating point comparisons\n    assert result[0] == pytest.approx(expected[0])\n    assert result[1] == pytest.approx(expected[1])\n    assert result[2] == pytest.approx(expected[2])\n\ndef test_is_zero_vector_zero_vector():\n    \"\"\"Test is_zero_vector when the input vector is exactly (0, ",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 7,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_create_vector_basic_case",
+              "test_create_vector_negative_coordinates",
+              "test_create_vector_mixed_coordinates",
+              "test_get_3d_vectors_cross_standard_case",
+              "test_get_3d_vectors_cross_zero_cross_product",
+              "test_get_3d_vectors_cross_negative_components",
+              "test_get_3d_vectors_cross_floating_point_case"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 77.78,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp5z0kih5g\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_create_vector_basic_case PASSED                  [ 14%]\ntest_generated.py::test_create_vector_negative_coordinates PASSED        [ 28%]\ntest_generated.py::test_create_vector_mixed_coordinates PASSED           [ 42%]\ntest_generated.py::test_get_3d_vectors_cross_standard_case PASSED        [ 57%]\ntest_generated.py::test_get_3d_vectors_cross_zero_cross_product PASSED   [ 71%]\ntest_generated.py::test_get_3d_vectors_cross_negative_components PASSED  [ 85%]\ntest_generated.py::test_get_3d_vectors_cross_floating_point_case PASSED  [100%]\n\n================================ tests coverage ",
+            "assertion_errors": "",
+            "missing_lines": [
+              93,
+              124,
+              125,
+              126
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 79.17,
+            "killed": 38,
+            "survived": 10,
+            "timeout": 0,
+            "total_mutants": 48
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import *\n\ndef test_create_vector_basic_case():\n    \"\"\"Test create_vector with simple positive coordinates.\"\"\"\n    point1: Point3d = (0.0, 0.0, 0.0)\n    point2: Point3d = (1.0, 1.0, 1.0)\n    expected: Vector3d = (1.0, 1.0, 1.0)\n    assert create_vector(point1, point2) == expected\n\ndef test_create_vector_negative_coordinates():\n    \"\"\"Test create_vector with negative coordinates.\"\"\"\n    point1: Point3d = (-14.0, -1.0, -8.0)\n    point2: Point3d = (-7.0, 6.0, 4.0)\n    expected: Vector3d = (7.0, 7.0, 12.0)\n    assert create_vector(point1, point2) == expected\n\ndef test_create_vector_mixed_coordinates():\n    \"\"\"Test create_vector with mixed positive and negative coordinates.\"\"\"\n    point1: Point3d = (45.0, 70.0, 24.0)\n    point2: Point3d = (47.0, 32.0, 1.0)\n    expected: Vector3d = (2.0, -38.0, -23.0)\n    assert create_vector(point1, point2) == expected\n\ndef test_get_3d_vectors_cross_standard_case():\n    \"\"\"Test get_3d_vectors_cross with standard integer vectors.\"\"\"\n    ab: Vector3d = (3.0, 4.0, 7.0)\n    ac: Vector3d = (4.0, 9.0, 2.0)\n    expected: Vector3d = (-55.0, 22.0, 11.0)\n    assert get_3d_vectors_cross(ab, ac) == expected\n\ndef test_get_3d_vectors_cross_zero_cross_product():\n    \"\"\"Test get_3d_vectors_cross when input vectors are identical, resulting in (0, 0, 0).\"\"\"\n    ab: Vector3d = (1.0, 1.0, 1.0)\n    ac: Vector3d = (1.0, 1.0, 1.0)\n    expected: Vector3d = (0.0, 0.0, 0.0)\n    assert get_3d_vectors_cross(ab, ac) == expected\n\ndef test_get_3d_vectors_cross_negative_components():\n    \"\"\"Test get_3d_vectors_cross with vectors resulting in negative components.\"\"\"\n    ab: Vector3d = (-4.0, 3.0, 0.0)\n    ac: Vector3d = (3.0, -9.0, -12.0)\n    expected: Vector3d = (-36.0, -48.0, 27.0)\n    assert get_3d_vectors_cross(ab, ac) == expected\n\ndef test_get_3d_vectors_cross_floating_point_case():\n    \"\"\"Test get_3d_vectors_cross with floating point inputs.\"\"\"\n    ab: Vector3d = (17.67, 4.7, 6.78)\n    ac: Vector3d = (-9.5, 4.78, -19.33)\n    expected: Vector3d = (-123.2594, 277.15110000000004, 129.11260000000001)\n    result = get_3d_vectors_cross(ab, ac)\n    # Use pytest.approx for floating point comparisons\n    assert result[0] == pytest.approx(expected[0])\n    assert result[1] == pytest.approx(expected[1])\n    assert result[2] == pytest.approx(expected[2])\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import *\n\ndef test_create_vector_doc_examples():\n    \"\"\"Test create_vector using the examples provided in the docstring.\"\"\"\n    # FIX: Ensuring the function behaves exactly as documented for basic cases.\n    assert create_vector((0, 0, 0), (1, 1, 1)) == (1, 1, 1)\n    assert create_vector((45, 70, 24), (47, 32, 1)) == (2, -38, -23)\n    assert create_vector((-14, -1, -8), (-7, 6, 4)) == (7, 7, 12)\n\ndef test_create_vector_edge_cases():\n    \"\"\"Test create_vector with zero components and negative coordinates.\"\"\"\n    # FIX: Testing edge cases for create_vector, including zero vectors and mixed signs.\n    assert create_vector((1, 2, 3), (1, 2, 3)) == (0, 0, 0)\n    assert create_vector((10, 0, 0), (10, 0, 0)) == (0, 0, 0)\n    assert create_vector((0, 0, 0), (-5, 0, 0)) == (-5, 0, 0)\n    assert create_vector((-1, -1, -1), (1, 1, 1)) == (2, 2, 2)\n\ndef test_get_3d_vectors_cross_doc_examples():\n    \"\"\"Test get_3d_vectors_cross using the examples provided in the docstring.\"\"\"\n    # FIX: Ensuring the function behaves exactly as documented for standard and zero cross products.\n    assert get_3d_vectors_cross((3, 4, 7), (4, 9, 2)) == (-55, 22, 11)\n    assert get_3d_vectors_cross((1, 1, 1), (1, 1, 1)) == (0, 0, 0)\n    assert get_3d_vectors_cross((-4, 3, 0), (3, -9, -12)) == (-36, -48, 27)\n    assert get_3d_vectors_cross((17.67, 4.7, 6.78), (-9.5, 4.78, -19.33)) == (-123.2594, 277.15110000000004, 129.11260000000001)\n\ndef test_is_zero_vector_doc_examples():\n    \"\"\"Test is_zero_vector using the examples provided in the docstring.\"\"\"\n    # FIX: Ensuring the function behaves exactly as documented for zero and non-zero vectors.\n    assert is_zero_vector((0, 0, 0), accuracy=10) is True\n    assert is_zero_vector((15, 74, 32), accuracy=10) is False\n    assert is_zero_vector((-15, -74, -32), accuracy=10) is False\n\ndef test_is_zero_vector_rounding_accuracy():\n    \"\"\"Test is_zero_vector behavior when rounding is necessary for non-zero vectors.\"\"\"\n    # FIX: Testing the rounding mechanism explicitly for a case that might be close to zero but not exactly zero.\n    # If accuracy is low, it should still return False.\n    assert is_zero_vector((1, 1, 1), accuracy=0) is False\n    assert is_zero_vector((1.0000000001, 0, 0), accuracy=5) is False\n    assert is_zero_vector((0.0000000001, 0, 0), accuracy=5) is True\n\ndef test_are_collinear_doc_examples():\n    \"\"\"Test are_collinear using the examples provided in the docstring.\"\"\"\n    # FIX: Ensuring the function behaves exactly as documented for collinear and non-collinear cases.\n    \n    # Case 1: Expected True",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import Vector3d, Point3d, create_vector, get_3d_vectors_cross, is_zero_vector, are_collinear\n\ndef test_create_vector_doc_examples():\n    \"\"\"Test create_vector using the examples provided in the docstring.\"\"\"\n    # FIX: Ensuring the function behaves exactly as documented for basic cases.\n    assert create_vector((0, 0, 0), (1, 1, 1)) == (1, 1, 1)\n    assert create_vector((45, 70, 24), (47, 32, 1)) == (2, -38, -23)\n    assert create_vector((-14, -1, -8), (-7, 6, 4)) == (7, 7, 12)\n\ndef test_create_vector_edge_cases():\n    \"\"\"Test create_vector with zero components and negative coordinates.\"\"\"\n    # FIX: Testing edge cases for create_vector, including zero vectors and mixed signs.\n    assert create_vector((1, 2, 3), (1, 2, 3)) == (0, 0, 0)\n    assert create_vector((10, 0, 0), (10, 0, 0)) == (0, 0, 0)\n    assert create_vector((0, 0, 0), (-5, 0, 0)) == (-5, 0, 0)\n    assert create_vector((-1, -1, -1), (1, 1, 1)) == (2, 2, 2)\n\ndef test_get_3d_vectors_cross_doc_examples():\n    \"\"\"Test get_3d_vectors_cross using the examples provided in the docstring.\"\"\"\n    # FIX: Ensuring the function behaves exactly as documented for standard and zero cross products.\n    assert get_3d_vectors_cross((3, 4, 7), (4, 9, 2)) == (-55, 22, 11)\n    assert get_3d_vectors_cross((1, 1, 1), (1, 1, 1)) == (0, 0, 0)\n    assert get_3d_vectors_cross((-4, 3, 0), (3, -9, -12)) == (-36, -48, 27)\n    assert get_3d_vectors_cross((17.67, 4.7, 6.78), (-9.5, 4.78, -19.33)) == (-123.2594, 277.15110000000004, 129.11260000000001)\n\ndef test_is_zero_vector_doc_examples():\n    \"\"\"Test is_zero_vector using the examples provided in the docstring.\"\"\"\n    # FIX: Ensuring the function behaves exactly as documented for zero and non-zero vectors.\n    assert is_zero_vector((0, 0, 0), accuracy=10) is True\n    assert is_zero_vector((15, 74, 32), accuracy=10) is False\n    assert is_zero_vector((-15, -74, -32), accuracy=10) is False\n\ndef test_is_zero_vector_rounding_accuracy():\n    \"\"\"Test is_zero_vector behavior when rounding is necessary for non-zero vectors.\"\"\"\n    # FIX: Testing the rounding mechanism explicitly for a case that might be close to zero but not exactly zero.\n    # If accuracy is low, it should still return False.\n    assert is_zero_vector((1, 1, 1), accuracy=0) is False\n    assert is_zero_vector((1.0000000001, 0, 0), accuracy=5) is False\n    assert is_zero_vector((0.0000000001, 0, 0), accuracy=5) is True\n\ndef test_are_collinear_doc_examples():\n    \"\"\"Test are_collinear using the examples provided in the docstring.\"\"\"\n    # FIX: Ensuring the function behaves exactly as documented for collinear and non-collinear cases.\n    \n    # Case 1: Expected True\n    ",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 13,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_create_vector_basic_case",
+              "test_create_vector_negative_coordinates",
+              "test_create_vector_mixed_coordinates",
+              "test_get_3d_vectors_cross_standard_case",
+              "test_get_3d_vectors_cross_zero_cross_product",
+              "test_get_3d_vectors_cross_negative_components",
+              "test_get_3d_vectors_cross_floating_point_case",
+              "test_create_vector_doc_examples",
+              "test_create_vector_edge_cases",
+              "test_get_3d_vectors_cross_doc_examples",
+              "test_is_zero_vector_doc_examples",
+              "test_is_zero_vector_rounding_accuracy",
+              "test_are_collinear_doc_examples"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 83.33,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp6kmfi06s\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_create_vector_basic_case PASSED                  [  7%]\ntest_generated.py::test_create_vector_negative_coordinates PASSED        [ 15%]\ntest_generated.py::test_create_vector_mixed_coordinates PASSED           [ 23%]\ntest_generated.py::test_get_3d_vectors_cross_standard_case PASSED        [ 30%]\ntest_generated.py::test_get_3d_vectors_cross_zero_cross_product PASSED   [ 38%]\ntest_generated.py::test_get_3d_vectors_cross_negative_components PASSED  [ 46%]\ntest_generated.py::test_get_3d_vectors_cross_floating_point_case PASSED  [ 53%]\ntest_generated.py::test_create_vector_doc_exampl",
+            "assertion_errors": "",
+            "missing_lines": [
+              124,
+              125,
+              126
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 87.5,
+            "killed": 42,
+            "survived": 6,
+            "timeout": 0,
+            "total_mutants": 48
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 7,
+          "cur_tests_passed": 7,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 77.78,
+          "cov_current": 77.78,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 13,
+          "cur_tests_passed": 13,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 6,
+          "cov_it1": 77.78,
+          "cov_current": 83.33,
+          "cov_improvement": 5.55
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import *\n\ndef test_create_vector_basic_case():\n    \"\"\"Test create_vector with simple positive coordinates.\"\"\"\n    p1: Point3d = (0.0, 0.0, 0.0)\n    p2: Point3d = (1.0, 1.0, 1.0)\n    expected: Vector3d = (1.0, 1.0, 1.0)\n    assert create_vector(p1, p2) == expected\n\ndef test_create_vector_negative_coordinates():\n    \"\"\"Test create_vector with negative coordinates.\"\"\"\n    p1: Point3d = (-14.0, -1.0, -8.0)\n    p2: Point3d = (-7.0, 6.0, 4.0)\n    expected: Vector3d = (7.0, 7.0, 12.0)\n    assert create_vector(p1, p2) == expected\n\ndef test_create_vector_mixed_coordinates():\n    \"\"\"Test create_vector with mixed positive and negative coordinates.\"\"\"\n    p1: Point3d = (45.0, 70.0, 24.0)\n    p2: Point3d = (47.0, 32.0, 1.0)\n    expected: Vector3d = (2.0, -38.0, -23.0)\n    assert create_vector(p1, p2) == expected\n\ndef test_get_3d_vectors_cross_standard_case():\n    \"\"\"Test get_3d_vectors_cross with standard integer vectors.\"\"\"\n    ab: Vector3d = (3.0, 4.0, 7.0)\n    ac: Vector3d = (4.0, 9.0, 2.0)\n    expected: Vector3d = (-55.0, 22.0, 11.0)\n    assert get_3d_vectors_cross(ab, ac) == expected\n\ndef test_get_3d_vectors_cross_zero_cross_product():\n    \"\"\"Test get_3d_vectors_cross when input vectors are parallel (cross product is zero).\"\"\"\n    ab: Vector3d = (1.0, 1.0, 1.0)\n    ac: Vector3d = (1.0, 1.0, 1.0)\n    expected: Vector3d = (0.0, 0.0, 0.0)\n    assert get_3d_vectors_cross(ab, ac) == expected\n\ndef test_get_3d_vectors_cross_negative_components():\n    \"\"\"Test get_3d_vectors_cross with negative components.\"\"\"\n    ab: Vector3d = (-4.0, 3.0, 0.0)\n    ac: Vector3d = (3.0, -9.0, -12.0)\n    expected: Vector3d = (-36.0, -48.0, 27.0)\n    assert get_3d_vectors_cross(ab, ac) == expected\n\ndef test_get_3d_vectors_cross_floating_point_case():\n    \"\"\"Test get_3d_vectors_cross with floating point inputs.\"\"\"\n    ab: Vector3d = (17.67, 4.7, 6.78)\n    ac: Vector3d = (-9.5, 4.78, -19.33)\n    expected: Vector3d = (-123.2594, 277.15110000000004, 129.11260000000001)\n    result = get_3d_vectors_cross(ab, ac)\n    # Use pytest.approx for float comparisons\n    assert result[0] == pytest.approx(expected[0])\n    assert result[1] == pytest.approx(expected[1])\n    assert result[2] == pytest.approx(expected[2])\n\ndef test_is_zero_vector_zero_vector():\n    \"\"\"Test is_zero_vector when the input vector is exactly (0, 0, 0).\"\"\"",
+          "raw_output": "```python\nimport pytest\nfrom source_module import create_vector, get_3d_vectors_cross, is_zero_vector, are_collinear, Point3d, Vector3d\n\ndef test_create_vector_basic_case():\n    \"\"\"Test create_vector with simple positive coordinates.\"\"\"\n    p1: Point3d = (0.0, 0.0, 0.0)\n    p2: Point3d = (1.0, 1.0, 1.0)\n    expected: Vector3d = (1.0, 1.0, 1.0)\n    assert create_vector(p1, p2) == expected\n\ndef test_create_vector_negative_coordinates():\n    \"\"\"Test create_vector with negative coordinates.\"\"\"\n    p1: Point3d = (-14.0, -1.0, -8.0)\n    p2: Point3d = (-7.0, 6.0, 4.0)\n    expected: Vector3d = (7.0, 7.0, 12.0)\n    assert create_vector(p1, p2) == expected\n\ndef test_create_vector_mixed_coordinates():\n    \"\"\"Test create_vector with mixed positive and negative coordinates.\"\"\"\n    p1: Point3d = (45.0, 70.0, 24.0)\n    p2: Point3d = (47.0, 32.0, 1.0)\n    expected: Vector3d = (2.0, -38.0, -23.0)\n    assert create_vector(p1, p2) == expected\n\ndef test_get_3d_vectors_cross_standard_case():\n    \"\"\"Test get_3d_vectors_cross with standard integer vectors.\"\"\"\n    ab: Vector3d = (3.0, 4.0, 7.0)\n    ac: Vector3d = (4.0, 9.0, 2.0)\n    expected: Vector3d = (-55.0, 22.0, 11.0)\n    assert get_3d_vectors_cross(ab, ac) == expected\n\ndef test_get_3d_vectors_cross_zero_cross_product():\n    \"\"\"Test get_3d_vectors_cross when input vectors are parallel (cross product is zero).\"\"\"\n    ab: Vector3d = (1.0, 1.0, 1.0)\n    ac: Vector3d = (1.0, 1.0, 1.0)\n    expected: Vector3d = (0.0, 0.0, 0.0)\n    assert get_3d_vectors_cross(ab, ac) == expected\n\ndef test_get_3d_vectors_cross_negative_components():\n    \"\"\"Test get_3d_vectors_cross with negative components.\"\"\"\n    ab: Vector3d = (-4.0, 3.0, 0.0)\n    ac: Vector3d = (3.0, -9.0, -12.0)\n    expected: Vector3d = (-36.0, -48.0, 27.0)\n    assert get_3d_vectors_cross(ab, ac) == expected\n\ndef test_get_3d_vectors_cross_floating_point_case():\n    \"\"\"Test get_3d_vectors_cross with floating point inputs.\"\"\"\n    ab: Vector3d = (17.67, 4.7, 6.78)\n    ac: Vector3d = (-9.5, 4.78, -19.33)\n    expected: Vector3d = (-123.2594, 277.15110000000004, 129.11260000000001)\n    result = get_3d_vectors_cross(ab, ac)\n    # Use pytest.approx for float comparisons\n    assert result[0] == pytest.approx(expected[0])\n    assert result[1] == pytest.approx(expected[1])\n    assert result[2] == pytest.approx(expected[2])\n\ndef test_is_zero_vector_zero_vector():\n    \"\"\"Test is_zero_vector when the input vector is exactly (0, 0, 0).\"\"\"\n    vector:",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 8,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_create_vector_basic_case",
+              "test_create_vector_negative_coordinates",
+              "test_create_vector_mixed_coordinates",
+              "test_get_3d_vectors_cross_standard_case",
+              "test_get_3d_vectors_cross_zero_cross_product",
+              "test_get_3d_vectors_cross_negative_components",
+              "test_get_3d_vectors_cross_floating_point_case",
+              "test_is_zero_vector_zero_vector"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 77.78,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpclpx0wck\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_create_vector_basic_case PASSED                  [ 12%]\ntest_generated.py::test_create_vector_negative_coordinates PASSED        [ 25%]\ntest_generated.py::test_create_vector_mixed_coordinates PASSED           [ 37%]\ntest_generated.py::test_get_3d_vectors_cross_standard_case PASSED        [ 50%]\ntest_generated.py::test_get_3d_vectors_cross_zero_cross_product PASSED   [ 62%]\ntest_generated.py::test_get_3d_vectors_cross_negative_components PASSED  [ 75%]\ntest_generated.py::test_get_3d_vectors_cross_floating_point_case PASSED  [ 87%]\ntest_generated.py::test_is_zero_vector_zero_vecto",
+            "assertion_errors": "",
+            "missing_lines": [
+              93,
+              124,
+              125,
+              126
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 79.17,
+            "killed": 38,
+            "survived": 10,
+            "timeout": 0,
+            "total_mutants": 48
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import *\n\ndef test_create_vector_basic_case():\n    \"\"\"Test create_vector with simple positive coordinates.\"\"\"\n    p1: Point3d = (0.0, 0.0, 0.0)\n    p2: Point3d = (1.0, 1.0, 1.0)\n    expected: Vector3d = (1.0, 1.0, 1.0)\n    assert create_vector(p1, p2) == expected\n\ndef test_create_vector_negative_coordinates():\n    \"\"\"Test create_vector with negative coordinates.\"\"\"\n    p1: Point3d = (-14.0, -1.0, -8.0)\n    p2: Point3d = (-7.0, 6.0, 4.0)\n    expected: Vector3d = (7.0, 7.0, 12.0)\n    assert create_vector(p1, p2) == expected\n\ndef test_create_vector_mixed_coordinates():\n    \"\"\"Test create_vector with mixed positive and negative coordinates.\"\"\"\n    p1: Point3d = (45.0, 70.0, 24.0)\n    p2: Point3d = (47.0, 32.0, 1.0)\n    expected: Vector3d = (2.0, -38.0, -23.0)\n    assert create_vector(p1, p2) == expected\n\ndef test_get_3d_vectors_cross_standard_case():\n    \"\"\"Test get_3d_vectors_cross with standard integer vectors.\"\"\"\n    ab: Vector3d = (3.0, 4.0, 7.0)\n    ac: Vector3d = (4.0, 9.0, 2.0)\n    expected: Vector3d = (-55.0, 22.0, 11.0)\n    assert get_3d_vectors_cross(ab, ac) == expected\n\ndef test_get_3d_vectors_cross_zero_cross_product():\n    \"\"\"Test get_3d_vectors_cross when input vectors are parallel (cross product is zero).\"\"\"\n    ab: Vector3d = (1.0, 1.0, 1.0)\n    ac: Vector3d = (1.0, 1.0, 1.0)\n    expected: Vector3d = (0.0, 0.0, 0.0)\n    assert get_3d_vectors_cross(ab, ac) == expected\n\ndef test_get_3d_vectors_cross_negative_components():\n    \"\"\"Test get_3d_vectors_cross with negative components.\"\"\"\n    ab: Vector3d = (-4.0, 3.0, 0.0)\n    ac: Vector3d = (3.0, -9.0, -12.0)\n    expected: Vector3d = (-36.0, -48.0, 27.0)\n    assert get_3d_vectors_cross(ab, ac) == expected\n\ndef test_get_3d_vectors_cross_floating_point_case():\n    \"\"\"Test get_3d_vectors_cross with floating point inputs.\"\"\"\n    ab: Vector3d = (17.67, 4.7, 6.78)\n    ac: Vector3d = (-9.5, 4.78, -19.33)\n    expected: Vector3d = (-123.2594, 277.15110000000004, 129.11260000000001)\n    result = get_3d_vectors_cross(ab, ac)\n    # Use pytest.approx for float comparisons\n    assert result[0] == pytest.approx(expected[0])\n    assert result[1] == pytest.approx(expected[1])\n    assert result[2] == pytest.approx(expected[2])\n\ndef test_is_zero_vector_zero_vector():\n    \"\"\"Test is_zero_vector when the input vector is exactly (0, 0, 0).\"\"\"\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import *\n\ndef test_create_vector_basic_case():\n    \"\"\"Test create_vector with simple positive coordinates, matching doctest.\"\"\"\n    # FIX: This test is kept as it is a passing test, ensuring coverage of the basic path.\n    result = create_vector((0, 0, 0), (1, 1, 1))\n    assert result == (1, 1, 1)\n\ndef test_create_vector_negative_coordinates():\n    \"\"\"Test create_vector with negative coordinates.\"\"\"\n    # FIX: This test is kept as it is a passing test, ensuring coverage of negative inputs.\n    result = create_vector((-10, -5, -1), (-2, 1, 3))\n    assert result == (8, 6, 4)\n\ndef test_create_vector_mixed_coordinates():\n    \"\"\"Test create_vector with mixed positive and negative coordinates.\"\"\"\n    # FIX: This test is kept as it is a passing test, ensuring coverage of mixed inputs.\n    result = create_vector((1, 2, 3), (0, -5, 10))\n    assert result == (-1, -7, 7)\n\ndef test_get_3d_vectors_cross_standard_case():\n    \"\"\"Test get_3d_vectors_cross with standard integer vectors, matching doctest.\"\"\"\n    # FIX: This test is kept as it is a passing test, ensuring coverage of standard cross product.\n    result = get_3d_vectors_cross((3, 4, 7), (4, 9, 2))\n    assert result == (-55, 22, 11)\n\ndef test_get_3d_vectors_cross_zero_cross_product():\n    \"\"\"Test get_3d_vectors_cross when input vectors are identical, resulting in zero vector.\"\"\"\n    # FIX: This test is kept as it is a passing test, ensuring coverage of the zero cross product case.\n    result = get_3d_vectors_cross((1, 1, 1), (1, 1, 1))\n    assert result == (0, 0, 0)\n\ndef test_get_3d_vectors_cross_negative_components():\n    \"\"\"Test get_3d_vectors_cross with negative components.\"\"\"\n    # FIX: This test is kept as it is a passing test, ensuring coverage of negative components.\n    result = get_3d_vectors_cross((-1, 2, -3), (4, -1, 5))\n    # Calculation: x = (2*5 - (-3)*(-1)) = 10 - 3 = 7. y = -( (-1*5 - (-3)*4) ) = -(-5 + 12) = -7. z = (-1*-1 - 2*4) = 1 - 8 = -7\n    assert result == (7, -7, -7)\n\ndef test_get_3d_vectors_cross_floating_point_case():\n    \"\"\"Test get_3d_vectors_cross with floating point inputs, matching doctest.\"\"\"\n    # FIX: This test is kept as it is a passing test, ensuring coverage of floating point inputs.\n    expected = (-123.2594, 277.15110000000004, 129.11260000000001)\n    result = get_3d_vectors_cross((17.67, 4.7, 6.78), (-9.5, 4.78, -19.33))\n    assert result == expected\n\ndef test_is_zero_vector_zero_vector():\n    \"\"\"Test is_zero_vector when the input vector is exactly (0, 0, 0).\"\"\"\n    # FIX: This test is kept as it is a passing test, ensuring coverage of the exact zero vector case.\n    assert is_zero_vector((0, 0, 0), accuracy=10) is True\n\ndef test_is_zero_vector_non_zero_integer():\n    \"\"\"Test is_zero_vector when the input vector is clearly non-zero.\"\"\"\n    # FIX: This test is kept as it is a passing test, ensuring coverage of a clear non-",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import Vector3d, Point3d, create_vector, get_3d_vectors_cross, is_zero_vector, are_collinear\n\ndef test_create_vector_basic_case():\n    \"\"\"Test create_vector with simple positive coordinates, matching doctest.\"\"\"\n    # FIX: This test is kept as it is a passing test, ensuring coverage of the basic path.\n    result = create_vector((0, 0, 0), (1, 1, 1))\n    assert result == (1, 1, 1)\n\ndef test_create_vector_negative_coordinates():\n    \"\"\"Test create_vector with negative coordinates.\"\"\"\n    # FIX: This test is kept as it is a passing test, ensuring coverage of negative inputs.\n    result = create_vector((-10, -5, -1), (-2, 1, 3))\n    assert result == (8, 6, 4)\n\ndef test_create_vector_mixed_coordinates():\n    \"\"\"Test create_vector with mixed positive and negative coordinates.\"\"\"\n    # FIX: This test is kept as it is a passing test, ensuring coverage of mixed inputs.\n    result = create_vector((1, 2, 3), (0, -5, 10))\n    assert result == (-1, -7, 7)\n\ndef test_get_3d_vectors_cross_standard_case():\n    \"\"\"Test get_3d_vectors_cross with standard integer vectors, matching doctest.\"\"\"\n    # FIX: This test is kept as it is a passing test, ensuring coverage of standard cross product.\n    result = get_3d_vectors_cross((3, 4, 7), (4, 9, 2))\n    assert result == (-55, 22, 11)\n\ndef test_get_3d_vectors_cross_zero_cross_product():\n    \"\"\"Test get_3d_vectors_cross when input vectors are identical, resulting in zero vector.\"\"\"\n    # FIX: This test is kept as it is a passing test, ensuring coverage of the zero cross product case.\n    result = get_3d_vectors_cross((1, 1, 1), (1, 1, 1))\n    assert result == (0, 0, 0)\n\ndef test_get_3d_vectors_cross_negative_components():\n    \"\"\"Test get_3d_vectors_cross with negative components.\"\"\"\n    # FIX: This test is kept as it is a passing test, ensuring coverage of negative components.\n    result = get_3d_vectors_cross((-1, 2, -3), (4, -1, 5))\n    # Calculation: x = (2*5 - (-3)*(-1)) = 10 - 3 = 7. y = -( (-1*5 - (-3)*4) ) = -(-5 + 12) = -7. z = (-1*-1 - 2*4) = 1 - 8 = -7\n    assert result == (7, -7, -7)\n\ndef test_get_3d_vectors_cross_floating_point_case():\n    \"\"\"Test get_3d_vectors_cross with floating point inputs, matching doctest.\"\"\"\n    # FIX: This test is kept as it is a passing test, ensuring coverage of floating point inputs.\n    expected = (-123.2594, 277.15110000000004, 129.11260000000001)\n    result = get_3d_vectors_cross((17.67, 4.7, 6.78), (-9.5, 4.78, -19.33))\n    assert result == expected\n\ndef test_is_zero_vector_zero_vector():\n    \"\"\"Test is_zero_vector when the input vector is exactly (0, 0, 0).\"\"\"\n    # FIX: This test is kept as it is a passing test, ensuring coverage of the exact zero vector case.\n    assert is_zero_vector((0, 0, 0), accuracy=10) is True\n\ndef test_is_zero_vector_non_zero_integer():\n    \"\"\"Test is_zero_vector when the input vector is clearly non-zero.\"\"\"\n    # FIX: This test is kept as it is a passing test, ensuring coverage of a clear non-",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 9,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_create_vector_basic_case",
+              "test_create_vector_negative_coordinates",
+              "test_create_vector_mixed_coordinates",
+              "test_get_3d_vectors_cross_standard_case",
+              "test_get_3d_vectors_cross_zero_cross_product",
+              "test_get_3d_vectors_cross_negative_components",
+              "test_get_3d_vectors_cross_floating_point_case",
+              "test_is_zero_vector_zero_vector",
+              "test_is_zero_vector_non_zero_integer"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 83.33,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp2aqlboqe\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_create_vector_basic_case PASSED                  [ 11%]\ntest_generated.py::test_create_vector_negative_coordinates PASSED        [ 22%]\ntest_generated.py::test_create_vector_mixed_coordinates PASSED           [ 33%]\ntest_generated.py::test_get_3d_vectors_cross_standard_case PASSED        [ 44%]\ntest_generated.py::test_get_3d_vectors_cross_zero_cross_product PASSED   [ 55%]\ntest_generated.py::test_get_3d_vectors_cross_negative_components PASSED  [ 66%]\ntest_generated.py::test_get_3d_vectors_cross_floating_point_case PASSED  [ 77%]\ntest_generated.py::test_is_zero_vector_zero_vecto",
+            "assertion_errors": "",
+            "missing_lines": [
+              124,
+              125,
+              126
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 87.5,
+            "killed": 42,
+            "survived": 6,
+            "timeout": 0,
+            "total_mutants": 48
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 8,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 8,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 77.78,
+          "cov_current": 77.78,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 8,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 9,
+          "cur_tests_passed": 9,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 1,
+          "cov_it1": 77.78,
+          "cov_current": 83.33,
+          "cov_improvement": 5.55
+        }
+      ]
+    }
+  }
+}

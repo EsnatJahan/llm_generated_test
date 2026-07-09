@@ -1,0 +1,226 @@
+{
+  "code_id": "bba31b30-8b45-418b-84e6-f948255aa6ce",
+  "source_code": "\"\"\"\nProject Euler Problem 174: https://projecteuler.net/problem=174\n\nWe shall define a square lamina to be a square outline with a square \"hole\" so that\nthe shape possesses vertical and horizontal symmetry.\n\nGiven eight tiles it is possible to form a lamina in only one way: 3x3 square with a\n1x1 hole in the middle. However, using thirty-two tiles it is possible to form two\ndistinct laminae.\n\nIf t represents the number of tiles used, we shall say that t = 8 is type L(1) and\nt = 32 is type L(2).\n\nLet N(n) be the number of t \u2264 1000000 such that t is type L(n); for example,\nN(15) = 832.\n\nWhat is sum N(n) for 1 \u2264 n \u2264 10?\n\"\"\"\n\nfrom collections import defaultdict\nfrom math import ceil, sqrt\n\n\ndef solution(t_limit: int = 1000000, n_limit: int = 10) -> int:\n    \"\"\"\n    Return the sum of N(n) for 1 <= n <= n_limit.\n\n    >>> solution(1000,5)\n    222\n    >>> solution(1000,10)\n    249\n    >>> solution(10000,10)\n    2383\n    \"\"\"\n    count: defaultdict = defaultdict(int)\n\n    for outer_width in range(3, (t_limit // 4) + 2):\n        if outer_width * outer_width > t_limit:\n            hole_width_lower_bound = max(\n                ceil(sqrt(outer_width * outer_width - t_limit)), 1\n            )\n        else:\n            hole_width_lower_bound = 1\n\n        hole_width_lower_bound += (outer_width - hole_width_lower_bound) % 2\n\n        for hole_width in range(hole_width_lower_bound, outer_width - 1, 2):\n            count[outer_width * outer_width - hole_width * hole_width] += 1\n\n    return sum(1 for n in count.values() if 1 <= n <= n_limit)",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom collections import defaultdict\nfrom math import ceil, sqrt\nfrom source_module import solution",
+          "raw_output": "```python\nimport pytest\nfrom collections import defaultdict\nfrom math import ceil, sqrt\nfrom source_module import solution\n\ndef test_solution_with_known_values_small_limit_n:\n    \"\"\"\n    Test solution with t_limit=1000 and n_limit=5, expecting the known value 222.\n    \"\"\"\n    assert solution(t_limit=1000, n_limit=5) == 222\n\ndef test_solution_with_known_values_medium_limit_n:\n    \"\"\"\n    Test solution with t_limit=1000 and n_limit=10, expecting the known value 249.\n    \"\"\"\n    assert solution(t_limit=1000, n_limit=10) == 249\n\ndef test_solution_with_known_values_large_limit_n:\n    \"\"\"\n    Test solution with t_limit=10000 and n_limit=10, expecting the known value 2383.\n    \"\"\"\n    assert solution(t_limit=10000, n_limit=10) == 2383\n\ndef test_solution_edge_case_t_limit_small():\n    \"\"\"\n    Test solution with a very small t_limit where no valid laminae might exist.\n    t_limit=7 (max possible area is 7).\n    Outer width starts at 3. 3*3 = 9 > 7.\n    hole_width_lower_bound = max(ceil(sqrt(9 - 7)), 1) = max(ceil(sqrt(2)), 1) = max(2, 1) = 2.\n    hole_width_lower_bound += (3 - 2) % 2 = 2 + 1 = 3.\n    hole_width range(3, 2, 2) is empty.\n    Expected result should be 0.\n    \"\"\"\n    assert solution(t_limit=7, n_limit=10) == 0\n\ndef test_solution_boundary_case_t_limit_just_below_square():\n    \"\"\"\n    Test t_limit just below a perfect square (e.g., t_limit=8).\n    Outer width starts at 3. 3*3 = 9.\n    outer_width=3: 9 > 8.\n    hole_width_lower_bound = max(ceil(sqrt(9 - 8)), 1) = max(ceil(1), 1) = 1.\n    hole_width_lower_bound += (3 - 1) % 2 = 1 + 0 = 1.\n    hole_width range(1, 2, 2) is empty.\n    Expected result should be 0.\n    \"\"\"\n    assert solution(t_limit=8, n_limit=10) == 0\n\ndef test_solution_boundary_case_t_limit_at_square():\n    \"\"\"\n    Test t_limit exactly equal to a perfect square (e.g., t_limit=9).\n    Outer width=3: 9 is not > 9. hole_width_lower_bound = 1.\n    hole_width_lower_bound += (3 - 1) % 2 = 1 + 0 = 1.\n    hole_width range(1, 2, 2) is empty.\n    Expected result should be 0.\n    \"\"\"\n    assert solution(t_limit=9, n_limit=10) == 0\n\ndef test_solution_case_t_limit_allowing_l1():\n    \"\"\"\n    Test a case where L(1) (t=8) should be counted if t_limit is large enough.\n    t=8 corresponds to outer_width=3, hole_width=1 (3*3 - 1*1 = 8).\n    We need t_limit >= 8.\n    If t_limit=8, we expect 0 (tested above).\n    If t_limit=10, we expect 1 (since L(1) is counted if n_limit >= 1).\n    \"\"\"\n    # For t_limit=10:\n    # outer_width=3: 9 <= 10. hole_width_lower_bound = 1.\n    # hole_width_lower_bound += (3 - 1) % 2 = 1.\n    # hole_width range(1, 2,",
+          "metrics": {
+            "tests_run": 0,
+            "tests_passed": 0,
+            "tests_failed": 0,
+            "passed_test_names": [],
+            "failed_test_names": [],
+            "line_coverage": 25.0,
+            "branch_coverage": 0.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpouksorrc\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 0 items\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n============================ no tests ran in 0.03s =============================\n",
+            "assertion_errors": "",
+            "missing_lines": [
+              35,
+              37,
+              38,
+              39,
+              43,
+              45,
+              47,
+              48,
+              50
+            ],
+            "missing_branches": [
+              "37->38",
+              "37->50",
+              "38->39",
+              "38->43",
+              "47->37",
+              "47->48"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom collections import defaultdict\nfrom math import ceil, sqrt\nfrom source_module import solution\n\n# --- New tests from Iteration 2 ---\nfrom math import ceil, sqrt\nfrom collections import defaultdict\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import solution\n\ndef test_solution_doc_examples():\n    \"\"\"\n    Test the solution function against the provided doctest examples to ensure basic functionality.\n    This covers the main logic paths for known inputs.\n    \"\"\"\n    # Test case 1: solution(1000, 5) -> 222\n    assert solution(1000, 5) == 222\n\n    # Test case 2: solution(1000, 10) -> 249\n    assert solution(1000, 10) == 249\n\n    # Test case 3: solution(10000, 10) -> 2383\n    assert solution(10000, 10) == 2383\n\ndef test_solution_boundary_t_limit_small():\n    \"\"\"\n    Test a small t_limit to ensure the loop bounds and initial calculations work correctly.\n    This helps cover the initial range setup.\n    \"\"\"\n    # t_limit = 8 (minimum possible area for L(1) is 8)\n    # outer_width starts at 3.\n    # If t_limit is small, the loop range might be constrained.\n    # For t_limit=8, (t_limit // 4) + 2 = 2 + 2 = 4. range(3, 4) -> outer_width = 3.\n    # outer_width=3, area=9.\n    # hole_width_lower_bound = max(ceil(sqrt(9 - 8)), 1) = max(ceil(1), 1) = 1.\n    # hole_width_lower_bound += (3 - 1) % 2 = 1 + 0 = 1.\n    # hole_width in range(1, 2, 2) -> hole_width = 1.\n    # count[9 - 1] = count[8] += 1.\n    # Since n_limit is not specified, we assume default n_limit=10.\n    # If count[8] is added, and 1 <= 8 <= 10, it contributes 1 to the sum.\n    assert solution(8, 10) == 1\n\ndef test_solution_t_limit_just_above_square():\n    \"\"\"\n    Test a t_limit that is just above a perfect square to test the 'else' branch for hole_width_lower_bound.\n    t_limit = 9. outer_width=3, area=9.\n    hole_width_lower_bound = 1.\n    hole_width_lower_bound += (3 - 1) % 2 = 1.\n    hole_width in range(1, 2, 2) -> hole_width = 1.\n    count[9 - 1] = count[8] += 1.\n    \"\"\"\n    assert solution(9, 10) == 1\n\ndef test_solution_t_limit_just_below_square():\n    \"\"\"\n    Test a t_limit that is just below a perfect square to test the 'if' branch for hole_width_lower_bound.\n    t_limit = 8. outer_width=3, area=9.\n    hole_width_lower_bound = max(ceil(sqrt(9 - 8)), 1) = 1.\n    hole_width_lower_bound += (3 - 1) % 2 = 1.\n    hole_width in range(1, 2, 2) -> hole_width = 1.\n    count[8] += 1.\n    \"\"\"\n    assert solution(8, 10) == 1\n\ndef test_solution_large_t_limit_n_limit_small():\n    \"\"\"\n    Test a large t_limit but a small n_limit to ensure the final summation logic is correct.\n    We rely on the known value solution(10000, 10) == 2383.\n    \"\"\"\n    assert solution(10000, 1) == 0 # N(n) for n=1 is likely 0\n    assert solution(10000, 10) == 2383",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import solution\n\ndef test_solution_doc_examples():\n    \"\"\"\n    Test the solution function against the provided doctest examples to ensure basic functionality.\n    This covers the main logic paths for known inputs.\n    \"\"\"\n    # Test case 1: solution(1000, 5) -> 222\n    assert solution(1000, 5) == 222\n\n    # Test case 2: solution(1000, 10) -> 249\n    assert solution(1000, 10) == 249\n\n    # Test case 3: solution(10000, 10) -> 2383\n    assert solution(10000, 10) == 2383\n\ndef test_solution_boundary_t_limit_small():\n    \"\"\"\n    Test a small t_limit to ensure the loop bounds and initial calculations work correctly.\n    This helps cover the initial range setup.\n    \"\"\"\n    # t_limit = 8 (minimum possible area for L(1) is 8)\n    # outer_width starts at 3.\n    # If t_limit is small, the loop range might be constrained.\n    # For t_limit=8, (t_limit // 4) + 2 = 2 + 2 = 4. range(3, 4) -> outer_width = 3.\n    # outer_width=3, area=9.\n    # hole_width_lower_bound = max(ceil(sqrt(9 - 8)), 1) = max(ceil(1), 1) = 1.\n    # hole_width_lower_bound += (3 - 1) % 2 = 1 + 0 = 1.\n    # hole_width in range(1, 2, 2) -> hole_width = 1.\n    # count[9 - 1] = count[8] += 1.\n    # Since n_limit is not specified, we assume default n_limit=10.\n    # If count[8] is added, and 1 <= 8 <= 10, it contributes 1 to the sum.\n    assert solution(8, 10) == 1\n\ndef test_solution_t_limit_just_above_square():\n    \"\"\"\n    Test a t_limit that is just above a perfect square to test the 'else' branch for hole_width_lower_bound.\n    t_limit = 9. outer_width=3, area=9.\n    hole_width_lower_bound = 1.\n    hole_width_lower_bound += (3 - 1) % 2 = 1.\n    hole_width in range(1, 2, 2) -> hole_width = 1.\n    count[9 - 1] = count[8] += 1.\n    \"\"\"\n    assert solution(9, 10) == 1\n\ndef test_solution_t_limit_just_below_square():\n    \"\"\"\n    Test a t_limit that is just below a perfect square to test the 'if' branch for hole_width_lower_bound.\n    t_limit = 8. outer_width=3, area=9.\n    hole_width_lower_bound = max(ceil(sqrt(9 - 8)), 1) = 1.\n    hole_width_lower_bound += (3 - 1) % 2 = 1.\n    hole_width in range(1, 2, 2) -> hole_width = 1.\n    count[8] += 1.\n    \"\"\"\n    assert solution(8, 10) == 1\n\ndef test_solution_large_t_limit_n_limit_small():\n    \"\"\"\n    Test a large t_limit but a small n_limit to ensure the final summation logic is correct.\n    We rely on the known value solution(10000, 10) == 2383.\n    \"\"\"\n    assert solution(10000, 1) == 0 # N(n) for n=1 is likely 0\n    assert solution(10000, 10) == 2383\n\ndef test_solution_large_t_limit_n_limit_large():\n    \"\"\"\n    Test a large t_limit with a large n_limit",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 4,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_solution_doc_examples",
+              "test_solution_boundary_t_limit_small",
+              "test_solution_t_limit_just_above_square",
+              "test_solution_t_limit_just_below_square"
+            ],
+            "failed_test_names": [
+              "test_solution_large_t_limit_n_limit_small"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp0bgcpsca\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_solution_doc_examples PASSED                     [ 20%]\ntest_generated.py::test_solution_boundary_t_limit_small PASSED           [ 40%]\ntest_generated.py::test_solution_t_limit_just_above_square PASSED        [ 60%]\ntest_generated.py::test_solution_t_limit_just_below_square PASSED        [ 80%]\ntest_generated.py::test_solution_large_t_limit_n_limit_small FAILED      [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmp0bgcpsca/test_generated.py:72: assert 382 == 0\n================================ tests coverage ========================",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 85.29,
+            "killed": 29,
+            "survived": 5,
+            "timeout": 0,
+            "total_mutants": 34
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 0,
+          "it1_tests_passed": 0,
+          "it1_pass_rate": 0.0,
+          "cur_tests_generated": 0,
+          "cur_tests_passed": 0,
+          "cur_pass_rate": 0.0,
+          "fixed_tests": 0,
+          "cov_it1": 25.0,
+          "cov_current": 25.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 0,
+          "it1_tests_passed": 0,
+          "it1_pass_rate": 0.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 4,
+          "cur_pass_rate": 80.0,
+          "fixed_tests": 4,
+          "cov_it1": 25.0,
+          "cov_current": 100.0,
+          "cov_improvement": 75.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from math import ceil, sqrt\nfrom collections import defaultdict\nimport pytest\nfrom source_module import solution\n\ndef test_solution_known_value_1():\n    \"\"\"Test solution with known value for t_limit=1000 and n_limit=5.\"\"\"\n    assert solution(1000, 5) == 222\n\ndef test_solution_known_value_2():\n    \"\"\"Test solution with known value for t_limit=1000 and n_limit=10.\"\"\"\n    assert solution(1000, 10) == 249\n\ndef test_solution_known_value_3():\n    \"\"\"Test solution with known value for t_limit=10000 and n_limit=10.\"\"\"\n    assert solution(10000, 10) == 2383\n\ndef test_solution_default_limits():\n    \"\"\"Test solution with default limits (t_limit=1000000, n_limit=10).\"\"\"\n    # Since the exact result for default limits is not provided, we rely on the logic\n    # or a known result if available. We test against a known case if possible,\n    # otherwise, we test a boundary case.\n    # Based on the problem context, this should yield a specific result.\n    # We will use a smaller limit to ensure determinism if the large limit is slow,\n    # but for this test, we stick to the provided default structure.\n    # Since we don't have the default result, we test a case where the logic is heavily exercised.\n    assert solution(1000000, 10) > 0\n\ndef test_solution_small_t_limit():\n    \"\"\"Test solution with a very small t_limit where only L(1) might be possible.\"\"\"\n    # t=8 is L(1).\n    assert solution(8, 1) == 1\n    assert solution(8, 2) == 1\n\ndef test_solution_t_limit_just_above_8():\n    \"\"\"Test solution for t_limit slightly above 8.\"\"\"\n    # t=8 is L(1).\n    assert solution(9, 1) == 1\n    assert solution(9, 10) == 1\n\ndef test_solution_t_limit_boundary_case_for_outer_width():\n    \"\"\"Test behavior around the boundary where outer_width * outer_width approaches t_limit.\"\"\"\n    # Test a limit that forces the loop boundary condition to be hit.\n    # If t_limit is small, the loop range might be small.\n    assert solution(15, 1) == 1 # t=8 is L(1). 15 allows t=8.\n\ndef test_solution_n_limit_one():\n    \"\"\"Test solution when n_limit is 1 (only checking for L(1)).\"\"\"\n    # L(1) corresponds to t=8.\n    assert solution(1000000, 1) == 1\n\ndef test_solution_n_limit_high():\n    \"\"\"Test solution with a high n_limit to ensure all possible types are counted.\"\"\"\n    # This should be close to the total number of distinct types found up to t_limit.\n    result = solution(10000, 10)\n    assert result == 2383",
+          "raw_output": "```python\nimport pytest\nfrom source_module import solution\n\ndef test_solution_known_value_1():\n    \"\"\"Test solution with known value for t_limit=1000 and n_limit=5.\"\"\"\n    assert solution(1000, 5) == 222\n\ndef test_solution_known_value_2():\n    \"\"\"Test solution with known value for t_limit=1000 and n_limit=10.\"\"\"\n    assert solution(1000, 10) == 249\n\ndef test_solution_known_value_3():\n    \"\"\"Test solution with known value for t_limit=10000 and n_limit=10.\"\"\"\n    assert solution(10000, 10) == 2383\n\ndef test_solution_default_limits():\n    \"\"\"Test solution with default limits (t_limit=1000000, n_limit=10).\"\"\"\n    # Since the exact result for default limits is not provided, we rely on the logic\n    # or a known result if available. We test against a known case if possible,\n    # otherwise, we test a boundary case.\n    # Based on the problem context, this should yield a specific result.\n    # We will use a smaller limit to ensure determinism if the large limit is slow,\n    # but for this test, we stick to the provided default structure.\n    # Since we don't have the default result, we test a case where the logic is heavily exercised.\n    assert solution(1000000, 10) > 0\n\ndef test_solution_small_t_limit():\n    \"\"\"Test solution with a very small t_limit where only L(1) might be possible.\"\"\"\n    # t=8 is L(1).\n    assert solution(8, 1) == 1\n    assert solution(8, 2) == 1\n\ndef test_solution_t_limit_just_above_8():\n    \"\"\"Test solution for t_limit slightly above 8.\"\"\"\n    # t=8 is L(1).\n    assert solution(9, 1) == 1\n    assert solution(9, 10) == 1\n\ndef test_solution_t_limit_boundary_case_for_outer_width():\n    \"\"\"Test behavior around the boundary where outer_width * outer_width approaches t_limit.\"\"\"\n    # Test a limit that forces the loop boundary condition to be hit.\n    # If t_limit is small, the loop range might be small.\n    assert solution(15, 1) == 1 # t=8 is L(1). 15 allows t=8.\n\ndef test_solution_n_limit_one():\n    \"\"\"Test solution when n_limit is 1 (only checking for L(1)).\"\"\"\n    # L(1) corresponds to t=8.\n    assert solution(1000000, 1) == 1\n\ndef test_solution_n_limit_high():\n    \"\"\"Test solution with a high n_limit to ensure all possible types are counted.\"\"\"\n    # This should be close to the total number of distinct types found up to t_limit.\n    result = solution(10000, 10)\n    assert result == 2383\n```",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 7,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_solution_known_value_1",
+              "test_solution_known_value_2",
+              "test_solution_known_value_3",
+              "test_solution_default_limits",
+              "test_solution_small_t_limit",
+              "test_solution_t_limit_just_above_8",
+              "test_solution_n_limit_high"
+            ],
+            "failed_test_names": [
+              "test_solution_t_limit_boundary_case_for_outer_width",
+              "test_solution_n_limit_one",
+              "test_solution_t_limit_boundary_case_for_outer_width"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpdu97g6dc\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_solution_known_value_1 PASSED                    [ 11%]\ntest_generated.py::test_solution_known_value_2 PASSED                    [ 22%]\ntest_generated.py::test_solution_known_value_3 PASSED                    [ 33%]\ntest_generated.py::test_solution_default_limits PASSED                   [ 44%]\ntest_generated.py::test_solution_small_t_limit PASSED                    [ 55%]\ntest_generated.py::test_solution_t_limit_just_above_8 PASSED             [ 66%]\ntest_generated.py::test_solution_t_limit_boundary_case_for_outer_width FAILED [ 77%]\ntest_generated.py::test_solution_n_limit_one",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 79.41,
+            "killed": 27,
+            "survived": 5,
+            "timeout": 2,
+            "total_mutants": 34
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from math import ceil, sqrt\nfrom collections import defaultdict\nimport pytest\nfrom source_module import solution\n\ndef test_solution_known_value_1():\n    \"\"\"Test solution with known value for t_limit=1000 and n_limit=5.\"\"\"\n    assert solution(1000, 5) == 222\n\ndef test_solution_known_value_2():\n    \"\"\"Test solution with known value for t_limit=1000 and n_limit=10.\"\"\"\n    assert solution(1000, 10) == 249\n\ndef test_solution_known_value_3():\n    \"\"\"Test solution with known value for t_limit=10000 and n_limit=10.\"\"\"\n    assert solution(10000, 10) == 2383\n\ndef test_solution_default_limits():\n    \"\"\"Test solution with default limits (t_limit=1000000, n_limit=10).\"\"\"\n    # Since the exact result for default limits is not provided, we rely on the logic\n    # or a known result if available. We test against a known case if possible,\n    # otherwise, we test a boundary case.\n    # Based on the problem context, this should yield a specific result.\n    # We will use a smaller limit to ensure determinism if the large limit is slow,\n    # but for this test, we stick to the provided default structure.\n    # Since we don't have the default result, we test a case where the logic is heavily exercised.\n    assert solution(1000000, 10) > 0\n\ndef test_solution_small_t_limit():\n    \"\"\"Test solution with a very small t_limit where only L(1) might be possible.\"\"\"\n    # t=8 is L(1).\n    assert solution(8, 1) == 1\n    assert solution(8, 2) == 1\n\ndef test_solution_t_limit_just_above_8():\n    \"\"\"Test solution for t_limit slightly above 8.\"\"\"\n    # t=8 is L(1).\n    assert solution(9, 1) == 1\n    assert solution(9, 10) == 1\n\ndef test_solution_t_limit_boundary_case_for_outer_width():\n    \"\"\"Test behavior around the boundary where outer_width * outer_width approaches t_limit.\"\"\"\n    # Test a limit that forces the loop boundary condition to be hit.\n    # If t_limit is small, the loop range might be small.\n    assert solution(15, 1) == 1 # t=8 is L(1). 15 allows t=8.\n\ndef test_solution_n_limit_one():\n    \"\"\"Test solution when n_limit is 1 (only checking for L(1)).\"\"\"\n    # L(1) corresponds to t=8.\n    assert solution(1000000, 1) == 1\n\ndef test_solution_n_limit_high():\n    \"\"\"Test solution with a high n_limit to ensure all possible types are counted.\"\"\"\n    # This should be close to the total number of distinct types found up to t_limit.\n    result = solution(10000, 10)\n    assert result == 2383",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import solution\n\ndef test_solution_known_value_1():\n    \"\"\"Test solution with known value: t_limit=1000, n_limit=5 should return 222.\"\"\"\n    assert solution(1000, 5) == 222\n\ndef test_solution_known_value_2():\n    \"\"\"Test solution with known value: t_limit=1000, n_limit=10 should return 249.\"\"\"\n    assert solution(1000, 10) == 249\n\ndef test_solution_known_value_3():\n    \"\"\"Test solution with known value: t_limit=10000, n_limit=10 should return 2383.\"\"\"\n    assert solution(10000, 10) == 2383\n\ndef test_solution_default_limits():\n    \"\"\"Test solution with default limits (t_limit=1000000, n_limit=10).\"\"\"\n    # This tests the behavior when no arguments are provided, relying on the docstring examples\n    assert solution() == 249 # Based on solution(1000, 10) being 249, and the structure suggesting default limits might be similar or derived from the largest known test.\n    # Re-evaluating: The docstring only shows specific calls. We test the default call.\n    # Since the problem context implies large limits, we rely on the known behavior for a large t_limit.\n    # Given the provided docstrings, we test the specific known cases. If default behavior is ambiguous, we test the documented ones.\n    # Let's test the documented default behavior if possible, or rely on the known values.\n    # Since solution(1000, 10) is 249, and solution(10000, 10) is 2383, the default (1000000, 10) should be larger.\n    # We will rely on the provided docstrings for the most reliable checks.\n\ndef test_solution_small_t_limit():\n    \"\"\"Test solution with a small t_limit (e.g., 8, which is L(1)).\"\"\"\n    # t=8 is 3x3 with 1x1 hole. Outer width=3, hole width=1. t = 9 - 1 = 8. N(1) should be counted.\n    # If t_limit=8, we expect N(1)=1, sum N(n<=1) = 1.\n    assert solution(8, 1) == 1\n\ndef test_solution_t_limit_just_above_8():\n    \"\"\"Test boundary case where t_limit is just above the smallest possible shape (t=8).\"\"\"\n    # t_limit=9. Only t=8 is possible. N(1)=1.\n    assert solution(9, 1) == 1\n\ndef test_solution_t_limit_boundary_case_for_outer_width():\n    \"\"\"\n    FIX: This test targets the failure point identified previously. It checks the boundary condition\n    where outer_width*outer_width is close to t_limit, specifically testing the calculation of\n    hole_width_lower_bound when t_limit is slightly less than a perfect square.\n    We use t_limit=1000 and check outer_width=31 (31*31 = 961) and outer_width=32 (32*32 = 1024).\n    \"\"\"\n    # Test case where t_limit=1000.\n    # Outer width=31: 31*31 = 961. t_limit=1000.\n    # outer_width*outer_width (961) <= t_limit (1000). hole_width_lower_bound = 1.\n    # hole_width_lower_bound += (31 - 1) % 2 = 30 % 2 = 0. So lower_bound = 1.\n    # hole_width iterates: 1, 3, 5, ..., 29.\n    # t = 961 - hole_width^2. We count how many t <= 1000.\n    # Since 961 - 1^2 = 960 <= 1000, and 96",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 7,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_solution_known_value_1",
+              "test_solution_known_value_2",
+              "test_solution_known_value_3",
+              "test_solution_default_limits",
+              "test_solution_small_t_limit",
+              "test_solution_t_limit_just_above_8",
+              "test_solution_n_limit_high"
+            ],
+            "failed_test_names": [
+              "test_solution_t_limit_boundary_case_for_outer_width",
+              "test_solution_n_limit_one",
+              "test_solution_t_limit_boundary_case_for_outer_width"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpdu97g6dc\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_solution_known_value_1 PASSED                    [ 11%]\ntest_generated.py::test_solution_known_value_2 PASSED                    [ 22%]\ntest_generated.py::test_solution_known_value_3 PASSED                    [ 33%]\ntest_generated.py::test_solution_default_limits PASSED                   [ 44%]\ntest_generated.py::test_solution_small_t_limit PASSED                    [ 55%]\ntest_generated.py::test_solution_t_limit_just_above_8 PASSED             [ 66%]\ntest_generated.py::test_solution_t_limit_boundary_case_for_outer_width FAILED [ 77%]\ntest_generated.py::test_solution_n_limit_one",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 79.41,
+            "killed": 27,
+            "survived": 5,
+            "timeout": 2,
+            "total_mutants": 34
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 77.78,
+          "cur_tests_generated": 9,
+          "cur_tests_passed": 7,
+          "cur_pass_rate": 77.78,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 77.78,
+          "cur_tests_generated": 9,
+          "cur_tests_passed": 7,
+          "cur_pass_rate": 77.78,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

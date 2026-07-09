@@ -1,0 +1,260 @@
+{
+  "code_id": "3497a512-485e-4df3-9dad-0e081857718a",
+  "source_code": "\"\"\"\nCalculate the rank of a matrix.\n\nSee: https://en.wikipedia.org/wiki/Rank_(linear_algebra)\n\"\"\"\n\n\ndef rank_of_matrix(matrix: list[list[int | float]]) -> int:\n    \"\"\"\n    Finds the rank of a matrix.\n\n    Args:\n        `matrix`: The matrix as a list of lists.\n\n    Returns:\n        The rank of the matrix.\n\n    Example:\n\n    >>> matrix1 = [[1, 2, 3],\n    ...            [4, 5, 6],\n    ...            [7, 8, 9]]\n    >>> rank_of_matrix(matrix1)\n    2\n    >>> matrix2 = [[1, 0, 0],\n    ...            [0, 1, 0],\n    ...            [0, 0, 0]]\n    >>> rank_of_matrix(matrix2)\n    2\n    >>> matrix3 = [[1, 2, 3, 4],\n    ...            [5, 6, 7, 8],\n    ...            [9, 10, 11, 12]]\n    >>> rank_of_matrix(matrix3)\n    2\n    >>> rank_of_matrix([[2,3,-1,-1],\n    ...                [1,-1,-2,4],\n    ...                [3,1,3,-2],\n    ...                [6,3,0,-7]])\n    4\n    >>> rank_of_matrix([[2,1,-3,-6],\n    ...                [3,-3,1,2],\n    ...                [1,1,1,2]])\n    3\n    >>> rank_of_matrix([[2,-1,0],\n    ...                [1,3,4],\n    ...                [4,1,-3]])\n    3\n    >>> rank_of_matrix([[3,2,1],\n    ...                [-6,-4,-2]])\n    1\n    >>> rank_of_matrix([[],[]])\n    0\n    >>> rank_of_matrix([[1]])\n    1\n    >>> rank_of_matrix([[]])\n    0\n    \"\"\"\n\n    rows = len(matrix)\n    columns = len(matrix[0])\n    rank = min(rows, columns)\n\n    for row in range(rank):\n        # Check if diagonal element is not zero\n        if matrix[row][row] != 0:\n            # Eliminate all the elements below the diagonal\n            for col in range(row + 1, rows):\n                multiplier = matrix[col][row] / matrix[row][row]\n                for i in range(row, columns):\n                    matrix[col][i] -= multiplier * matrix[row][i]\n        else:\n            # Find a non-zero diagonal element to swap rows\n            reduce = True\n            for i in range(row + 1, rows):\n                if matrix[i][row] != 0:\n                    matrix[row], matrix[i] = matrix[i], matrix[row]\n                    reduce = False\n                    break\n            if reduce:\n                rank -= 1\n                for i in range(rows):\n                    matrix[i][row] = matrix[i][rank]\n\n            # Reduce the row pointer by one to stay on the same row\n            row -= 1\n\n    return rank",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import rank_of_matrix\n\ndef test_rank_of_matrix_example_1():\n    \"\"\"Tests the rank calculation for matrix1 from the docstring.\"\"\"\n    matrix1 = [[1, 2, 3],\n               [4, 5, 6],\n               [7, 8, 9]]\n    assert rank_of_matrix(matrix1) == 2\n\ndef test_rank_of_matrix_example_2_identity_like():\n    \"\"\"Tests the rank calculation for matrix2 (diagonal structure).\"\"\"\n    matrix2 = [[1, 0, 0],\n               [0, 1, 0],\n               [0, 0, 0]]\n    assert rank_of_matrix(matrix2) == 2\n\ndef test_rank_of_matrix_example_3_tall_and_thin():\n    \"\"\"Tests the rank calculation for matrix3 (3x4 matrix).\"\"\"\n    matrix3 = [[1, 2, 3, 4],\n               [5, 6, 7, 8],\n               [9, 10, 11, 12]]\n    assert rank_of_matrix(matrix3) == 2\n\ndef test_rank_of_matrix_example_4_full_rank_4x4():\n    \"\"\"Tests the rank calculation for a 4x4 matrix expected to have rank 4.\"\"\"\n    matrix4 = [[2, 3, -1, -1],\n               [1, -1, -2, 4],\n               [3, 1, 3, -2],\n               [6, 3, 0, -7]]\n    assert rank_of_matrix(matrix4) == 4\n\ndef test_rank_of_matrix_example_5_rank_3_4x4():\n    \"\"\"Tests the rank calculation for a 3x4 matrix expected to have rank 3.\"\"\"\n    matrix5 = [[2, 1, -3, -6],\n               [3, -3, 1, 2],\n               [1, 1, 1, 2]]\n    assert rank_of_matrix(matrix5) == 3\n\ndef test_rank_of_matrix_example_6_rank_3x3():\n    \"\"\"Tests the rank calculation for a 3x3 matrix expected to have rank 3.\"\"\"\n    matrix6 = [[2, -1, 0],\n               [1, 3, 4],\n               [4, 1, -3]]\n    assert rank_of_matrix(matrix6) == 3\n\ndef test_rank_of_matrix_example_7_rank_1_2x3():\n    \"\"\"Tests the rank calculation for a 2x3 matrix expected to have rank 1.\"\"\"\n    matrix7 = [[3, 2, 1],\n               [-6, -4, -2]]\n    assert rank_of_matrix(matrix7) == 1\n\ndef test_rank_of_matrix_edge_case_empty_rows_and_cols():\n    \"\"\"Tests the rank calculation for a matrix containing empty rows.\"\"\"\n    matrix_empty_rows = [[], []]\n    assert rank_of_matrix(matrix_empty_rows) == 0\n\ndef test_rank_of_matrix_edge_case_single_row_empty():\n    \"\"\"Tests the rank calculation for a matrix with one empty row.\"\"\"\n    matrix_single_row_empty = [[]]\n    assert rank_of_matrix(matrix_single_row_empty) == 0\n\ndef test_rank_of_matrix_edge_case_single_row_one_element():\n    \"\"\"Tests the rank calculation for a 1x1 matrix.\"\"\"\n    matrix_1x1 = [[1]]\n    assert rank_of_matrix(matrix_1x1) == 1\n\ndef test_rank_of_matrix_edge_case_empty_matrix_list():\n    \"\"\"Tests the rank calculation for an empty list of rows (should handle gracefully if possible, though input structure implies at least one row if not [[]]).\"\"\"\n    # Based on docstring: rank_of_matrix([[]]) == 0. If input is [], len(matrix) will be 0, leading to IndexError if not handled.\n    # The code handles matrix=[[]] correctly (rows=1, columns=0, rank=0).\n    # Testing an empty list [] explicitly:\n    with pytest.raises(IndexError):\n        rank_of_matrix([])",
+          "raw_output": "```python\nimport pytest\nfrom source_module import rank_of_matrix\n\ndef test_rank_of_matrix_example_1():\n    \"\"\"Tests the rank calculation for matrix1 from the docstring.\"\"\"\n    matrix1 = [[1, 2, 3],\n               [4, 5, 6],\n               [7, 8, 9]]\n    assert rank_of_matrix(matrix1) == 2\n\ndef test_rank_of_matrix_example_2_identity_like():\n    \"\"\"Tests the rank calculation for matrix2 (diagonal structure).\"\"\"\n    matrix2 = [[1, 0, 0],\n               [0, 1, 0],\n               [0, 0, 0]]\n    assert rank_of_matrix(matrix2) == 2\n\ndef test_rank_of_matrix_example_3_tall_and_thin():\n    \"\"\"Tests the rank calculation for matrix3 (3x4 matrix).\"\"\"\n    matrix3 = [[1, 2, 3, 4],\n               [5, 6, 7, 8],\n               [9, 10, 11, 12]]\n    assert rank_of_matrix(matrix3) == 2\n\ndef test_rank_of_matrix_example_4_full_rank_4x4():\n    \"\"\"Tests the rank calculation for a 4x4 matrix expected to have rank 4.\"\"\"\n    matrix4 = [[2, 3, -1, -1],\n               [1, -1, -2, 4],\n               [3, 1, 3, -2],\n               [6, 3, 0, -7]]\n    assert rank_of_matrix(matrix4) == 4\n\ndef test_rank_of_matrix_example_5_rank_3_4x4():\n    \"\"\"Tests the rank calculation for a 3x4 matrix expected to have rank 3.\"\"\"\n    matrix5 = [[2, 1, -3, -6],\n               [3, -3, 1, 2],\n               [1, 1, 1, 2]]\n    assert rank_of_matrix(matrix5) == 3\n\ndef test_rank_of_matrix_example_6_rank_3x3():\n    \"\"\"Tests the rank calculation for a 3x3 matrix expected to have rank 3.\"\"\"\n    matrix6 = [[2, -1, 0],\n               [1, 3, 4],\n               [4, 1, -3]]\n    assert rank_of_matrix(matrix6) == 3\n\ndef test_rank_of_matrix_example_7_rank_1_2x3():\n    \"\"\"Tests the rank calculation for a 2x3 matrix expected to have rank 1.\"\"\"\n    matrix7 = [[3, 2, 1],\n               [-6, -4, -2]]\n    assert rank_of_matrix(matrix7) == 1\n\ndef test_rank_of_matrix_edge_case_empty_rows_and_cols():\n    \"\"\"Tests the rank calculation for a matrix containing empty rows.\"\"\"\n    matrix_empty_rows = [[], []]\n    assert rank_of_matrix(matrix_empty_rows) == 0\n\ndef test_rank_of_matrix_edge_case_single_row_empty():\n    \"\"\"Tests the rank calculation for a matrix with one empty row.\"\"\"\n    matrix_single_row_empty = [[]]\n    assert rank_of_matrix(matrix_single_row_empty) == 0\n\ndef test_rank_of_matrix_edge_case_single_row_one_element():\n    \"\"\"Tests the rank calculation for a 1x1 matrix.\"\"\"\n    matrix_1x1 = [[1]]\n    assert rank_of_matrix(matrix_1x1) == 1\n\ndef test_rank_of_matrix_edge_case_empty_matrix_list():\n    \"\"\"Tests the rank calculation for an empty list of rows (should handle gracefully if possible, though input structure implies at least one row if not [[]]).\"\"\"\n    # Based on docstring: rank_of_matrix([[]]) == 0. If input is [], len(matrix) will be 0, leading to IndexError if not handled.\n    # The code handles matrix=[[]] correctly (rows=1, columns=0, rank=0).\n    # Testing an empty list [] explicitly:\n    with pytest.raises(IndexError):\n        rank_of_matrix([])\n\ndef test",
+          "metrics": {
+            "tests_run": 11,
+            "tests_passed": 11,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_rank_of_matrix_example_1",
+              "test_rank_of_matrix_example_2_identity_like",
+              "test_rank_of_matrix_example_3_tall_and_thin",
+              "test_rank_of_matrix_example_4_full_rank_4x4",
+              "test_rank_of_matrix_example_5_rank_3_4x4",
+              "test_rank_of_matrix_example_6_rank_3x3",
+              "test_rank_of_matrix_example_7_rank_1_2x3",
+              "test_rank_of_matrix_edge_case_empty_rows_and_cols",
+              "test_rank_of_matrix_edge_case_single_row_empty",
+              "test_rank_of_matrix_edge_case_single_row_one_element",
+              "test_rank_of_matrix_edge_case_empty_matrix_list"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 81.82,
+            "branch_coverage": 75.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp7ni82a_n\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 11 items\n\ntest_generated.py::test_rank_of_matrix_example_1 PASSED                  [  9%]\ntest_generated.py::test_rank_of_matrix_example_2_identity_like PASSED    [ 18%]\ntest_generated.py::test_rank_of_matrix_example_3_tall_and_thin PASSED    [ 27%]\ntest_generated.py::test_rank_of_matrix_example_4_full_rank_4x4 PASSED    [ 36%]\ntest_generated.py::test_rank_of_matrix_example_5_rank_3_4x4 PASSED       [ 45%]\ntest_generated.py::test_rank_of_matrix_example_6_rank_3x3 PASSED         [ 54%]\ntest_generated.py::test_rank_of_matrix_example_7_rank_1_2x3 PASSED       [ 63%]\ntest_generated.py::test_rank_of_matrix_edge_case",
+            "assertion_errors": "",
+            "missing_lines": [
+              75,
+              76,
+              77,
+              78
+            ],
+            "missing_branches": [
+              "74->75",
+              "75->74",
+              "75->76",
+              "79->85"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 63.33,
+            "killed": 19,
+            "survived": 11,
+            "timeout": 0,
+            "total_mutants": 30
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import rank_of_matrix\n\ndef test_rank_of_matrix_example_1():\n    \"\"\"Tests the rank calculation for matrix1 from the docstring.\"\"\"\n    matrix1 = [[1, 2, 3],\n               [4, 5, 6],\n               [7, 8, 9]]\n    assert rank_of_matrix(matrix1) == 2\n\ndef test_rank_of_matrix_example_2_identity_like():\n    \"\"\"Tests the rank calculation for matrix2 (diagonal structure).\"\"\"\n    matrix2 = [[1, 0, 0],\n               [0, 1, 0],\n               [0, 0, 0]]\n    assert rank_of_matrix(matrix2) == 2\n\ndef test_rank_of_matrix_example_3_tall_and_thin():\n    \"\"\"Tests the rank calculation for matrix3 (3x4 matrix).\"\"\"\n    matrix3 = [[1, 2, 3, 4],\n               [5, 6, 7, 8],\n               [9, 10, 11, 12]]\n    assert rank_of_matrix(matrix3) == 2\n\ndef test_rank_of_matrix_example_4_full_rank_4x4():\n    \"\"\"Tests the rank calculation for a 4x4 matrix expected to have rank 4.\"\"\"\n    matrix4 = [[2, 3, -1, -1],\n               [1, -1, -2, 4],\n               [3, 1, 3, -2],\n               [6, 3, 0, -7]]\n    assert rank_of_matrix(matrix4) == 4\n\ndef test_rank_of_matrix_example_5_rank_3_4x4():\n    \"\"\"Tests the rank calculation for a 3x4 matrix expected to have rank 3.\"\"\"\n    matrix5 = [[2, 1, -3, -6],\n               [3, -3, 1, 2],\n               [1, 1, 1, 2]]\n    assert rank_of_matrix(matrix5) == 3\n\ndef test_rank_of_matrix_example_6_rank_3x3():\n    \"\"\"Tests the rank calculation for a 3x3 matrix expected to have rank 3.\"\"\"\n    matrix6 = [[2, -1, 0],\n               [1, 3, 4],\n               [4, 1, -3]]\n    assert rank_of_matrix(matrix6) == 3\n\ndef test_rank_of_matrix_example_7_rank_1_2x3():\n    \"\"\"Tests the rank calculation for a 2x3 matrix expected to have rank 1.\"\"\"\n    matrix7 = [[3, 2, 1],\n               [-6, -4, -2]]\n    assert rank_of_matrix(matrix7) == 1\n\ndef test_rank_of_matrix_edge_case_empty_rows_and_cols():\n    \"\"\"Tests the rank calculation for a matrix containing empty rows.\"\"\"\n    matrix_empty_rows = [[], []]\n    assert rank_of_matrix(matrix_empty_rows) == 0\n\ndef test_rank_of_matrix_edge_case_single_row_empty():\n    \"\"\"Tests the rank calculation for a matrix with one empty row.\"\"\"\n    matrix_single_row_empty = [[]]\n    assert rank_of_matrix(matrix_single_row_empty) == 0\n\ndef test_rank_of_matrix_edge_case_single_row_one_element():\n    \"\"\"Tests the rank calculation for a 1x1 matrix.\"\"\"\n    matrix_1x1 = [[1]]\n    assert rank_of_matrix(matrix_1x1) == 1\n\ndef test_rank_of_matrix_edge_case_empty_matrix_list():\n    \"\"\"Tests the rank calculation for an empty list of rows (should handle gracefully if possible, though input structure implies at least one row if not [[]]).\"\"\"\n    # Based on docstring: rank_of_matrix([[]]) == 0. If input is [], len(matrix) will be 0, leading to IndexError if not handled.\n    # The code handles matrix=[[]] correctly (rows=1, columns=0, rank=0).\n    # Testing an empty list [] explicitly:\n    with pytest.raises(IndexError):\n        rank_of_matrix([])\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import rank_of_matrix\n\ndef test_rank_of_matrix_doc_examples():\n    \"\"\"\n    Tests the rank_of_matrix function against all provided doctest examples\n    to ensure core functionality is correct.\n    \"\"\"\n    # Example 1: 3x3 matrix, rank 2\n    matrix1 = [[1, 2, 3],\n               [4, 5, 6],\n               [7, 8, 9]]\n    assert rank_of_matrix(matrix1) == 2\n\n    # Example 2: 3x3 matrix, rank 2 (Identity-like)\n    matrix2 = [[1, 0, 0],\n               [0, 1, 0],\n               [0, 0, 0]]\n    assert rank_of_matrix(matrix2) == 2\n\n    # Example 3: 3x4 matrix, rank 2\n    matrix3 = [[1, 2, 3, 4],\n               [5, 6, 7, 8],\n               [9, 10, 11, 12]]\n    assert rank_of_matrix(matrix3) == 2\n\n    # Example 4: 4x4 matrix, full rank 4\n    matrix4 = [[2, 3, -1, -1],\n               [1, -1, -2, 4],\n               [3, 1, 3, -2],\n               [6, 3, 0, -7]]\n    assert rank_of_matrix(matrix4) == 4\n\n    # Example 5: 3x4 matrix, rank 3\n    matrix5 = [[2, 1, -3, -6],\n               [3, -3, 1, 2],\n               [1, 1, 1, 2]]\n    assert rank_of_matrix(matrix5) == 3\n\n    # Example 6: 3x2 matrix, rank 3 (min(rows, cols) = 2, but rank is 3? Wait, doc says 1)\n    # Re-checking doc: rank_of_matrix([[3,2,1], [-6,-4,-2]]) -> 1 (2x3 matrix)\n    matrix6 = [[3, 2, 1],\n               [-6, -4, -2]]\n    assert rank_of_matrix(matrix6) == 1\n\n    # Edge Case: Empty matrix structure\n    assert rank_of_matrix([[], []]) == 0\n\n    # Edge Case: 1x1 matrix\n    assert rank_of_matrix([[1]]) == 1\n\n    # Edge Case: Matrix with empty rows\n    assert rank_of_matrix([[]]) == 0\n\ndef test_rank_of_matrix_zero_diagonal_path():\n    \"\"\"\n    FIX: Test the path where matrix[row][row] is 0, forcing row swapping or rank reduction.\n    This targets the 'else' block inside the main loop (lines 74-78).\n    We use a matrix where the diagonal element is zero initially.\n    \"\"\"\n    # Setup a 2x2 matrix where the diagonal is 0, forcing a swap or rank reduction.\n    # If matrix[0][0] is 0, it should try to swap row 0 with row 1 if matrix[1][0] is non-zero.\n    matrix = [[0, 1],\n              [1, 1]]\n    # Initial rank is min(2, 2) = 2.\n    # Row 0: matrix[0][0] == 0. Check below: matrix[1][0] = 1 (non-zero).\n    # Swap row 0 and 1: matrix becomes [[1, 1], [0, 1]]. reduce = False.\n    # Loop continues for row=0 (which is now effectively row 1's original position).\n    # The logic seems complex here, but we test the branch execution.\n    # Based on the code: row is decremented to -1, loop terminates. Rank remains 2.\n    assert rank_of_matrix(matrix) == 2",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import rank_of_matrix\n\ndef test_rank_of_matrix_doc_examples():\n    \"\"\"\n    Tests the rank_of_matrix function against all provided doctest examples\n    to ensure core functionality is correct.\n    \"\"\"\n    # Example 1: 3x3 matrix, rank 2\n    matrix1 = [[1, 2, 3],\n               [4, 5, 6],\n               [7, 8, 9]]\n    assert rank_of_matrix(matrix1) == 2\n\n    # Example 2: 3x3 matrix, rank 2 (Identity-like)\n    matrix2 = [[1, 0, 0],\n               [0, 1, 0],\n               [0, 0, 0]]\n    assert rank_of_matrix(matrix2) == 2\n\n    # Example 3: 3x4 matrix, rank 2\n    matrix3 = [[1, 2, 3, 4],\n               [5, 6, 7, 8],\n               [9, 10, 11, 12]]\n    assert rank_of_matrix(matrix3) == 2\n\n    # Example 4: 4x4 matrix, full rank 4\n    matrix4 = [[2, 3, -1, -1],\n               [1, -1, -2, 4],\n               [3, 1, 3, -2],\n               [6, 3, 0, -7]]\n    assert rank_of_matrix(matrix4) == 4\n\n    # Example 5: 3x4 matrix, rank 3\n    matrix5 = [[2, 1, -3, -6],\n               [3, -3, 1, 2],\n               [1, 1, 1, 2]]\n    assert rank_of_matrix(matrix5) == 3\n\n    # Example 6: 3x2 matrix, rank 3 (min(rows, cols) = 2, but rank is 3? Wait, doc says 1)\n    # Re-checking doc: rank_of_matrix([[3,2,1], [-6,-4,-2]]) -> 1 (2x3 matrix)\n    matrix6 = [[3, 2, 1],\n               [-6, -4, -2]]\n    assert rank_of_matrix(matrix6) == 1\n\n    # Edge Case: Empty matrix structure\n    assert rank_of_matrix([[], []]) == 0\n\n    # Edge Case: 1x1 matrix\n    assert rank_of_matrix([[1]]) == 1\n\n    # Edge Case: Matrix with empty rows\n    assert rank_of_matrix([[]]) == 0\n\ndef test_rank_of_matrix_zero_diagonal_path():\n    \"\"\"\n    FIX: Test the path where matrix[row][row] is 0, forcing row swapping or rank reduction.\n    This targets the 'else' block inside the main loop (lines 74-78).\n    We use a matrix where the diagonal element is zero initially.\n    \"\"\"\n    # Setup a 2x2 matrix where the diagonal is 0, forcing a swap or rank reduction.\n    # If matrix[0][0] is 0, it should try to swap row 0 with row 1 if matrix[1][0] is non-zero.\n    matrix = [[0, 1],\n              [1, 1]]\n    # Initial rank is min(2, 2) = 2.\n    # Row 0: matrix[0][0] == 0. Check below: matrix[1][0] = 1 (non-zero).\n    # Swap row 0 and 1: matrix becomes [[1, 1], [0, 1]]. reduce = False.\n    # Loop continues for row=0 (which is now effectively row 1's original position).\n    # The logic seems complex here, but we test the branch execution.\n    # Based on the code: row is decremented to -1, loop terminates. Rank remains 2.\n    assert rank_of_matrix(matrix) == 2\n\ndef test_rank_of_matrix_zero_diagonal_no_swap_path():\n    \"\"\"\n    FIX: Test the path where matrix[row][row] is 0, but no non-zero element is found below it,\n    forcing rank reduction and row replacement (lines ",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 13,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_rank_of_matrix_example_1",
+              "test_rank_of_matrix_example_2_identity_like",
+              "test_rank_of_matrix_example_3_tall_and_thin",
+              "test_rank_of_matrix_example_4_full_rank_4x4",
+              "test_rank_of_matrix_example_5_rank_3_4x4",
+              "test_rank_of_matrix_example_6_rank_3x3",
+              "test_rank_of_matrix_example_7_rank_1_2x3",
+              "test_rank_of_matrix_edge_case_empty_rows_and_cols",
+              "test_rank_of_matrix_edge_case_single_row_empty",
+              "test_rank_of_matrix_edge_case_single_row_one_element",
+              "test_rank_of_matrix_edge_case_empty_matrix_list",
+              "test_rank_of_matrix_doc_examples",
+              "test_rank_of_matrix_zero_diagonal_path"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 93.75,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpbj5sy5jh\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_rank_of_matrix_example_1 PASSED                  [  7%]\ntest_generated.py::test_rank_of_matrix_example_2_identity_like PASSED    [ 15%]\ntest_generated.py::test_rank_of_matrix_example_3_tall_and_thin PASSED    [ 23%]\ntest_generated.py::test_rank_of_matrix_example_4_full_rank_4x4 PASSED    [ 30%]\ntest_generated.py::test_rank_of_matrix_example_5_rank_3_4x4 PASSED       [ 38%]\ntest_generated.py::test_rank_of_matrix_example_6_rank_3x3 PASSED         [ 46%]\ntest_generated.py::test_rank_of_matrix_example_7_rank_1_2x3 PASSED       [ 53%]\ntest_generated.py::test_rank_of_matrix_edge_case",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [
+              "75->74"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 80.0,
+            "killed": 24,
+            "survived": 6,
+            "timeout": 0,
+            "total_mutants": 30
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 11,
+          "it1_tests_passed": 11,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 11,
+          "cur_tests_passed": 11,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 81.82,
+          "cov_current": 81.82,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 11,
+          "it1_tests_passed": 11,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 13,
+          "cur_tests_passed": 13,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 2,
+          "cov_it1": 81.82,
+          "cov_current": 100.0,
+          "cov_improvement": 18.18
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import rank_of_matrix\n\ndef test_rank_of_matrix_example_1():\n    \"\"\"Tests the rank calculation for matrix1 from documentation.\"\"\"\n    matrix1 = [[1, 2, 3],\n               [4, 5, 6],\n               [7, 8, 9]]\n    assert rank_of_matrix(matrix1) == 2\n\ndef test_rank_of_matrix_example_2_identity_like():\n    \"\"\"Tests the rank calculation for matrix2 from documentation.\"\"\"\n    matrix2 = [[1, 0, 0],\n               [0, 1, 0],\n               [0, 0, 0]]\n    assert rank_of_matrix(matrix2) == 2\n\ndef test_rank_of_matrix_example_3_rectangular():\n    \"\"\"Tests the rank calculation for matrix3 from documentation.\"\"\"\n    matrix3 = [[1, 2, 3, 4],\n               [5, 6, 7, 8],\n               [9, 10, 11, 12]]\n    assert rank_of_matrix(matrix3) == 2\n\ndef test_rank_of_matrix_example_4_full_rank():\n    \"\"\"Tests the rank calculation for a 4x4 matrix expected to have rank 4.\"\"\"\n    matrix4 = [[2, 3, -1, -1],\n               [1, -1, -2, 4],\n               [3, 1, 3, -2],\n               [6, 3, 0, -7]]\n    assert rank_of_matrix(matrix4) == 4\n\ndef test_rank_of_matrix_example_5_rank_3():\n    \"\"\"Tests the rank calculation for a 3x4 matrix expected to have rank 3.\"\"\"\n    matrix5 = [[2, 1, -3, -6],\n               [3, -3, 1, 2],\n               [1, 1, 1, 2]]\n    assert rank_of_matrix(matrix5) == 3\n\ndef test_rank_of_matrix_example_6_rank_3_2x3():\n    \"\"\"Tests the rank calculation for a 3x3 matrix expected to have rank 3.\"\"\"\n    matrix6 = [[2, -1, 0],\n               [1, 3, 4],\n               [4, 1, -3]]\n    assert rank_of_matrix(matrix6) == 3\n\ndef test_rank_of_matrix_example_7_rank_1():\n    \"\"\"Tests the rank calculation for a 2x3 matrix expected to have rank 1.\"\"\"\n    matrix7 = [[3, 2, 1],\n               [-6, -4, -2]]\n    assert rank_of_matrix(matrix7) == 1\n\ndef test_rank_of_matrix_edge_case_empty_rows_and_cols():\n    \"\"\"Tests the rank calculation for a matrix with empty rows and columns.\"\"\"\n    matrix_empty = [[], []]\n    assert rank_of_matrix(matrix_empty) == 0\n\ndef test_rank_of_matrix_edge_case_single_element():\n    \"\"\"Tests the rank calculation for a 1x1 matrix.\"\"\"\n    matrix_single = [[1]]\n    assert rank_of_matrix(matrix_single) == 1\n\ndef test_rank_of_matrix_edge_case_empty_matrix_list():\n    \"\"\"Tests the rank calculation for a matrix represented by [[]] (1 row, 0 columns).\"\"\"\n    matrix_empty_row = [[]]\n    assert rank_of_matrix(matrix_empty_row) == 0\n\ndef test_rank_of_matrix_edge_case_empty_matrix_list_only_empty():\n    \"\"\"Tests the rank calculation for a matrix represented by [[]] where the inner list is empty.\"\"\"\n    # Based on documentation: rank_of_matrix([[]]) -> 0\n    matrix_only_empty = [[]]\n    assert rank_of_matrix(matrix_only_empty) == 0\n\ndef test_rank_of_matrix_square_zero_matrix():\n    \"\"\"Tests the rank calculation for a square matrix of zeros.\"\"\"\n    matrix_zeros = [[0, 0], [0, 0]]\n    assert rank_of_matrix(matrix_zeros) == 0",
+          "raw_output": "```python\nimport pytest\nfrom source_module import rank_of_matrix\n\ndef test_rank_of_matrix_example_1():\n    \"\"\"Tests the rank calculation for matrix1 from documentation.\"\"\"\n    matrix1 = [[1, 2, 3],\n               [4, 5, 6],\n               [7, 8, 9]]\n    assert rank_of_matrix(matrix1) == 2\n\ndef test_rank_of_matrix_example_2_identity_like():\n    \"\"\"Tests the rank calculation for matrix2 from documentation.\"\"\"\n    matrix2 = [[1, 0, 0],\n               [0, 1, 0],\n               [0, 0, 0]]\n    assert rank_of_matrix(matrix2) == 2\n\ndef test_rank_of_matrix_example_3_rectangular():\n    \"\"\"Tests the rank calculation for matrix3 from documentation.\"\"\"\n    matrix3 = [[1, 2, 3, 4],\n               [5, 6, 7, 8],\n               [9, 10, 11, 12]]\n    assert rank_of_matrix(matrix3) == 2\n\ndef test_rank_of_matrix_example_4_full_rank():\n    \"\"\"Tests the rank calculation for a 4x4 matrix expected to have rank 4.\"\"\"\n    matrix4 = [[2, 3, -1, -1],\n               [1, -1, -2, 4],\n               [3, 1, 3, -2],\n               [6, 3, 0, -7]]\n    assert rank_of_matrix(matrix4) == 4\n\ndef test_rank_of_matrix_example_5_rank_3():\n    \"\"\"Tests the rank calculation for a 3x4 matrix expected to have rank 3.\"\"\"\n    matrix5 = [[2, 1, -3, -6],\n               [3, -3, 1, 2],\n               [1, 1, 1, 2]]\n    assert rank_of_matrix(matrix5) == 3\n\ndef test_rank_of_matrix_example_6_rank_3_2x3():\n    \"\"\"Tests the rank calculation for a 3x3 matrix expected to have rank 3.\"\"\"\n    matrix6 = [[2, -1, 0],\n               [1, 3, 4],\n               [4, 1, -3]]\n    assert rank_of_matrix(matrix6) == 3\n\ndef test_rank_of_matrix_example_7_rank_1():\n    \"\"\"Tests the rank calculation for a 2x3 matrix expected to have rank 1.\"\"\"\n    matrix7 = [[3, 2, 1],\n               [-6, -4, -2]]\n    assert rank_of_matrix(matrix7) == 1\n\ndef test_rank_of_matrix_edge_case_empty_rows_and_cols():\n    \"\"\"Tests the rank calculation for a matrix with empty rows and columns.\"\"\"\n    matrix_empty = [[], []]\n    assert rank_of_matrix(matrix_empty) == 0\n\ndef test_rank_of_matrix_edge_case_single_element():\n    \"\"\"Tests the rank calculation for a 1x1 matrix.\"\"\"\n    matrix_single = [[1]]\n    assert rank_of_matrix(matrix_single) == 1\n\ndef test_rank_of_matrix_edge_case_empty_matrix_list():\n    \"\"\"Tests the rank calculation for a matrix represented by [[]] (1 row, 0 columns).\"\"\"\n    matrix_empty_row = [[]]\n    assert rank_of_matrix(matrix_empty_row) == 0\n\ndef test_rank_of_matrix_edge_case_empty_matrix_list_only_empty():\n    \"\"\"Tests the rank calculation for a matrix represented by [[]] where the inner list is empty.\"\"\"\n    # Based on documentation: rank_of_matrix([[]]) -> 0\n    matrix_only_empty = [[]]\n    assert rank_of_matrix(matrix_only_empty) == 0\n\ndef test_rank_of_matrix_square_zero_matrix():\n    \"\"\"Tests the rank calculation for a square matrix of zeros.\"\"\"\n    matrix_zeros = [[0, 0], [0, 0]]\n    assert rank_of_matrix(matrix_zeros) == 0\n\ndef test_rank_of_matrix_square_identity_matrix():\n    \"\"\"",
+          "metrics": {
+            "tests_run": 12,
+            "tests_passed": 12,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_rank_of_matrix_example_1",
+              "test_rank_of_matrix_example_2_identity_like",
+              "test_rank_of_matrix_example_3_rectangular",
+              "test_rank_of_matrix_example_4_full_rank",
+              "test_rank_of_matrix_example_5_rank_3",
+              "test_rank_of_matrix_example_6_rank_3_2x3",
+              "test_rank_of_matrix_example_7_rank_1",
+              "test_rank_of_matrix_edge_case_empty_rows_and_cols",
+              "test_rank_of_matrix_edge_case_single_element",
+              "test_rank_of_matrix_edge_case_empty_matrix_list",
+              "test_rank_of_matrix_edge_case_empty_matrix_list_only_empty",
+              "test_rank_of_matrix_square_zero_matrix"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 86.36,
+            "branch_coverage": 87.5,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpdmi8yvn6\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 12 items\n\ntest_generated.py::test_rank_of_matrix_example_1 PASSED                  [  8%]\ntest_generated.py::test_rank_of_matrix_example_2_identity_like PASSED    [ 16%]\ntest_generated.py::test_rank_of_matrix_example_3_rectangular PASSED      [ 25%]\ntest_generated.py::test_rank_of_matrix_example_4_full_rank PASSED        [ 33%]\ntest_generated.py::test_rank_of_matrix_example_5_rank_3 PASSED           [ 41%]\ntest_generated.py::test_rank_of_matrix_example_6_rank_3_2x3 PASSED       [ 50%]\ntest_generated.py::test_rank_of_matrix_example_7_rank_1 PASSED           [ 58%]\ntest_generated.py::test_rank_of_matrix_edge_case",
+            "assertion_errors": "",
+            "missing_lines": [
+              76,
+              77,
+              78
+            ],
+            "missing_branches": [
+              "75->76",
+              "79->85"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 70.0,
+            "killed": 21,
+            "survived": 9,
+            "timeout": 0,
+            "total_mutants": 30
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import rank_of_matrix\n\ndef test_rank_of_matrix_example_1():\n    \"\"\"Tests the rank calculation for matrix1 from documentation.\"\"\"\n    matrix1 = [[1, 2, 3],\n               [4, 5, 6],\n               [7, 8, 9]]\n    assert rank_of_matrix(matrix1) == 2\n\ndef test_rank_of_matrix_example_2_identity_like():\n    \"\"\"Tests the rank calculation for matrix2 from documentation.\"\"\"\n    matrix2 = [[1, 0, 0],\n               [0, 1, 0],\n               [0, 0, 0]]\n    assert rank_of_matrix(matrix2) == 2\n\ndef test_rank_of_matrix_example_3_rectangular():\n    \"\"\"Tests the rank calculation for matrix3 from documentation.\"\"\"\n    matrix3 = [[1, 2, 3, 4],\n               [5, 6, 7, 8],\n               [9, 10, 11, 12]]\n    assert rank_of_matrix(matrix3) == 2\n\ndef test_rank_of_matrix_example_4_full_rank():\n    \"\"\"Tests the rank calculation for a 4x4 matrix expected to have rank 4.\"\"\"\n    matrix4 = [[2, 3, -1, -1],\n               [1, -1, -2, 4],\n               [3, 1, 3, -2],\n               [6, 3, 0, -7]]\n    assert rank_of_matrix(matrix4) == 4\n\ndef test_rank_of_matrix_example_5_rank_3():\n    \"\"\"Tests the rank calculation for a 3x4 matrix expected to have rank 3.\"\"\"\n    matrix5 = [[2, 1, -3, -6],\n               [3, -3, 1, 2],\n               [1, 1, 1, 2]]\n    assert rank_of_matrix(matrix5) == 3\n\ndef test_rank_of_matrix_example_6_rank_3_2x3():\n    \"\"\"Tests the rank calculation for a 3x3 matrix expected to have rank 3.\"\"\"\n    matrix6 = [[2, -1, 0],\n               [1, 3, 4],\n               [4, 1, -3]]\n    assert rank_of_matrix(matrix6) == 3\n\ndef test_rank_of_matrix_example_7_rank_1():\n    \"\"\"Tests the rank calculation for a 2x3 matrix expected to have rank 1.\"\"\"\n    matrix7 = [[3, 2, 1],\n               [-6, -4, -2]]\n    assert rank_of_matrix(matrix7) == 1\n\ndef test_rank_of_matrix_edge_case_empty_rows_and_cols():\n    \"\"\"Tests the rank calculation for a matrix with empty rows and columns.\"\"\"\n    matrix_empty = [[], []]\n    assert rank_of_matrix(matrix_empty) == 0\n\ndef test_rank_of_matrix_edge_case_single_element():\n    \"\"\"Tests the rank calculation for a 1x1 matrix.\"\"\"\n    matrix_single = [[1]]\n    assert rank_of_matrix(matrix_single) == 1\n\ndef test_rank_of_matrix_edge_case_empty_matrix_list():\n    \"\"\"Tests the rank calculation for a matrix represented by [[]] (1 row, 0 columns).\"\"\"\n    matrix_empty_row = [[]]\n    assert rank_of_matrix(matrix_empty_row) == 0\n\ndef test_rank_of_matrix_edge_case_empty_matrix_list_only_empty():\n    \"\"\"Tests the rank calculation for a matrix represented by [[]] where the inner list is empty.\"\"\"\n    # Based on documentation: rank_of_matrix([[]]) -> 0\n    matrix_only_empty = [[]]\n    assert rank_of_matrix(matrix_only_empty) == 0\n\ndef test_rank_of_matrix_square_zero_matrix():\n    \"\"\"Tests the rank calculation for a square matrix of zeros.\"\"\"\n    matrix_zeros = [[0, 0], [0, 0]]\n    assert rank_of_matrix(matrix_zeros) == 0\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import rank_of_matrix\n\ndef test_rank_of_matrix_uncovered_branch_1():\n    \"\"\"\n    FIX: Test the branch where matrix[row][row] is 0, and a row swap occurs.\n    This targets lines 75-78 in the source code.\n    We construct a matrix where the diagonal element is 0, forcing a row swap\n    and potentially reducing the rank.\n    \"\"\"\n    # Setup: A 2x2 matrix where the first diagonal element is 0.\n    # Initial rank is min(2, 2) = 2.\n    # matrix = [[0, 1], [1, 0]]\n    # row = 0. matrix[0][0] == 0.\n    # Check for non-zero below: matrix[1][0] = 1 != 0. Swap row 0 and 1.\n    # matrix becomes [[1, 0], [0, 1]]. reduce = False. row becomes -1.\n    # Loop terminates. Rank remains 2. (This tests the swap logic path)\n    matrix = [[0, 1], [1, 0]]\n    expected_rank = 2\n    assert rank_of_matrix(matrix) == expected_rank\n\ndef test_rank_of_matrix_uncovered_branch_2():\n    \"\"\"\n    FIX: Test the branch where matrix[row][row] is 0, and no non-zero element\n    is found below it, triggering the rank reduction and row pointer adjustment.\n    This targets line 79->85 (the 'if reduce:' block).\n    \"\"\"\n    # Setup: A 2x2 matrix where the diagonal element is 0, and the column below it is 0.\n    # Initial rank is 2.\n    # matrix = [[0, 0], [0, 1]]\n    # row = 0. matrix[0][0] == 0.\n    # Check for non-zero below: matrix[1][0] = 0. reduce remains True.\n    # Enters 'if reduce': rank becomes 1.\n    # matrix[i][0] = matrix[i][1] for i in range(2).\n    # matrix becomes [[0, 0], [1, 0]].\n    # row becomes -1.\n    # Loop terminates. Final rank should be 1.\n    matrix = [[0, 0], [0, 1]]\n    expected_rank = 1\n    assert rank_of_matrix(matrix) == expected_rank\n\ndef test_rank_of_matrix_empty_matrix_rows():\n    \"\"\"\n    Test case for an empty matrix (no rows). Should return 0.\n    This covers the edge case rank_of_matrix([[],[]]) -> 0.\n    \"\"\"\n    matrix = [[]]\n    expected_rank = 0\n    assert rank_of_matrix(matrix) == expected_rank\n\ndef test_rank_of_matrix_empty_matrix_cols():\n    \"\"\"\n    Test case for a matrix with rows but zero columns (e.g., [[], []]). Should return 0.\n    This covers the edge case rank_of_matrix([[],[]]) -> 0.\n    \"\"\"\n    matrix = [[]]\n    expected_rank = 0\n    assert rank_of_matrix(matrix) == expected_rank\n\ndef test_rank_of_matrix_single_element():\n    \"\"\"\n    Test case for a 1x1 matrix. Should return 1.\n    This covers the doctest rank_of_matrix([[1]]) -> 1.\n    \"\"\"\n    matrix = [[5]]\n    expected_rank = 1\n    assert rank_of_matrix(matrix) == expected_rank\n\ndef test_rank_of_matrix_zero_matrix():\n    \"\"\"\n    Test case for a matrix of all zeros. Rank should be 0.\n    \"\"\"\n    matrix = [[0, 0], [0, 0]]\n    expected_rank = 0\n    assert rank_of_matrix(matrix) == expected_rank\n\ndef test_rank_of_matrix_rectangular_rank_2():\n    \"\"\"\n    Test case for a rectangular matrix where rank is determined by min(rows, cols).\n    This covers the doctest matrix3 example logic implicitly.\n    \"\"\"\n    # 3x4 matrix, rank should be 2 based on doctest logic (assuming the provided doctest\n    # matrix3",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import rank_of_matrix\n\ndef test_rank_of_matrix_uncovered_branch_1():\n    \"\"\"\n    FIX: Test the branch where matrix[row][row] is 0, and a row swap occurs.\n    This targets lines 75-78 in the source code.\n    We construct a matrix where the diagonal element is 0, forcing a row swap\n    and potentially reducing the rank.\n    \"\"\"\n    # Setup: A 2x2 matrix where the first diagonal element is 0.\n    # Initial rank is min(2, 2) = 2.\n    # matrix = [[0, 1], [1, 0]]\n    # row = 0. matrix[0][0] == 0.\n    # Check for non-zero below: matrix[1][0] = 1 != 0. Swap row 0 and 1.\n    # matrix becomes [[1, 0], [0, 1]]. reduce = False. row becomes -1.\n    # Loop terminates. Rank remains 2. (This tests the swap logic path)\n    matrix = [[0, 1], [1, 0]]\n    expected_rank = 2\n    assert rank_of_matrix(matrix) == expected_rank\n\ndef test_rank_of_matrix_uncovered_branch_2():\n    \"\"\"\n    FIX: Test the branch where matrix[row][row] is 0, and no non-zero element\n    is found below it, triggering the rank reduction and row pointer adjustment.\n    This targets line 79->85 (the 'if reduce:' block).\n    \"\"\"\n    # Setup: A 2x2 matrix where the diagonal element is 0, and the column below it is 0.\n    # Initial rank is 2.\n    # matrix = [[0, 0], [0, 1]]\n    # row = 0. matrix[0][0] == 0.\n    # Check for non-zero below: matrix[1][0] = 0. reduce remains True.\n    # Enters 'if reduce': rank becomes 1.\n    # matrix[i][0] = matrix[i][1] for i in range(2).\n    # matrix becomes [[0, 0], [1, 0]].\n    # row becomes -1.\n    # Loop terminates. Final rank should be 1.\n    matrix = [[0, 0], [0, 1]]\n    expected_rank = 1\n    assert rank_of_matrix(matrix) == expected_rank\n\ndef test_rank_of_matrix_empty_matrix_rows():\n    \"\"\"\n    Test case for an empty matrix (no rows). Should return 0.\n    This covers the edge case rank_of_matrix([[],[]]) -> 0.\n    \"\"\"\n    matrix = [[]]\n    expected_rank = 0\n    assert rank_of_matrix(matrix) == expected_rank\n\ndef test_rank_of_matrix_empty_matrix_cols():\n    \"\"\"\n    Test case for a matrix with rows but zero columns (e.g., [[], []]). Should return 0.\n    This covers the edge case rank_of_matrix([[],[]]) -> 0.\n    \"\"\"\n    matrix = [[]]\n    expected_rank = 0\n    assert rank_of_matrix(matrix) == expected_rank\n\ndef test_rank_of_matrix_single_element():\n    \"\"\"\n    Test case for a 1x1 matrix. Should return 1.\n    This covers the doctest rank_of_matrix([[1]]) -> 1.\n    \"\"\"\n    matrix = [[5]]\n    expected_rank = 1\n    assert rank_of_matrix(matrix) == expected_rank\n\ndef test_rank_of_matrix_zero_matrix():\n    \"\"\"\n    Test case for a matrix of all zeros. Rank should be 0.\n    \"\"\"\n    matrix = [[0, 0], [0, 0]]\n    expected_rank = 0\n    assert rank_of_matrix(matrix) == expected_rank\n\ndef test_rank_of_matrix_rectangular_rank_2():\n    \"\"\"\n    Test case for a rectangular matrix where rank is determined by min(rows, cols).\n    This covers the doctest matrix3 example logic implicitly.\n    \"\"\"\n    # 3x4 matrix, rank should be 2 based on doctest logic (assuming the provided doctest\n    # matrix3",
+          "metrics": {
+            "tests_run": 19,
+            "tests_passed": 19,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_rank_of_matrix_example_1",
+              "test_rank_of_matrix_example_2_identity_like",
+              "test_rank_of_matrix_example_3_rectangular",
+              "test_rank_of_matrix_example_4_full_rank",
+              "test_rank_of_matrix_example_5_rank_3",
+              "test_rank_of_matrix_example_6_rank_3_2x3",
+              "test_rank_of_matrix_example_7_rank_1",
+              "test_rank_of_matrix_edge_case_empty_rows_and_cols",
+              "test_rank_of_matrix_edge_case_single_element",
+              "test_rank_of_matrix_edge_case_empty_matrix_list",
+              "test_rank_of_matrix_edge_case_empty_matrix_list_only_empty",
+              "test_rank_of_matrix_square_zero_matrix",
+              "test_rank_of_matrix_uncovered_branch_1",
+              "test_rank_of_matrix_uncovered_branch_2",
+              "test_rank_of_matrix_empty_matrix_rows",
+              "test_rank_of_matrix_empty_matrix_cols",
+              "test_rank_of_matrix_single_element",
+              "test_rank_of_matrix_zero_matrix",
+              "test_rank_of_matrix_rectangular_rank_2"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpg02kgbqu\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 19 items\n\ntest_generated.py::test_rank_of_matrix_example_1 PASSED                  [  5%]\ntest_generated.py::test_rank_of_matrix_example_2_identity_like PASSED    [ 10%]\ntest_generated.py::test_rank_of_matrix_example_3_rectangular PASSED      [ 15%]\ntest_generated.py::test_rank_of_matrix_example_4_full_rank PASSED        [ 21%]\ntest_generated.py::test_rank_of_matrix_example_5_rank_3 PASSED           [ 26%]\ntest_generated.py::test_rank_of_matrix_example_6_rank_3_2x3 PASSED       [ 31%]\ntest_generated.py::test_rank_of_matrix_example_7_rank_1 PASSED           [ 36%]\ntest_generated.py::test_rank_of_matrix_edge_case",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 80.0,
+            "killed": 24,
+            "survived": 6,
+            "timeout": 0,
+            "total_mutants": 30
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 12,
+          "it1_tests_passed": 12,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 12,
+          "cur_tests_passed": 12,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 86.36,
+          "cov_current": 86.36,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 12,
+          "it1_tests_passed": 12,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 19,
+          "cur_tests_passed": 19,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 7,
+          "cov_it1": 86.36,
+          "cov_current": 100.0,
+          "cov_improvement": 13.64
+        }
+      ]
+    }
+  }
+}

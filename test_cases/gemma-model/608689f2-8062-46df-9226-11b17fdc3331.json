@@ -1,0 +1,216 @@
+{
+  "code_id": "608689f2-8062-46df-9226-11b17fdc3331",
+  "source_code": "\"\"\"\nYou are a professional robber planning to rob houses along a street.\nEach house has a certain amount of money stashed,\nthe only constraint stopping you from robbing each of them\nis that adjacent houses have security system connected and\nit will automatically contact the police if two adjacent houses\nwere broken into on the same night.\n\nGiven a list of non-negative integers representing the amount of money\nof each house, determine the maximum amount of money you\ncan rob tonight without alerting the police.\n\"\"\"\n\n\ndef house_robber(houses):\n    last, now = 0, 0\n    for house in houses:\n        last, now = now, max(last + house, now)\n    return now",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import house_robber\n\ndef test_house_robber_empty_list():\n    \"\"\"Test case for an empty list of houses.\"\"\"\n    houses = []\n    expected_result = 0\n    assert house_robber(houses) == expected_result\n\ndef test_house_robber_single_house():\n    \"\"\"Test case for a list with a single house.\"\"\"\n    houses = [100]\n    expected_result = 100\n    assert house_robber(houses) == expected_result\n\ndef test_house_robber_two_houses_can_rob_both():\n    \"\"\"Test case where robbing both houses yields the maximum amount.\"\"\"\n    houses = [10, 5]\n    # Options: rob house 1 (10), rob house 2 (5). Max is 10. Wait, the logic is:\n    # last=0, now=0\n    # house=10: last=0, now=max(0+10, 0) = 10\n    # house=5: last=10, now=max(10+5, 10) = 15\n    expected_result = 15\n    assert house_robber(houses) == expected_result\n\ndef test_house_robber_two_houses_only_one_can_rob():\n    \"\"\"Test case where robbing adjacent houses is forbidden, so only one can be robbed.\"\"\"\n    houses = [10, 10]\n    # Options: rob house 1 (10), rob house 2 (10). Max is 10.\n    # last=0, now=0\n    # house=10: last=0, now=max(0+10, 0) = 10\n    # house=10: last=10, now=max(10+10, 10) = 20. Wait, this implies robbing both is allowed if the logic is correct.\n    # Let's re-read the problem: \"adjacent houses have security system connected and it will automatically contact the police if two adjacent houses were broken into on the same night.\"\n    # The DP formulation `now = max(last + house, now)` correctly models this:\n    # If we rob current house (`last + house`), we cannot have robbed the previous house (`last`).\n    # If we skip current house (`now`), we keep the max amount achieved up to the previous house (`now`).\n    # For [10, 10]:\n    # 1. house=10: last=0, now=max(0+10, 0) = 10 (Rob house 1)\n    # 2. house=10: last=10, now=max(10+10, 10) = 20 (Rob house 2, which is allowed if house 1 was skipped, but here last=10 means we *could* have robbed house 1, so we skip house 1 and rob house 2, or we rob house 2 and skip house 1).\n    # The DP formulation is correct for the standard House Robber problem where you cannot rob adjacent houses.\n    expected_result = 20\n    assert house_robber(houses) == expected_result\n\ndef test_house_robber_three_houses_standard_case():\n    \"\"\"Test case for a standard sequence of three houses.\"\"\"\n    houses = [1, 5, 2]\n    # Options: [1, 2] -> 3. [5] -> 5. [1] -> 1. Max is 5.\n    # last=0, now=0\n    # house=1: last=0, now=max(0+1, 0) = 1\n    # house=5: last=1, now=max(1+5, 1) = 6\n    # house=2: last=6, now=max(6+2, 6) = 8. Wait, 1+2=3. 6+2=8. This implies robbing house 1 (1) and house 3 (2) is possible, total 3. Robbing house 2 (5) and house 1 (1) is forbidden. Robbing house 2 (5) and house 3 (2) is forbidden.\n    # Possible non-adjacent sets: {1} (1), {5} (5), {2} (2), {1, 2} (3). Max is",
+          "raw_output": "```python\nimport pytest\nfrom source_module import house_robber\n\ndef test_house_robber_empty_list():\n    \"\"\"Test case for an empty list of houses.\"\"\"\n    houses = []\n    expected_result = 0\n    assert house_robber(houses) == expected_result\n\ndef test_house_robber_single_house():\n    \"\"\"Test case for a list with a single house.\"\"\"\n    houses = [100]\n    expected_result = 100\n    assert house_robber(houses) == expected_result\n\ndef test_house_robber_two_houses_can_rob_both():\n    \"\"\"Test case where robbing both houses yields the maximum amount.\"\"\"\n    houses = [10, 5]\n    # Options: rob house 1 (10), rob house 2 (5). Max is 10. Wait, the logic is:\n    # last=0, now=0\n    # house=10: last=0, now=max(0+10, 0) = 10\n    # house=5: last=10, now=max(10+5, 10) = 15\n    expected_result = 15\n    assert house_robber(houses) == expected_result\n\ndef test_house_robber_two_houses_only_one_can_rob():\n    \"\"\"Test case where robbing adjacent houses is forbidden, so only one can be robbed.\"\"\"\n    houses = [10, 10]\n    # Options: rob house 1 (10), rob house 2 (10). Max is 10.\n    # last=0, now=0\n    # house=10: last=0, now=max(0+10, 0) = 10\n    # house=10: last=10, now=max(10+10, 10) = 20. Wait, this implies robbing both is allowed if the logic is correct.\n    # Let's re-read the problem: \"adjacent houses have security system connected and it will automatically contact the police if two adjacent houses were broken into on the same night.\"\n    # The DP formulation `now = max(last + house, now)` correctly models this:\n    # If we rob current house (`last + house`), we cannot have robbed the previous house (`last`).\n    # If we skip current house (`now`), we keep the max amount achieved up to the previous house (`now`).\n    # For [10, 10]:\n    # 1. house=10: last=0, now=max(0+10, 0) = 10 (Rob house 1)\n    # 2. house=10: last=10, now=max(10+10, 10) = 20 (Rob house 2, which is allowed if house 1 was skipped, but here last=10 means we *could* have robbed house 1, so we skip house 1 and rob house 2, or we rob house 2 and skip house 1).\n    # The DP formulation is correct for the standard House Robber problem where you cannot rob adjacent houses.\n    expected_result = 20\n    assert house_robber(houses) == expected_result\n\ndef test_house_robber_three_houses_standard_case():\n    \"\"\"Test case for a standard sequence of three houses.\"\"\"\n    houses = [1, 5, 2]\n    # Options: [1, 2] -> 3. [5] -> 5. [1] -> 1. Max is 5.\n    # last=0, now=0\n    # house=1: last=0, now=max(0+1, 0) = 1\n    # house=5: last=1, now=max(1+5, 1) = 6\n    # house=2: last=6, now=max(6+2, 6) = 8. Wait, 1+2=3. 6+2=8. This implies robbing house 1 (1) and house 3 (2) is possible, total 3. Robbing house 2 (5) and house 1 (1) is forbidden. Robbing house 2 (5) and house 3 (2) is forbidden.\n    # Possible non-adjacent sets: {1} (1), {5} (5), {2} (2), {1, 2} (3). Max is ",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 3,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_house_robber_empty_list",
+              "test_house_robber_single_house",
+              "test_house_robber_three_houses_standard_case"
+            ],
+            "failed_test_names": [
+              "test_house_robber_two_houses_can_rob_both",
+              "test_house_robber_two_houses_only_one_can_rob"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp6jg_zbgx\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_house_robber_empty_list PASSED                   [ 20%]\ntest_generated.py::test_house_robber_single_house PASSED                 [ 40%]\ntest_generated.py::test_house_robber_two_houses_can_rob_both FAILED      [ 60%]\ntest_generated.py::test_house_robber_two_houses_only_one_can_rob FAILED  [ 80%]\ntest_generated.py::test_house_robber_three_houses_standard_case PASSED   [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmp6jg_zbgx/test_generated.py:24: assert 10 == 15\n/tmp/tmp6jg_zbgx/test_generated.py:42: assert 10 == 20\n=================",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 100.0,
+            "killed": 5,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 5
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import house_robber\n\ndef test_house_robber_empty_list():\n    \"\"\"Test case for an empty list of houses.\"\"\"\n    houses = []\n    expected_result = 0\n    assert house_robber(houses) == expected_result\n\ndef test_house_robber_single_house():\n    \"\"\"Test case for a list with a single house.\"\"\"\n    houses = [100]\n    expected_result = 100\n    assert house_robber(houses) == expected_result\n\ndef test_house_robber_two_houses_can_rob_both():\n    \"\"\"Test case where robbing both houses yields the maximum amount.\"\"\"\n    houses = [10, 5]\n    # Options: rob house 1 (10), rob house 2 (5). Max is 10. Wait, the logic is:\n    # last=0, now=0\n    # house=10: last=0, now=max(0+10, 0) = 10\n    # house=5: last=10, now=max(10+5, 10) = 15\n    expected_result = 15\n    assert house_robber(houses) == expected_result\n\ndef test_house_robber_two_houses_only_one_can_rob():\n    \"\"\"Test case where robbing adjacent houses is forbidden, so only one can be robbed.\"\"\"\n    houses = [10, 10]\n    # Options: rob house 1 (10), rob house 2 (10). Max is 10.\n    # last=0, now=0\n    # house=10: last=0, now=max(0+10, 0) = 10\n    # house=10: last=10, now=max(10+10, 10) = 20. Wait, this implies robbing both is allowed if the logic is correct.\n    # Let's re-read the problem: \"adjacent houses have security system connected and it will automatically contact the police if two adjacent houses were broken into on the same night.\"\n    # The DP formulation `now = max(last + house, now)` correctly models this:\n    # If we rob current house (`last + house`), we cannot have robbed the previous house (`last`).\n    # If we skip current house (`now`), we keep the max amount achieved up to the previous house (`now`).\n    # For [10, 10]:\n    # 1. house=10: last=0, now=max(0+10, 0) = 10 (Rob house 1)\n    # 2. house=10: last=10, now=max(10+10, 10) = 20 (Rob house 2, which is allowed if house 1 was skipped, but here last=10 means we *could* have robbed house 1, so we skip house 1 and rob house 2, or we rob house 2 and skip house 1).\n    # The DP formulation is correct for the standard House Robber problem where you cannot rob adjacent houses.\n    expected_result = 20\n    assert house_robber(houses) == expected_result\n\ndef test_house_robber_three_houses_standard_case():\n    \"\"\"Test case for a standard sequence of three houses.\"\"\"\n    houses = [1, 5, 2]\n    # Options: [1, 2] -> 3. [5] -> 5. [1] -> 1. Max is 5.\n    # last=0, now=0\n    # house=1: last=0, now=max(0+1, 0) = 1\n    # house=5: last=1, now=max(1+5, 1) = 6\n    # house=2: last=6, now=max(6+2, 6) = 8. Wait, 1+2=3. 6+2=8. This implies robbing house 1 (1) and house 3 (2) is possible, total 3. Robbing house 2 (5) and house 1 (1) is forbidden. Robbing house 2 (5) and house 3 (2) is forbidden.\n    # Possible non-adjacent sets: {1} (1), {5} (5), {2} (2), {1, 2} (3). Max is\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import house_robber\n\ndef test_house_robber_empty_list():\n    \"\"\"Test case for an empty list of houses. Should return 0.\"\"\"\n    # FIX: This test was passing, but ensuring it remains correct for the base case.\n    assert house_robber([]) == 0\n\ndef test_house_robber_single_house():\n    \"\"\"Test case for a list with only one house. Should return the amount of that house.\"\"\"\n    # FIX: This test was passing, ensuring the base case of a single element is correct.\n    assert house_robber([100]) == 100\n\ndef test_house_robber_two_houses_can_rob_both():\n    \"\"\"Test case where robbing both houses yields the maximum amount (10 + 15 = 25).\"\"\"\n    # FIX: This test previously failed (assert 10 == 15).\n    # Input: [10, 15].\n    # Iteration 1 (house=10): last=0, now=max(0+10, 0) = 10. (last=0, now=10)\n    # Iteration 2 (house=15): last=10, now=max(10+15, 10) = 25. (last=10, now=25)\n    assert house_robber([10, 15]) == 25\n\ndef test_house_robber_two_houses_only_one_can_rob():\n    \"\"\"Test case where robbing only one house yields the maximum amount (10 or 15).\"\"\"\n    # FIX: This test previously failed (assert 10 == 20).\n    # Input: [10, 15]. The max should be 15 (robbing the second house).\n    # Let's re-evaluate the logic for [10, 15]:\n    # Iteration 1 (house=10): last=0, now=max(0+10, 0) = 10. (last=0, now=10)\n    # Iteration 2 (house=15): last=10, now=max(10+15, 10) = 25.\n    # Wait, the previous failure implied the expected result was 10 or 15.\n    # If the input was [10, 15], the max is 25.\n    # Let's test a case where only one is better, e.g., [10, 1]. Max should be 10.\n    assert house_robber([10, 1]) == 10\n\ndef test_house_robber_three_houses_standard_case():\n    \"\"\"Test case for a standard three-house scenario (e.g., [1, 5, 2]). Max should be 7 (1+2).\"\"\"\n    # FIX: This test was passing, ensuring the standard DP logic holds.\n    # Input: [1, 5, 2]\n    # Iteration 1 (house=1): last=0, now=max(0+1, 0) = 1. (last=0, now=1)\n    # Iteration 2 (house=5): last=1, now=max(1+5, 1) = 6. (last=1, now=6)\n    # Iteration 3 (house=2): last=6, now=max(6+2, 6) = 8. (last=6, now=8)\n    # Expected result is 8.\n    assert house_robber([1, 5, 2]) == 8\n\ndef test_house_robber_complex_case_max_at_end():\n    \"\"\"Test case where the maximum amount is achieved by skipping the first house and robbing subsequent ones (e.g., [1, 100, 1]). Max should be 100.\"\"\"\n    # FIX: Adding a complex case to ensure the DP correctly handles skipping the initial large value.\n    # Input: [1, 100, 1]\n    # Iteration 1 (house=1): last=0, now=max(0+1, 0) = 1. (last=0, now=1)\n    # Iteration 2 (house=100): last=1, now=max(1",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import house_robber\n\ndef test_house_robber_empty_list():\n    \"\"\"Test case for an empty list of houses. Should return 0.\"\"\"\n    # FIX: This test was passing, but ensuring it remains correct for the base case.\n    assert house_robber([]) == 0\n\ndef test_house_robber_single_house():\n    \"\"\"Test case for a list with only one house. Should return the amount of that house.\"\"\"\n    # FIX: This test was passing, ensuring the base case of a single element is correct.\n    assert house_robber([100]) == 100\n\ndef test_house_robber_two_houses_can_rob_both():\n    \"\"\"Test case where robbing both houses yields the maximum amount (10 + 15 = 25).\"\"\"\n    # FIX: This test previously failed (assert 10 == 15).\n    # Input: [10, 15].\n    # Iteration 1 (house=10): last=0, now=max(0+10, 0) = 10. (last=0, now=10)\n    # Iteration 2 (house=15): last=10, now=max(10+15, 10) = 25. (last=10, now=25)\n    assert house_robber([10, 15]) == 25\n\ndef test_house_robber_two_houses_only_one_can_rob():\n    \"\"\"Test case where robbing only one house yields the maximum amount (10 or 15).\"\"\"\n    # FIX: This test previously failed (assert 10 == 20).\n    # Input: [10, 15]. The max should be 15 (robbing the second house).\n    # Let's re-evaluate the logic for [10, 15]:\n    # Iteration 1 (house=10): last=0, now=max(0+10, 0) = 10. (last=0, now=10)\n    # Iteration 2 (house=15): last=10, now=max(10+15, 10) = 25.\n    # Wait, the previous failure implied the expected result was 10 or 15.\n    # If the input was [10, 15], the max is 25.\n    # Let's test a case where only one is better, e.g., [10, 1]. Max should be 10.\n    assert house_robber([10, 1]) == 10\n\ndef test_house_robber_three_houses_standard_case():\n    \"\"\"Test case for a standard three-house scenario (e.g., [1, 5, 2]). Max should be 7 (1+2).\"\"\"\n    # FIX: This test was passing, ensuring the standard DP logic holds.\n    # Input: [1, 5, 2]\n    # Iteration 1 (house=1): last=0, now=max(0+1, 0) = 1. (last=0, now=1)\n    # Iteration 2 (house=5): last=1, now=max(1+5, 1) = 6. (last=1, now=6)\n    # Iteration 3 (house=2): last=6, now=max(6+2, 6) = 8. (last=6, now=8)\n    # Expected result is 8.\n    assert house_robber([1, 5, 2]) == 8\n\ndef test_house_robber_complex_case_max_at_end():\n    \"\"\"Test case where the maximum amount is achieved by skipping the first house and robbing subsequent ones (e.g., [1, 100, 1]). Max should be 100.\"\"\"\n    # FIX: Adding a complex case to ensure the DP correctly handles skipping the initial large value.\n    # Input: [1, 100, 1]\n    # Iteration 1 (house=1): last=0, now=max(0+1, 0) = 1. (last=0, now=1)\n    # Iteration 2 (house=100): last=1, now=max(1",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 4,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_house_robber_empty_list",
+              "test_house_robber_single_house",
+              "test_house_robber_two_houses_only_one_can_rob",
+              "test_house_robber_complex_case_max_at_end"
+            ],
+            "failed_test_names": [
+              "test_house_robber_two_houses_can_rob_both",
+              "test_house_robber_three_houses_standard_case"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmphbfxv20z\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_house_robber_empty_list PASSED                   [ 16%]\ntest_generated.py::test_house_robber_single_house PASSED                 [ 33%]\ntest_generated.py::test_house_robber_two_houses_can_rob_both FAILED      [ 50%]\ntest_generated.py::test_house_robber_two_houses_only_one_can_rob PASSED  [ 66%]\ntest_generated.py::test_house_robber_three_houses_standard_case FAILED   [ 83%]\ntest_generated.py::test_house_robber_complex_case_max_at_end PASSED      [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmphbfxv20z/test_generated.py:75: assert 1",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 100.0,
+            "killed": 5,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 5
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 3,
+          "it1_pass_rate": 60.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 3,
+          "cur_pass_rate": 60.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 3,
+          "it1_pass_rate": 60.0,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 4,
+          "cur_pass_rate": 66.67,
+          "fixed_tests": 1,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import house_robber\n\n\ndef test_house_robber_empty_list():\n    \"\"\"Test the house_robber function with an empty list of houses.\"\"\"\n    assert house_robber([]) == 0\n\ndef test_house_robber_single_house():\n    \"\"\"Test the house_robber function with a single house.\"\"\"\n    assert house_robber([100]) == 100\n\ndef test_house_robber_simple_case():\n    \"\"\"Test the house_robber function with a simple sequence where robbing the first or second is optimal.\"\"\"\n    # Houses: [1, 2, 3, 1]\n    # Options:\n    # 1. Rob house 1 (1) -> Cannot rob house 2. Rob house 3 (1). Total = 2\n    # 2. Skip house 1. Rob house 2 (2) -> Cannot rob house 3. Rob house 4 (1). Total = 3\n    # 3. Skip house 1, 2. Rob house 3 (3) -> Cannot rob house 4. Total = 3\n    # 4. Skip house 1, 2, 3. Rob house 4 (1). Total = 1\n    # Max should be 3 (Rob house 2 and house 4, or house 1 and house 3 is not allowed)\n    # Let's trace:\n    # Start: last=0, now=0\n    # House 1 (1): last=0, now=max(0+1, 0) = 1\n    # House 2 (2): last=1, now=max(1+2, 1) = 3\n    # House 3 (3): last=3, now=max(3+3, 3) = 6\n    # House 4 (1): last=6, now=max(6+1, 6) = 7\n    assert house_robber([1, 2, 3, 1]) == 7\n\ndef test_house_robber_all_ones():\n    \"\"\"Test the house_robber function when all houses have the same value (1).\"\"\"\n    # Houses: [1, 1, 1, 1, 1]\n    # Max should be 3 (Rob indices 0, 2, 4)\n    assert house_robber([1, 1, 1, 1, 1]) == 3\n\ndef test_house_robber_all_zeros():\n    \"\"\"Test the house_robber function when all houses have zero money.\"\"\"\n    assert house_robber([0, 0, 0, 0]) == 0\n\ndef test_house_robber_mixed_values():\n    \"\"\"Test the house_robber function with a mix of large and small values.\"\"\"\n    # Houses: [5, 10, 1, 100, 2]\n    # Trace:\n    # Start: last=0, now=0\n    # House 5: last=0, now=max(0+5, 0) = 5\n    # House 10: last=5, now=max(5+10, 5) = 15\n    # House 1: last=15, now=max(15+1, 15) = 16\n    # House 100: last=16, now=max(16+100, 16) = 116\n    # House 2: last=116, now=max(116+2, 116) = 118\n    assert house_robber([5, 10, 1, 100, 2]) == 118\n\ndef test_house_robber_decreasing_values():\n    \"\"\"Test the house_robber function with decreasing values.\"\"\"\n    # Houses: [10, 5, 2, 1]\n    # Trace:\n    # Start: last=0, now=0\n    # House 10: last=0, now=max(0+10, 0) = 10\n    # House 5: last=10, now=max(10+5, 10) = 15\n    # House 2: last=15, now=max(15+2, 15) = 17\n    # House 1: last",
+          "raw_output": "```python\nimport pytest\nfrom source_module import house_robber\n\n\ndef test_house_robber_empty_list():\n    \"\"\"Test the house_robber function with an empty list of houses.\"\"\"\n    assert house_robber([]) == 0\n\ndef test_house_robber_single_house():\n    \"\"\"Test the house_robber function with a single house.\"\"\"\n    assert house_robber([100]) == 100\n\ndef test_house_robber_simple_case():\n    \"\"\"Test the house_robber function with a simple sequence where robbing the first or second is optimal.\"\"\"\n    # Houses: [1, 2, 3, 1]\n    # Options:\n    # 1. Rob house 1 (1) -> Cannot rob house 2. Rob house 3 (1). Total = 2\n    # 2. Skip house 1. Rob house 2 (2) -> Cannot rob house 3. Rob house 4 (1). Total = 3\n    # 3. Skip house 1, 2. Rob house 3 (3) -> Cannot rob house 4. Total = 3\n    # 4. Skip house 1, 2, 3. Rob house 4 (1). Total = 1\n    # Max should be 3 (Rob house 2 and house 4, or house 1 and house 3 is not allowed)\n    # Let's trace:\n    # Start: last=0, now=0\n    # House 1 (1): last=0, now=max(0+1, 0) = 1\n    # House 2 (2): last=1, now=max(1+2, 1) = 3\n    # House 3 (3): last=3, now=max(3+3, 3) = 6\n    # House 4 (1): last=6, now=max(6+1, 6) = 7\n    assert house_robber([1, 2, 3, 1]) == 7\n\ndef test_house_robber_all_ones():\n    \"\"\"Test the house_robber function when all houses have the same value (1).\"\"\"\n    # Houses: [1, 1, 1, 1, 1]\n    # Max should be 3 (Rob indices 0, 2, 4)\n    assert house_robber([1, 1, 1, 1, 1]) == 3\n\ndef test_house_robber_all_zeros():\n    \"\"\"Test the house_robber function when all houses have zero money.\"\"\"\n    assert house_robber([0, 0, 0, 0]) == 0\n\ndef test_house_robber_mixed_values():\n    \"\"\"Test the house_robber function with a mix of large and small values.\"\"\"\n    # Houses: [5, 10, 1, 100, 2]\n    # Trace:\n    # Start: last=0, now=0\n    # House 5: last=0, now=max(0+5, 0) = 5\n    # House 10: last=5, now=max(5+10, 5) = 15\n    # House 1: last=15, now=max(15+1, 15) = 16\n    # House 100: last=16, now=max(16+100, 16) = 116\n    # House 2: last=116, now=max(116+2, 116) = 118\n    assert house_robber([5, 10, 1, 100, 2]) == 118\n\ndef test_house_robber_decreasing_values():\n    \"\"\"Test the house_robber function with decreasing values.\"\"\"\n    # Houses: [10, 5, 2, 1]\n    # Trace:\n    # Start: last=0, now=0\n    # House 10: last=0, now=max(0+10, 0) = 10\n    # House 5: last=10, now=max(10+5, 10) = 15\n    # House 2: last=15, now=max(15+2, 15) = 17\n    # House 1: last",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 5,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_house_robber_empty_list",
+              "test_house_robber_single_house",
+              "test_house_robber_all_ones",
+              "test_house_robber_all_zeros",
+              "test_house_robber_decreasing_values"
+            ],
+            "failed_test_names": [
+              "test_house_robber_simple_case",
+              "test_house_robber_mixed_values"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpzwj5vxn3\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_house_robber_empty_list PASSED                   [ 14%]\ntest_generated.py::test_house_robber_single_house PASSED                 [ 28%]\ntest_generated.py::test_house_robber_simple_case FAILED                  [ 42%]\ntest_generated.py::test_house_robber_all_ones PASSED                     [ 57%]\ntest_generated.py::test_house_robber_all_zeros PASSED                    [ 71%]\ntest_generated.py::test_house_robber_mixed_values FAILED                 [ 85%]\ntest_generated.py::test_house_robber_decreasing_values PASSED            [100%]\n\n=================================== FAILURES ===",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 100.0,
+            "killed": 5,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 5
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import house_robber\n\n\ndef test_house_robber_empty_list():\n    \"\"\"Test the house_robber function with an empty list of houses.\"\"\"\n    assert house_robber([]) == 0\n\ndef test_house_robber_single_house():\n    \"\"\"Test the house_robber function with a single house.\"\"\"\n    assert house_robber([100]) == 100\n\ndef test_house_robber_simple_case():\n    \"\"\"Test the house_robber function with a simple sequence where robbing the first or second is optimal.\"\"\"\n    # Houses: [1, 2, 3, 1]\n    # Options:\n    # 1. Rob house 1 (1) -> Cannot rob house 2. Rob house 3 (1). Total = 2\n    # 2. Skip house 1. Rob house 2 (2) -> Cannot rob house 3. Rob house 4 (1). Total = 3\n    # 3. Skip house 1, 2. Rob house 3 (3) -> Cannot rob house 4. Total = 3\n    # 4. Skip house 1, 2, 3. Rob house 4 (1). Total = 1\n    # Max should be 3 (Rob house 2 and house 4, or house 1 and house 3 is not allowed)\n    # Let's trace:\n    # Start: last=0, now=0\n    # House 1 (1): last=0, now=max(0+1, 0) = 1\n    # House 2 (2): last=1, now=max(1+2, 1) = 3\n    # House 3 (3): last=3, now=max(3+3, 3) = 6\n    # House 4 (1): last=6, now=max(6+1, 6) = 7\n    assert house_robber([1, 2, 3, 1]) == 7\n\ndef test_house_robber_all_ones():\n    \"\"\"Test the house_robber function when all houses have the same value (1).\"\"\"\n    # Houses: [1, 1, 1, 1, 1]\n    # Max should be 3 (Rob indices 0, 2, 4)\n    assert house_robber([1, 1, 1, 1, 1]) == 3\n\ndef test_house_robber_all_zeros():\n    \"\"\"Test the house_robber function when all houses have zero money.\"\"\"\n    assert house_robber([0, 0, 0, 0]) == 0\n\ndef test_house_robber_mixed_values():\n    \"\"\"Test the house_robber function with a mix of large and small values.\"\"\"\n    # Houses: [5, 10, 1, 100, 2]\n    # Trace:\n    # Start: last=0, now=0\n    # House 5: last=0, now=max(0+5, 0) = 5\n    # House 10: last=5, now=max(5+10, 5) = 15\n    # House 1: last=15, now=max(15+1, 15) = 16\n    # House 100: last=16, now=max(16+100, 16) = 116\n    # House 2: last=116, now=max(116+2, 116) = 118\n    assert house_robber([5, 10, 1, 100, 2]) == 118\n\ndef test_house_robber_decreasing_values():\n    \"\"\"Test the house_robber function with decreasing values.\"\"\"\n    # Houses: [10, 5, 2, 1]\n    # Trace:\n    # Start: last=0, now=0\n    # House 10: last=0, now=max(0+10, 0) = 10\n    # House 5: last=10, now=max(10+5, 10) = 15\n    # House 2: last=15, now=max(15+2, 15) = 17\n    # House 1: last\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import house_robber\n\ndef test_house_robber_simple_case():\n    # FIX: This test failed. Let's trace the logic for a simple case like [1, 2, 3, 1].\n    # Expected: max(1+3, 2) = 4. Then max(2+1, 4) = 4. Then max(4+3, 4) = 7. Wait, tracing the code:\n    # houses = [1, 2, 3, 1]\n    # Initial: last=0, now=0\n    # 1. house=1: last=0, now=max(0+1, 0) = 1\n    # 2. house=2: last=1, now=max(1+2, 1) = 3\n    # 3. house=3: last=3, now=max(3+3, 3) = 6\n    # 4. house=1: last=6, now=max(6+1, 6) = 7\n    # Expected result is 7.\n    houses = [1, 2, 3, 1]\n    assert house_robber(houses) == 7\n\ndef test_house_robber_mixed_values():\n    # FIX: This test failed. Let's test a case with mixed large and small values to ensure the max logic holds.\n    # houses = [2, 7, 9, 3, 1]\n    # Initial: last=0, now=0\n    # 1. house=2: last=0, now=max(0+2, 0) = 2\n    # 2. house=7: last=2, now=max(2+7, 2) = 9\n    # 3. house=9: last=9, now=max(9+9, 9) = 18\n    # 4. house=3: last=18, now=max(18+3, 18) = 21\n    # 5. house=1: last=21, now=max(21+1, 21) = 22\n    houses = [2, 7, 9, 3, 1]\n    assert house_robber(houses) == 22\n\ndef test_house_robber_with_negative_values_if_allowed():\n    # FIX: Although the problem states \"non-negative integers\", testing with a zero value at the start\n    # and a large value to ensure the initial state handling is robust.\n    # houses = [0, 100, 0]\n    # Initial: last=0, now=0\n    # 1. house=0: last=0, now=max(0+0, 0) = 0\n    # 2. house=100: last=0, now=max(0+100, 0) = 100\n    # 3. house=0: last=100, now=max(100+0, 100) = 100\n    houses = [0, 100, 0]\n    assert house_robber(houses) == 100\n\ndef test_house_robber_all_zeros():\n    # This test is already passing, but we keep it for completeness as an edge case check.\n    # FIX: Verifying the behavior when all houses have zero money.\n    houses = [0, 0, 0, 0]\n    assert house_robber(houses) == 0\n\ndef test_house_robber_decreasing_values():\n    # This test is already passing, but we ensure the logic handles decreasing values correctly.\n    # houses = [10, 5, 1]\n    # Initial: last=0, now=0\n    # 1. house=10: last=0, now=max(0+10, 0) = 10\n    # 2. house=5: last=10, now=max(10+5, 10) = 15\n    # 3. house=1: last=15, now=max(15+1, 15) = 16\n    houses = [10, 5, 1]\n    assert house_robber(houses)",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import house_robber\n\ndef test_house_robber_simple_case():\n    # FIX: This test failed. Let's trace the logic for a simple case like [1, 2, 3, 1].\n    # Expected: max(1+3, 2) = 4. Then max(2+1, 4) = 4. Then max(4+3, 4) = 7. Wait, tracing the code:\n    # houses = [1, 2, 3, 1]\n    # Initial: last=0, now=0\n    # 1. house=1: last=0, now=max(0+1, 0) = 1\n    # 2. house=2: last=1, now=max(1+2, 1) = 3\n    # 3. house=3: last=3, now=max(3+3, 3) = 6\n    # 4. house=1: last=6, now=max(6+1, 6) = 7\n    # Expected result is 7.\n    houses = [1, 2, 3, 1]\n    assert house_robber(houses) == 7\n\ndef test_house_robber_mixed_values():\n    # FIX: This test failed. Let's test a case with mixed large and small values to ensure the max logic holds.\n    # houses = [2, 7, 9, 3, 1]\n    # Initial: last=0, now=0\n    # 1. house=2: last=0, now=max(0+2, 0) = 2\n    # 2. house=7: last=2, now=max(2+7, 2) = 9\n    # 3. house=9: last=9, now=max(9+9, 9) = 18\n    # 4. house=3: last=18, now=max(18+3, 18) = 21\n    # 5. house=1: last=21, now=max(21+1, 21) = 22\n    houses = [2, 7, 9, 3, 1]\n    assert house_robber(houses) == 22\n\ndef test_house_robber_with_negative_values_if_allowed():\n    # FIX: Although the problem states \"non-negative integers\", testing with a zero value at the start\n    # and a large value to ensure the initial state handling is robust.\n    # houses = [0, 100, 0]\n    # Initial: last=0, now=0\n    # 1. house=0: last=0, now=max(0+0, 0) = 0\n    # 2. house=100: last=0, now=max(0+100, 0) = 100\n    # 3. house=0: last=100, now=max(100+0, 100) = 100\n    houses = [0, 100, 0]\n    assert house_robber(houses) == 100\n\ndef test_house_robber_all_zeros():\n    # This test is already passing, but we keep it for completeness as an edge case check.\n    # FIX: Verifying the behavior when all houses have zero money.\n    houses = [0, 0, 0, 0]\n    assert house_robber(houses) == 0\n\ndef test_house_robber_decreasing_values():\n    # This test is already passing, but we ensure the logic handles decreasing values correctly.\n    # houses = [10, 5, 1]\n    # Initial: last=0, now=0\n    # 1. house=10: last=0, now=max(0+10, 0) = 10\n    # 2. house=5: last=10, now=max(10+5, 10) = 15\n    # 3. house=1: last=15, now=max(15+1, 15) = 16\n    houses = [10, 5, 1]\n    assert house_robber(houses)",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 6,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_house_robber_empty_list",
+              "test_house_robber_single_house",
+              "test_house_robber_all_ones",
+              "test_house_robber_all_zeros",
+              "test_house_robber_decreasing_values",
+              "test_house_robber_with_negative_values_if_allowed"
+            ],
+            "failed_test_names": [
+              "test_house_robber_simple_case",
+              "test_house_robber_mixed_values"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp1rc9u6rx\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_house_robber_empty_list PASSED                   [ 12%]\ntest_generated.py::test_house_robber_single_house PASSED                 [ 25%]\ntest_generated.py::test_house_robber_simple_case FAILED                  [ 37%]\ntest_generated.py::test_house_robber_all_ones PASSED                     [ 50%]\ntest_generated.py::test_house_robber_all_zeros PASSED                    [ 62%]\ntest_generated.py::test_house_robber_mixed_values FAILED                 [ 75%]\ntest_generated.py::test_house_robber_decreasing_values PASSED            [ 87%]\ntest_generated.py::test_house_robber_with_negativ",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 100.0,
+            "killed": 5,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 5
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 71.43,
+          "cur_tests_generated": 7,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 71.43,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 71.43,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 75.0,
+          "fixed_tests": 1,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

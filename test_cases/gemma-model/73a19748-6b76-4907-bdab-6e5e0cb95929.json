@@ -1,0 +1,230 @@
+{
+  "code_id": "73a19748-6b76-4907-bdab-6e5e0cb95929",
+  "source_code": "\"\"\"\nRegex matching check if a text matches pattern or not.\nPattern:\n\n    1. ``.`` Matches any single character.\n    2. ``*`` Matches zero or more of the preceding element.\n\nMore info:\n    https://medium.com/trick-the-interviwer/regular-expression-matching-9972eb74c03\n\"\"\"\n\n\ndef recursive_match(text: str, pattern: str) -> bool:\n    r\"\"\"\n    Recursive matching algorithm.\n\n    | Time complexity: O(2^(\\|text\\| + \\|pattern\\|))\n    | Space complexity: Recursion depth is O(\\|text\\| + \\|pattern\\|).\n\n    :param text: Text to match.\n    :param pattern: Pattern to match.\n    :return: ``True`` if `text` matches `pattern`, ``False`` otherwise.\n\n    >>> recursive_match('abc', 'a.c')\n    True\n    >>> recursive_match('abc', 'af*.c')\n    True\n    >>> recursive_match('abc', 'a.c*')\n    True\n    >>> recursive_match('abc', 'a.c*d')\n    False\n    >>> recursive_match('aa', '.*')\n    True\n    \"\"\"\n    if not pattern:\n        return not text\n\n    if not text:\n        return pattern[-1] == \"*\" and recursive_match(text, pattern[:-2])\n\n    if text[-1] == pattern[-1] or pattern[-1] == \".\":\n        return recursive_match(text[:-1], pattern[:-1])\n\n    if pattern[-1] == \"*\":\n        return recursive_match(text[:-1], pattern) or recursive_match(\n            text, pattern[:-2]\n        )\n\n    return False\n\n\ndef dp_match(text: str, pattern: str) -> bool:\n    r\"\"\"\n    Dynamic programming matching algorithm.\n\n    | Time complexity: O(\\|text\\| * \\|pattern\\|)\n    | Space complexity: O(\\|text\\| * \\|pattern\\|)\n\n    :param text: Text to match.\n    :param pattern: Pattern to match.\n    :return: ``True`` if `text` matches `pattern`, ``False`` otherwise.\n\n    >>> dp_match('abc', 'a.c')\n    True\n    >>> dp_match('abc', 'af*.c')\n    True\n    >>> dp_match('abc', 'a.c*')\n    True\n    >>> dp_match('abc', 'a.c*d')\n    False\n    >>> dp_match('aa', '.*')\n    True\n    \"\"\"\n    m = len(text)\n    n = len(pattern)\n    dp = [[False for _ in range(n + 1)] for _ in range(m + 1)]\n    dp[0][0] = True\n\n    for j in range(1, n + 1):\n        dp[0][j] = pattern[j - 1] == \"*\" and dp[0][j - 2]\n\n    for i in range(1, m + 1):\n        for j in range(1, n + 1):\n            if pattern[j - 1] in {\".\", text[i - 1]}:\n                dp[i][j] = dp[i - 1][j - 1]\n            elif pattern[j - 1] == \"*\":\n                dp[i][j] = dp[i][j - 2]\n                if pattern[j - 2] in {\".\", text[i - 1]}:\n                    dp[i][j] |= dp[i - 1][j]\n            else:\n                dp[i][j] = False\n\n    return dp[m][n]",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import recursive_match, dp_match\n\ndef test_recursive_match_basic_match():\n    \"\"\"Tests recursive_match for a simple successful match.\"\"\"\n    assert recursive_match('abc', 'a.c') is True\n\ndef test_recursive_match_match_with_zero_or_more_star():\n    \"\"\"Tests recursive_match where '*' matches zero or more characters.\"\"\"\n    assert recursive_match('abc', 'a.c*') is True\n    assert recursive_match('aa', '.*') is True\n\ndef test_recursive_match_complex_match_with_star_at_end():\n    \"\"\"Tests recursive_match with a pattern ending in a star.\"\"\"\n    assert recursive_match('abc', 'af*.c') is True\n\ndef test_recursive_match_mismatch_due_to_extra_character():\n    \"\"\"Tests recursive_match where the pattern requires a character that is missing.\"\"\"\n    assert recursive_match('abc', 'a.c*d') is False\n\ndef test_recursive_match_empty_text_and_empty_pattern():\n    \"\"\"Tests recursive_match with empty text and empty pattern.\"\"\"\n    # Based on logic: if not pattern: return not text. If text=\"\", pattern=\"\", returns True.\n    assert recursive_match('', '') is True\n\ndef test_recursive_match_empty_text_and_pattern_with_star():\n    \"\"\"Tests recursive_match with empty text and pattern like 'a*'.\"\"\"\n    # If text=\"\", pattern='a*', recursive_match('', 'a*') -> recursive_match('', 'a') or recursive_match('', '')\n    # recursive_match('', 'a') -> False\n    # recursive_match('', '') -> True\n    assert recursive_match('', 'a*') is True\n\ndef test_recursive_match_empty_pattern_non_empty_text():\n    \"\"\"Tests recursive_match when pattern is empty but text is not.\"\"\"\n    # If not pattern: return not text. If text=\"a\", pattern=\"\", returns False.\n    assert recursive_match('a', '') is False\n\ndef test_recursive_match_empty_text_and_non_empty_pattern():\n    \"\"\"Tests recursive_match when text is empty and pattern is not empty.\"\"\"\n    # If text=\"\", pattern=\"a\", returns False.\n    assert recursive_match('', 'a') is False\n\ndef test_recursive_match_simple_mismatch():\n    \"\"\"Tests recursive_match for a clear mismatch.\"\"\"\n    assert recursive_match('abcd', 'a.c') is False\n\ndef test_recursive_match_pattern_only_star():\n    \"\"\"Tests recursive_match with only a star pattern.\"\"\"\n    assert recursive_match('abc', '*') is True\n    assert recursive_match('', '*') is True\n    assert recursive_match('a', '*') is True\n\ndef test_recursive_match_pattern_starts_with_star():\n    \"\"\"Tests recursive_match where pattern starts with a star (e.g., '.*').\"\"\"\n    assert recursive_match('aa', '.*') is True\n    assert recursive_match('ab', '.*') is True\n    assert recursive_match('a', '.*') is True\n\ndef test_dp_match_basic_match():\n    \"\"\"Tests dp_match for a simple successful match.\"\"\"\n    assert dp_match('abc', 'a.c') is True\n\ndef test_dp_match_match_with_zero_or_more_star():\n    \"\"\"Tests dp_match where '*' matches zero or more characters.\"\"\"\n    assert dp_match('abc', 'a.c*') is True\n    assert dp_match('aa', '.*') is True\n\ndef test_dp_match_complex_match_with_star_at_end():\n    \"\"\"Tests dp_match with a complex pattern involving a star.\"\"\"\n    assert dp_match('abc', 'af*.c') is True\n\ndef test_dp_match_mismatch_due_to_extra_character():\n    \"\"\"Tests dp_match where the pattern requires a character that is missing.\"\"\"\n    assert dp_match('abc', 'a.c*d') is False\n\ndef test_dp_match_empty_text_and_empty_pattern():\n    \"\"\"Tests dp_match with empty text and empty pattern.\"\"\"\n    assert dp_match('', '') is True\n\ndef test_dp_match_empty_text_and_pattern_with_star():\n    \"\"\"Tests dp_match with empty text and pattern like 'a*'.\"\"\"\n    # dp_match('', 'a*') -> dp[0][2] = pattern[1]=='",
+          "raw_output": "```python\nimport pytest\nfrom source_module import recursive_match, dp_match\n\ndef test_recursive_match_basic_match():\n    \"\"\"Tests recursive_match for a simple successful match.\"\"\"\n    assert recursive_match('abc', 'a.c') is True\n\ndef test_recursive_match_match_with_zero_or_more_star():\n    \"\"\"Tests recursive_match where '*' matches zero or more characters.\"\"\"\n    assert recursive_match('abc', 'a.c*') is True\n    assert recursive_match('aa', '.*') is True\n\ndef test_recursive_match_complex_match_with_star_at_end():\n    \"\"\"Tests recursive_match with a pattern ending in a star.\"\"\"\n    assert recursive_match('abc', 'af*.c') is True\n\ndef test_recursive_match_mismatch_due_to_extra_character():\n    \"\"\"Tests recursive_match where the pattern requires a character that is missing.\"\"\"\n    assert recursive_match('abc', 'a.c*d') is False\n\ndef test_recursive_match_empty_text_and_empty_pattern():\n    \"\"\"Tests recursive_match with empty text and empty pattern.\"\"\"\n    # Based on logic: if not pattern: return not text. If text=\"\", pattern=\"\", returns True.\n    assert recursive_match('', '') is True\n\ndef test_recursive_match_empty_text_and_pattern_with_star():\n    \"\"\"Tests recursive_match with empty text and pattern like 'a*'.\"\"\"\n    # If text=\"\", pattern='a*', recursive_match('', 'a*') -> recursive_match('', 'a') or recursive_match('', '')\n    # recursive_match('', 'a') -> False\n    # recursive_match('', '') -> True\n    assert recursive_match('', 'a*') is True\n\ndef test_recursive_match_empty_pattern_non_empty_text():\n    \"\"\"Tests recursive_match when pattern is empty but text is not.\"\"\"\n    # If not pattern: return not text. If text=\"a\", pattern=\"\", returns False.\n    assert recursive_match('a', '') is False\n\ndef test_recursive_match_empty_text_and_non_empty_pattern():\n    \"\"\"Tests recursive_match when text is empty and pattern is not empty.\"\"\"\n    # If text=\"\", pattern=\"a\", returns False.\n    assert recursive_match('', 'a') is False\n\ndef test_recursive_match_simple_mismatch():\n    \"\"\"Tests recursive_match for a clear mismatch.\"\"\"\n    assert recursive_match('abcd', 'a.c') is False\n\ndef test_recursive_match_pattern_only_star():\n    \"\"\"Tests recursive_match with only a star pattern.\"\"\"\n    assert recursive_match('abc', '*') is True\n    assert recursive_match('', '*') is True\n    assert recursive_match('a', '*') is True\n\ndef test_recursive_match_pattern_starts_with_star():\n    \"\"\"Tests recursive_match where pattern starts with a star (e.g., '.*').\"\"\"\n    assert recursive_match('aa', '.*') is True\n    assert recursive_match('ab', '.*') is True\n    assert recursive_match('a', '.*') is True\n\ndef test_dp_match_basic_match():\n    \"\"\"Tests dp_match for a simple successful match.\"\"\"\n    assert dp_match('abc', 'a.c') is True\n\ndef test_dp_match_match_with_zero_or_more_star():\n    \"\"\"Tests dp_match where '*' matches zero or more characters.\"\"\"\n    assert dp_match('abc', 'a.c*') is True\n    assert dp_match('aa', '.*') is True\n\ndef test_dp_match_complex_match_with_star_at_end():\n    \"\"\"Tests dp_match with a complex pattern involving a star.\"\"\"\n    assert dp_match('abc', 'af*.c') is True\n\ndef test_dp_match_mismatch_due_to_extra_character():\n    \"\"\"Tests dp_match where the pattern requires a character that is missing.\"\"\"\n    assert dp_match('abc', 'a.c*d') is False\n\ndef test_dp_match_empty_text_and_empty_pattern():\n    \"\"\"Tests dp_match with empty text and empty pattern.\"\"\"\n    assert dp_match('', '') is True\n\ndef test_dp_match_empty_text_and_pattern_with_star():\n    \"\"\"Tests dp_match with empty text and pattern like 'a*'.\"\"\"\n    # dp_match('', 'a*') -> dp[0][2] = pattern[1]=='",
+          "metrics": {
+            "tests_run": 17,
+            "tests_passed": 17,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_recursive_match_basic_match",
+              "test_recursive_match_match_with_zero_or_more_star",
+              "test_recursive_match_complex_match_with_star_at_end",
+              "test_recursive_match_mismatch_due_to_extra_character",
+              "test_recursive_match_empty_text_and_empty_pattern",
+              "test_recursive_match_empty_text_and_pattern_with_star",
+              "test_recursive_match_empty_pattern_non_empty_text",
+              "test_recursive_match_empty_text_and_non_empty_pattern",
+              "test_recursive_match_simple_mismatch",
+              "test_recursive_match_pattern_only_star",
+              "test_recursive_match_pattern_starts_with_star",
+              "test_dp_match_basic_match",
+              "test_dp_match_match_with_zero_or_more_star",
+              "test_dp_match_complex_match_with_star_at_end",
+              "test_dp_match_mismatch_due_to_extra_character",
+              "test_dp_match_empty_text_and_empty_pattern",
+              "test_dp_match_empty_text_and_pattern_with_star"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmps66qncv5\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 17 items\n\ntest_generated.py::test_recursive_match_basic_match PASSED               [  5%]\ntest_generated.py::test_recursive_match_match_with_zero_or_more_star PASSED [ 11%]\ntest_generated.py::test_recursive_match_complex_match_with_star_at_end PASSED [ 17%]\ntest_generated.py::test_recursive_match_mismatch_due_to_extra_character PASSED [ 23%]\ntest_generated.py::test_recursive_match_empty_text_and_empty_pattern PASSED [ 29%]\ntest_generated.py::test_recursive_match_empty_text_and_pattern_with_star PASSED [ 35%]\ntest_generated.py::test_recursive_match_empty_pattern_non_empty_text PASSED [ 41%]\ntest_generated.py::te",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 92.63,
+            "killed": 88,
+            "survived": 7,
+            "timeout": 0,
+            "total_mutants": 95
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_early_stop_pad",
+          "generated_tests": "import pytest\nfrom source_module import recursive_match, dp_match\n\ndef test_recursive_match_basic_match():\n    \"\"\"Tests recursive_match for a simple successful match.\"\"\"\n    assert recursive_match('abc', 'a.c') is True\n\ndef test_recursive_match_match_with_zero_or_more_star():\n    \"\"\"Tests recursive_match where '*' matches zero or more characters.\"\"\"\n    assert recursive_match('abc', 'a.c*') is True\n    assert recursive_match('aa', '.*') is True\n\ndef test_recursive_match_complex_match_with_star_at_end():\n    \"\"\"Tests recursive_match with a pattern ending in a star.\"\"\"\n    assert recursive_match('abc', 'af*.c') is True\n\ndef test_recursive_match_mismatch_due_to_extra_character():\n    \"\"\"Tests recursive_match where the pattern requires a character that is missing.\"\"\"\n    assert recursive_match('abc', 'a.c*d') is False\n\ndef test_recursive_match_empty_text_and_empty_pattern():\n    \"\"\"Tests recursive_match with empty text and empty pattern.\"\"\"\n    # Based on logic: if not pattern: return not text. If text=\"\", pattern=\"\", returns True.\n    assert recursive_match('', '') is True\n\ndef test_recursive_match_empty_text_and_pattern_with_star():\n    \"\"\"Tests recursive_match with empty text and pattern like 'a*'.\"\"\"\n    # If text=\"\", pattern='a*', recursive_match('', 'a*') -> recursive_match('', 'a') or recursive_match('', '')\n    # recursive_match('', 'a') -> False\n    # recursive_match('', '') -> True\n    assert recursive_match('', 'a*') is True\n\ndef test_recursive_match_empty_pattern_non_empty_text():\n    \"\"\"Tests recursive_match when pattern is empty but text is not.\"\"\"\n    # If not pattern: return not text. If text=\"a\", pattern=\"\", returns False.\n    assert recursive_match('a', '') is False\n\ndef test_recursive_match_empty_text_and_non_empty_pattern():\n    \"\"\"Tests recursive_match when text is empty and pattern is not empty.\"\"\"\n    # If text=\"\", pattern=\"a\", returns False.\n    assert recursive_match('', 'a') is False\n\ndef test_recursive_match_simple_mismatch():\n    \"\"\"Tests recursive_match for a clear mismatch.\"\"\"\n    assert recursive_match('abcd', 'a.c') is False\n\ndef test_recursive_match_pattern_only_star():\n    \"\"\"Tests recursive_match with only a star pattern.\"\"\"\n    assert recursive_match('abc', '*') is True\n    assert recursive_match('', '*') is True\n    assert recursive_match('a', '*') is True\n\ndef test_recursive_match_pattern_starts_with_star():\n    \"\"\"Tests recursive_match where pattern starts with a star (e.g., '.*').\"\"\"\n    assert recursive_match('aa', '.*') is True\n    assert recursive_match('ab', '.*') is True\n    assert recursive_match('a', '.*') is True\n\ndef test_dp_match_basic_match():\n    \"\"\"Tests dp_match for a simple successful match.\"\"\"\n    assert dp_match('abc', 'a.c') is True\n\ndef test_dp_match_match_with_zero_or_more_star():\n    \"\"\"Tests dp_match where '*' matches zero or more characters.\"\"\"\n    assert dp_match('abc', 'a.c*') is True\n    assert dp_match('aa', '.*') is True\n\ndef test_dp_match_complex_match_with_star_at_end():\n    \"\"\"Tests dp_match with a complex pattern involving a star.\"\"\"\n    assert dp_match('abc', 'af*.c') is True\n\ndef test_dp_match_mismatch_due_to_extra_character():\n    \"\"\"Tests dp_match where the pattern requires a character that is missing.\"\"\"\n    assert dp_match('abc', 'a.c*d') is False\n\ndef test_dp_match_empty_text_and_empty_pattern():\n    \"\"\"Tests dp_match with empty text and empty pattern.\"\"\"\n    assert dp_match('', '') is True\n\ndef test_dp_match_empty_text_and_pattern_with_star():\n    \"\"\"Tests dp_match with empty text and pattern like 'a*'.\"\"\"\n    # dp_match('', 'a*') -> dp[0][2] = pattern[1]=='",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 17,
+            "tests_passed": 17,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_recursive_match_basic_match",
+              "test_recursive_match_match_with_zero_or_more_star",
+              "test_recursive_match_complex_match_with_star_at_end",
+              "test_recursive_match_mismatch_due_to_extra_character",
+              "test_recursive_match_empty_text_and_empty_pattern",
+              "test_recursive_match_empty_text_and_pattern_with_star",
+              "test_recursive_match_empty_pattern_non_empty_text",
+              "test_recursive_match_empty_text_and_non_empty_pattern",
+              "test_recursive_match_simple_mismatch",
+              "test_recursive_match_pattern_only_star",
+              "test_recursive_match_pattern_starts_with_star",
+              "test_dp_match_basic_match",
+              "test_dp_match_match_with_zero_or_more_star",
+              "test_dp_match_complex_match_with_star_at_end",
+              "test_dp_match_mismatch_due_to_extra_character",
+              "test_dp_match_empty_text_and_empty_pattern",
+              "test_dp_match_empty_text_and_pattern_with_star"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmps66qncv5\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 17 items\n\ntest_generated.py::test_recursive_match_basic_match PASSED               [  5%]\ntest_generated.py::test_recursive_match_match_with_zero_or_more_star PASSED [ 11%]\ntest_generated.py::test_recursive_match_complex_match_with_star_at_end PASSED [ 17%]\ntest_generated.py::test_recursive_match_mismatch_due_to_extra_character PASSED [ 23%]\ntest_generated.py::test_recursive_match_empty_text_and_empty_pattern PASSED [ 29%]\ntest_generated.py::test_recursive_match_empty_text_and_pattern_with_star PASSED [ 35%]\ntest_generated.py::test_recursive_match_empty_pattern_non_empty_text PASSED [ 41%]\ntest_generated.py::te",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 92.63,
+            "killed": 88,
+            "survived": 7,
+            "timeout": 0,
+            "total_mutants": 95
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 17,
+          "it1_tests_passed": 17,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 17,
+          "cur_tests_passed": 17,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import recursive_match, dp_match\n\ndef test_recursive_match_basic_match():\n    \"\"\"Tests a simple successful match case.\"\"\"\n    assert recursive_match('abc', 'a.c') is True\n\ndef test_recursive_match_match_with_star_zero_or_more():\n    \"\"\"Tests a match where '*' matches zero occurrences.\"\"\"\n    assert recursive_match('abc', 'a.c*') is True\n\ndef test_recursive_match_match_with_star_one_or_more():\n    \"\"\"Tests a match where '*' matches one or more occurrences.\"\"\"\n    assert recursive_match('abc', 'af*.c') is True\n\ndef test_recursive_match_mismatch_due_to_extra_char():\n    \"\"\"Tests a case where the pattern requires a character that is not present.\"\"\"\n    assert recursive_match('abc', 'a.c*d') is False\n\ndef test_recursive_match_wildcard_zero_or_more_on_start():\n    \"\"\"Tests the '.*' pattern matching multiple characters.\"\"\"\n    assert recursive_match('aa', '.*') is True\n\ndef test_recursive_match_empty_text_and_pattern():\n    \"\"\"Tests matching empty text against an empty pattern.\"\"\"\n    assert recursive_match('', '') is True\n\ndef test_recursive_match_empty_text_with_star_pattern():\n    \"\"\"Tests matching empty text against a pattern ending in '*'.\"\"\"\n    # Based on logic: if not text: return pattern[-1] == \"*\" and recursive_match(text, pattern[:-2])\n    # If pattern is 'a*', text is '', it should match.\n    assert recursive_match('', 'a*') is True\n    assert recursive_match('', 'a.b*') is False\n\ndef test_recursive_match_empty_pattern_with_text():\n    \"\"\"Tests matching any text against an empty pattern.\"\"\"\n    # If not pattern: return not text\n    assert recursive_match('abc', '') is False\n    assert recursive_match('', '') is True\n\ndef test_recursive_match_pattern_only_star():\n    \"\"\"Tests pattern consisting only of '*'.\"\"\"\n    assert recursive_match('abc', '*') is True\n    assert recursive_match('', '*') is True\n\ndef test_recursive_match_pattern_with_dot_only():\n    \"\"\"Tests pattern consisting only of '.' characters.\"\"\"\n    assert recursive_match('abc', '...') is True\n    assert recursive_match('ab', '...') is False\n\ndef test_recursive_match_mismatch_different_end_char():\n    \"\"\"Tests a mismatch where the last characters don't align.\"\"\"\n    assert recursive_match('abcd', 'a.c') is False\n\ndef test_dp_match_basic_match():\n    \"\"\"Tests a simple successful match using dp_match.\"\"\"\n    assert dp_match('abc', 'a.c') is True\n\ndef test_dp_match_match_with_star_one_or_more():\n    \"\"\"Tests a match where '*' matches one or more occurrences using dp_match.\"\"\"\n    assert dp_match('abc', 'af*.c') is True\n\ndef test_dp_match_match_with_star_zero_or_more():\n    \"\"\"Tests a match where '*' matches zero or more occurrences using dp_match.\"\"\"\n    assert dp_match('aa', '.*') is True\n\ndef test_dp_match_mismatch_due_to_extra_char():\n    \"\"\"Tests a case where the pattern requires a character that is not present.\"\"\"\n    assert dp_match('abc', 'a.c*d') is False\n\ndef test_dp_match_empty_text_and_pattern():\n    \"\"\"Tests matching empty text against an empty pattern.\"\"\"\n    assert dp_match('', '') is True\n\ndef test_dp_match_empty_text_with_star_pattern():\n    \"\"\"Tests matching empty text against a pattern ending in '*'.\"\"\"\n    assert dp_match('', 'a*') is True\n    assert dp_match('', 'a.b*') is False\n\ndef test_dp_match_empty_pattern_with_text():\n    \"\"\"Tests matching any text against an empty pattern.\"\"\"\n    assert dp_match('abc', '') is False",
+          "raw_output": "```python\nimport pytest\nfrom source_module import recursive_match, dp_match\n\ndef test_recursive_match_basic_match():\n    \"\"\"Tests a simple successful match case.\"\"\"\n    assert recursive_match('abc', 'a.c') is True\n\ndef test_recursive_match_match_with_star_zero_or_more():\n    \"\"\"Tests a match where '*' matches zero occurrences.\"\"\"\n    assert recursive_match('abc', 'a.c*') is True\n\ndef test_recursive_match_match_with_star_one_or_more():\n    \"\"\"Tests a match where '*' matches one or more occurrences.\"\"\"\n    assert recursive_match('abc', 'af*.c') is True\n\ndef test_recursive_match_mismatch_due_to_extra_char():\n    \"\"\"Tests a case where the pattern requires a character that is not present.\"\"\"\n    assert recursive_match('abc', 'a.c*d') is False\n\ndef test_recursive_match_wildcard_zero_or_more_on_start():\n    \"\"\"Tests the '.*' pattern matching multiple characters.\"\"\"\n    assert recursive_match('aa', '.*') is True\n\ndef test_recursive_match_empty_text_and_pattern():\n    \"\"\"Tests matching empty text against an empty pattern.\"\"\"\n    assert recursive_match('', '') is True\n\ndef test_recursive_match_empty_text_with_star_pattern():\n    \"\"\"Tests matching empty text against a pattern ending in '*'.\"\"\"\n    # Based on logic: if not text: return pattern[-1] == \"*\" and recursive_match(text, pattern[:-2])\n    # If pattern is 'a*', text is '', it should match.\n    assert recursive_match('', 'a*') is True\n    assert recursive_match('', 'a.b*') is False\n\ndef test_recursive_match_empty_pattern_with_text():\n    \"\"\"Tests matching any text against an empty pattern.\"\"\"\n    # If not pattern: return not text\n    assert recursive_match('abc', '') is False\n    assert recursive_match('', '') is True\n\ndef test_recursive_match_pattern_only_star():\n    \"\"\"Tests pattern consisting only of '*'.\"\"\"\n    assert recursive_match('abc', '*') is True\n    assert recursive_match('', '*') is True\n\ndef test_recursive_match_pattern_with_dot_only():\n    \"\"\"Tests pattern consisting only of '.' characters.\"\"\"\n    assert recursive_match('abc', '...') is True\n    assert recursive_match('ab', '...') is False\n\ndef test_recursive_match_mismatch_different_end_char():\n    \"\"\"Tests a mismatch where the last characters don't align.\"\"\"\n    assert recursive_match('abcd', 'a.c') is False\n\ndef test_dp_match_basic_match():\n    \"\"\"Tests a simple successful match using dp_match.\"\"\"\n    assert dp_match('abc', 'a.c') is True\n\ndef test_dp_match_match_with_star_one_or_more():\n    \"\"\"Tests a match where '*' matches one or more occurrences using dp_match.\"\"\"\n    assert dp_match('abc', 'af*.c') is True\n\ndef test_dp_match_match_with_star_zero_or_more():\n    \"\"\"Tests a match where '*' matches zero or more occurrences using dp_match.\"\"\"\n    assert dp_match('aa', '.*') is True\n\ndef test_dp_match_mismatch_due_to_extra_char():\n    \"\"\"Tests a case where the pattern requires a character that is not present.\"\"\"\n    assert dp_match('abc', 'a.c*d') is False\n\ndef test_dp_match_empty_text_and_pattern():\n    \"\"\"Tests matching empty text against an empty pattern.\"\"\"\n    assert dp_match('', '') is True\n\ndef test_dp_match_empty_text_with_star_pattern():\n    \"\"\"Tests matching empty text against a pattern ending in '*'.\"\"\"\n    assert dp_match('', 'a*') is True\n    assert dp_match('', 'a.b*') is False\n\ndef test_dp_match_empty_pattern_with_text():\n    \"\"\"Tests matching any text against an empty pattern.\"\"\"\n    assert dp_match('abc', '') is False\n```",
+          "metrics": {
+            "tests_run": 18,
+            "tests_passed": 18,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_recursive_match_basic_match",
+              "test_recursive_match_match_with_star_zero_or_more",
+              "test_recursive_match_match_with_star_one_or_more",
+              "test_recursive_match_mismatch_due_to_extra_char",
+              "test_recursive_match_wildcard_zero_or_more_on_start",
+              "test_recursive_match_empty_text_and_pattern",
+              "test_recursive_match_empty_text_with_star_pattern",
+              "test_recursive_match_empty_pattern_with_text",
+              "test_recursive_match_pattern_only_star",
+              "test_recursive_match_pattern_with_dot_only",
+              "test_recursive_match_mismatch_different_end_char",
+              "test_dp_match_basic_match",
+              "test_dp_match_match_with_star_one_or_more",
+              "test_dp_match_match_with_star_zero_or_more",
+              "test_dp_match_mismatch_due_to_extra_char",
+              "test_dp_match_empty_text_and_pattern",
+              "test_dp_match_empty_text_with_star_pattern",
+              "test_dp_match_empty_pattern_with_text"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpr9zi2uft\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 18 items\n\ntest_generated.py::test_recursive_match_basic_match PASSED               [  5%]\ntest_generated.py::test_recursive_match_match_with_star_zero_or_more PASSED [ 11%]\ntest_generated.py::test_recursive_match_match_with_star_one_or_more PASSED [ 16%]\ntest_generated.py::test_recursive_match_mismatch_due_to_extra_char PASSED [ 22%]\ntest_generated.py::test_recursive_match_wildcard_zero_or_more_on_start PASSED [ 27%]\ntest_generated.py::test_recursive_match_empty_text_and_pattern PASSED    [ 33%]\ntest_generated.py::test_recursive_match_empty_text_with_star_pattern PASSED [ 38%]\ntest_generated.py::test_recursive_",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 92.63,
+            "killed": 88,
+            "survived": 7,
+            "timeout": 0,
+            "total_mutants": 95
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_early_stop_pad",
+          "generated_tests": "import pytest\nfrom source_module import recursive_match, dp_match\n\ndef test_recursive_match_basic_match():\n    \"\"\"Tests a simple successful match case.\"\"\"\n    assert recursive_match('abc', 'a.c') is True\n\ndef test_recursive_match_match_with_star_zero_or_more():\n    \"\"\"Tests a match where '*' matches zero occurrences.\"\"\"\n    assert recursive_match('abc', 'a.c*') is True\n\ndef test_recursive_match_match_with_star_one_or_more():\n    \"\"\"Tests a match where '*' matches one or more occurrences.\"\"\"\n    assert recursive_match('abc', 'af*.c') is True\n\ndef test_recursive_match_mismatch_due_to_extra_char():\n    \"\"\"Tests a case where the pattern requires a character that is not present.\"\"\"\n    assert recursive_match('abc', 'a.c*d') is False\n\ndef test_recursive_match_wildcard_zero_or_more_on_start():\n    \"\"\"Tests the '.*' pattern matching multiple characters.\"\"\"\n    assert recursive_match('aa', '.*') is True\n\ndef test_recursive_match_empty_text_and_pattern():\n    \"\"\"Tests matching empty text against an empty pattern.\"\"\"\n    assert recursive_match('', '') is True\n\ndef test_recursive_match_empty_text_with_star_pattern():\n    \"\"\"Tests matching empty text against a pattern ending in '*'.\"\"\"\n    # Based on logic: if not text: return pattern[-1] == \"*\" and recursive_match(text, pattern[:-2])\n    # If pattern is 'a*', text is '', it should match.\n    assert recursive_match('', 'a*') is True\n    assert recursive_match('', 'a.b*') is False\n\ndef test_recursive_match_empty_pattern_with_text():\n    \"\"\"Tests matching any text against an empty pattern.\"\"\"\n    # If not pattern: return not text\n    assert recursive_match('abc', '') is False\n    assert recursive_match('', '') is True\n\ndef test_recursive_match_pattern_only_star():\n    \"\"\"Tests pattern consisting only of '*'.\"\"\"\n    assert recursive_match('abc', '*') is True\n    assert recursive_match('', '*') is True\n\ndef test_recursive_match_pattern_with_dot_only():\n    \"\"\"Tests pattern consisting only of '.' characters.\"\"\"\n    assert recursive_match('abc', '...') is True\n    assert recursive_match('ab', '...') is False\n\ndef test_recursive_match_mismatch_different_end_char():\n    \"\"\"Tests a mismatch where the last characters don't align.\"\"\"\n    assert recursive_match('abcd', 'a.c') is False\n\ndef test_dp_match_basic_match():\n    \"\"\"Tests a simple successful match using dp_match.\"\"\"\n    assert dp_match('abc', 'a.c') is True\n\ndef test_dp_match_match_with_star_one_or_more():\n    \"\"\"Tests a match where '*' matches one or more occurrences using dp_match.\"\"\"\n    assert dp_match('abc', 'af*.c') is True\n\ndef test_dp_match_match_with_star_zero_or_more():\n    \"\"\"Tests a match where '*' matches zero or more occurrences using dp_match.\"\"\"\n    assert dp_match('aa', '.*') is True\n\ndef test_dp_match_mismatch_due_to_extra_char():\n    \"\"\"Tests a case where the pattern requires a character that is not present.\"\"\"\n    assert dp_match('abc', 'a.c*d') is False\n\ndef test_dp_match_empty_text_and_pattern():\n    \"\"\"Tests matching empty text against an empty pattern.\"\"\"\n    assert dp_match('', '') is True\n\ndef test_dp_match_empty_text_with_star_pattern():\n    \"\"\"Tests matching empty text against a pattern ending in '*'.\"\"\"\n    assert dp_match('', 'a*') is True\n    assert dp_match('', 'a.b*') is False\n\ndef test_dp_match_empty_pattern_with_text():\n    \"\"\"Tests matching any text against an empty pattern.\"\"\"\n    assert dp_match('abc', '') is False",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 18,
+            "tests_passed": 18,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_recursive_match_basic_match",
+              "test_recursive_match_match_with_star_zero_or_more",
+              "test_recursive_match_match_with_star_one_or_more",
+              "test_recursive_match_mismatch_due_to_extra_char",
+              "test_recursive_match_wildcard_zero_or_more_on_start",
+              "test_recursive_match_empty_text_and_pattern",
+              "test_recursive_match_empty_text_with_star_pattern",
+              "test_recursive_match_empty_pattern_with_text",
+              "test_recursive_match_pattern_only_star",
+              "test_recursive_match_pattern_with_dot_only",
+              "test_recursive_match_mismatch_different_end_char",
+              "test_dp_match_basic_match",
+              "test_dp_match_match_with_star_one_or_more",
+              "test_dp_match_match_with_star_zero_or_more",
+              "test_dp_match_mismatch_due_to_extra_char",
+              "test_dp_match_empty_text_and_pattern",
+              "test_dp_match_empty_text_with_star_pattern",
+              "test_dp_match_empty_pattern_with_text"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpr9zi2uft\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 18 items\n\ntest_generated.py::test_recursive_match_basic_match PASSED               [  5%]\ntest_generated.py::test_recursive_match_match_with_star_zero_or_more PASSED [ 11%]\ntest_generated.py::test_recursive_match_match_with_star_one_or_more PASSED [ 16%]\ntest_generated.py::test_recursive_match_mismatch_due_to_extra_char PASSED [ 22%]\ntest_generated.py::test_recursive_match_wildcard_zero_or_more_on_start PASSED [ 27%]\ntest_generated.py::test_recursive_match_empty_text_and_pattern PASSED    [ 33%]\ntest_generated.py::test_recursive_match_empty_text_with_star_pattern PASSED [ 38%]\ntest_generated.py::test_recursive_",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 92.63,
+            "killed": 88,
+            "survived": 7,
+            "timeout": 0,
+            "total_mutants": 95
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 18,
+          "it1_tests_passed": 18,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 18,
+          "cur_tests_passed": 18,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,248 @@
+{
+  "code_id": "84e1d8a6-4a91-4883-b3ae-664a52e8c9e5",
+  "source_code": "NUMBERS_PLUS_LETTER = \"Input must be a string of 8 numbers plus letter\"\nLOOKUP_LETTERS = \"TRWAGMYFPDXBNJZSQVHLCKE\"\n\n\ndef is_spain_national_id(spanish_id: str) -> bool:\n    \"\"\"\n    Spain National Id is a string composed by 8 numbers plus a letter\n    The letter in fact is not part of the ID, it acts as a validator,\n    checking you didn't do a mistake when entering it on a system or\n    are giving a fake one.\n\n    https://en.wikipedia.org/wiki/Documento_Nacional_de_Identidad_(Spain)#Number\n\n    >>> is_spain_national_id(\"12345678Z\")\n    True\n    >>> is_spain_national_id(\"12345678z\")  # It is case-insensitive\n    True\n    >>> is_spain_national_id(\"12345678x\")\n    False\n    >>> is_spain_national_id(\"12345678I\")\n    False\n    >>> is_spain_national_id(\"12345678-Z\")  # Some systems add a dash\n    True\n    >>> is_spain_national_id(\"12345678\")\n    Traceback (most recent call last):\n        ...\n    ValueError: Input must be a string of 8 numbers plus letter\n    >>> is_spain_national_id(\"123456709\")\n    Traceback (most recent call last):\n        ...\n    ValueError: Input must be a string of 8 numbers plus letter\n    >>> is_spain_national_id(\"1234567--Z\")\n    Traceback (most recent call last):\n        ...\n    ValueError: Input must be a string of 8 numbers plus letter\n    >>> is_spain_national_id(\"1234Z\")\n    Traceback (most recent call last):\n        ...\n    ValueError: Input must be a string of 8 numbers plus letter\n    >>> is_spain_national_id(\"1234ZzZZ\")\n    Traceback (most recent call last):\n        ...\n    ValueError: Input must be a string of 8 numbers plus letter\n    >>> is_spain_national_id(12345678)\n    Traceback (most recent call last):\n        ...\n    TypeError: Expected string as input, found int\n    \"\"\"\n\n    if not isinstance(spanish_id, str):\n        msg = f\"Expected string as input, found {type(spanish_id).__name__}\"\n        raise TypeError(msg)\n\n    spanish_id_clean = spanish_id.replace(\"-\", \"\").upper()\n    if len(spanish_id_clean) != 9:\n        raise ValueError(NUMBERS_PLUS_LETTER)\n\n    try:\n        number = int(spanish_id_clean[0:8])\n        letter = spanish_id_clean[8]\n    except ValueError as ex:\n        raise ValueError(NUMBERS_PLUS_LETTER) from ex\n\n    if letter.isdigit():\n        raise ValueError(NUMBERS_PLUS_LETTER)\n\n    return letter == LOOKUP_LETTERS[number % 23]",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import is_spain_national_id\n\ndef test_is_spain_national_id_valid_case_sensitive():\n    \"\"\"Tests a valid ID with an uppercase letter.\"\"\"\n    assert is_spain_national_id(\"12345678Z\") is True\n\ndef test_is_spain_national_id_valid_case_insensitive():\n    \"\"\"Tests a valid ID with a lowercase letter (case-insensitivity check).\"\"\"\n    assert is_spain_national_id(\"12345678z\") is True\n\ndef test_is_spain_national_id_valid_with_dash():\n    \"\"\"Tests a valid ID containing a dash, which should be stripped.\"\"\"\n    assert is_spain_national_id(\"12345678-Z\") is True\n\ndef test_is_spain_national_id_valid_with_different_letter():\n    \"\"\"Tests a valid ID with a different letter that satisfies the lookup.\"\"\"\n    # Based on LOOKUP_LETTERS = \"TRWAGMYFPDXBNJZSQVHLCKE\"\n    # For \"12345678Z\", number is 12345678. 12345678 % 23 = 17.\n    # LOOKUP_LETTERS[17] is 'V'.\n    assert is_spain_national_id(\"12345678V\") is True\n\ndef test_is_spain_national_id_invalid_wrong_letter():\n    \"\"\"Tests an ID with correct numbers but an incorrect letter.\"\"\"\n    # Based on doctest: is_spain_national_id(\"12345678x\") -> False\n    assert is_spain_national_id(\"12345678x\") is False\n\ndef test_is_spain_national_id_invalid_wrong_letter_uppercase():\n    \"\"\"Tests an ID with correct numbers but an incorrect uppercase letter.\"\"\"\n    # Based on doctest: is_spain_national_id(\"12345678I\") -> False\n    assert is_spain_national_id(\"12345678I\") is False\n\ndef test_is_spain_national_id_invalid_too_few_digits():\n    \"\"\"Tests input that is too short (less than 8 digits + letter).\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        is_spain_national_id(\"12345678\")\n    assert \"Input must be a string of 8 numbers plus letter\" in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_too_many_digits():\n    \"\"\"Tests input with too many digits (length > 9 after cleaning).\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        is_spain_national_id(\"123456709\")\n    assert \"Input must be a string of 8 numbers plus letter\" in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_non_digit_in_number_part():\n    \"\"\"Tests input containing non-digit characters in the first 8 positions.\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        is_spain_national_id(\"123456709\") # This case is covered above, testing general failure\n    assert \"Input must be a string of 8 numbers plus letter\" in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_non_digit_in_letter_position():\n    \"\"\"Tests input where the 9th character is a digit.\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        is_spain_national_id(\"123456789\")\n    assert \"Input must be a string of 8 numbers plus letter\" in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_non_string_input():\n    \"\"\"Tests that a non-string input raises a TypeError.\"\"\"\n    with pytest.raises(TypeError) as excinfo:\n        is_spain_national_id(12345678)\n    assert \"Expected string as input, found int\" in str(excinfo.value)",
+          "raw_output": "```python\nimport pytest\nfrom source_module import is_spain_national_id\n\ndef test_is_spain_national_id_valid_case_sensitive():\n    \"\"\"Tests a valid ID with an uppercase letter.\"\"\"\n    assert is_spain_national_id(\"12345678Z\") is True\n\ndef test_is_spain_national_id_valid_case_insensitive():\n    \"\"\"Tests a valid ID with a lowercase letter (case-insensitivity check).\"\"\"\n    assert is_spain_national_id(\"12345678z\") is True\n\ndef test_is_spain_national_id_valid_with_dash():\n    \"\"\"Tests a valid ID containing a dash, which should be stripped.\"\"\"\n    assert is_spain_national_id(\"12345678-Z\") is True\n\ndef test_is_spain_national_id_valid_with_different_letter():\n    \"\"\"Tests a valid ID with a different letter that satisfies the lookup.\"\"\"\n    # Based on LOOKUP_LETTERS = \"TRWAGMYFPDXBNJZSQVHLCKE\"\n    # For \"12345678Z\", number is 12345678. 12345678 % 23 = 17.\n    # LOOKUP_LETTERS[17] is 'V'.\n    assert is_spain_national_id(\"12345678V\") is True\n\ndef test_is_spain_national_id_invalid_wrong_letter():\n    \"\"\"Tests an ID with correct numbers but an incorrect letter.\"\"\"\n    # Based on doctest: is_spain_national_id(\"12345678x\") -> False\n    assert is_spain_national_id(\"12345678x\") is False\n\ndef test_is_spain_national_id_invalid_wrong_letter_uppercase():\n    \"\"\"Tests an ID with correct numbers but an incorrect uppercase letter.\"\"\"\n    # Based on doctest: is_spain_national_id(\"12345678I\") -> False\n    assert is_spain_national_id(\"12345678I\") is False\n\ndef test_is_spain_national_id_invalid_too_few_digits():\n    \"\"\"Tests input that is too short (less than 8 digits + letter).\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        is_spain_national_id(\"12345678\")\n    assert \"Input must be a string of 8 numbers plus letter\" in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_too_many_digits():\n    \"\"\"Tests input with too many digits (length > 9 after cleaning).\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        is_spain_national_id(\"123456709\")\n    assert \"Input must be a string of 8 numbers plus letter\" in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_non_digit_in_number_part():\n    \"\"\"Tests input containing non-digit characters in the first 8 positions.\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        is_spain_national_id(\"123456709\") # This case is covered above, testing general failure\n    assert \"Input must be a string of 8 numbers plus letter\" in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_non_digit_in_letter_position():\n    \"\"\"Tests input where the 9th character is a digit.\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        is_spain_national_id(\"123456789\")\n    assert \"Input must be a string of 8 numbers plus letter\" in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_non_string_input():\n    \"\"\"Tests that a non-string input raises a TypeError.\"\"\"\n    with pytest.raises(TypeError) as excinfo:\n        is_spain_national_id(12345678)\n    assert \"Expected string as input, found int\" in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_",
+          "metrics": {
+            "tests_run": 11,
+            "tests_passed": 10,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_is_spain_national_id_valid_case_sensitive",
+              "test_is_spain_national_id_valid_case_insensitive",
+              "test_is_spain_national_id_valid_with_dash",
+              "test_is_spain_national_id_invalid_wrong_letter",
+              "test_is_spain_national_id_invalid_wrong_letter_uppercase",
+              "test_is_spain_national_id_invalid_too_few_digits",
+              "test_is_spain_national_id_invalid_too_many_digits",
+              "test_is_spain_national_id_invalid_non_digit_in_number_part",
+              "test_is_spain_national_id_invalid_non_digit_in_letter_position",
+              "test_is_spain_national_id_invalid_non_string_input"
+            ],
+            "failed_test_names": [
+              "test_is_spain_national_id_valid_with_different_letter"
+            ],
+            "line_coverage": 88.24,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp7scp_68u\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 11 items\n\ntest_generated.py::test_is_spain_national_id_valid_case_sensitive PASSED [  9%]\ntest_generated.py::test_is_spain_national_id_valid_case_insensitive PASSED [ 18%]\ntest_generated.py::test_is_spain_national_id_valid_with_dash PASSED      [ 27%]\ntest_generated.py::test_is_spain_national_id_valid_with_different_letter FAILED [ 36%]\ntest_generated.py::test_is_spain_national_id_invalid_wrong_letter PASSED [ 45%]\ntest_generated.py::test_is_spain_national_id_invalid_wrong_letter_uppercase PASSED [ 54%]\ntest_generated.py::test_is_spain_national_id_invalid_too_few_digits PASSED [ 63%]\ntest_generated.py::test_is_",
+            "assertion_errors": "",
+            "missing_lines": [
+              61,
+              62
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 85.0,
+            "killed": 17,
+            "survived": 3,
+            "timeout": 0,
+            "total_mutants": 20
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import is_spain_national_id\n\ndef test_is_spain_national_id_valid_case_sensitive():\n    \"\"\"Tests a valid ID with an uppercase letter.\"\"\"\n    assert is_spain_national_id(\"12345678Z\") is True\n\ndef test_is_spain_national_id_valid_case_insensitive():\n    \"\"\"Tests a valid ID with a lowercase letter (case-insensitivity check).\"\"\"\n    assert is_spain_national_id(\"12345678z\") is True\n\ndef test_is_spain_national_id_valid_with_dash():\n    \"\"\"Tests a valid ID containing a dash, which should be stripped.\"\"\"\n    assert is_spain_national_id(\"12345678-Z\") is True\n\ndef test_is_spain_national_id_valid_with_different_letter():\n    \"\"\"Tests a valid ID with a different letter that satisfies the lookup.\"\"\"\n    # Based on LOOKUP_LETTERS = \"TRWAGMYFPDXBNJZSQVHLCKE\"\n    # For \"12345678Z\", number is 12345678. 12345678 % 23 = 17.\n    # LOOKUP_LETTERS[17] is 'V'.\n    assert is_spain_national_id(\"12345678V\") is True\n\ndef test_is_spain_national_id_invalid_wrong_letter():\n    \"\"\"Tests an ID with correct numbers but an incorrect letter.\"\"\"\n    # Based on doctest: is_spain_national_id(\"12345678x\") -> False\n    assert is_spain_national_id(\"12345678x\") is False\n\ndef test_is_spain_national_id_invalid_wrong_letter_uppercase():\n    \"\"\"Tests an ID with correct numbers but an incorrect uppercase letter.\"\"\"\n    # Based on doctest: is_spain_national_id(\"12345678I\") -> False\n    assert is_spain_national_id(\"12345678I\") is False\n\ndef test_is_spain_national_id_invalid_too_few_digits():\n    \"\"\"Tests input that is too short (less than 8 digits + letter).\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        is_spain_national_id(\"12345678\")\n    assert \"Input must be a string of 8 numbers plus letter\" in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_too_many_digits():\n    \"\"\"Tests input with too many digits (length > 9 after cleaning).\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        is_spain_national_id(\"123456709\")\n    assert \"Input must be a string of 8 numbers plus letter\" in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_non_digit_in_number_part():\n    \"\"\"Tests input containing non-digit characters in the first 8 positions.\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        is_spain_national_id(\"123456709\") # This case is covered above, testing general failure\n    assert \"Input must be a string of 8 numbers plus letter\" in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_non_digit_in_letter_position():\n    \"\"\"Tests input where the 9th character is a digit.\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        is_spain_national_id(\"123456789\")\n    assert \"Input must be a string of 8 numbers plus letter\" in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_non_string_input():\n    \"\"\"Tests that a non-string input raises a TypeError.\"\"\"\n    with pytest.raises(TypeError) as excinfo:\n        is_spain_national_id(12345678)\n    assert \"Expected string as input, found int\" in str(excinfo.value)\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import *\n\ndef test_is_spain_national_id_type_error():\n    \"\"\"\n    Test case to ensure TypeError is raised when input is not a string,\n    as per the doctest example: is_spain_national_id(12345678).\n    \"\"\"\n    with pytest.raises(TypeError) as excinfo:\n        is_spain_national_id(12345678)\n    assert \"Expected string as input, found int\" in str(excinfo.value)\n\ndef test_is_spain_national_id_valid_case_sensitive():\n    \"\"\"\n    Test case to verify the behavior for a valid ID with an uppercase letter,\n    matching the doctest: is_spain_national_id(\"12345678Z\") -> True.\n    \"\"\"\n    assert is_spain_national_id(\"12345678Z\") is True\n\ndef test_is_spain_national_id_valid_case_insensitive():\n    \"\"\"\n    Test case to verify case-insensitivity for the letter, matching the doctest:\n    is_spain_national_id(\"12345678z\") -> True.\n    \"\"\"\n    assert is_spain_national_id(\"12345678z\") is True\n\ndef test_is_spain_national_id_valid_with_dash():\n    \"\"\"\n    Test case to verify that the dash is correctly handled (removed) and the ID validates,\n    matching the doctest: is_spain_national_id(\"12345678-Z\") -> True.\n    \"\"\"\n    assert is_spain_national_id(\"12345678-Z\") is True\n\ndef test_is_spain_national_id_invalid_wrong_letter():\n    \"\"\"\n    Test case to verify that an invalid letter results in False, matching the doctest:\n    is_spain_national_id(\"12345678x\") -> False.\n    \"\"\"\n    assert is_spain_national_id(\"12345678x\") is False\n\ndef test_is_spain_national_id_invalid_wrong_letter_uppercase():\n    \"\"\"\n    Test case to verify that an invalid uppercase letter results in False, matching the doctest:\n    is_spain_national_id(\"12345678I\") -> False.\n    \"\"\"\n    assert is_spain_national_id(\"12345678I\") is False\n\ndef test_is_spain_national_id_invalid_too_few_digits():\n    \"\"\"\n    Test case to verify that a string with fewer than 8 digits (after cleaning) raises ValueError,\n    matching the doctest: is_spain_national_id(\"123456709\") -> ValueError.\n    \"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        is_spain_national_id(\"123456709\")\n    assert NUMBERS_PLUS_LETTER in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_too_many_digits():\n    \"\"\"\n    Test case to verify that a string with more than 8 digits (after cleaning) raises ValueError,\n    as the length check (len(spanish_id_clean) != 9) should catch this.\n    \"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        is_spain_national_id(\"123456789Z\")\n    assert NUMBERS_PLUS_LETTER in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_non_digit_in_number_part():\n    \"\"\"\n    Test case to verify that if the first 8 characters (after cleaning) cannot be converted to an integer,\n    it raises ValueError, matching the doctest for non-numeric input in the number part.\n    \"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        is_spain_national_id(\"1234Z678Z\") # 'Z' is in the first 8 positions\n    assert NUMBERS_PLUS_LETTER in str(excinfo.value)",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import is_spain_national_id, NUMBERS_PLUS_LETTER, LOOKUP_LETTERS\n\ndef test_is_spain_national_id_type_error():\n    \"\"\"\n    Test case to ensure TypeError is raised when input is not a string,\n    as per the doctest example: is_spain_national_id(12345678).\n    \"\"\"\n    with pytest.raises(TypeError) as excinfo:\n        is_spain_national_id(12345678)\n    assert \"Expected string as input, found int\" in str(excinfo.value)\n\ndef test_is_spain_national_id_valid_case_sensitive():\n    \"\"\"\n    Test case to verify the behavior for a valid ID with an uppercase letter,\n    matching the doctest: is_spain_national_id(\"12345678Z\") -> True.\n    \"\"\"\n    assert is_spain_national_id(\"12345678Z\") is True\n\ndef test_is_spain_national_id_valid_case_insensitive():\n    \"\"\"\n    Test case to verify case-insensitivity for the letter, matching the doctest:\n    is_spain_national_id(\"12345678z\") -> True.\n    \"\"\"\n    assert is_spain_national_id(\"12345678z\") is True\n\ndef test_is_spain_national_id_valid_with_dash():\n    \"\"\"\n    Test case to verify that the dash is correctly handled (removed) and the ID validates,\n    matching the doctest: is_spain_national_id(\"12345678-Z\") -> True.\n    \"\"\"\n    assert is_spain_national_id(\"12345678-Z\") is True\n\ndef test_is_spain_national_id_invalid_wrong_letter():\n    \"\"\"\n    Test case to verify that an invalid letter results in False, matching the doctest:\n    is_spain_national_id(\"12345678x\") -> False.\n    \"\"\"\n    assert is_spain_national_id(\"12345678x\") is False\n\ndef test_is_spain_national_id_invalid_wrong_letter_uppercase():\n    \"\"\"\n    Test case to verify that an invalid uppercase letter results in False, matching the doctest:\n    is_spain_national_id(\"12345678I\") -> False.\n    \"\"\"\n    assert is_spain_national_id(\"12345678I\") is False\n\ndef test_is_spain_national_id_invalid_too_few_digits():\n    \"\"\"\n    Test case to verify that a string with fewer than 8 digits (after cleaning) raises ValueError,\n    matching the doctest: is_spain_national_id(\"123456709\") -> ValueError.\n    \"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        is_spain_national_id(\"123456709\")\n    assert NUMBERS_PLUS_LETTER in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_too_many_digits():\n    \"\"\"\n    Test case to verify that a string with more than 8 digits (after cleaning) raises ValueError,\n    as the length check (len(spanish_id_clean) != 9) should catch this.\n    \"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        is_spain_national_id(\"123456789Z\")\n    assert NUMBERS_PLUS_LETTER in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_non_digit_in_number_part():\n    \"\"\"\n    Test case to verify that if the first 8 characters (after cleaning) cannot be converted to an integer,\n    it raises ValueError, matching the doctest for non-numeric input in the number part.\n    \"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        is_spain_national_id(\"1234Z678Z\") # 'Z' is in the first 8 positions\n    assert NUMBERS_PLUS_LETTER in str(excinfo.value)\n\ndef",
+          "metrics": {
+            "tests_run": 12,
+            "tests_passed": 11,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_is_spain_national_id_valid_case_sensitive",
+              "test_is_spain_national_id_valid_case_insensitive",
+              "test_is_spain_national_id_valid_with_dash",
+              "test_is_spain_national_id_invalid_wrong_letter",
+              "test_is_spain_national_id_invalid_wrong_letter_uppercase",
+              "test_is_spain_national_id_invalid_too_few_digits",
+              "test_is_spain_national_id_invalid_too_many_digits",
+              "test_is_spain_national_id_invalid_non_digit_in_number_part",
+              "test_is_spain_national_id_invalid_non_digit_in_letter_position",
+              "test_is_spain_national_id_invalid_non_string_input",
+              "test_is_spain_national_id_type_error"
+            ],
+            "failed_test_names": [
+              "test_is_spain_national_id_valid_with_different_letter"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmprl1nzu6y\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 12 items\n\ntest_generated.py::test_is_spain_national_id_valid_case_sensitive PASSED [  8%]\ntest_generated.py::test_is_spain_national_id_valid_case_insensitive PASSED [ 16%]\ntest_generated.py::test_is_spain_national_id_valid_with_dash PASSED      [ 25%]\ntest_generated.py::test_is_spain_national_id_valid_with_different_letter FAILED [ 33%]\ntest_generated.py::test_is_spain_national_id_invalid_wrong_letter PASSED [ 41%]\ntest_generated.py::test_is_spain_national_id_invalid_wrong_letter_uppercase PASSED [ 50%]\ntest_generated.py::test_is_spain_national_id_invalid_too_few_digits PASSED [ 58%]\ntest_generated.py::test_is_",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 85.0,
+            "killed": 17,
+            "survived": 3,
+            "timeout": 0,
+            "total_mutants": 20
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 11,
+          "it1_tests_passed": 10,
+          "it1_pass_rate": 90.91,
+          "cur_tests_generated": 11,
+          "cur_tests_passed": 10,
+          "cur_pass_rate": 90.91,
+          "fixed_tests": 0,
+          "cov_it1": 88.24,
+          "cov_current": 88.24,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 11,
+          "it1_tests_passed": 10,
+          "it1_pass_rate": 90.91,
+          "cur_tests_generated": 12,
+          "cur_tests_passed": 11,
+          "cur_pass_rate": 91.67,
+          "fixed_tests": 1,
+          "cov_it1": 88.24,
+          "cov_current": 100.0,
+          "cov_improvement": 11.76
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import is_spain_national_id\n\ndef test_is_spain_national_id_valid_case_sensitive():\n    \"\"\"Tests a valid ID with an uppercase letter.\"\"\"\n    assert is_spain_national_id(\"12345678Z\") is True\n\ndef test_is_spain_national_id_valid_case_insensitive():\n    \"\"\"Tests a valid ID with a lowercase letter (case-insensitive check).\"\"\"\n    assert is_spain_national_id(\"12345678z\") is True\n\ndef test_is_spain_national_id_valid_with_dash():\n    \"\"\"Tests a valid ID containing a dash.\"\"\"\n    assert is_spain_national_id(\"12345678-Z\") is True\n\ndef test_is_spain_national_id_invalid_letter():\n    \"\"\"Tests an ID with a letter that is not in the lookup sequence.\"\"\"\n    # Based on the logic, if the letter is not in LOOKUP_LETTERS[number % 23], it should be False.\n    # Using \"12345678x\" as per documentation.\n    assert is_spain_national_id(\"12345678x\") is False\n\ndef test_is_spain_national_id_invalid_letter_uppercase():\n    \"\"\"Tests an ID with an uppercase letter that is not in the lookup sequence.\"\"\"\n    # Using \"12345678I\" as per documentation.\n    assert is_spain_national_id(\"12345678I\") is False\n\ndef test_is_spain_national_id_invalid_length_too_short():\n    \"\"\"Tests input that is too short (only 8 digits).\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        is_spain_national_id(\"12345678\")\n    assert \"Input must be a string of 8 numbers plus letter\" in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_length_too_long():\n    \"\"\"Tests input that is too long (more than 9 characters after cleaning).\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        is_spain_national_id(\"12345678Z_extra\")\n    assert \"Input must be a string of 8 numbers plus letter\" in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_non_string_input_int():\n    \"\"\"Tests input when the type is an integer, expecting TypeError.\"\"\"\n    with pytest.raises(TypeError) as excinfo:\n        is_spain_national_id(12345678)\n    assert \"Expected string as input, found int\" in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_non_string_input_list():\n    \"\"\"Tests input when the type is a list, expecting TypeError.\"\"\"\n    with pytest.raises(TypeError) as excinfo:\n        is_spain_national_id([12345678, 'A'])\n    assert \"Expected string as input, found list\" in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_non_string_input_none():\n    \"\"\"Tests input when the type is None, expecting TypeError.\"\"\"\n    with pytest.raises(TypeError) as excinfo:\n        is_spain_national_id(None)\n    assert \"Expected string as input, found NoneType\" in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_non_digit_in_number_part():\n    \"\"\"Tests input where the first 8 characters are not all digits.\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        is_spain_national_id(\"1234567A Z\")\n    assert \"Input must be a string of 8 numbers plus letter\" in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_non_digit_in_number_part_too_short():\n    \"\"\"Tests input where the number part is too short (e.g., 7 digits).\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        is_spain_national_id(\"1234567\")",
+          "raw_output": "```python\nimport pytest\nfrom source_module import is_spain_national_id\n\ndef test_is_spain_national_id_valid_case_sensitive():\n    \"\"\"Tests a valid ID with an uppercase letter.\"\"\"\n    assert is_spain_national_id(\"12345678Z\") is True\n\ndef test_is_spain_national_id_valid_case_insensitive():\n    \"\"\"Tests a valid ID with a lowercase letter (case-insensitive check).\"\"\"\n    assert is_spain_national_id(\"12345678z\") is True\n\ndef test_is_spain_national_id_valid_with_dash():\n    \"\"\"Tests a valid ID containing a dash.\"\"\"\n    assert is_spain_national_id(\"12345678-Z\") is True\n\ndef test_is_spain_national_id_invalid_letter():\n    \"\"\"Tests an ID with a letter that is not in the lookup sequence.\"\"\"\n    # Based on the logic, if the letter is not in LOOKUP_LETTERS[number % 23], it should be False.\n    # Using \"12345678x\" as per documentation.\n    assert is_spain_national_id(\"12345678x\") is False\n\ndef test_is_spain_national_id_invalid_letter_uppercase():\n    \"\"\"Tests an ID with an uppercase letter that is not in the lookup sequence.\"\"\"\n    # Using \"12345678I\" as per documentation.\n    assert is_spain_national_id(\"12345678I\") is False\n\ndef test_is_spain_national_id_invalid_length_too_short():\n    \"\"\"Tests input that is too short (only 8 digits).\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        is_spain_national_id(\"12345678\")\n    assert \"Input must be a string of 8 numbers plus letter\" in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_length_too_long():\n    \"\"\"Tests input that is too long (more than 9 characters after cleaning).\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        is_spain_national_id(\"12345678Z_extra\")\n    assert \"Input must be a string of 8 numbers plus letter\" in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_non_string_input_int():\n    \"\"\"Tests input when the type is an integer, expecting TypeError.\"\"\"\n    with pytest.raises(TypeError) as excinfo:\n        is_spain_national_id(12345678)\n    assert \"Expected string as input, found int\" in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_non_string_input_list():\n    \"\"\"Tests input when the type is a list, expecting TypeError.\"\"\"\n    with pytest.raises(TypeError) as excinfo:\n        is_spain_national_id([12345678, 'A'])\n    assert \"Expected string as input, found list\" in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_non_string_input_none():\n    \"\"\"Tests input when the type is None, expecting TypeError.\"\"\"\n    with pytest.raises(TypeError) as excinfo:\n        is_spain_national_id(None)\n    assert \"Expected string as input, found NoneType\" in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_non_digit_in_number_part():\n    \"\"\"Tests input where the first 8 characters are not all digits.\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        is_spain_national_id(\"1234567A Z\")\n    assert \"Input must be a string of 8 numbers plus letter\" in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_non_digit_in_number_part_too_short():\n    \"\"\"Tests input where the number part is too short (e.g., 7 digits).\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        is_spain_national_id(\"1234567\")\n",
+          "metrics": {
+            "tests_run": 12,
+            "tests_passed": 12,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_is_spain_national_id_valid_case_sensitive",
+              "test_is_spain_national_id_valid_case_insensitive",
+              "test_is_spain_national_id_valid_with_dash",
+              "test_is_spain_national_id_invalid_letter",
+              "test_is_spain_national_id_invalid_letter_uppercase",
+              "test_is_spain_national_id_invalid_length_too_short",
+              "test_is_spain_national_id_invalid_length_too_long",
+              "test_is_spain_national_id_invalid_non_string_input_int",
+              "test_is_spain_national_id_invalid_non_string_input_list",
+              "test_is_spain_national_id_invalid_non_string_input_none",
+              "test_is_spain_national_id_invalid_non_digit_in_number_part",
+              "test_is_spain_national_id_invalid_non_digit_in_number_part_too_short"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 82.35,
+            "branch_coverage": 83.33,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpgoqtl0an\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 12 items\n\ntest_generated.py::test_is_spain_national_id_valid_case_sensitive PASSED [  8%]\ntest_generated.py::test_is_spain_national_id_valid_case_insensitive PASSED [ 16%]\ntest_generated.py::test_is_spain_national_id_valid_with_dash PASSED      [ 25%]\ntest_generated.py::test_is_spain_national_id_invalid_letter PASSED       [ 33%]\ntest_generated.py::test_is_spain_national_id_invalid_letter_uppercase PASSED [ 41%]\ntest_generated.py::test_is_spain_national_id_invalid_length_too_short PASSED [ 50%]\ntest_generated.py::test_is_spain_national_id_invalid_length_too_long PASSED [ 58%]\ntest_generated.py::test_is_spain_na",
+            "assertion_errors": "",
+            "missing_lines": [
+              61,
+              62,
+              65
+            ],
+            "missing_branches": [
+              "64->65"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 85.0,
+            "killed": 17,
+            "survived": 3,
+            "timeout": 0,
+            "total_mutants": 20
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import is_spain_national_id\n\ndef test_is_spain_national_id_valid_case_sensitive():\n    \"\"\"Tests a valid ID with an uppercase letter.\"\"\"\n    assert is_spain_national_id(\"12345678Z\") is True\n\ndef test_is_spain_national_id_valid_case_insensitive():\n    \"\"\"Tests a valid ID with a lowercase letter (case-insensitive check).\"\"\"\n    assert is_spain_national_id(\"12345678z\") is True\n\ndef test_is_spain_national_id_valid_with_dash():\n    \"\"\"Tests a valid ID containing a dash.\"\"\"\n    assert is_spain_national_id(\"12345678-Z\") is True\n\ndef test_is_spain_national_id_invalid_letter():\n    \"\"\"Tests an ID with a letter that is not in the lookup sequence.\"\"\"\n    # Based on the logic, if the letter is not in LOOKUP_LETTERS[number % 23], it should be False.\n    # Using \"12345678x\" as per documentation.\n    assert is_spain_national_id(\"12345678x\") is False\n\ndef test_is_spain_national_id_invalid_letter_uppercase():\n    \"\"\"Tests an ID with an uppercase letter that is not in the lookup sequence.\"\"\"\n    # Using \"12345678I\" as per documentation.\n    assert is_spain_national_id(\"12345678I\") is False\n\ndef test_is_spain_national_id_invalid_length_too_short():\n    \"\"\"Tests input that is too short (only 8 digits).\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        is_spain_national_id(\"12345678\")\n    assert \"Input must be a string of 8 numbers plus letter\" in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_length_too_long():\n    \"\"\"Tests input that is too long (more than 9 characters after cleaning).\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        is_spain_national_id(\"12345678Z_extra\")\n    assert \"Input must be a string of 8 numbers plus letter\" in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_non_string_input_int():\n    \"\"\"Tests input when the type is an integer, expecting TypeError.\"\"\"\n    with pytest.raises(TypeError) as excinfo:\n        is_spain_national_id(12345678)\n    assert \"Expected string as input, found int\" in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_non_string_input_list():\n    \"\"\"Tests input when the type is a list, expecting TypeError.\"\"\"\n    with pytest.raises(TypeError) as excinfo:\n        is_spain_national_id([12345678, 'A'])\n    assert \"Expected string as input, found list\" in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_non_string_input_none():\n    \"\"\"Tests input when the type is None, expecting TypeError.\"\"\"\n    with pytest.raises(TypeError) as excinfo:\n        is_spain_national_id(None)\n    assert \"Expected string as input, found NoneType\" in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_non_digit_in_number_part():\n    \"\"\"Tests input where the first 8 characters are not all digits.\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        is_spain_national_id(\"1234567A Z\")\n    assert \"Input must be a string of 8 numbers plus letter\" in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_non_digit_in_number_part_too_short():\n    \"\"\"Tests input where the number part is too short (e.g., 7 digits).\"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        is_spain_national_id(\"1234567\")\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import *\n\ndef test_is_spain_national_id_type_error():\n    \"\"\"\n    Test case to ensure TypeError is raised when input is not a string,\n    as per the doctest example: is_spain_national_id(12345678)\n    \"\"\"\n    with pytest.raises(TypeError) as excinfo:\n        is_spain_national_id(12345678)\n    assert \"Expected string as input, found int\" in str(excinfo.value)\n\ndef test_is_spain_national_id_valid_case_sensitive():\n    \"\"\"\n    Test case to verify the behavior for a valid ID with an uppercase letter,\n    matching the doctest: is_spain_national_id(\"12345678Z\") -> True\n    \"\"\"\n    assert is_spain_national_id(\"12345678Z\") is True\n\ndef test_is_spain_national_id_valid_case_insensitive():\n    \"\"\"\n    Test case to verify case-insensitivity for the letter, matching the doctest:\n    is_spain_national_id(\"12345678z\") -> True\n    \"\"\"\n    assert is_spain_national_id(\"12345678z\") is True\n\ndef test_is_spain_national_id_valid_with_dash():\n    \"\"\"\n    Test case to verify that dashes are correctly stripped and the ID is validated,\n    matching the doctest: is_spain_national_id(\"12345678-Z\") -> True\n    \"\"\"\n    assert is_spain_national_id(\"12345678-Z\") is True\n\ndef test_is_spain_national_id_invalid_letter():\n    \"\"\"\n    Test case to verify that an invalid letter results in False, matching the doctest:\n    is_spain_national_id(\"12345678x\") -> False\n    \"\"\"\n    assert is_spain_national_id(\"12345678x\") is False\n\ndef test_is_spain_national_id_invalid_letter_uppercase():\n    \"\"\"\n    Test case to verify that an invalid uppercase letter results in False, matching the doctest:\n    is_spain_national_id(\"12345678I\") -> False\n    \"\"\"\n    assert is_spain_national_id(\"12345678I\") is False\n\ndef test_is_spain_national_id_invalid_length_too_short():\n    \"\"\"\n    Test case to verify ValueError is raised if the cleaned string length is not 9,\n    matching the doctest: is_spain_national_id(\"12345678\") -> ValueError\n    \"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        is_spain_national_id(\"12345678\")\n    assert NUMBERS_PLUS_LETTER in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_length_too_long():\n    \"\"\"\n    Test case to verify ValueError is raised if the cleaned string length is not 9,\n    matching the doctest: is_spain_national_id(\"12345678Zz\") -> ValueError\n    \"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        is_spain_national_id(\"12345678Zz\")\n    assert NUMBERS_PLUS_LETTER in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_non_digit_in_number_part():\n    \"\"\"\n    Test case to verify ValueError is raised if the first 8 characters cannot be converted to an integer,\n    matching the doctest: is_spain_national_id(\"123456709\") -> ValueError\n    \"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        is_spain_national_id(\"123456709\")\n    assert NUMBERS_PLUS_LETTER in str(excinfo.value)",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import is_spain_national_id, NUMBERS_PLUS_LETTER, LOOKUP_LETTERS\n\ndef test_is_spain_national_id_type_error():\n    \"\"\"\n    Test case to ensure TypeError is raised when input is not a string,\n    as per the doctest example: is_spain_national_id(12345678)\n    \"\"\"\n    with pytest.raises(TypeError) as excinfo:\n        is_spain_national_id(12345678)\n    assert \"Expected string as input, found int\" in str(excinfo.value)\n\ndef test_is_spain_national_id_valid_case_sensitive():\n    \"\"\"\n    Test case to verify the behavior for a valid ID with an uppercase letter,\n    matching the doctest: is_spain_national_id(\"12345678Z\") -> True\n    \"\"\"\n    assert is_spain_national_id(\"12345678Z\") is True\n\ndef test_is_spain_national_id_valid_case_insensitive():\n    \"\"\"\n    Test case to verify case-insensitivity for the letter, matching the doctest:\n    is_spain_national_id(\"12345678z\") -> True\n    \"\"\"\n    assert is_spain_national_id(\"12345678z\") is True\n\ndef test_is_spain_national_id_valid_with_dash():\n    \"\"\"\n    Test case to verify that dashes are correctly stripped and the ID is validated,\n    matching the doctest: is_spain_national_id(\"12345678-Z\") -> True\n    \"\"\"\n    assert is_spain_national_id(\"12345678-Z\") is True\n\ndef test_is_spain_national_id_invalid_letter():\n    \"\"\"\n    Test case to verify that an invalid letter results in False, matching the doctest:\n    is_spain_national_id(\"12345678x\") -> False\n    \"\"\"\n    assert is_spain_national_id(\"12345678x\") is False\n\ndef test_is_spain_national_id_invalid_letter_uppercase():\n    \"\"\"\n    Test case to verify that an invalid uppercase letter results in False, matching the doctest:\n    is_spain_national_id(\"12345678I\") -> False\n    \"\"\"\n    assert is_spain_national_id(\"12345678I\") is False\n\ndef test_is_spain_national_id_invalid_length_too_short():\n    \"\"\"\n    Test case to verify ValueError is raised if the cleaned string length is not 9,\n    matching the doctest: is_spain_national_id(\"12345678\") -> ValueError\n    \"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        is_spain_national_id(\"12345678\")\n    assert NUMBERS_PLUS_LETTER in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_length_too_long():\n    \"\"\"\n    Test case to verify ValueError is raised if the cleaned string length is not 9,\n    matching the doctest: is_spain_national_id(\"12345678Zz\") -> ValueError\n    \"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        is_spain_national_id(\"12345678Zz\")\n    assert NUMBERS_PLUS_LETTER in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_non_digit_in_number_part():\n    \"\"\"\n    Test case to verify ValueError is raised if the first 8 characters cannot be converted to an integer,\n    matching the doctest: is_spain_national_id(\"123456709\") -> ValueError\n    \"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        is_spain_national_id(\"123456709\")\n    assert NUMBERS_PLUS_LETTER in str(excinfo.value)\n\ndef test_is_spain_national_id_invalid_non_digit_in_number",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 13,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_is_spain_national_id_valid_case_sensitive",
+              "test_is_spain_national_id_valid_case_insensitive",
+              "test_is_spain_national_id_valid_with_dash",
+              "test_is_spain_national_id_invalid_letter",
+              "test_is_spain_national_id_invalid_letter_uppercase",
+              "test_is_spain_national_id_invalid_length_too_short",
+              "test_is_spain_national_id_invalid_length_too_long",
+              "test_is_spain_national_id_invalid_non_string_input_int",
+              "test_is_spain_national_id_invalid_non_string_input_list",
+              "test_is_spain_national_id_invalid_non_string_input_none",
+              "test_is_spain_national_id_invalid_non_digit_in_number_part",
+              "test_is_spain_national_id_invalid_non_digit_in_number_part_too_short",
+              "test_is_spain_national_id_type_error"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 88.24,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpif_8no7e\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_is_spain_national_id_valid_case_sensitive PASSED [  7%]\ntest_generated.py::test_is_spain_national_id_valid_case_insensitive PASSED [ 15%]\ntest_generated.py::test_is_spain_national_id_valid_with_dash PASSED      [ 23%]\ntest_generated.py::test_is_spain_national_id_invalid_letter PASSED       [ 30%]\ntest_generated.py::test_is_spain_national_id_invalid_letter_uppercase PASSED [ 38%]\ntest_generated.py::test_is_spain_national_id_invalid_length_too_short PASSED [ 46%]\ntest_generated.py::test_is_spain_national_id_invalid_length_too_long PASSED [ 53%]\ntest_generated.py::test_is_spain_na",
+            "assertion_errors": "",
+            "missing_lines": [
+              61,
+              62
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 85.0,
+            "killed": 17,
+            "survived": 3,
+            "timeout": 0,
+            "total_mutants": 20
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 12,
+          "it1_tests_passed": 12,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 12,
+          "cur_tests_passed": 12,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 82.35,
+          "cov_current": 82.35,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 12,
+          "it1_tests_passed": 12,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 13,
+          "cur_tests_passed": 13,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 1,
+          "cov_it1": 82.35,
+          "cov_current": 88.24,
+          "cov_improvement": 5.89
+        }
+      ]
+    }
+  }
+}

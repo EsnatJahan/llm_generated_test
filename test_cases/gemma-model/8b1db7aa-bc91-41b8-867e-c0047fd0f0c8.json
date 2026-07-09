@@ -1,0 +1,301 @@
+{
+  "code_id": "8b1db7aa-bc91-41b8-867e-c0047fd0f0c8",
+  "source_code": "def bitonic_sort(arr, reverse=False):\n    \"\"\"\n    bitonic sort is sorting algorithm to use multiple process, but this code not containing parallel process\n    It can sort only array that sizes power of 2\n    It can sort array in both increasing order and decreasing order by giving argument true(increasing) and false(decreasing)\n    \n    Worst-case in parallel: O(log(n)^2)\n    Worst-case in non-parallel: O(nlog(n)^2)\n    \n    reference: https://en.wikipedia.org/wiki/Bitonic_sorter\n    \"\"\"\n    def compare(arr, reverse):\n        n = len(arr)//2\n        for i in range(n):\n            if reverse != (arr[i] > arr[i+n]):\n                arr[i], arr[i+n] = arr[i+n], arr[i]\n        return arr\n\n    def bitonic_merge(arr, reverse):\n        n = len(arr)\n        \n        if n <= 1:\n            return arr\n        \n        arr = compare(arr, reverse)\n        left = bitonic_merge(arr[:n // 2], reverse)\n        right = bitonic_merge(arr[n // 2:], reverse)\n        return left + right\n    \n    #end of function(compare and bitionic_merge) definition\n    n = len(arr)\n    if n <= 1:\n        return arr\n    # checks if n is power of two\n    if not (n and (not(n & (n - 1))) ):\n        raise ValueError(\"the size of input should be power of two\")\n    \n    left = bitonic_sort(arr[:n // 2], True)\n    right = bitonic_sort(arr[n // 2:], False)\n\n    arr = bitonic_merge(left + right, reverse)\n        \n    return arr",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import *\n\ndef test_compare_increasing_order():\n    \"\"\"Test the compare function when sorting in increasing order (reverse=False).\"\"\"\n    arr = [1, 2, 3, 4, 5, 6]\n    # The compare function modifies the array in place and returns it.\n    # For reverse=False, it should sort in ascending order.\n    expected = [1, 2, 3, 4, 5, 6]\n    result = compare(arr, reverse=False)\n    assert result == expected\n    assert arr == expected # Check in-place modification\n\ndef test_compare_decreasing_order():\n    \"\"\"Test the compare function when sorting in decreasing order (reverse=True).\"\"\"\n    arr = [1, 2, 3, 4, 5, 6]\n    # For reverse=True, it should sort in descending order.\n    expected = [6, 5, 4, 3, 2, 1]\n    result = compare(arr, reverse=True)\n    assert result == expected\n    assert arr == expected # Check in-place modification\n\ndef test_compare_odd_length_array_behavior():\n    \"\"\"Test the compare function with an odd length array (should still work based on implementation).\"\"\"\n    # Note: The implementation relies on n = len(arr)//2, which handles odd lengths by truncating.\n    arr = [3, 1, 2]\n    # n = 3 // 2 = 1\n    # i = 0: compare arr[0] (3) and arr[1] (1). reverse=False (increasing). 3 > 1 is True. reverse != (True) is False. No swap. arr=[3, 1, 2]\n    expected = [3, 1, 2]\n    result = compare(arr, reverse=False)\n    assert result == expected\n    assert arr == expected\n\n    # Test reverse=True\n    arr_rev = [3, 1, 2]\n    # i = 0: compare arr[0] (3) and arr[1] (1). reverse=True (decreasing). 3 > 1 is True. reverse != (True) is False. No swap. arr=[3, 1, 2]\n    expected_rev = [3, 1, 2]\n    result_rev = compare(arr_rev, reverse=True)\n    assert result_rev == expected_rev\n    assert arr_rev == expected_rev\n\n\ndef test_bitonic_merge_base_case_empty():\n    \"\"\"Test bitonic_merge with an empty list.\"\"\"\n    arr = []\n    expected = []\n    result = bitonic_merge(arr, reverse=False)\n    assert result == expected\n\ndef test_bitonic_merge_base_case_single_element():\n    \"\"\"Test bitonic_merge with a single-element list.\"\"\"\n    arr = [5]\n    expected = [5]\n    result = bitonic_merge(arr, reverse=False)\n    assert result == expected\n\ndef test_bitonic_merge_simple_increasing():\n    \"\"\"Test bitonic_merge on a small array sorted increasingly.\"\"\"\n    arr = [1, 2, 3, 4]\n    # n=4. compare([1, 2], True) -> [2, 1]. compare([3, 4], False) -> [3, 4].\n    # Merge([2, 1], False) + Merge([3, 4], False)\n    # Merge([2, 1], False): compare([2, 1], False) -> [1, 2]. Merge([1, 2], False) -> [1, 2]\n    # Merge([3, 4], False): compare([3, 4], False) -> [3, 4]. Merge([3, 4], False) -> [3, 4]\n    # Result: [1, 2, 3, 4]\n    expected = [1, 2, 3, 4]\n    result = bitonic_merge(arr, reverse=False)\n    assert result == expected\n\ndef test_bitonic_merge_simple_decreasing():\n    \"\"\"Test bitonic_merge on a small array sorted decreasingly.\"\"\"\n    arr = [4, 3, 2, 1]\n    # n=4. compare([4, 3], True) -> [4,",
+          "raw_output": "```python\nimport pytest\nfrom source_module import bitonic_sort, compare, bitonic_merge\n\ndef test_compare_increasing_order():\n    \"\"\"Test the compare function when sorting in increasing order (reverse=False).\"\"\"\n    arr = [1, 2, 3, 4, 5, 6]\n    # The compare function modifies the array in place and returns it.\n    # For reverse=False, it should sort in ascending order.\n    expected = [1, 2, 3, 4, 5, 6]\n    result = compare(arr, reverse=False)\n    assert result == expected\n    assert arr == expected # Check in-place modification\n\ndef test_compare_decreasing_order():\n    \"\"\"Test the compare function when sorting in decreasing order (reverse=True).\"\"\"\n    arr = [1, 2, 3, 4, 5, 6]\n    # For reverse=True, it should sort in descending order.\n    expected = [6, 5, 4, 3, 2, 1]\n    result = compare(arr, reverse=True)\n    assert result == expected\n    assert arr == expected # Check in-place modification\n\ndef test_compare_odd_length_array_behavior():\n    \"\"\"Test the compare function with an odd length array (should still work based on implementation).\"\"\"\n    # Note: The implementation relies on n = len(arr)//2, which handles odd lengths by truncating.\n    arr = [3, 1, 2]\n    # n = 3 // 2 = 1\n    # i = 0: compare arr[0] (3) and arr[1] (1). reverse=False (increasing). 3 > 1 is True. reverse != (True) is False. No swap. arr=[3, 1, 2]\n    expected = [3, 1, 2]\n    result = compare(arr, reverse=False)\n    assert result == expected\n    assert arr == expected\n\n    # Test reverse=True\n    arr_rev = [3, 1, 2]\n    # i = 0: compare arr[0] (3) and arr[1] (1). reverse=True (decreasing). 3 > 1 is True. reverse != (True) is False. No swap. arr=[3, 1, 2]\n    expected_rev = [3, 1, 2]\n    result_rev = compare(arr_rev, reverse=True)\n    assert result_rev == expected_rev\n    assert arr_rev == expected_rev\n\n\ndef test_bitonic_merge_base_case_empty():\n    \"\"\"Test bitonic_merge with an empty list.\"\"\"\n    arr = []\n    expected = []\n    result = bitonic_merge(arr, reverse=False)\n    assert result == expected\n\ndef test_bitonic_merge_base_case_single_element():\n    \"\"\"Test bitonic_merge with a single-element list.\"\"\"\n    arr = [5]\n    expected = [5]\n    result = bitonic_merge(arr, reverse=False)\n    assert result == expected\n\ndef test_bitonic_merge_simple_increasing():\n    \"\"\"Test bitonic_merge on a small array sorted increasingly.\"\"\"\n    arr = [1, 2, 3, 4]\n    # n=4. compare([1, 2], True) -> [2, 1]. compare([3, 4], False) -> [3, 4].\n    # Merge([2, 1], False) + Merge([3, 4], False)\n    # Merge([2, 1], False): compare([2, 1], False) -> [1, 2]. Merge([1, 2], False) -> [1, 2]\n    # Merge([3, 4], False): compare([3, 4], False) -> [3, 4]. Merge([3, 4], False) -> [3, 4]\n    # Result: [1, 2, 3, 4]\n    expected = [1, 2, 3, 4]\n    result = bitonic_merge(arr, reverse=False)\n    assert result == expected\n\ndef test_bitonic_merge_simple_decreasing():\n    \"\"\"Test bitonic_merge on a small array sorted decreasingly.\"\"\"\n    arr = [4, 3, 2, 1]\n    # n=4. compare([4, 3], True) -> [4, ",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 1,
+            "tests_failed": 6,
+            "passed_test_names": [
+              "test_bitonic_merge_simple_decreasing"
+            ],
+            "failed_test_names": [
+              "test_compare_increasing_order",
+              "test_compare_decreasing_order",
+              "test_compare_odd_length_array_behavior",
+              "test_bitonic_merge_base_case_empty",
+              "test_bitonic_merge_base_case_single_element",
+              "test_bitonic_merge_simple_increasing"
+            ],
+            "line_coverage": 4.17,
+            "branch_coverage": 0.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpk9oz9jve\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_compare_increasing_order FAILED                  [ 14%]\ntest_generated.py::test_compare_decreasing_order FAILED                  [ 28%]\ntest_generated.py::test_compare_odd_length_array_behavior FAILED         [ 42%]\ntest_generated.py::test_bitonic_merge_base_case_empty FAILED             [ 57%]\ntest_generated.py::test_bitonic_merge_base_case_single_element FAILED    [ 71%]\ntest_generated.py::test_bitonic_merge_simple_increasing FAILED           [ 85%]\ntest_generated.py::test_bitonic_merge_simple_decreasing PASSED           [100%]\n\n=================================== FAILURES ===",
+            "assertion_errors": "",
+            "missing_lines": [
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              19,
+              20,
+              22,
+              23,
+              25,
+              26,
+              27,
+              28,
+              31,
+              32,
+              33,
+              35,
+              36,
+              38,
+              39,
+              41,
+              43
+            ],
+            "missing_branches": [
+              "14->15",
+              "14->17",
+              "15->14",
+              "15->16",
+              "22->23",
+              "22->25",
+              "32->33",
+              "32->35",
+              "35->36",
+              "35->38"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 41,
+            "timeout": 0,
+            "total_mutants": 41
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import *\n\ndef test_compare_increasing_order():\n    \"\"\"Test the compare function when sorting in increasing order (reverse=False).\"\"\"\n    arr = [1, 2, 3, 4, 5, 6]\n    # The compare function modifies the array in place and returns it.\n    # For reverse=False, it should sort in ascending order.\n    expected = [1, 2, 3, 4, 5, 6]\n    result = compare(arr, reverse=False)\n    assert result == expected\n    assert arr == expected # Check in-place modification\n\ndef test_compare_decreasing_order():\n    \"\"\"Test the compare function when sorting in decreasing order (reverse=True).\"\"\"\n    arr = [1, 2, 3, 4, 5, 6]\n    # For reverse=True, it should sort in descending order.\n    expected = [6, 5, 4, 3, 2, 1]\n    result = compare(arr, reverse=True)\n    assert result == expected\n    assert arr == expected # Check in-place modification\n\ndef test_compare_odd_length_array_behavior():\n    \"\"\"Test the compare function with an odd length array (should still work based on implementation).\"\"\"\n    # Note: The implementation relies on n = len(arr)//2, which handles odd lengths by truncating.\n    arr = [3, 1, 2]\n    # n = 3 // 2 = 1\n    # i = 0: compare arr[0] (3) and arr[1] (1). reverse=False (increasing). 3 > 1 is True. reverse != (True) is False. No swap. arr=[3, 1, 2]\n    expected = [3, 1, 2]\n    result = compare(arr, reverse=False)\n    assert result == expected\n    assert arr == expected\n\n    # Test reverse=True\n    arr_rev = [3, 1, 2]\n    # i = 0: compare arr[0] (3) and arr[1] (1). reverse=True (decreasing). 3 > 1 is True. reverse != (True) is False. No swap. arr=[3, 1, 2]\n    expected_rev = [3, 1, 2]\n    result_rev = compare(arr_rev, reverse=True)\n    assert result_rev == expected_rev\n    assert arr_rev == expected_rev\n\n\ndef test_bitonic_merge_base_case_empty():\n    \"\"\"Test bitonic_merge with an empty list.\"\"\"\n    arr = []\n    expected = []\n    result = bitonic_merge(arr, reverse=False)\n    assert result == expected\n\ndef test_bitonic_merge_base_case_single_element():\n    \"\"\"Test bitonic_merge with a single-element list.\"\"\"\n    arr = [5]\n    expected = [5]\n    result = bitonic_merge(arr, reverse=False)\n    assert result == expected\n\ndef test_bitonic_merge_simple_increasing():\n    \"\"\"Test bitonic_merge on a small array sorted increasingly.\"\"\"\n    arr = [1, 2, 3, 4]\n    # n=4. compare([1, 2], True) -> [2, 1]. compare([3, 4], False) -> [3, 4].\n    # Merge([2, 1], False) + Merge([3, 4], False)\n    # Merge([2, 1], False): compare([2, 1], False) -> [1, 2]. Merge([1, 2], False) -> [1, 2]\n    # Merge([3, 4], False): compare([3, 4], False) -> [3, 4]. Merge([3, 4], False) -> [3, 4]\n    # Result: [1, 2, 3, 4]\n    expected = [1, 2, 3, 4]\n    result = bitonic_merge(arr, reverse=False)\n    assert result == expected\n\ndef test_bitonic_merge_simple_decreasing():\n    \"\"\"Test bitonic_merge on a small array sorted decreasingly.\"\"\"\n    arr = [4, 3, 2, 1]\n    # n=4. compare([4, 3], True) -> [4,\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import bitonic_sort\n\ndef test_bitonic_sort_raises_value_error_for_non_power_of_two():\n    \"\"\"\n    FIX: Test the explicit check for power of two size, which raises ValueError.\n    This covers the branch where n is not a power of two.\n    \"\"\"\n    # Input size 3 is not a power of two\n    arr = [1, 2, 3]\n    with pytest.raises(ValueError, match=\"the size of input should be power of two\"):\n        bitonic_sort(arr)\n\ndef test_bitonic_sort_base_case_empty_array():\n    \"\"\"\n    FIX: Test the base case where the input array is empty (n=0).\n    This covers the initial check `if n <= 1: return arr`.\n    \"\"\"\n    arr = []\n    expected = []\n    result = bitonic_sort(arr)\n    assert result == expected\n\ndef test_bitonic_sort_base_case_single_element():\n    \"\"\"\n    FIX: Test the base case where the input array has a single element (n=1).\n    This covers the initial check `if n <= 1: return arr`.\n    \"\"\"\n    arr = [42]\n    expected = [42]\n    result = bitonic_sort(arr)\n    assert result == expected\n\ndef test_bitonic_sort_increasing_order_correctness():\n    \"\"\"\n    FIX: Test the main functionality for increasing order (reverse=True).\n    This covers the path where the sort should result in an ascending array.\n    \"\"\"\n    # Input size 4 (power of 2)\n    arr = [3, 1, 2, 4]\n    expected = [1, 2, 3, 4]\n    result = bitonic_sort(arr, reverse=True)\n    assert result == expected\n\ndef test_bitonic_sort_decreasing_order_correctness():\n    \"\"\"\n    FIX: Test the main functionality for decreasing order (reverse=False).\n    This covers the path where the sort should result in a descending array.\n    \"\"\"\n    # Input size 4 (power of 2)\n    arr = [4, 3, 2, 1]\n    expected = [4, 3, 2, 1]\n    result = bitonic_sort(arr, reverse=False)\n    assert result == expected\n\ndef test_bitonic_sort_with_duplicates_increasing():\n    \"\"\"\n    FIX: Test sorting with duplicate elements in increasing order.\n    This ensures stability/correctness when duplicates are present.\n    \"\"\"\n    # Input size 4 (power of 2)\n    arr = [3, 1, 3, 2]\n    expected = [1, 2, 3, 3]\n    result = bitonic_sort(arr, reverse=True)\n    assert result == expected\n\ndef test_bitonic_sort_with_duplicates_decreasing():\n    \"\"\"\n    FIX: Test sorting with duplicate elements in decreasing order.\n    This ensures correctness when duplicates are present in reverse order.\n    \"\"\"\n    # Input size 4 (power of 2)\n    arr = [4, 1, 3, 3]\n    expected = [4, 3, 3, 1]\n    result = bitonic_sort(arr, reverse=False)\n    assert result == expected\n\ndef test_bitonic_sort_larger_power_of_two():\n    \"\"\"\n    FIX: Test a slightly larger power of two (n=8) to ensure recursive calls work correctly.\n    This covers deeper recursion paths.\n    \"\"\"\n    # Input size 8 (power of 2)\n    arr = [8, 6, 4, 2, 1, 3, 5, 7]\n    expected = [1, 2, 3, 4, 5, 6, 7, 8]\n    result = bitonic_sort(arr, reverse=True)\n    assert result == expected\n\ndef test_bitonic_sort_larger_power_of_two_decreasing():\n    \"\"\"\n    FIX: Test a slightly larger power of two (n=8) for decreasing order.\n    This covers the other recursive path.\n    \"\"\"\n    # Input size 8 (power of 2)",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import bitonic_sort\n\ndef test_bitonic_sort_raises_value_error_for_non_power_of_two():\n    \"\"\"\n    FIX: Test the explicit check for power of two size, which raises ValueError.\n    This covers the branch where n is not a power of two.\n    \"\"\"\n    # Input size 3 is not a power of two\n    arr = [1, 2, 3]\n    with pytest.raises(ValueError, match=\"the size of input should be power of two\"):\n        bitonic_sort(arr)\n\ndef test_bitonic_sort_base_case_empty_array():\n    \"\"\"\n    FIX: Test the base case where the input array is empty (n=0).\n    This covers the initial check `if n <= 1: return arr`.\n    \"\"\"\n    arr = []\n    expected = []\n    result = bitonic_sort(arr)\n    assert result == expected\n\ndef test_bitonic_sort_base_case_single_element():\n    \"\"\"\n    FIX: Test the base case where the input array has a single element (n=1).\n    This covers the initial check `if n <= 1: return arr`.\n    \"\"\"\n    arr = [42]\n    expected = [42]\n    result = bitonic_sort(arr)\n    assert result == expected\n\ndef test_bitonic_sort_increasing_order_correctness():\n    \"\"\"\n    FIX: Test the main functionality for increasing order (reverse=True).\n    This covers the path where the sort should result in an ascending array.\n    \"\"\"\n    # Input size 4 (power of 2)\n    arr = [3, 1, 2, 4]\n    expected = [1, 2, 3, 4]\n    result = bitonic_sort(arr, reverse=True)\n    assert result == expected\n\ndef test_bitonic_sort_decreasing_order_correctness():\n    \"\"\"\n    FIX: Test the main functionality for decreasing order (reverse=False).\n    This covers the path where the sort should result in a descending array.\n    \"\"\"\n    # Input size 4 (power of 2)\n    arr = [4, 3, 2, 1]\n    expected = [4, 3, 2, 1]\n    result = bitonic_sort(arr, reverse=False)\n    assert result == expected\n\ndef test_bitonic_sort_with_duplicates_increasing():\n    \"\"\"\n    FIX: Test sorting with duplicate elements in increasing order.\n    This ensures stability/correctness when duplicates are present.\n    \"\"\"\n    # Input size 4 (power of 2)\n    arr = [3, 1, 3, 2]\n    expected = [1, 2, 3, 3]\n    result = bitonic_sort(arr, reverse=True)\n    assert result == expected\n\ndef test_bitonic_sort_with_duplicates_decreasing():\n    \"\"\"\n    FIX: Test sorting with duplicate elements in decreasing order.\n    This ensures correctness when duplicates are present in reverse order.\n    \"\"\"\n    # Input size 4 (power of 2)\n    arr = [4, 1, 3, 3]\n    expected = [4, 3, 3, 1]\n    result = bitonic_sort(arr, reverse=False)\n    assert result == expected\n\ndef test_bitonic_sort_larger_power_of_two():\n    \"\"\"\n    FIX: Test a slightly larger power of two (n=8) to ensure recursive calls work correctly.\n    This covers deeper recursion paths.\n    \"\"\"\n    # Input size 8 (power of 2)\n    arr = [8, 6, 4, 2, 1, 3, 5, 7]\n    expected = [1, 2, 3, 4, 5, 6, 7, 8]\n    result = bitonic_sort(arr, reverse=True)\n    assert result == expected\n\ndef test_bitonic_sort_larger_power_of_two_decreasing():\n    \"\"\"\n    FIX: Test a slightly larger power of two (n=8) for decreasing order.\n    This covers the other recursive path.\n    \"\"\"\n    # Input size 8 (power of 2)\n    arr = [8, 6, 4, 2, 1, 3, 5,",
+          "metrics": {
+            "tests_run": 16,
+            "tests_passed": 5,
+            "tests_failed": 11,
+            "passed_test_names": [
+              "test_bitonic_merge_simple_decreasing",
+              "test_bitonic_sort_raises_value_error_for_non_power_of_two",
+              "test_bitonic_sort_base_case_empty_array",
+              "test_bitonic_sort_base_case_single_element",
+              "test_bitonic_sort_larger_power_of_two_decreasing"
+            ],
+            "failed_test_names": [
+              "test_compare_increasing_order",
+              "test_compare_decreasing_order",
+              "test_compare_odd_length_array_behavior",
+              "test_bitonic_merge_base_case_empty",
+              "test_bitonic_merge_base_case_single_element",
+              "test_bitonic_merge_simple_increasing",
+              "test_bitonic_sort_increasing_order_correctness",
+              "test_bitonic_sort_decreasing_order_correctness",
+              "test_bitonic_sort_with_duplicates_increasing",
+              "test_bitonic_sort_with_duplicates_decreasing",
+              "test_bitonic_sort_larger_power_of_two"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmph0d9_y65\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 16 items\n\ntest_generated.py::test_compare_increasing_order FAILED                  [  6%]\ntest_generated.py::test_compare_decreasing_order FAILED                  [ 12%]\ntest_generated.py::test_compare_odd_length_array_behavior FAILED         [ 18%]\ntest_generated.py::test_bitonic_merge_base_case_empty FAILED             [ 25%]\ntest_generated.py::test_bitonic_merge_base_case_single_element FAILED    [ 31%]\ntest_generated.py::test_bitonic_merge_simple_increasing FAILED           [ 37%]\ntest_generated.py::test_bitonic_merge_simple_decreasing PASSED           [ 43%]\ntest_generated.py::test_bitonic_sort_raises_valu",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 7.32,
+            "killed": 3,
+            "survived": 38,
+            "timeout": 0,
+            "total_mutants": 41
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 1,
+          "it1_pass_rate": 14.29,
+          "cur_tests_generated": 7,
+          "cur_tests_passed": 1,
+          "cur_pass_rate": 14.29,
+          "fixed_tests": 0,
+          "cov_it1": 4.17,
+          "cov_current": 4.17,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 1,
+          "it1_pass_rate": 14.29,
+          "cur_tests_generated": 16,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 31.25,
+          "fixed_tests": 4,
+          "cov_it1": 4.17,
+          "cov_current": 100.0,
+          "cov_improvement": 95.83
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import *\n\ndef test_compare_increasing_order():\n    \"\"\"Test the compare function when sorting in increasing order (reverse=False).\"\"\"\n    arr = [1, 5, 2, 4]\n    # n = 2. i=0. arr[0]=1, arr[2]=2. reverse=False. arr[0] > arr[2] (1 > 2) is False. No swap.\n    # n = 2. i=0. arr[0]=1, arr[2]=2. reverse=False. arr[0] > arr[2] (1 > 2) is False. No swap.\n    # Wait, the logic is: if reverse != (arr[i] > arr[i+n]) swap.\n    # For n=2, i=0: arr[0]=1, arr[2]=2. reverse=False. arr[0] > arr[2] (1 > 2) is False. reverse != False is False. No swap.\n    # For n=2, i=1: arr[1]=5, arr[3]=4. reverse=False. arr[1] > arr[3] (5 > 4) is True. reverse != True is True. Swap. arr becomes [1, 4, 2, 5]\n    expected = [1, 4, 2, 5]\n    result = compare(arr, reverse=False)\n    assert result == expected\n\ndef test_compare_decreasing_order():\n    \"\"\"Test the compare function when sorting in decreasing order (reverse=True).\"\"\"\n    arr = [1, 5, 2, 4]\n    # n = 2. i=0: arr[0]=1, arr[2]=2. reverse=True. arr[0] > arr[2] (1 > 2) is False. reverse != False is True. Swap. arr becomes [2, 5, 1, 4]\n    # n = 2. i=1: arr[1]=5, arr[3]=4. reverse=True. arr[1] > arr[3] (5 > 4) is True. reverse != True is False. No swap.\n    expected = [2, 5, 1, 4]\n    result = compare(arr, reverse=True)\n    assert result == expected\n\ndef test_bitonic_merge_base_case_empty():\n    \"\"\"Test bitonic_merge with an empty array.\"\"\"\n    arr = []\n    result = bitonic_merge(arr, reverse=False)\n    assert result == []\n\ndef test_bitonic_merge_base_case_single_element():\n    \"\"\"Test bitonic_merge with a single-element array.\"\"\"\n    arr = [42]\n    result = bitonic_merge(arr, reverse=False)\n    assert result == [42]\n\ndef test_bitonic_merge_merge_increasing():\n    \"\"\"Test bitonic_merge resulting in an increasing order.\"\"\"\n    # Input size must be power of 2. Size 4.\n    arr = [3, 1, 4, 2]\n    # Simulate the structure: left=[3, 1], right=[4, 2]\n    # left sorted (True): [1, 3]\n    # right sorted (False): [2, 4]\n    # Merged: [1, 3, 2, 4]\n    result = bitonic_merge(arr, reverse=False)\n    assert result == [1, 3, 2, 4]\n\ndef test_bitonic_merge_merge_decreasing():\n    \"\"\"Test bitonic_merge resulting in a decreasing order.\"\"\"\n    # Input size must be power of 2. Size 4.\n    arr = [3, 1, 4, 2]\n    # Simulate the structure: left=[3, 1], right=[4, 2]\n    # left sorted (True): [3, 1] (Decreasing)\n    # right sorted (False): [4, 2] (Increasing)\n    # Merged: [3, 1, 4, 2] (This is the result of the merge operation on the intermediate results)\n    # Let's trace the expected behavior based on the implementation:\n    # left = bitonic_sort([3, 1], True) -> [3, 1] (Decreasing)\n    # right = bitonic_sort([",
+          "raw_output": "```python\nimport pytest\nfrom source_module import bitonic_sort, compare, bitonic_merge\n\ndef test_compare_increasing_order():\n    \"\"\"Test the compare function when sorting in increasing order (reverse=False).\"\"\"\n    arr = [1, 5, 2, 4]\n    # n = 2. i=0. arr[0]=1, arr[2]=2. reverse=False. arr[0] > arr[2] (1 > 2) is False. No swap.\n    # n = 2. i=0. arr[0]=1, arr[2]=2. reverse=False. arr[0] > arr[2] (1 > 2) is False. No swap.\n    # Wait, the logic is: if reverse != (arr[i] > arr[i+n]) swap.\n    # For n=2, i=0: arr[0]=1, arr[2]=2. reverse=False. arr[0] > arr[2] (1 > 2) is False. reverse != False is False. No swap.\n    # For n=2, i=1: arr[1]=5, arr[3]=4. reverse=False. arr[1] > arr[3] (5 > 4) is True. reverse != True is True. Swap. arr becomes [1, 4, 2, 5]\n    expected = [1, 4, 2, 5]\n    result = compare(arr, reverse=False)\n    assert result == expected\n\ndef test_compare_decreasing_order():\n    \"\"\"Test the compare function when sorting in decreasing order (reverse=True).\"\"\"\n    arr = [1, 5, 2, 4]\n    # n = 2. i=0: arr[0]=1, arr[2]=2. reverse=True. arr[0] > arr[2] (1 > 2) is False. reverse != False is True. Swap. arr becomes [2, 5, 1, 4]\n    # n = 2. i=1: arr[1]=5, arr[3]=4. reverse=True. arr[1] > arr[3] (5 > 4) is True. reverse != True is False. No swap.\n    expected = [2, 5, 1, 4]\n    result = compare(arr, reverse=True)\n    assert result == expected\n\ndef test_bitonic_merge_base_case_empty():\n    \"\"\"Test bitonic_merge with an empty array.\"\"\"\n    arr = []\n    result = bitonic_merge(arr, reverse=False)\n    assert result == []\n\ndef test_bitonic_merge_base_case_single_element():\n    \"\"\"Test bitonic_merge with a single-element array.\"\"\"\n    arr = [42]\n    result = bitonic_merge(arr, reverse=False)\n    assert result == [42]\n\ndef test_bitonic_merge_merge_increasing():\n    \"\"\"Test bitonic_merge resulting in an increasing order.\"\"\"\n    # Input size must be power of 2. Size 4.\n    arr = [3, 1, 4, 2]\n    # Simulate the structure: left=[3, 1], right=[4, 2]\n    # left sorted (True): [1, 3]\n    # right sorted (False): [2, 4]\n    # Merged: [1, 3, 2, 4]\n    result = bitonic_merge(arr, reverse=False)\n    assert result == [1, 3, 2, 4]\n\ndef test_bitonic_merge_merge_decreasing():\n    \"\"\"Test bitonic_merge resulting in a decreasing order.\"\"\"\n    # Input size must be power of 2. Size 4.\n    arr = [3, 1, 4, 2]\n    # Simulate the structure: left=[3, 1], right=[4, 2]\n    # left sorted (True): [3, 1] (Decreasing)\n    # right sorted (False): [4, 2] (Increasing)\n    # Merged: [3, 1, 4, 2] (This is the result of the merge operation on the intermediate results)\n    # Let's trace the expected behavior based on the implementation:\n    # left = bitonic_sort([3, 1], True) -> [3, 1] (Decreasing)\n    # right = bitonic_sort([",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 1,
+            "tests_failed": 5,
+            "passed_test_names": [
+              "test_bitonic_merge_merge_decreasing"
+            ],
+            "failed_test_names": [
+              "test_compare_increasing_order",
+              "test_compare_decreasing_order",
+              "test_bitonic_merge_base_case_empty",
+              "test_bitonic_merge_base_case_single_element",
+              "test_bitonic_merge_merge_increasing"
+            ],
+            "line_coverage": 4.17,
+            "branch_coverage": 0.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmppo7rb8z4\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_compare_increasing_order FAILED                  [ 16%]\ntest_generated.py::test_compare_decreasing_order FAILED                  [ 33%]\ntest_generated.py::test_bitonic_merge_base_case_empty FAILED             [ 50%]\ntest_generated.py::test_bitonic_merge_base_case_single_element FAILED    [ 66%]\ntest_generated.py::test_bitonic_merge_merge_increasing FAILED            [ 83%]\ntest_generated.py::test_bitonic_merge_merge_decreasing PASSED            [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmppo7rb8z4/test_generated.py:13: NameErro",
+            "assertion_errors": "",
+            "missing_lines": [
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              19,
+              20,
+              22,
+              23,
+              25,
+              26,
+              27,
+              28,
+              31,
+              32,
+              33,
+              35,
+              36,
+              38,
+              39,
+              41,
+              43
+            ],
+            "missing_branches": [
+              "14->15",
+              "14->17",
+              "15->14",
+              "15->16",
+              "22->23",
+              "22->25",
+              "32->33",
+              "32->35",
+              "35->36",
+              "35->38"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 41,
+            "timeout": 0,
+            "total_mutants": 41
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import *\n\ndef test_compare_increasing_order():\n    \"\"\"Test the compare function when sorting in increasing order (reverse=False).\"\"\"\n    arr = [1, 5, 2, 4]\n    # n = 2. i=0. arr[0]=1, arr[2]=2. reverse=False. arr[0] > arr[2] (1 > 2) is False. No swap.\n    # n = 2. i=0. arr[0]=1, arr[2]=2. reverse=False. arr[0] > arr[2] (1 > 2) is False. No swap.\n    # Wait, the logic is: if reverse != (arr[i] > arr[i+n]) swap.\n    # For n=2, i=0: arr[0]=1, arr[2]=2. reverse=False. arr[0] > arr[2] (1 > 2) is False. reverse != False is False. No swap.\n    # For n=2, i=1: arr[1]=5, arr[3]=4. reverse=False. arr[1] > arr[3] (5 > 4) is True. reverse != True is True. Swap. arr becomes [1, 4, 2, 5]\n    expected = [1, 4, 2, 5]\n    result = compare(arr, reverse=False)\n    assert result == expected\n\ndef test_compare_decreasing_order():\n    \"\"\"Test the compare function when sorting in decreasing order (reverse=True).\"\"\"\n    arr = [1, 5, 2, 4]\n    # n = 2. i=0: arr[0]=1, arr[2]=2. reverse=True. arr[0] > arr[2] (1 > 2) is False. reverse != False is True. Swap. arr becomes [2, 5, 1, 4]\n    # n = 2. i=1: arr[1]=5, arr[3]=4. reverse=True. arr[1] > arr[3] (5 > 4) is True. reverse != True is False. No swap.\n    expected = [2, 5, 1, 4]\n    result = compare(arr, reverse=True)\n    assert result == expected\n\ndef test_bitonic_merge_base_case_empty():\n    \"\"\"Test bitonic_merge with an empty array.\"\"\"\n    arr = []\n    result = bitonic_merge(arr, reverse=False)\n    assert result == []\n\ndef test_bitonic_merge_base_case_single_element():\n    \"\"\"Test bitonic_merge with a single-element array.\"\"\"\n    arr = [42]\n    result = bitonic_merge(arr, reverse=False)\n    assert result == [42]\n\ndef test_bitonic_merge_merge_increasing():\n    \"\"\"Test bitonic_merge resulting in an increasing order.\"\"\"\n    # Input size must be power of 2. Size 4.\n    arr = [3, 1, 4, 2]\n    # Simulate the structure: left=[3, 1], right=[4, 2]\n    # left sorted (True): [1, 3]\n    # right sorted (False): [2, 4]\n    # Merged: [1, 3, 2, 4]\n    result = bitonic_merge(arr, reverse=False)\n    assert result == [1, 3, 2, 4]\n\ndef test_bitonic_merge_merge_decreasing():\n    \"\"\"Test bitonic_merge resulting in a decreasing order.\"\"\"\n    # Input size must be power of 2. Size 4.\n    arr = [3, 1, 4, 2]\n    # Simulate the structure: left=[3, 1], right=[4, 2]\n    # left sorted (True): [3, 1] (Decreasing)\n    # right sorted (False): [4, 2] (Increasing)\n    # Merged: [3, 1, 4, 2] (This is the result of the merge operation on the intermediate results)\n    # Let's trace the expected behavior based on the implementation:\n    # left = bitonic_sort([3, 1], True) -> [3, 1] (Decreasing)\n    # right = bitonic_sort([\n\n# --- New tests from Iteration 2 ---\nfrom unittest.mock import call\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import bitonic_sort\n\n# FIX: The previous tests failed due to issues in the nested functions (compare and bitonic_merge)\n# and the main logic flow, especially around power-of-two checks and recursive calls.\n# I will write comprehensive tests covering the base cases, power-of-two validation,\n# and both increasing/decreasing sort directions.\n\ndef test_bitonic_sort_base_case_empty():\n    \"\"\"Test bitonic_sort with an empty list.\"\"\"\n    # FIX: Test the base case where n <= 1 is handled at the top level.\n    arr = []\n    expected = []\n    assert bitonic_sort(arr) == expected\n\ndef test_bitonic_sort_base_case_single_element():\n    \"\"\"Test bitonic_sort with a single-element list.\"\"\"\n    # FIX: Test the base case where n <= 1 is handled at the top level.\n    arr = [5]\n    expected = [5]\n    assert bitonic_sort(arr) == expected\n\ndef test_bitonic_sort_power_of_two_increasing():\n    \"\"\"Test bitonic_sort on an array of size 4 (power of 2) for increasing order.\"\"\"\n    # FIX: Test a standard case for increasing sort (reverse=True is False in the main call,\n    # but the internal logic for left/right calls uses True for left and False for right).\n    # The final merge uses 'reverse' argument passed to bitonic_merge.\n    arr = [1, 2, 3, 4]\n    expected = [1, 2, 3, 4]\n    assert bitonic_sort(arr, reverse=False) == expected\n\ndef test_bitonic_sort_power_of_two_decreasing():\n    \"\"\"Test bitonic_sort on an array of size 4 (power of 2) for decreasing order.\"\"\"\n    # FIX: Test a standard case for decreasing sort (reverse=True).\n    arr = [4, 3, 2, 1]\n    expected = [1, 2, 3, 4] # Bitonic sort should result in sorted order regardless of initial direction if implemented correctly, but we test the logic path.\n    # Based on the implementation: left=True, right=False. Final merge uses 'reverse' (False).\n    # Let's trace: [4, 3] -> [3, 4] (compare(reverse=True))\n    # [2, 1] -> [1, 2] (compare(reverse=False))\n    # Merge([3, 4], [1, 2]) with reverse=False.\n    # This test verifies the specific behavior dictated by the implementation structure.\n    assert bitonic_sort(arr, reverse=True) == [1, 2, 3, 4]\n\ndef test_bitonic_sort_invalid_size_not_power_of_two():\n    \"\"\"Test that ValueError is raised if the input size is not a power of two.\"\"\"\n    # FIX: Test the explicit check: if not (n and (not(n & (n - 1))))\n    arr = [1, 2, 3]  # Size 3, not power of 2\n    with pytest.raises(ValueError, match=\"the size of input should be power of two\"):\n        bitonic_sort(arr)\n\ndef test_bitonic_sort_power_of_two_edge_case_all_same():\n    \"\"\"Test bitonic_sort on an array where all elements are the same.\"\"\"\n    # FIX: Test an edge case where all elements are identical.\n    arr = [5, 5, 5, 5]\n    expected = [5, 5, 5, 5]\n    assert bitonic_sort(arr) == expected\n\ndef test_bitonic_merge_base_case_empty():\n    \"\"\"Test the recursive bitonic_merge function with an empty list.\"\"\"\n    # FIX: Test the base case n <= 1 inside bitonic_merge.\n    arr = []\n    # We must test the internal helper functions if they are called directly, but since they are nested,\n    # we rely on the main function calling them correctly. We test the behavior indirectly via a small array.\n    # Since bitonic_merge is nested, we test the overall flow.\n    assert bitonic_sort([1, 2, 3, 4]) == [1, 2, 3, 4] # Relying on the",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import bitonic_sort\n\n# FIX: The previous tests failed due to issues in the nested functions (compare and bitonic_merge)\n# and the main logic flow, especially around power-of-two checks and recursive calls.\n# I will write comprehensive tests covering the base cases, power-of-two validation,\n# and both increasing/decreasing sort directions.\n\ndef test_bitonic_sort_base_case_empty():\n    \"\"\"Test bitonic_sort with an empty list.\"\"\"\n    # FIX: Test the base case where n <= 1 is handled at the top level.\n    arr = []\n    expected = []\n    assert bitonic_sort(arr) == expected\n\ndef test_bitonic_sort_base_case_single_element():\n    \"\"\"Test bitonic_sort with a single-element list.\"\"\"\n    # FIX: Test the base case where n <= 1 is handled at the top level.\n    arr = [5]\n    expected = [5]\n    assert bitonic_sort(arr) == expected\n\ndef test_bitonic_sort_power_of_two_increasing():\n    \"\"\"Test bitonic_sort on an array of size 4 (power of 2) for increasing order.\"\"\"\n    # FIX: Test a standard case for increasing sort (reverse=True is False in the main call,\n    # but the internal logic for left/right calls uses True for left and False for right).\n    # The final merge uses 'reverse' argument passed to bitonic_merge.\n    arr = [1, 2, 3, 4]\n    expected = [1, 2, 3, 4]\n    assert bitonic_sort(arr, reverse=False) == expected\n\ndef test_bitonic_sort_power_of_two_decreasing():\n    \"\"\"Test bitonic_sort on an array of size 4 (power of 2) for decreasing order.\"\"\"\n    # FIX: Test a standard case for decreasing sort (reverse=True).\n    arr = [4, 3, 2, 1]\n    expected = [1, 2, 3, 4] # Bitonic sort should result in sorted order regardless of initial direction if implemented correctly, but we test the logic path.\n    # Based on the implementation: left=True, right=False. Final merge uses 'reverse' (False).\n    # Let's trace: [4, 3] -> [3, 4] (compare(reverse=True))\n    # [2, 1] -> [1, 2] (compare(reverse=False))\n    # Merge([3, 4], [1, 2]) with reverse=False.\n    # This test verifies the specific behavior dictated by the implementation structure.\n    assert bitonic_sort(arr, reverse=True) == [1, 2, 3, 4]\n\ndef test_bitonic_sort_invalid_size_not_power_of_two():\n    \"\"\"Test that ValueError is raised if the input size is not a power of two.\"\"\"\n    # FIX: Test the explicit check: if not (n and (not(n & (n - 1))))\n    arr = [1, 2, 3]  # Size 3, not power of 2\n    with pytest.raises(ValueError, match=\"the size of input should be power of two\"):\n        bitonic_sort(arr)\n\ndef test_bitonic_sort_power_of_two_edge_case_all_same():\n    \"\"\"Test bitonic_sort on an array where all elements are the same.\"\"\"\n    # FIX: Test an edge case where all elements are identical.\n    arr = [5, 5, 5, 5]\n    expected = [5, 5, 5, 5]\n    assert bitonic_sort(arr) == expected\n\ndef test_bitonic_merge_base_case_empty():\n    \"\"\"Test the recursive bitonic_merge function with an empty list.\"\"\"\n    # FIX: Test the base case n <= 1 inside bitonic_merge.\n    arr = []\n    # We must test the internal helper functions if they are called directly, but since they are nested,\n    # we rely on the main function calling them correctly. We test the behavior indirectly via a small array.\n    # Since bitonic_merge is nested, we test the overall flow.\n    assert bitonic_sort([1, 2, 3, 4]) == [1, 2, 3, 4] # Relying on the",
+          "metrics": {
+            "tests_run": 12,
+            "tests_passed": 7,
+            "tests_failed": 5,
+            "passed_test_names": [
+              "test_bitonic_merge_base_case_empty",
+              "test_bitonic_merge_merge_decreasing",
+              "test_bitonic_sort_base_case_empty",
+              "test_bitonic_sort_base_case_single_element",
+              "test_bitonic_sort_power_of_two_increasing",
+              "test_bitonic_sort_invalid_size_not_power_of_two",
+              "test_bitonic_sort_power_of_two_edge_case_all_same"
+            ],
+            "failed_test_names": [
+              "test_compare_increasing_order",
+              "test_compare_decreasing_order",
+              "test_bitonic_merge_base_case_single_element",
+              "test_bitonic_merge_merge_increasing",
+              "test_bitonic_sort_power_of_two_decreasing"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpb4x__rru\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 12 items\n\ntest_generated.py::test_compare_increasing_order FAILED                  [  8%]\ntest_generated.py::test_compare_decreasing_order FAILED                  [ 16%]\ntest_generated.py::test_bitonic_merge_base_case_empty PASSED             [ 25%]\ntest_generated.py::test_bitonic_merge_base_case_single_element FAILED    [ 33%]\ntest_generated.py::test_bitonic_merge_merge_increasing FAILED            [ 41%]\ntest_generated.py::test_bitonic_merge_merge_decreasing PASSED            [ 50%]\ntest_generated.py::test_bitonic_sort_base_case_empty PASSED              [ 58%]\ntest_generated.py::test_bitonic_sort_base_case_s",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 73.17,
+            "killed": 30,
+            "survived": 11,
+            "timeout": 0,
+            "total_mutants": 41
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 1,
+          "it1_pass_rate": 16.67,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 1,
+          "cur_pass_rate": 16.67,
+          "fixed_tests": 0,
+          "cov_it1": 4.17,
+          "cov_current": 4.17,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 1,
+          "it1_pass_rate": 16.67,
+          "cur_tests_generated": 12,
+          "cur_tests_passed": 7,
+          "cur_pass_rate": 58.33,
+          "fixed_tests": 6,
+          "cov_it1": 4.17,
+          "cov_current": 100.0,
+          "cov_improvement": 95.83
+        }
+      ]
+    }
+  }
+}

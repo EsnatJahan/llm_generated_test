@@ -1,0 +1,190 @@
+{
+  "code_id": "6a9f1bb5-b426-46b9-8372-5d98167bdd94",
+  "source_code": "\"\"\"\nGiven a grid, where you start from the top left position [0, 0],\nyou want to find how many paths you can take to get to the bottom right position.\n\nstart here  ->   0  0  0  0\n                 1  1  0  0\n                 0  0  0  1\n                 0  1  0  0  <- finish here\nhow many 'distinct' paths can you take to get to the finish?\nUsing a recursive depth-first search algorithm below, you are able to\nfind the number of distinct unique paths (count).\n\n'*' will demonstrate a path\nIn the example above, there are two distinct paths:\n1.                2.\n    1  1  *  0      1  1  *  *\n    0  0  *  1      0  0  *  1\n\"\"\"\n\n\ndef depth_first_search(grid: list[list[int]], row: int, col: int, visit: set) -> int:\n    \"\"\"\n    Recursive Backtracking Depth First Search Algorithm\n\n    Starting from top left of a matrix, count the number of\n    paths that can reach the bottom right of a matrix.\n    1 represents a block (inaccessible)\n    0 represents a valid space (accessible)\n\n    0  0  0  0\n    1  1  0  0\n    0  0  0  1\n    0  1  0  0\n    >>> grid = [[0, 0, 0, 0], [1, 1, 0, 0], [0, 0, 0, 1], [0, 1, 0, 0]]\n    >>> depth_first_search(grid, 0, 0, set())\n    2\n\n    0  0  0  0  0\n    0  1  1  1  0\n    0  1  1  1  0\n    0  0  0  0  0\n    >>> grid = [[0, 0, 0, 0, 0], [0, 1, 1, 1, 0], [0, 1, 1, 1, 0], [0, 0, 0, 0, 0]]\n    >>> depth_first_search(grid, 0, 0, set())\n    2\n    \"\"\"\n    row_length, col_length = len(grid), len(grid[0])\n    if (\n        min(row, col) < 0\n        or row == row_length\n        or col == col_length\n        or (row, col) in visit\n        or grid[row][col] == 1\n    ):\n        return 0\n    if row == row_length - 1 and col == col_length - 1:\n        return 1\n\n    visit.add((row, col))\n\n    count = 0\n    count += depth_first_search(grid, row + 1, col, visit)\n    count += depth_first_search(grid, row - 1, col, visit)\n    count += depth_first_search(grid, row, col + 1, visit)\n    count += depth_first_search(grid, row, col - 1, visit)\n\n    visit.remove((row, col))\n    return count",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import depth_first_search\n\ndef test_example_case_1() -> None:\n    \"\"\"\n    Tests the first example case provided in the docstring.\n    grid = [[0, 0, 0, 0], [1, 1, 0, 0], [0, 0, 0, 1], [0, 1, 0, 0]] should return 2.\n    \"\"\"\n    grid = [\n        [0, 0, 0, 0],\n        [1, 1, 0, 0],\n        [0, 0, 0, 1],\n        [0, 1, 0, 0]\n    ]\n    # Expected result from doctest\n    expected_count = 2\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_example_case_2() -> None:\n    \"\"\"\n    Tests the second example case provided in the docstring.\n    grid = [[0, 0, 0, 0, 0], [0, 1, 1, 1, 0], [0, 1, 1, 1, 0], [0, 0, 0, 0, 0]] should return 2.\n    \"\"\"\n    grid = [\n        [0, 0, 0, 0, 0],\n        [0, 1, 1, 1, 0],\n        [0, 1, 1, 1, 0],\n        [0, 0, 0, 0, 0]\n    ]\n    # Expected result from doctest\n    expected_count = 2\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_single_cell_grid() -> None:\n    \"\"\"\n    Tests a 1x1 grid where the start is also the end.\n    \"\"\"\n    grid = [[0]]\n    # Start (0, 0) is the end (0, 0). Should return 1 immediately.\n    expected_count = 1\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_grid_with_start_blocked() -> None:\n    \"\"\"\n    Tests a grid where the starting cell (0, 0) is blocked (1).\n    \"\"\"\n    grid = [\n        [1, 0],\n        [0, 0]\n    ]\n    # The initial check `grid[row][col] == 1` should return 0 immediately.\n    expected_count = 0\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_grid_with_end_blocked() -> None:\n    \"\"\"\n    Tests a grid where the destination cell (bottom right) is blocked (1).\n    \"\"\"\n    grid = [\n        [0, 0],\n        [0, 1]\n    ]\n    # The base case `if row == row_length - 1 and col == col_length - 1: return 1`\n    # is only reached if grid[row][col] is 0. If it's 1, the initial check returns 0.\n    expected_count = 0\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_simple_path_grid() -> None:\n    \"\"\"\n    Tests a simple grid where only one path exists (no branching).\n    \"\"\"\n    grid = [\n        [0, 0],\n        [0, 0]\n    ]\n    # Path: (0,0) -> (0,1) -> (1,1) OR (0,0) -> (1,0) -> (1,1). Expected: 2\n    expected_count = 2\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_grid_with_internal_blockage() -> None:\n    \"\"\"\n    Tests a grid where an internal cell blocks all paths.\n    \"\"\"",
+          "raw_output": "```python\nimport pytest\nfrom source_module import depth_first_search\n\ndef test_example_case_1() -> None:\n    \"\"\"\n    Tests the first example case provided in the docstring.\n    grid = [[0, 0, 0, 0], [1, 1, 0, 0], [0, 0, 0, 1], [0, 1, 0, 0]] should return 2.\n    \"\"\"\n    grid = [\n        [0, 0, 0, 0],\n        [1, 1, 0, 0],\n        [0, 0, 0, 1],\n        [0, 1, 0, 0]\n    ]\n    # Expected result from doctest\n    expected_count = 2\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_example_case_2() -> None:\n    \"\"\"\n    Tests the second example case provided in the docstring.\n    grid = [[0, 0, 0, 0, 0], [0, 1, 1, 1, 0], [0, 1, 1, 1, 0], [0, 0, 0, 0, 0]] should return 2.\n    \"\"\"\n    grid = [\n        [0, 0, 0, 0, 0],\n        [0, 1, 1, 1, 0],\n        [0, 1, 1, 1, 0],\n        [0, 0, 0, 0, 0]\n    ]\n    # Expected result from doctest\n    expected_count = 2\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_single_cell_grid() -> None:\n    \"\"\"\n    Tests a 1x1 grid where the start is also the end.\n    \"\"\"\n    grid = [[0]]\n    # Start (0, 0) is the end (0, 0). Should return 1 immediately.\n    expected_count = 1\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_grid_with_start_blocked() -> None:\n    \"\"\"\n    Tests a grid where the starting cell (0, 0) is blocked (1).\n    \"\"\"\n    grid = [\n        [1, 0],\n        [0, 0]\n    ]\n    # The initial check `grid[row][col] == 1` should return 0 immediately.\n    expected_count = 0\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_grid_with_end_blocked() -> None:\n    \"\"\"\n    Tests a grid where the destination cell (bottom right) is blocked (1).\n    \"\"\"\n    grid = [\n        [0, 0],\n        [0, 1]\n    ]\n    # The base case `if row == row_length - 1 and col == col_length - 1: return 1`\n    # is only reached if grid[row][col] is 0. If it's 1, the initial check returns 0.\n    expected_count = 0\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_simple_path_grid() -> None:\n    \"\"\"\n    Tests a simple grid where only one path exists (no branching).\n    \"\"\"\n    grid = [\n        [0, 0],\n        [0, 0]\n    ]\n    # Path: (0,0) -> (0,1) -> (1,1) OR (0,0) -> (1,0) -> (1,1). Expected: 2\n    expected_count = 2\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_grid_with_internal_blockage() -> None:\n    \"\"\"\n    Tests a grid where an internal cell blocks all paths.\n    \"\"\"\n    grid = [\n        [0, 0, 0],\n        [0, 1, 0],\n        ",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 7,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_example_case_1",
+              "test_example_case_2",
+              "test_single_cell_grid",
+              "test_grid_with_start_blocked",
+              "test_grid_with_end_blocked",
+              "test_simple_path_grid",
+              "test_grid_with_internal_blockage"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpgvr8jta9\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_example_case_1 PASSED                            [ 14%]\ntest_generated.py::test_example_case_2 PASSED                            [ 28%]\ntest_generated.py::test_single_cell_grid PASSED                          [ 42%]\ntest_generated.py::test_grid_with_start_blocked PASSED                   [ 57%]\ntest_generated.py::test_grid_with_end_blocked PASSED                     [ 71%]\ntest_generated.py::test_simple_path_grid PASSED                          [ 85%]\ntest_generated.py::test_grid_with_internal_blockage PASSED               [100%]\n\n================================ tests coverage ",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 91.89,
+            "killed": 34,
+            "survived": 3,
+            "timeout": 0,
+            "total_mutants": 37
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_early_stop_pad",
+          "generated_tests": "import pytest\nfrom source_module import depth_first_search\n\ndef test_example_case_1() -> None:\n    \"\"\"\n    Tests the first example case provided in the docstring.\n    grid = [[0, 0, 0, 0], [1, 1, 0, 0], [0, 0, 0, 1], [0, 1, 0, 0]] should return 2.\n    \"\"\"\n    grid = [\n        [0, 0, 0, 0],\n        [1, 1, 0, 0],\n        [0, 0, 0, 1],\n        [0, 1, 0, 0]\n    ]\n    # Expected result from doctest\n    expected_count = 2\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_example_case_2() -> None:\n    \"\"\"\n    Tests the second example case provided in the docstring.\n    grid = [[0, 0, 0, 0, 0], [0, 1, 1, 1, 0], [0, 1, 1, 1, 0], [0, 0, 0, 0, 0]] should return 2.\n    \"\"\"\n    grid = [\n        [0, 0, 0, 0, 0],\n        [0, 1, 1, 1, 0],\n        [0, 1, 1, 1, 0],\n        [0, 0, 0, 0, 0]\n    ]\n    # Expected result from doctest\n    expected_count = 2\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_single_cell_grid() -> None:\n    \"\"\"\n    Tests a 1x1 grid where the start is also the end.\n    \"\"\"\n    grid = [[0]]\n    # Start (0, 0) is the end (0, 0). Should return 1 immediately.\n    expected_count = 1\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_grid_with_start_blocked() -> None:\n    \"\"\"\n    Tests a grid where the starting cell (0, 0) is blocked (1).\n    \"\"\"\n    grid = [\n        [1, 0],\n        [0, 0]\n    ]\n    # The initial check `grid[row][col] == 1` should return 0 immediately.\n    expected_count = 0\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_grid_with_end_blocked() -> None:\n    \"\"\"\n    Tests a grid where the destination cell (bottom right) is blocked (1).\n    \"\"\"\n    grid = [\n        [0, 0],\n        [0, 1]\n    ]\n    # The base case `if row == row_length - 1 and col == col_length - 1: return 1`\n    # is only reached if grid[row][col] is 0. If it's 1, the initial check returns 0.\n    expected_count = 0\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_simple_path_grid() -> None:\n    \"\"\"\n    Tests a simple grid where only one path exists (no branching).\n    \"\"\"\n    grid = [\n        [0, 0],\n        [0, 0]\n    ]\n    # Path: (0,0) -> (0,1) -> (1,1) OR (0,0) -> (1,0) -> (1,1). Expected: 2\n    expected_count = 2\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_grid_with_internal_blockage() -> None:\n    \"\"\"\n    Tests a grid where an internal cell blocks all paths.\n    \"\"\"",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 7,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_example_case_1",
+              "test_example_case_2",
+              "test_single_cell_grid",
+              "test_grid_with_start_blocked",
+              "test_grid_with_end_blocked",
+              "test_simple_path_grid",
+              "test_grid_with_internal_blockage"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpgvr8jta9\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_example_case_1 PASSED                            [ 14%]\ntest_generated.py::test_example_case_2 PASSED                            [ 28%]\ntest_generated.py::test_single_cell_grid PASSED                          [ 42%]\ntest_generated.py::test_grid_with_start_blocked PASSED                   [ 57%]\ntest_generated.py::test_grid_with_end_blocked PASSED                     [ 71%]\ntest_generated.py::test_simple_path_grid PASSED                          [ 85%]\ntest_generated.py::test_grid_with_internal_blockage PASSED               [100%]\n\n================================ tests coverage ",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 91.89,
+            "killed": 34,
+            "survived": 3,
+            "timeout": 0,
+            "total_mutants": 37
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 7,
+          "cur_tests_passed": 7,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import depth_first_search\n\ndef test_depth_first_search_example_case_1():\n    \"\"\"Tests the depth_first_search with the first example grid.\"\"\"\n    grid = [[0, 0, 0, 0], [1, 1, 0, 0], [0, 0, 0, 1], [0, 1, 0, 0]]\n    # Known correct value from documentation\n    expected_count = 2\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_depth_first_search_example_case_2():\n    \"\"\"Tests the depth_first_search with the second example grid.\"\"\"\n    grid = [[0, 0, 0, 0, 0], [0, 1, 1, 1, 0], [0, 1, 1, 1, 0], [0, 0, 0, 0, 0]]\n    # Known correct value from documentation\n    expected_count = 2\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_depth_first_search_simple_path():\n    \"\"\"Tests a simple grid where only one path exists (or a clear path).\"\"\"\n    # 0 0\n    # 0 0\n    grid = [[0, 0], [0, 0]]\n    # Path: (0,0) -> (0,1) -> (1,1) OR (0,0) -> (1,0) -> (1,1). Expected: 2\n    expected_count = 2\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_depth_first_search_blocked_path():\n    \"\"\"Tests a grid where a path is blocked, resulting in 0 paths.\"\"\"\n    # 0 1\n    # 0 0\n    grid = [[0, 1], [0, 0]]\n    # Path must go (0,0) -> (1,0) -> (1,1). (0,0) -> (0,1) is blocked. Expected: 1\n    expected_count = 1\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_depth_first_search_fully_blocked():\n    \"\"\"Tests a grid where the start is immediately blocked.\"\"\"\n    # 1 0\n    # 0 0\n    grid = [[1, 0], [0, 0]]\n    expected_count = 0\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_depth_first_search_start_blocked():\n    \"\"\"Tests a grid where the starting cell is blocked.\"\"\"\n    # 1 0\n    # 0 0\n    grid = [[1, 0], [0, 0]]\n    expected_count = 0\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_depth_first_search_single_cell_grid():\n    \"\"\"Tests a 1x1 grid (start is also the end).\"\"\"\n    grid = [[0]]\n    expected_count = 1\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_depth_first_search_boundary_condition_top_edge():\n    \"\"\"Tests movement along the top edge.\"\"\"\n    # 0 0 0\n    # 0 1 0\n    grid = [[0, 0, 0], [0, 1, 0]]\n    # Path 1: (0,0)->(0,1)->(0,2)->(1,2) [Blocked by 1 at (1,1)]\n    # Path 2: (0,0)->(1,0)->(1,1) [Blocked by 1 at (1,1)]\n    # Path 3: (0,0)->(1,0)->(1,1) [Blocked]\n    # Let's trace: (0,0) -> (0,1) -> (0,2) -> (1,2)",
+          "raw_output": "```python\nimport pytest\nfrom source_module import depth_first_search\n\ndef test_depth_first_search_example_case_1():\n    \"\"\"Tests the depth_first_search with the first example grid.\"\"\"\n    grid = [[0, 0, 0, 0], [1, 1, 0, 0], [0, 0, 0, 1], [0, 1, 0, 0]]\n    # Known correct value from documentation\n    expected_count = 2\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_depth_first_search_example_case_2():\n    \"\"\"Tests the depth_first_search with the second example grid.\"\"\"\n    grid = [[0, 0, 0, 0, 0], [0, 1, 1, 1, 0], [0, 1, 1, 1, 0], [0, 0, 0, 0, 0]]\n    # Known correct value from documentation\n    expected_count = 2\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_depth_first_search_simple_path():\n    \"\"\"Tests a simple grid where only one path exists (or a clear path).\"\"\"\n    # 0 0\n    # 0 0\n    grid = [[0, 0], [0, 0]]\n    # Path: (0,0) -> (0,1) -> (1,1) OR (0,0) -> (1,0) -> (1,1). Expected: 2\n    expected_count = 2\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_depth_first_search_blocked_path():\n    \"\"\"Tests a grid where a path is blocked, resulting in 0 paths.\"\"\"\n    # 0 1\n    # 0 0\n    grid = [[0, 1], [0, 0]]\n    # Path must go (0,0) -> (1,0) -> (1,1). (0,0) -> (0,1) is blocked. Expected: 1\n    expected_count = 1\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_depth_first_search_fully_blocked():\n    \"\"\"Tests a grid where the start is immediately blocked.\"\"\"\n    # 1 0\n    # 0 0\n    grid = [[1, 0], [0, 0]]\n    expected_count = 0\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_depth_first_search_start_blocked():\n    \"\"\"Tests a grid where the starting cell is blocked.\"\"\"\n    # 1 0\n    # 0 0\n    grid = [[1, 0], [0, 0]]\n    expected_count = 0\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_depth_first_search_single_cell_grid():\n    \"\"\"Tests a 1x1 grid (start is also the end).\"\"\"\n    grid = [[0]]\n    expected_count = 1\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_depth_first_search_boundary_condition_top_edge():\n    \"\"\"Tests movement along the top edge.\"\"\"\n    # 0 0 0\n    # 0 1 0\n    grid = [[0, 0, 0], [0, 1, 0]]\n    # Path 1: (0,0)->(0,1)->(0,2)->(1,2) [Blocked by 1 at (1,1)]\n    # Path 2: (0,0)->(1,0)->(1,1) [Blocked by 1 at (1,1)]\n    # Path 3: (0,0)->(1,0)->(1,1) [Blocked]\n    # Let's trace: (0,0) -> (0,1) -> (0,2) -> (1,2)",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 8,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_depth_first_search_example_case_1",
+              "test_depth_first_search_example_case_2",
+              "test_depth_first_search_simple_path",
+              "test_depth_first_search_blocked_path",
+              "test_depth_first_search_fully_blocked",
+              "test_depth_first_search_start_blocked",
+              "test_depth_first_search_single_cell_grid",
+              "test_depth_first_search_boundary_condition_top_edge"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpx094lpl5\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_depth_first_search_example_case_1 PASSED         [ 12%]\ntest_generated.py::test_depth_first_search_example_case_2 PASSED         [ 25%]\ntest_generated.py::test_depth_first_search_simple_path PASSED            [ 37%]\ntest_generated.py::test_depth_first_search_blocked_path PASSED           [ 50%]\ntest_generated.py::test_depth_first_search_fully_blocked PASSED          [ 62%]\ntest_generated.py::test_depth_first_search_start_blocked PASSED          [ 75%]\ntest_generated.py::test_depth_first_search_single_cell_grid PASSED       [ 87%]\ntest_generated.py::test_depth_first_search_bounda",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 91.89,
+            "killed": 34,
+            "survived": 3,
+            "timeout": 0,
+            "total_mutants": 37
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_early_stop_pad",
+          "generated_tests": "import pytest\nfrom source_module import depth_first_search\n\ndef test_depth_first_search_example_case_1():\n    \"\"\"Tests the depth_first_search with the first example grid.\"\"\"\n    grid = [[0, 0, 0, 0], [1, 1, 0, 0], [0, 0, 0, 1], [0, 1, 0, 0]]\n    # Known correct value from documentation\n    expected_count = 2\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_depth_first_search_example_case_2():\n    \"\"\"Tests the depth_first_search with the second example grid.\"\"\"\n    grid = [[0, 0, 0, 0, 0], [0, 1, 1, 1, 0], [0, 1, 1, 1, 0], [0, 0, 0, 0, 0]]\n    # Known correct value from documentation\n    expected_count = 2\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_depth_first_search_simple_path():\n    \"\"\"Tests a simple grid where only one path exists (or a clear path).\"\"\"\n    # 0 0\n    # 0 0\n    grid = [[0, 0], [0, 0]]\n    # Path: (0,0) -> (0,1) -> (1,1) OR (0,0) -> (1,0) -> (1,1). Expected: 2\n    expected_count = 2\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_depth_first_search_blocked_path():\n    \"\"\"Tests a grid where a path is blocked, resulting in 0 paths.\"\"\"\n    # 0 1\n    # 0 0\n    grid = [[0, 1], [0, 0]]\n    # Path must go (0,0) -> (1,0) -> (1,1). (0,0) -> (0,1) is blocked. Expected: 1\n    expected_count = 1\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_depth_first_search_fully_blocked():\n    \"\"\"Tests a grid where the start is immediately blocked.\"\"\"\n    # 1 0\n    # 0 0\n    grid = [[1, 0], [0, 0]]\n    expected_count = 0\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_depth_first_search_start_blocked():\n    \"\"\"Tests a grid where the starting cell is blocked.\"\"\"\n    # 1 0\n    # 0 0\n    grid = [[1, 0], [0, 0]]\n    expected_count = 0\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_depth_first_search_single_cell_grid():\n    \"\"\"Tests a 1x1 grid (start is also the end).\"\"\"\n    grid = [[0]]\n    expected_count = 1\n    result = depth_first_search(grid, 0, 0, set())\n    assert result == expected_count\n\ndef test_depth_first_search_boundary_condition_top_edge():\n    \"\"\"Tests movement along the top edge.\"\"\"\n    # 0 0 0\n    # 0 1 0\n    grid = [[0, 0, 0], [0, 1, 0]]\n    # Path 1: (0,0)->(0,1)->(0,2)->(1,2) [Blocked by 1 at (1,1)]\n    # Path 2: (0,0)->(1,0)->(1,1) [Blocked by 1 at (1,1)]\n    # Path 3: (0,0)->(1,0)->(1,1) [Blocked]\n    # Let's trace: (0,0) -> (0,1) -> (0,2) -> (1,2)",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 8,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_depth_first_search_example_case_1",
+              "test_depth_first_search_example_case_2",
+              "test_depth_first_search_simple_path",
+              "test_depth_first_search_blocked_path",
+              "test_depth_first_search_fully_blocked",
+              "test_depth_first_search_start_blocked",
+              "test_depth_first_search_single_cell_grid",
+              "test_depth_first_search_boundary_condition_top_edge"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpx094lpl5\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_depth_first_search_example_case_1 PASSED         [ 12%]\ntest_generated.py::test_depth_first_search_example_case_2 PASSED         [ 25%]\ntest_generated.py::test_depth_first_search_simple_path PASSED            [ 37%]\ntest_generated.py::test_depth_first_search_blocked_path PASSED           [ 50%]\ntest_generated.py::test_depth_first_search_fully_blocked PASSED          [ 62%]\ntest_generated.py::test_depth_first_search_start_blocked PASSED          [ 75%]\ntest_generated.py::test_depth_first_search_single_cell_grid PASSED       [ 87%]\ntest_generated.py::test_depth_first_search_bounda",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 91.89,
+            "killed": 34,
+            "survived": 3,
+            "timeout": 0,
+            "total_mutants": 37
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 8,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 8,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

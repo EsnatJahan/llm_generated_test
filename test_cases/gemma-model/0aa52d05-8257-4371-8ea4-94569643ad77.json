@@ -1,0 +1,247 @@
+{
+  "code_id": "0aa52d05-8257-4371-8ea4-94569643ad77",
+  "source_code": "\"\"\"Queue implementation using two stacks\"\"\"\n\nfrom collections.abc import Iterable\n\n\nclass QueueByTwoStacks[T]:\n    def __init__(self, iterable: Iterable[T] | None = None) -> None:\n        \"\"\"\n        >>> QueueByTwoStacks()\n        Queue(())\n        >>> QueueByTwoStacks([10, 20, 30])\n        Queue((10, 20, 30))\n        >>> QueueByTwoStacks((i**2 for i in range(1, 4)))\n        Queue((1, 4, 9))\n        \"\"\"\n        self._stack1: list[T] = list(iterable or [])\n        self._stack2: list[T] = []\n\n    def __len__(self) -> int:\n        \"\"\"\n        >>> len(QueueByTwoStacks())\n        0\n        >>> from string import ascii_lowercase\n        >>> len(QueueByTwoStacks(ascii_lowercase))\n        26\n        >>> queue = QueueByTwoStacks()\n        >>> for i in range(1, 11):\n        ...     queue.put(i)\n        ...\n        >>> len(queue)\n        10\n        >>> for i in range(2):\n        ...   queue.get()\n        1\n        2\n        >>> len(queue)\n        8\n        \"\"\"\n\n        return len(self._stack1) + len(self._stack2)\n\n    def __repr__(self) -> str:\n        \"\"\"\n        >>> queue = QueueByTwoStacks()\n        >>> queue\n        Queue(())\n        >>> str(queue)\n        'Queue(())'\n        >>> queue.put(10)\n        >>> queue\n        Queue((10,))\n        >>> queue.put(20)\n        >>> queue.put(30)\n        >>> queue\n        Queue((10, 20, 30))\n        \"\"\"\n        return f\"Queue({tuple(self._stack2[::-1] + self._stack1)})\"\n\n    def put(self, item: T) -> None:\n        \"\"\"\n        Put `item` into the Queue\n\n        >>> queue = QueueByTwoStacks()\n        >>> queue.put(10)\n        >>> queue.put(20)\n        >>> len(queue)\n        2\n        >>> queue\n        Queue((10, 20))\n        \"\"\"\n\n        self._stack1.append(item)\n\n    def get(self) -> T:\n        \"\"\"\n        Get `item` from the Queue\n\n        >>> queue = QueueByTwoStacks((10, 20, 30))\n        >>> queue.get()\n        10\n        >>> queue.put(40)\n        >>> queue.get()\n        20\n        >>> queue.get()\n        30\n        >>> len(queue)\n        1\n        >>> queue.get()\n        40\n        >>> queue.get()\n        Traceback (most recent call last):\n            ...\n        IndexError: Queue is empty\n        \"\"\"\n\n        # To reduce number of attribute look-ups in `while` loop.\n        stack1_pop = self._stack1.pop\n        stack2_append = self._stack2.append\n\n        if not self._stack2:\n            while self._stack1:\n                stack2_append(stack1_pop())\n\n        if not self._stack2:\n            raise IndexError(\"Queue is empty\")\n        return self._stack2.pop()",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from collections.abc import Iterable\nimport pytest\nfrom source_module import QueueByTwoStacks\n\ndef test_init_default():\n    \"\"\"Test initialization with no iterable provided.\"\"\"\n    queue = QueueByTwoStacks()\n    assert queue.__repr__() == 'Queue(())'\n    assert len(queue) == 0\n    assert queue.__len__() == 0\n\ndef test_init_with_list():\n    \"\"\"Test initialization with a list of integers.\"\"\"\n    data = [10, 20, 30]\n    queue = QueueByTwoStacks(data)\n    # Based on doctest: Queue((10, 20, 30))\n    assert queue.__repr__() == 'Queue((10, 20, 30))'\n    assert len(queue) == 3\n\ndef test_init_with_generator():\n    \"\"\"Test initialization with a generator expression.\"\"\"\n    data = (i**2 for i in range(1, 4))  # (1, 4, 9)\n    queue = QueueByTwoStacks(data)\n    # Based on doctest: Queue((1, 4, 9))\n    assert queue.__repr__() == 'Queue((1, 4, 9))'\n    assert len(queue) == 3\n\ndef test_len_empty():\n    \"\"\"Test the length of an empty queue.\"\"\"\n    queue = QueueByTwoStacks()\n    assert len(queue) == 0\n\ndef test_len_with_elements():\n    \"\"\"Test the length of a queue initialized with elements.\"\"\"\n    data = [1, 2, 3, 4]\n    queue = QueueByTwoStacks(data)\n    assert len(queue) == 4\n\ndef test_len_after_puts():\n    \"\"\"Test the length after adding elements via put.\"\"\"\n    queue = QueueByTwoStacks()\n    queue.put(10)\n    queue.put(20)\n    assert len(queue) == 2\n\ndef test_repr_empty():\n    \"\"\"Test the __repr__ of an empty queue.\"\"\"\n    queue = QueueByTwoStacks()\n    assert str(queue) == 'Queue(())'\n\ndef test_repr_with_elements():\n    \"\"\"Test the __repr__ of a queue initialized with elements.\"\"\"\n    data = [10, 20, 30]\n    queue = QueueByTwoStacks(data)\n    # Based on doctest: Queue((10, 20, 30))\n    assert str(queue) == 'Queue((10, 20, 30))'\n\ndef test_put_single_item():\n    \"\"\"Test putting a single item into the queue.\"\"\"\n    queue = QueueByTwoStacks()\n    queue.put(10)\n    # Based on doctest: Queue((10,))\n    assert queue.__repr__() == 'Queue((10,))'\n    assert len(queue) == 1\n\ndef test_put_multiple_items():\n    \"\"\"Test putting multiple items into the queue.\"\"\"\n    queue = QueueByTwoStacks()\n    queue.put(10)\n    queue.put(20)\n    # Based on doctest: Queue((10, 20))\n    assert queue.__repr__() == 'Queue((10, 20))'\n    assert len(queue) == 2\n\ndef test_get_from_initial_data():\n    \"\"\"Test getting elements from a queue initialized with data.\"\"\"\n    data = [10, 20, 30]\n    queue = QueueByTwoStacks(data)\n    \n    # First get should be the first element added (10)\n    assert queue.get() == 10\n    \n    # After first get, the queue state should reflect the remaining elements\n    # The internal state management is complex, we rely on the sequence from doctest\n    \n    # Second get should be 20\n    assert queue.get() == 20\n    \n    # Third get should be 30\n    assert queue.get() == 30\n    \n    # Queue should now be empty\n    assert len(queue) == 0\n\ndef test_get_with_interleaved_put():\n    \"\"\"Test the complex sequence of get and put operations.\"\"\"\n    queue = QueueByTwoStacks()\n    \n    # Initial state: empty\n    \n    queue.put(10)  # _stack1 = [10], _stack2 = []\n    queue.put(20)  # _stack1 = [10, 20",
+          "raw_output": "```python\nimport pytest\nfrom source_module import QueueByTwoStacks\n\ndef test_init_default():\n    \"\"\"Test initialization with no iterable provided.\"\"\"\n    queue = QueueByTwoStacks()\n    assert queue.__repr__() == 'Queue(())'\n    assert len(queue) == 0\n    assert queue.__len__() == 0\n\ndef test_init_with_list():\n    \"\"\"Test initialization with a list of integers.\"\"\"\n    data = [10, 20, 30]\n    queue = QueueByTwoStacks(data)\n    # Based on doctest: Queue((10, 20, 30))\n    assert queue.__repr__() == 'Queue((10, 20, 30))'\n    assert len(queue) == 3\n\ndef test_init_with_generator():\n    \"\"\"Test initialization with a generator expression.\"\"\"\n    data = (i**2 for i in range(1, 4))  # (1, 4, 9)\n    queue = QueueByTwoStacks(data)\n    # Based on doctest: Queue((1, 4, 9))\n    assert queue.__repr__() == 'Queue((1, 4, 9))'\n    assert len(queue) == 3\n\ndef test_len_empty():\n    \"\"\"Test the length of an empty queue.\"\"\"\n    queue = QueueByTwoStacks()\n    assert len(queue) == 0\n\ndef test_len_with_elements():\n    \"\"\"Test the length of a queue initialized with elements.\"\"\"\n    data = [1, 2, 3, 4]\n    queue = QueueByTwoStacks(data)\n    assert len(queue) == 4\n\ndef test_len_after_puts():\n    \"\"\"Test the length after adding elements via put.\"\"\"\n    queue = QueueByTwoStacks()\n    queue.put(10)\n    queue.put(20)\n    assert len(queue) == 2\n\ndef test_repr_empty():\n    \"\"\"Test the __repr__ of an empty queue.\"\"\"\n    queue = QueueByTwoStacks()\n    assert str(queue) == 'Queue(())'\n\ndef test_repr_with_elements():\n    \"\"\"Test the __repr__ of a queue initialized with elements.\"\"\"\n    data = [10, 20, 30]\n    queue = QueueByTwoStacks(data)\n    # Based on doctest: Queue((10, 20, 30))\n    assert str(queue) == 'Queue((10, 20, 30))'\n\ndef test_put_single_item():\n    \"\"\"Test putting a single item into the queue.\"\"\"\n    queue = QueueByTwoStacks()\n    queue.put(10)\n    # Based on doctest: Queue((10,))\n    assert queue.__repr__() == 'Queue((10,))'\n    assert len(queue) == 1\n\ndef test_put_multiple_items():\n    \"\"\"Test putting multiple items into the queue.\"\"\"\n    queue = QueueByTwoStacks()\n    queue.put(10)\n    queue.put(20)\n    # Based on doctest: Queue((10, 20))\n    assert queue.__repr__() == 'Queue((10, 20))'\n    assert len(queue) == 2\n\ndef test_get_from_initial_data():\n    \"\"\"Test getting elements from a queue initialized with data.\"\"\"\n    data = [10, 20, 30]\n    queue = QueueByTwoStacks(data)\n    \n    # First get should be the first element added (10)\n    assert queue.get() == 10\n    \n    # After first get, the queue state should reflect the remaining elements\n    # The internal state management is complex, we rely on the sequence from doctest\n    \n    # Second get should be 20\n    assert queue.get() == 20\n    \n    # Third get should be 30\n    assert queue.get() == 30\n    \n    # Queue should now be empty\n    assert len(queue) == 0\n\ndef test_get_with_interleaved_put():\n    \"\"\"Test the complex sequence of get and put operations.\"\"\"\n    queue = QueueByTwoStacks()\n    \n    # Initial state: empty\n    \n    queue.put(10)  # _stack1 = [10], _stack2 = []\n    queue.put(20)  # _stack1 = [10, 20",
+          "metrics": {
+            "tests_run": 12,
+            "tests_passed": 12,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_init_default",
+              "test_init_with_list",
+              "test_init_with_generator",
+              "test_len_empty",
+              "test_len_with_elements",
+              "test_len_after_puts",
+              "test_repr_empty",
+              "test_repr_with_elements",
+              "test_put_single_item",
+              "test_put_multiple_items",
+              "test_get_from_initial_data",
+              "test_get_with_interleaved_put"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 95.0,
+            "branch_coverage": 83.33,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmppldofsk4\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 12 items\n\ntest_generated.py::test_init_default PASSED                              [  8%]\ntest_generated.py::test_init_with_list PASSED                            [ 16%]\ntest_generated.py::test_init_with_generator PASSED                       [ 25%]\ntest_generated.py::test_len_empty PASSED                                 [ 33%]\ntest_generated.py::test_len_with_elements PASSED                         [ 41%]\ntest_generated.py::test_len_after_puts PASSED                            [ 50%]\ntest_generated.py::test_repr_empty PASSED                                [ 58%]\ntest_generated.py::test_repr_with_elements PASSE",
+            "assertion_errors": "",
+            "missing_lines": [
+              105
+            ],
+            "missing_branches": [
+              "104->105"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 69.23,
+            "killed": 9,
+            "survived": 4,
+            "timeout": 0,
+            "total_mutants": 13
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_early_stop_pad",
+          "generated_tests": "from collections.abc import Iterable\nimport pytest\nfrom source_module import QueueByTwoStacks\n\ndef test_init_default():\n    \"\"\"Test initialization with no iterable provided.\"\"\"\n    queue = QueueByTwoStacks()\n    assert queue.__repr__() == 'Queue(())'\n    assert len(queue) == 0\n    assert queue.__len__() == 0\n\ndef test_init_with_list():\n    \"\"\"Test initialization with a list of integers.\"\"\"\n    data = [10, 20, 30]\n    queue = QueueByTwoStacks(data)\n    # Based on doctest: Queue((10, 20, 30))\n    assert queue.__repr__() == 'Queue((10, 20, 30))'\n    assert len(queue) == 3\n\ndef test_init_with_generator():\n    \"\"\"Test initialization with a generator expression.\"\"\"\n    data = (i**2 for i in range(1, 4))  # (1, 4, 9)\n    queue = QueueByTwoStacks(data)\n    # Based on doctest: Queue((1, 4, 9))\n    assert queue.__repr__() == 'Queue((1, 4, 9))'\n    assert len(queue) == 3\n\ndef test_len_empty():\n    \"\"\"Test the length of an empty queue.\"\"\"\n    queue = QueueByTwoStacks()\n    assert len(queue) == 0\n\ndef test_len_with_elements():\n    \"\"\"Test the length of a queue initialized with elements.\"\"\"\n    data = [1, 2, 3, 4]\n    queue = QueueByTwoStacks(data)\n    assert len(queue) == 4\n\ndef test_len_after_puts():\n    \"\"\"Test the length after adding elements via put.\"\"\"\n    queue = QueueByTwoStacks()\n    queue.put(10)\n    queue.put(20)\n    assert len(queue) == 2\n\ndef test_repr_empty():\n    \"\"\"Test the __repr__ of an empty queue.\"\"\"\n    queue = QueueByTwoStacks()\n    assert str(queue) == 'Queue(())'\n\ndef test_repr_with_elements():\n    \"\"\"Test the __repr__ of a queue initialized with elements.\"\"\"\n    data = [10, 20, 30]\n    queue = QueueByTwoStacks(data)\n    # Based on doctest: Queue((10, 20, 30))\n    assert str(queue) == 'Queue((10, 20, 30))'\n\ndef test_put_single_item():\n    \"\"\"Test putting a single item into the queue.\"\"\"\n    queue = QueueByTwoStacks()\n    queue.put(10)\n    # Based on doctest: Queue((10,))\n    assert queue.__repr__() == 'Queue((10,))'\n    assert len(queue) == 1\n\ndef test_put_multiple_items():\n    \"\"\"Test putting multiple items into the queue.\"\"\"\n    queue = QueueByTwoStacks()\n    queue.put(10)\n    queue.put(20)\n    # Based on doctest: Queue((10, 20))\n    assert queue.__repr__() == 'Queue((10, 20))'\n    assert len(queue) == 2\n\ndef test_get_from_initial_data():\n    \"\"\"Test getting elements from a queue initialized with data.\"\"\"\n    data = [10, 20, 30]\n    queue = QueueByTwoStacks(data)\n    \n    # First get should be the first element added (10)\n    assert queue.get() == 10\n    \n    # After first get, the queue state should reflect the remaining elements\n    # The internal state management is complex, we rely on the sequence from doctest\n    \n    # Second get should be 20\n    assert queue.get() == 20\n    \n    # Third get should be 30\n    assert queue.get() == 30\n    \n    # Queue should now be empty\n    assert len(queue) == 0\n\ndef test_get_with_interleaved_put():\n    \"\"\"Test the complex sequence of get and put operations.\"\"\"\n    queue = QueueByTwoStacks()\n    \n    # Initial state: empty\n    \n    queue.put(10)  # _stack1 = [10], _stack2 = []\n    queue.put(20)  # _stack1 = [10, 20",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 12,
+            "tests_passed": 12,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_init_default",
+              "test_init_with_list",
+              "test_init_with_generator",
+              "test_len_empty",
+              "test_len_with_elements",
+              "test_len_after_puts",
+              "test_repr_empty",
+              "test_repr_with_elements",
+              "test_put_single_item",
+              "test_put_multiple_items",
+              "test_get_from_initial_data",
+              "test_get_with_interleaved_put"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 95.0,
+            "branch_coverage": 83.33,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmppldofsk4\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 12 items\n\ntest_generated.py::test_init_default PASSED                              [  8%]\ntest_generated.py::test_init_with_list PASSED                            [ 16%]\ntest_generated.py::test_init_with_generator PASSED                       [ 25%]\ntest_generated.py::test_len_empty PASSED                                 [ 33%]\ntest_generated.py::test_len_with_elements PASSED                         [ 41%]\ntest_generated.py::test_len_after_puts PASSED                            [ 50%]\ntest_generated.py::test_repr_empty PASSED                                [ 58%]\ntest_generated.py::test_repr_with_elements PASSE",
+            "assertion_errors": "",
+            "missing_lines": [
+              105
+            ],
+            "missing_branches": [
+              "104->105"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 69.23,
+            "killed": 9,
+            "survived": 4,
+            "timeout": 0,
+            "total_mutants": 13
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 12,
+          "it1_tests_passed": 12,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 12,
+          "cur_tests_passed": 12,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 95.0,
+          "cov_current": 95.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from collections.abc import Iterable\nimport pytest\nfrom source_module import QueueByTwoStacks\n\ndef test_init_empty():\n    \"\"\"Test initialization with no iterable.\"\"\"\n    queue = QueueByTwoStacks()\n    assert queue.__repr__() == 'Queue(())'\n    assert len(queue) == 0\n\ndef test_init_with_list():\n    \"\"\"Test initialization with a list of integers.\"\"\"\n    data = [10, 20, 30]\n    queue = QueueByTwoStacks(data)\n    assert queue.__repr__() == 'Queue((10, 20, 30))'\n    assert len(queue) == 3\n\ndef test_init_with_generator():\n    \"\"\"Test initialization with a generator expression.\"\"\"\n    generator = (i**2 for i in range(1, 4))  # yields 1, 4, 9\n    queue = QueueByTwoStacks(generator)\n    assert queue.__repr__() == 'Queue((1, 4, 9))'\n    assert len(queue) == 3\n\ndef test_len_empty():\n    \"\"\"Test __len__ for an empty queue.\"\"\"\n    queue = QueueByTwoStacks()\n    assert len(queue) == 0\n\ndef test_len_after_puts():\n    \"\"\"Test __len__ after adding elements.\"\"\"\n    queue = QueueByTwoStacks()\n    queue.put(1)\n    queue.put(2)\n    assert len(queue) == 2\n\ndef test_len_after_gets_from_initial_data():\n    \"\"\"Test __len__ after consuming elements from an initialized queue.\"\"\"\n    initial_data = [10, 20, 30]\n    queue = QueueByTwoStacks(initial_data)\n    assert len(queue) == 3\n    \n    queue.get()\n    assert len(queue) == 2\n    \n    queue.get()\n    assert len(queue) == 1\n\ndef test_repr_empty():\n    \"\"\"Test __repr__ for an empty queue.\"\"\"\n    queue = QueueByTwoStacks()\n    assert str(queue) == 'Queue(())'\n\ndef test_repr_with_elements():\n    \"\"\"Test __repr__ for a queue with elements put into stack1.\"\"\"\n    queue = QueueByTwoStacks()\n    queue.put(10)\n    queue.put(20)\n    queue.put(30)\n    # Based on implementation: _stack1 = [10, 20, 30], _stack2 = []\n    # repr uses tuple(self._stack2[::-1] + self._stack1) -> () + (10, 20, 30)\n    assert str(queue) == 'Queue((10, 20, 30))'\n\ndef test_put_single_item():\n    \"\"\"Test the put method adds an item to stack1.\"\"\"\n    queue = QueueByTwoStacks()\n    queue.put(10)\n    # Based on documentation: queue should be Queue((10,))\n    assert queue.__repr__() == 'Queue((10,))'\n    assert len(queue) == 1\n\ndef test_put_multiple_items():\n    \"\"\"Test putting multiple items to stack1.\"\"\"\n    queue = QueueByTwoStacks()\n    queue.put(10)\n    queue.put(20)\n    # Based on documentation: queue should be Queue((10, 20))\n    assert queue.__repr__() == 'Queue((10, 20))'\n    assert len(queue) == 2\n\ndef test_get_from_stack1_only():\n    \"\"\"Test get when stack2 is empty and stack1 has elements.\"\"\"\n    queue = QueueByTwoStacks([10, 20])\n    # Initial state: _stack1=[10, 20], _stack2=[]\n    \n    # First get should move 10 to stack2, then pop 10\n    result = queue.get()\n    assert result == 10\n    # State after first get: _stack1=[20], _stack2=[10]\n    assert len(queue) == 1\n    assert queue.__repr__() == 'Queue((10, 20))' # stack2[::-1] + stack1 = (10,) + (20,) -> (10, 20)\n\n    # Second get should pop from stack2\n    result = queue.get()\n    assert result == 20\n    # State after second get: _stack1",
+          "raw_output": "```python\nimport pytest\nfrom source_module import QueueByTwoStacks\n\ndef test_init_empty():\n    \"\"\"Test initialization with no iterable.\"\"\"\n    queue = QueueByTwoStacks()\n    assert queue.__repr__() == 'Queue(())'\n    assert len(queue) == 0\n\ndef test_init_with_list():\n    \"\"\"Test initialization with a list of integers.\"\"\"\n    data = [10, 20, 30]\n    queue = QueueByTwoStacks(data)\n    assert queue.__repr__() == 'Queue((10, 20, 30))'\n    assert len(queue) == 3\n\ndef test_init_with_generator():\n    \"\"\"Test initialization with a generator expression.\"\"\"\n    generator = (i**2 for i in range(1, 4))  # yields 1, 4, 9\n    queue = QueueByTwoStacks(generator)\n    assert queue.__repr__() == 'Queue((1, 4, 9))'\n    assert len(queue) == 3\n\ndef test_len_empty():\n    \"\"\"Test __len__ for an empty queue.\"\"\"\n    queue = QueueByTwoStacks()\n    assert len(queue) == 0\n\ndef test_len_after_puts():\n    \"\"\"Test __len__ after adding elements.\"\"\"\n    queue = QueueByTwoStacks()\n    queue.put(1)\n    queue.put(2)\n    assert len(queue) == 2\n\ndef test_len_after_gets_from_initial_data():\n    \"\"\"Test __len__ after consuming elements from an initialized queue.\"\"\"\n    initial_data = [10, 20, 30]\n    queue = QueueByTwoStacks(initial_data)\n    assert len(queue) == 3\n    \n    queue.get()\n    assert len(queue) == 2\n    \n    queue.get()\n    assert len(queue) == 1\n\ndef test_repr_empty():\n    \"\"\"Test __repr__ for an empty queue.\"\"\"\n    queue = QueueByTwoStacks()\n    assert str(queue) == 'Queue(())'\n\ndef test_repr_with_elements():\n    \"\"\"Test __repr__ for a queue with elements put into stack1.\"\"\"\n    queue = QueueByTwoStacks()\n    queue.put(10)\n    queue.put(20)\n    queue.put(30)\n    # Based on implementation: _stack1 = [10, 20, 30], _stack2 = []\n    # repr uses tuple(self._stack2[::-1] + self._stack1) -> () + (10, 20, 30)\n    assert str(queue) == 'Queue((10, 20, 30))'\n\ndef test_put_single_item():\n    \"\"\"Test the put method adds an item to stack1.\"\"\"\n    queue = QueueByTwoStacks()\n    queue.put(10)\n    # Based on documentation: queue should be Queue((10,))\n    assert queue.__repr__() == 'Queue((10,))'\n    assert len(queue) == 1\n\ndef test_put_multiple_items():\n    \"\"\"Test putting multiple items to stack1.\"\"\"\n    queue = QueueByTwoStacks()\n    queue.put(10)\n    queue.put(20)\n    # Based on documentation: queue should be Queue((10, 20))\n    assert queue.__repr__() == 'Queue((10, 20))'\n    assert len(queue) == 2\n\ndef test_get_from_stack1_only():\n    \"\"\"Test get when stack2 is empty and stack1 has elements.\"\"\"\n    queue = QueueByTwoStacks([10, 20])\n    # Initial state: _stack1=[10, 20], _stack2=[]\n    \n    # First get should move 10 to stack2, then pop 10\n    result = queue.get()\n    assert result == 10\n    # State after first get: _stack1=[20], _stack2=[10]\n    assert len(queue) == 1\n    assert queue.__repr__() == 'Queue((10, 20))' # stack2[::-1] + stack1 = (10,) + (20,) -> (10, 20)\n\n    # Second get should pop from stack2\n    result = queue.get()\n    assert result == 20\n    # State after second get: _stack1",
+          "metrics": {
+            "tests_run": 11,
+            "tests_passed": 10,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_init_empty",
+              "test_init_with_list",
+              "test_init_with_generator",
+              "test_len_empty",
+              "test_len_after_puts",
+              "test_len_after_gets_from_initial_data",
+              "test_repr_empty",
+              "test_repr_with_elements",
+              "test_put_single_item",
+              "test_put_multiple_items"
+            ],
+            "failed_test_names": [
+              "test_get_from_stack1_only"
+            ],
+            "line_coverage": 95.0,
+            "branch_coverage": 83.33,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpsg8a73lu\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 11 items\n\ntest_generated.py::test_init_empty PASSED                                [  9%]\ntest_generated.py::test_init_with_list PASSED                            [ 18%]\ntest_generated.py::test_init_with_generator PASSED                       [ 27%]\ntest_generated.py::test_len_empty PASSED                                 [ 36%]\ntest_generated.py::test_len_after_puts PASSED                            [ 45%]\ntest_generated.py::test_len_after_gets_from_initial_data PASSED          [ 54%]\ntest_generated.py::test_repr_empty PASSED                                [ 63%]\ntest_generated.py::test_repr_with_elements PASSE",
+            "assertion_errors": "",
+            "missing_lines": [
+              105
+            ],
+            "missing_branches": [
+              "104->105"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 76.92,
+            "killed": 10,
+            "survived": 3,
+            "timeout": 0,
+            "total_mutants": 13
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from collections.abc import Iterable\nimport pytest\nfrom source_module import QueueByTwoStacks\n\ndef test_init_empty():\n    \"\"\"Test initialization with no iterable.\"\"\"\n    queue = QueueByTwoStacks()\n    assert queue.__repr__() == 'Queue(())'\n    assert len(queue) == 0\n\ndef test_init_with_list():\n    \"\"\"Test initialization with a list of integers.\"\"\"\n    data = [10, 20, 30]\n    queue = QueueByTwoStacks(data)\n    assert queue.__repr__() == 'Queue((10, 20, 30))'\n    assert len(queue) == 3\n\ndef test_init_with_generator():\n    \"\"\"Test initialization with a generator expression.\"\"\"\n    generator = (i**2 for i in range(1, 4))  # yields 1, 4, 9\n    queue = QueueByTwoStacks(generator)\n    assert queue.__repr__() == 'Queue((1, 4, 9))'\n    assert len(queue) == 3\n\ndef test_len_empty():\n    \"\"\"Test __len__ for an empty queue.\"\"\"\n    queue = QueueByTwoStacks()\n    assert len(queue) == 0\n\ndef test_len_after_puts():\n    \"\"\"Test __len__ after adding elements.\"\"\"\n    queue = QueueByTwoStacks()\n    queue.put(1)\n    queue.put(2)\n    assert len(queue) == 2\n\ndef test_len_after_gets_from_initial_data():\n    \"\"\"Test __len__ after consuming elements from an initialized queue.\"\"\"\n    initial_data = [10, 20, 30]\n    queue = QueueByTwoStacks(initial_data)\n    assert len(queue) == 3\n    \n    queue.get()\n    assert len(queue) == 2\n    \n    queue.get()\n    assert len(queue) == 1\n\ndef test_repr_empty():\n    \"\"\"Test __repr__ for an empty queue.\"\"\"\n    queue = QueueByTwoStacks()\n    assert str(queue) == 'Queue(())'\n\ndef test_repr_with_elements():\n    \"\"\"Test __repr__ for a queue with elements put into stack1.\"\"\"\n    queue = QueueByTwoStacks()\n    queue.put(10)\n    queue.put(20)\n    queue.put(30)\n    # Based on implementation: _stack1 = [10, 20, 30], _stack2 = []\n    # repr uses tuple(self._stack2[::-1] + self._stack1) -> () + (10, 20, 30)\n    assert str(queue) == 'Queue((10, 20, 30))'\n\ndef test_put_single_item():\n    \"\"\"Test the put method adds an item to stack1.\"\"\"\n    queue = QueueByTwoStacks()\n    queue.put(10)\n    # Based on documentation: queue should be Queue((10,))\n    assert queue.__repr__() == 'Queue((10,))'\n    assert len(queue) == 1\n\ndef test_put_multiple_items():\n    \"\"\"Test putting multiple items to stack1.\"\"\"\n    queue = QueueByTwoStacks()\n    queue.put(10)\n    queue.put(20)\n    # Based on documentation: queue should be Queue((10, 20))\n    assert queue.__repr__() == 'Queue((10, 20))'\n    assert len(queue) == 2\n\ndef test_get_from_stack1_only():\n    \"\"\"Test get when stack2 is empty and stack1 has elements.\"\"\"\n    queue = QueueByTwoStacks([10, 20])\n    # Initial state: _stack1=[10, 20], _stack2=[]\n    \n    # First get should move 10 to stack2, then pop 10\n    result = queue.get()\n    assert result == 10\n    # State after first get: _stack1=[20], _stack2=[10]\n    assert len(queue) == 1\n    assert queue.__repr__() == 'Queue((10, 20))' # stack2[::-1] + stack1 = (10,) + (20,) -> (10, 20)\n\n    # Second get should pop from stack2\n    result = queue.get()\n    assert result == 20\n    # State after second get: _stack1\n\n# --- New tests from Iteration 2 ---\nfrom collections.abc import Iterable\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import QueueByTwoStacks\n\ndef test_init_empty_case():\n    \"\"\"Test initialization with no iterable, expecting an empty queue.\"\"\"\n    # FIX: Ensure initialization handles None correctly by defaulting to an empty list.\n    queue = QueueByTwoStacks()\n    assert queue == Queue(())\n    assert len(queue) == 0\n\ndef test_init_with_list_case():\n    \"\"\"Test initialization with a list, expecting the elements to populate stack1.\"\"\"\n    # FIX: Verify that elements from the list are correctly placed in stack1.\n    data = [10, 20, 30]\n    queue = QueueByTwoStacks(data)\n    # Based on __repr__ logic: tuple(self._stack2[::-1] + self._stack1)\n    # Since stack2 is empty, it should be tuple(list([10, 20, 30]))\n    assert queue == Queue((10, 20, 30))\n    assert len(queue) == 3\n\ndef test_init_with_generator_case():\n    \"\"\"Test initialization with a generator, expecting elements to populate stack1.\"\"\"\n    # FIX: Verify that elements from a generator are correctly consumed into stack1.\n    generator = (i**2 for i in range(1, 4))  # Generates 1, 4, 9\n    queue = QueueByTwoStacks(generator)\n    # Expected result based on doctest: Queue((1, 4, 9))\n    assert queue == Queue((1, 4, 9))\n    assert len(queue) == 3\n\ndef test_len_empty_case():\n    \"\"\"Test __len__ for an empty queue.\"\"\"\n    # FIX: Verify the length calculation for an empty queue.\n    queue = QueueByTwoStacks()\n    assert len(queue) == 0\n\ndef test_len_after_puts_case():\n    \"\"\"Test __len__ after putting items into the queue (all in stack1).\"\"\"\n    # FIX: Test the length when items are only added to stack1.\n    queue = QueueByTwoStacks()\n    queue.put(10)\n    queue.put(20)\n    assert len(queue) == 2\n\ndef test_len_after_gets_from_initial_data_case():\n    \"\"\"Test __len__ after performing operations that reduce the queue size.\"\"\"\n    # FIX: Test the length reduction scenario described in the doctests.\n    initial_data = [10, 20, 30]\n    queue = QueueByTwoStacks(initial_data)\n    \n    # Get 10 (from stack1)\n    assert queue.get() == 10\n    # Get 20 (from stack1)\n    assert queue.get() == 20\n    # Stack1 is now empty. Stack2 should be empty.\n    assert len(queue) == 0\n\ndef test_repr_empty_case():\n    \"\"\"Test __repr__ for an empty queue.\"\"\"\n    # FIX: Verify the string representation of an empty queue.\n    queue = QueueByTwoStacks()\n    assert str(queue) == 'Queue(())'\n\ndef test_repr_with_elements_case():\n    \"\"\"Test __repr__ for a queue containing elements in stack1.\"\"\"\n    # FIX: Test __repr__ when elements are only in stack1.\n    queue = QueueByTwoStacks([10, 20])\n    # Expected: Queue((10, 20))\n    assert str(queue) == 'Queue((10, 20))'\n\ndef test_put_operation_case():\n    \"\"\"Test the put method, ensuring items are added to stack1.\"\"\"\n    # FIX: Verify that put correctly appends items to stack1.\n    queue = QueueByTwoStacks()\n    queue.put(10)\n    assert queue == Queue((10,))\n    assert len(queue) == 1\n\ndef test_put_multiple_items_case():\n    \"\"\"Test putting multiple items, ensuring they are correctly ordered in stack1.\"\"\"\n    # FIX: Verify multiple puts result in the correct state for __repr__.\n    queue = QueueByTwoStacks()\n    queue.put(10)\n    queue.put(20)\n    queue.put(30)\n    # Expected: Queue((10, 20, 30))\n    assert queue == Queue((10, 20, 30))",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import QueueByTwoStacks\n\ndef test_init_empty_case():\n    \"\"\"Test initialization with no iterable, expecting an empty queue.\"\"\"\n    # FIX: Ensure initialization handles None correctly by defaulting to an empty list.\n    queue = QueueByTwoStacks()\n    assert queue == Queue(())\n    assert len(queue) == 0\n\ndef test_init_with_list_case():\n    \"\"\"Test initialization with a list, expecting the elements to populate stack1.\"\"\"\n    # FIX: Verify that elements from the list are correctly placed in stack1.\n    data = [10, 20, 30]\n    queue = QueueByTwoStacks(data)\n    # Based on __repr__ logic: tuple(self._stack2[::-1] + self._stack1)\n    # Since stack2 is empty, it should be tuple(list([10, 20, 30]))\n    assert queue == Queue((10, 20, 30))\n    assert len(queue) == 3\n\ndef test_init_with_generator_case():\n    \"\"\"Test initialization with a generator, expecting elements to populate stack1.\"\"\"\n    # FIX: Verify that elements from a generator are correctly consumed into stack1.\n    generator = (i**2 for i in range(1, 4))  # Generates 1, 4, 9\n    queue = QueueByTwoStacks(generator)\n    # Expected result based on doctest: Queue((1, 4, 9))\n    assert queue == Queue((1, 4, 9))\n    assert len(queue) == 3\n\ndef test_len_empty_case():\n    \"\"\"Test __len__ for an empty queue.\"\"\"\n    # FIX: Verify the length calculation for an empty queue.\n    queue = QueueByTwoStacks()\n    assert len(queue) == 0\n\ndef test_len_after_puts_case():\n    \"\"\"Test __len__ after putting items into the queue (all in stack1).\"\"\"\n    # FIX: Test the length when items are only added to stack1.\n    queue = QueueByTwoStacks()\n    queue.put(10)\n    queue.put(20)\n    assert len(queue) == 2\n\ndef test_len_after_gets_from_initial_data_case():\n    \"\"\"Test __len__ after performing operations that reduce the queue size.\"\"\"\n    # FIX: Test the length reduction scenario described in the doctests.\n    initial_data = [10, 20, 30]\n    queue = QueueByTwoStacks(initial_data)\n    \n    # Get 10 (from stack1)\n    assert queue.get() == 10\n    # Get 20 (from stack1)\n    assert queue.get() == 20\n    # Stack1 is now empty. Stack2 should be empty.\n    assert len(queue) == 0\n\ndef test_repr_empty_case():\n    \"\"\"Test __repr__ for an empty queue.\"\"\"\n    # FIX: Verify the string representation of an empty queue.\n    queue = QueueByTwoStacks()\n    assert str(queue) == 'Queue(())'\n\ndef test_repr_with_elements_case():\n    \"\"\"Test __repr__ for a queue containing elements in stack1.\"\"\"\n    # FIX: Test __repr__ when elements are only in stack1.\n    queue = QueueByTwoStacks([10, 20])\n    # Expected: Queue((10, 20))\n    assert str(queue) == 'Queue((10, 20))'\n\ndef test_put_operation_case():\n    \"\"\"Test the put method, ensuring items are added to stack1.\"\"\"\n    # FIX: Verify that put correctly appends items to stack1.\n    queue = QueueByTwoStacks()\n    queue.put(10)\n    assert queue == Queue((10,))\n    assert len(queue) == 1\n\ndef test_put_multiple_items_case():\n    \"\"\"Test putting multiple items, ensuring they are correctly ordered in stack1.\"\"\"\n    # FIX: Verify multiple puts result in the correct state for __repr__.\n    queue = QueueByTwoStacks()\n    queue.put(10)\n    queue.put(20)\n    queue.put(30)\n    # Expected: Queue((10, 20, 30))\n    assert queue == Queue((10, 20, 30))\n    assert len(",
+          "metrics": {
+            "tests_run": 21,
+            "tests_passed": 14,
+            "tests_failed": 7,
+            "passed_test_names": [
+              "test_init_empty",
+              "test_init_with_list",
+              "test_init_with_generator",
+              "test_len_empty",
+              "test_len_after_puts",
+              "test_len_after_gets_from_initial_data",
+              "test_repr_empty",
+              "test_repr_with_elements",
+              "test_put_single_item",
+              "test_put_multiple_items",
+              "test_len_empty_case",
+              "test_len_after_puts_case",
+              "test_repr_empty_case",
+              "test_repr_with_elements_case"
+            ],
+            "failed_test_names": [
+              "test_get_from_stack1_only",
+              "test_init_empty_case",
+              "test_init_with_list_case",
+              "test_init_with_generator_case",
+              "test_len_after_gets_from_initial_data_case",
+              "test_put_operation_case",
+              "test_put_multiple_items_case"
+            ],
+            "line_coverage": 95.0,
+            "branch_coverage": 83.33,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpkq8xqrz_\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 21 items\n\ntest_generated.py::test_init_empty PASSED                                [  4%]\ntest_generated.py::test_init_with_list PASSED                            [  9%]\ntest_generated.py::test_init_with_generator PASSED                       [ 14%]\ntest_generated.py::test_len_empty PASSED                                 [ 19%]\ntest_generated.py::test_len_after_puts PASSED                            [ 23%]\ntest_generated.py::test_len_after_gets_from_initial_data PASSED          [ 28%]\ntest_generated.py::test_repr_empty PASSED                                [ 33%]\ntest_generated.py::test_repr_with_elements PASSE",
+            "assertion_errors": "",
+            "missing_lines": [
+              105
+            ],
+            "missing_branches": [
+              "104->105"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 76.92,
+            "killed": 10,
+            "survived": 3,
+            "timeout": 0,
+            "total_mutants": 13
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 11,
+          "it1_tests_passed": 10,
+          "it1_pass_rate": 90.91,
+          "cur_tests_generated": 11,
+          "cur_tests_passed": 10,
+          "cur_pass_rate": 90.91,
+          "fixed_tests": 0,
+          "cov_it1": 95.0,
+          "cov_current": 95.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 11,
+          "it1_tests_passed": 10,
+          "it1_pass_rate": 90.91,
+          "cur_tests_generated": 21,
+          "cur_tests_passed": 14,
+          "cur_pass_rate": 66.67,
+          "fixed_tests": 4,
+          "cov_it1": 95.0,
+          "cov_current": 95.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

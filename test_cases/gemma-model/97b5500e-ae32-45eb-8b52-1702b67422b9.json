@@ -1,0 +1,279 @@
+{
+  "code_id": "97b5500e-ae32-45eb-8b52-1702b67422b9",
+  "source_code": "\"\"\"\nImplementing Deque using DoublyLinkedList ...\nOperations:\n    1. insertion in the front -> O(1)\n    2. insertion in the end -> O(1)\n    3. remove from the front -> O(1)\n    4. remove from the end -> O(1)\n\"\"\"\n\n\nclass _DoublyLinkedBase:\n    \"\"\"A Private class (to be inherited)\"\"\"\n\n    class _Node:\n        __slots__ = \"_data\", \"_next\", \"_prev\"\n\n        def __init__(self, link_p, element, link_n):\n            self._prev = link_p\n            self._data = element\n            self._next = link_n\n\n        def has_next_and_prev(self):\n            return (\n                f\" Prev -> {self._prev is not None}, Next -> {self._next is not None}\"\n            )\n\n    def __init__(self):\n        self._header = self._Node(None, None, None)\n        self._trailer = self._Node(None, None, None)\n        self._header._next = self._trailer\n        self._trailer._prev = self._header\n        self._size = 0\n\n    def __len__(self):\n        return self._size\n\n    def is_empty(self):\n        return self.__len__() == 0\n\n    def _insert(self, predecessor, e, successor):\n        # Create new_node by setting it's prev.link -> header\n        # setting it's next.link -> trailer\n        new_node = self._Node(predecessor, e, successor)\n        predecessor._next = new_node\n        successor._prev = new_node\n        self._size += 1\n        return self\n\n    def _delete(self, node):\n        predecessor = node._prev\n        successor = node._next\n\n        predecessor._next = successor\n        successor._prev = predecessor\n        self._size -= 1\n        temp = node._data\n        node._prev = node._next = node._data = None\n        del node\n        return temp\n\n\nclass LinkedDeque(_DoublyLinkedBase):\n    def first(self):\n        \"\"\"return first element\n        >>> d = LinkedDeque()\n        >>> d.add_first('A').first()\n        'A'\n        >>> d.add_first('B').first()\n        'B'\n        \"\"\"\n        if self.is_empty():\n            raise Exception(\"List is empty\")\n        return self._header._next._data\n\n    def last(self):\n        \"\"\"return last element\n        >>> d = LinkedDeque()\n        >>> d.add_last('A').last()\n        'A'\n        >>> d.add_last('B').last()\n        'B'\n        \"\"\"\n        if self.is_empty():\n            raise Exception(\"List is empty\")\n        return self._trailer._prev._data\n\n    # DEque Insert Operations (At the front, At the end)\n\n    def add_first(self, element):\n        \"\"\"insertion in the front\n        >>> LinkedDeque().add_first('AV').first()\n        'AV'\n        \"\"\"\n        return self._insert(self._header, element, self._header._next)\n\n    def add_last(self, element):\n        \"\"\"insertion in the end\n        >>> LinkedDeque().add_last('B').last()\n        'B'\n        \"\"\"\n        return self._insert(self._trailer._prev, element, self._trailer)\n\n    # DEqueu Remove Operations (At the front, At the end)\n\n    def remove_first(self):\n        \"\"\"removal from the front\n        >>> d = LinkedDeque()\n        >>> d.is_empty()\n        True\n        >>> d.remove_first()\n        Traceback (most recent call last):\n           ...\n        IndexError: remove_first from empty list\n        >>> d.add_first('A') # doctest: +ELLIPSIS\n        <data_structures.linked_list.deque_doubly.LinkedDeque object at ...\n        >>> d.remove_first()\n        'A'\n        >>> d.is_empty()\n        True\n        \"\"\"\n        if self.is_empty():\n            raise IndexError(\"remove_first from empty list\")\n        return self._delete(self._header._next)\n\n    def remove_last(self):\n        \"\"\"removal in the end\n        >>> d = LinkedDeque()\n        >>> d.is_empty()\n        True\n        >>> d.remove_last()\n        Traceback (most recent call last):\n           ...\n        IndexError: remove_first from empty list\n        >>> d.add_first('A') # doctest: +ELLIPSIS\n        <data_structures.linked_list.deque_doubly.LinkedDeque object at ...\n        >>> d.remove_last()\n        'A'\n        >>> d.is_empty()\n        True\n        \"\"\"\n        if self.is_empty():\n            raise IndexError(\"remove_first from empty list\")\n        return self._delete(self._trailer._prev)",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import LinkedDeque\n\ndef test_initialization_state():\n    \"\"\"Test that a newly initialized LinkedDeque is empty and size is 0.\"\"\"\n    d = LinkedDeque()\n    assert d.is_empty() is True\n    assert len(d) == 0\n\ndef test_initial_structure_and_size():\n    \"\"\"Test the internal structure setup and initial size of the deque.\"\"\"\n    d = LinkedDeque()\n    # We can't directly test _header/_trailer structure easily without access,\n    # but we can test public interface consistency.\n    assert d.is_empty() is True\n    assert len(d) == 0\n\ndef test_has_next_and_prev_on_empty():\n    \"\"\"Test has_next_and_prev on an empty deque (should not be directly testable via public API, testing internal structure access if possible).\"\"\"\n    # Since has_next_and_prev is on _Node, we test it indirectly via operations that create nodes.\n    # For the base class method, we rely on the fact that the header/trailer nodes are initialized correctly.\n    d = LinkedDeque()\n    # Accessing internal structure to test the base class method directly\n    node = d._header._next\n    assert node.has_next_and_prev() == \" Prev -> None, Next -> True\" # _next points to _trailer\n\ndef test_add_first_and_first_retrieval_sequence():\n    \"\"\"Test adding elements to the front and retrieving the first element.\"\"\"\n    d = LinkedDeque()\n    \n    # Test case 1: Add 'A'\n    d.add_first('A')\n    assert d.first() == 'A'\n    assert len(d) == 1\n\n    # Test case 2: Add 'B' (Should be before 'A')\n    d.add_first('B')\n    assert d.first() == 'B'\n    assert len(d) == 2\n\n    # Test case 3: Test complex string insertion (from doctest)\n    d_str = LinkedDeque()\n    d_str.add_first('AV')\n    assert d_str.first() == 'AV'\n    assert len(d_str) == 1\n\ndef test_add_last_and_last_retrieval_sequence():\n    \"\"\"Test adding elements to the end and retrieving the last element.\"\"\"\n    d = LinkedDeque()\n    \n    # Test case 1: Add 'A'\n    d.add_last('A')\n    assert d.last() == 'A'\n    assert len(d) == 1\n\n    # Test case 2: Add 'B' (Should be after 'A')\n    d.add_last('B')\n    assert d.last() == 'B'\n    assert len(d) == 2\n\n    # Test case 3: Test complex string insertion (from doctest)\n    d_str = LinkedDeque()\n    d_str.add_last('B')\n    assert d_str.last() == 'B'\n    assert len(d_str) == 1\n\ndef test_mixed_operations_and_size():\n    \"\"\"Test a sequence of add/remove operations to verify correct state and size.\"\"\"\n    d = LinkedDeque()\n    \n    # 1. Add first 'A'\n    d.add_first('A')\n    assert len(d) == 1\n    assert d.first() == 'A'\n\n    # 2. Add last 'B'\n    d.add_last('B')\n    assert len(d) == 2\n    assert d.last() == 'B'\n\n    # 3. Add first 'C'\n    d.add_first('C')\n    assert len(d) == 3\n    assert d.first() == 'C'\n    assert d.last() == 'B'\n\n    # 4. Remove first (should remove 'C')\n    removed_first = d.remove_first()\n    assert removed_first == 'C'\n    assert len(d) == 2\n    assert d.first() == 'A'\n    assert d.last() == 'B'\n\n    # 5. Remove last (should remove 'B')\n    removed_last = d.remove_last()\n    assert removed_last == 'B'\n    assert len(d) == 1\n    assert d.first() == 'A'\n    assert d.last() == 'A'\n\n    #",
+          "raw_output": "```python\nimport pytest\nfrom source_module import LinkedDeque\n\ndef test_initialization_state():\n    \"\"\"Test that a newly initialized LinkedDeque is empty and size is 0.\"\"\"\n    d = LinkedDeque()\n    assert d.is_empty() is True\n    assert len(d) == 0\n\ndef test_initial_structure_and_size():\n    \"\"\"Test the internal structure setup and initial size of the deque.\"\"\"\n    d = LinkedDeque()\n    # We can't directly test _header/_trailer structure easily without access,\n    # but we can test public interface consistency.\n    assert d.is_empty() is True\n    assert len(d) == 0\n\ndef test_has_next_and_prev_on_empty():\n    \"\"\"Test has_next_and_prev on an empty deque (should not be directly testable via public API, testing internal structure access if possible).\"\"\"\n    # Since has_next_and_prev is on _Node, we test it indirectly via operations that create nodes.\n    # For the base class method, we rely on the fact that the header/trailer nodes are initialized correctly.\n    d = LinkedDeque()\n    # Accessing internal structure to test the base class method directly\n    node = d._header._next\n    assert node.has_next_and_prev() == \" Prev -> None, Next -> True\" # _next points to _trailer\n\ndef test_add_first_and_first_retrieval_sequence():\n    \"\"\"Test adding elements to the front and retrieving the first element.\"\"\"\n    d = LinkedDeque()\n    \n    # Test case 1: Add 'A'\n    d.add_first('A')\n    assert d.first() == 'A'\n    assert len(d) == 1\n\n    # Test case 2: Add 'B' (Should be before 'A')\n    d.add_first('B')\n    assert d.first() == 'B'\n    assert len(d) == 2\n\n    # Test case 3: Test complex string insertion (from doctest)\n    d_str = LinkedDeque()\n    d_str.add_first('AV')\n    assert d_str.first() == 'AV'\n    assert len(d_str) == 1\n\ndef test_add_last_and_last_retrieval_sequence():\n    \"\"\"Test adding elements to the end and retrieving the last element.\"\"\"\n    d = LinkedDeque()\n    \n    # Test case 1: Add 'A'\n    d.add_last('A')\n    assert d.last() == 'A'\n    assert len(d) == 1\n\n    # Test case 2: Add 'B' (Should be after 'A')\n    d.add_last('B')\n    assert d.last() == 'B'\n    assert len(d) == 2\n\n    # Test case 3: Test complex string insertion (from doctest)\n    d_str = LinkedDeque()\n    d_str.add_last('B')\n    assert d_str.last() == 'B'\n    assert len(d_str) == 1\n\ndef test_mixed_operations_and_size():\n    \"\"\"Test a sequence of add/remove operations to verify correct state and size.\"\"\"\n    d = LinkedDeque()\n    \n    # 1. Add first 'A'\n    d.add_first('A')\n    assert len(d) == 1\n    assert d.first() == 'A'\n\n    # 2. Add last 'B'\n    d.add_last('B')\n    assert len(d) == 2\n    assert d.last() == 'B'\n\n    # 3. Add first 'C'\n    d.add_first('C')\n    assert len(d) == 3\n    assert d.first() == 'C'\n    assert d.last() == 'B'\n\n    # 4. Remove first (should remove 'C')\n    removed_first = d.remove_first()\n    assert removed_first == 'C'\n    assert len(d) == 2\n    assert d.first() == 'A'\n    assert d.last() == 'B'\n\n    # 5. Remove last (should remove 'B')\n    removed_last = d.remove_last()\n    assert removed_last == 'B'\n    assert len(d) == 1\n    assert d.first() == 'A'\n    assert d.last() == 'A'\n\n    # ",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 5,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_initialization_state",
+              "test_initial_structure_and_size",
+              "test_add_first_and_first_retrieval_sequence",
+              "test_add_last_and_last_retrieval_sequence",
+              "test_mixed_operations_and_size"
+            ],
+            "failed_test_names": [
+              "test_has_next_and_prev_on_empty"
+            ],
+            "line_coverage": 92.86,
+            "branch_coverage": 50.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpb2i8np4g\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_initialization_state PASSED                      [ 16%]\ntest_generated.py::test_initial_structure_and_size PASSED                [ 33%]\ntest_generated.py::test_has_next_and_prev_on_empty FAILED                [ 50%]\ntest_generated.py::test_add_first_and_first_retrieval_sequence PASSED    [ 66%]\ntest_generated.py::test_add_last_and_last_retrieval_sequence PASSED      [ 83%]\ntest_generated.py::test_mixed_operations_and_size PASSED                 [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpb2i8np4g/test_generated.py:25: Assertio",
+            "assertion_errors": "",
+            "missing_lines": [
+              72,
+              84,
+              122,
+              142
+            ],
+            "missing_branches": [
+              "71->72",
+              "83->84",
+              "121->122",
+              "141->142"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 75.68,
+            "killed": 28,
+            "survived": 9,
+            "timeout": 0,
+            "total_mutants": 37
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import LinkedDeque\n\ndef test_initialization_state():\n    \"\"\"Test that a newly initialized LinkedDeque is empty and size is 0.\"\"\"\n    d = LinkedDeque()\n    assert d.is_empty() is True\n    assert len(d) == 0\n\ndef test_initial_structure_and_size():\n    \"\"\"Test the internal structure setup and initial size of the deque.\"\"\"\n    d = LinkedDeque()\n    # We can't directly test _header/_trailer structure easily without access,\n    # but we can test public interface consistency.\n    assert d.is_empty() is True\n    assert len(d) == 0\n\ndef test_has_next_and_prev_on_empty():\n    \"\"\"Test has_next_and_prev on an empty deque (should not be directly testable via public API, testing internal structure access if possible).\"\"\"\n    # Since has_next_and_prev is on _Node, we test it indirectly via operations that create nodes.\n    # For the base class method, we rely on the fact that the header/trailer nodes are initialized correctly.\n    d = LinkedDeque()\n    # Accessing internal structure to test the base class method directly\n    node = d._header._next\n    assert node.has_next_and_prev() == \" Prev -> None, Next -> True\" # _next points to _trailer\n\ndef test_add_first_and_first_retrieval_sequence():\n    \"\"\"Test adding elements to the front and retrieving the first element.\"\"\"\n    d = LinkedDeque()\n    \n    # Test case 1: Add 'A'\n    d.add_first('A')\n    assert d.first() == 'A'\n    assert len(d) == 1\n\n    # Test case 2: Add 'B' (Should be before 'A')\n    d.add_first('B')\n    assert d.first() == 'B'\n    assert len(d) == 2\n\n    # Test case 3: Test complex string insertion (from doctest)\n    d_str = LinkedDeque()\n    d_str.add_first('AV')\n    assert d_str.first() == 'AV'\n    assert len(d_str) == 1\n\ndef test_add_last_and_last_retrieval_sequence():\n    \"\"\"Test adding elements to the end and retrieving the last element.\"\"\"\n    d = LinkedDeque()\n    \n    # Test case 1: Add 'A'\n    d.add_last('A')\n    assert d.last() == 'A'\n    assert len(d) == 1\n\n    # Test case 2: Add 'B' (Should be after 'A')\n    d.add_last('B')\n    assert d.last() == 'B'\n    assert len(d) == 2\n\n    # Test case 3: Test complex string insertion (from doctest)\n    d_str = LinkedDeque()\n    d_str.add_last('B')\n    assert d_str.last() == 'B'\n    assert len(d_str) == 1\n\ndef test_mixed_operations_and_size():\n    \"\"\"Test a sequence of add/remove operations to verify correct state and size.\"\"\"\n    d = LinkedDeque()\n    \n    # 1. Add first 'A'\n    d.add_first('A')\n    assert len(d) == 1\n    assert d.first() == 'A'\n\n    # 2. Add last 'B'\n    d.add_last('B')\n    assert len(d) == 2\n    assert d.last() == 'B'\n\n    # 3. Add first 'C'\n    d.add_first('C')\n    assert len(d) == 3\n    assert d.first() == 'C'\n    assert d.last() == 'B'\n\n    # 4. Remove first (should remove 'C')\n    removed_first = d.remove_first()\n    assert removed_first == 'C'\n    assert len(d) == 2\n    assert d.first() == 'A'\n    assert d.last() == 'B'\n\n    # 5. Remove last (should remove 'B')\n    removed_last = d.remove_last()\n    assert removed_last == 'B'\n    assert len(d) == 1\n    assert d.first() == 'A'\n    assert d.last() == 'A'\n\n    #\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import MagicMock\nfrom source_module import LinkedDeque\n\ndef test_first_retrieval_sequence_from_docs():\n    \"\"\"\n    Test the sequence of operations described in the first doctest for first() method.\n    This covers the path where add_first is called before first() is called.\n    \"\"\"\n    d = LinkedDeque()\n    # d.add_first('A').first() -> 'A'\n    result1 = d.add_first('A').first()\n    assert result1 == 'A'\n\n    # d.add_first('B').first() -> 'B' (This tests subsequent insertion)\n    result2 = d.add_first('B').first()\n    assert result2 == 'B'\n\ndef test_last_retrieval_sequence_from_docs():\n    \"\"\"\n    Test the sequence of operations described in the last doctest for last() method.\n    This covers the path where add_last is called before last() is called.\n    \"\"\"\n    d = LinkedDeque()\n    # d.add_last('A').last() -> 'A'\n    result1 = d.add_last('A').last()\n    assert result1 == 'A'\n\n    # d.add_last('B').last() -> 'B' (This tests subsequent insertion)\n    result2 = d.add_last('B').last()\n    assert result2 == 'B'\n\ndef test_add_first_and_first_retrieval_combined():\n    \"\"\"\n    Test the specific doctest case: LinkedDeque().add_first('AV').first() == 'AV'.\n    This verifies the _insert logic when the element is a string.\n    \"\"\"\n    d = LinkedDeque()\n    result = d.add_first('AV').first()\n    assert result == 'AV'\n\ndef test_add_last_and_last_retrieval_combined():\n    \"\"\"\n    Test the specific doctest case: LinkedDeque().add_last('B').last() == 'B'.\n    This verifies the _insert logic when the element is a string.\n    \"\"\"\n    d = LinkedDeque()\n    result = d.add_last('B').last()\n    assert result == 'B'\n\ndef test_is_empty_initial_state():\n    \"\"\"\n    Test the initial state of the LinkedDeque, verifying is_empty() returns True.\n    This covers the initial state check for is_empty().\n    \"\"\"\n    d = LinkedDeque()\n    assert d.is_empty() is True\n\ndef test_remove_first_on_empty_list_raises_index_error():\n    \"\"\"\n    Test the boundary condition where remove_first is called on an empty list,\n    verifying it raises IndexError as per doctest.\n    \"\"\"\n    d = LinkedDeque()\n    with pytest.raises(IndexError) as excinfo:\n        d.remove_first()\n    assert \"remove_first from empty list\" in str(excinfo.value)\n\ndef test_remove_last_on_empty_list_raises_index_error():\n    \"\"\"\n    Test the boundary condition where remove_last is called on an empty list,\n    verifying it raises IndexError as per doctest.\n    \"\"\"\n    d = LinkedDeque()\n    with pytest.raises(IndexError) as excinfo:\n        d.remove_last()\n    assert \"remove_first from empty list\" in str(excinfo.value)\n\ndef test_remove_first_and_is_empty_sequence():\n    \"\"\"\n    Test the sequence described in the remove_first doctest: empty -> add_first('A') -> remove_first() -> is_empty()\n    This covers the path where removal occurs after insertion.\n    \"\"\"\n    d = LinkedDeque()\n    # d.is_empty() -> True (Initial state)\n    assert d.is_empty() is True\n\n    # d.add_first('A')\n    d.add_first('A')\n\n    # d.remove_first() -> 'A'\n    result_remove = d.remove_first()\n    assert result_remove == 'A'\n\n    # d.is_empty() -> True\n    assert d.is_empty() is True",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import MagicMock\nfrom source_module import LinkedDeque\n\ndef test_first_retrieval_sequence_from_docs():\n    \"\"\"\n    Test the sequence of operations described in the first doctest for first() method.\n    This covers the path where add_first is called before first() is called.\n    \"\"\"\n    d = LinkedDeque()\n    # d.add_first('A').first() -> 'A'\n    result1 = d.add_first('A').first()\n    assert result1 == 'A'\n\n    # d.add_first('B').first() -> 'B' (This tests subsequent insertion)\n    result2 = d.add_first('B').first()\n    assert result2 == 'B'\n\ndef test_last_retrieval_sequence_from_docs():\n    \"\"\"\n    Test the sequence of operations described in the last doctest for last() method.\n    This covers the path where add_last is called before last() is called.\n    \"\"\"\n    d = LinkedDeque()\n    # d.add_last('A').last() -> 'A'\n    result1 = d.add_last('A').last()\n    assert result1 == 'A'\n\n    # d.add_last('B').last() -> 'B' (This tests subsequent insertion)\n    result2 = d.add_last('B').last()\n    assert result2 == 'B'\n\ndef test_add_first_and_first_retrieval_combined():\n    \"\"\"\n    Test the specific doctest case: LinkedDeque().add_first('AV').first() == 'AV'.\n    This verifies the _insert logic when the element is a string.\n    \"\"\"\n    d = LinkedDeque()\n    result = d.add_first('AV').first()\n    assert result == 'AV'\n\ndef test_add_last_and_last_retrieval_combined():\n    \"\"\"\n    Test the specific doctest case: LinkedDeque().add_last('B').last() == 'B'.\n    This verifies the _insert logic when the element is a string.\n    \"\"\"\n    d = LinkedDeque()\n    result = d.add_last('B').last()\n    assert result == 'B'\n\ndef test_is_empty_initial_state():\n    \"\"\"\n    Test the initial state of the LinkedDeque, verifying is_empty() returns True.\n    This covers the initial state check for is_empty().\n    \"\"\"\n    d = LinkedDeque()\n    assert d.is_empty() is True\n\ndef test_remove_first_on_empty_list_raises_index_error():\n    \"\"\"\n    Test the boundary condition where remove_first is called on an empty list,\n    verifying it raises IndexError as per doctest.\n    \"\"\"\n    d = LinkedDeque()\n    with pytest.raises(IndexError) as excinfo:\n        d.remove_first()\n    assert \"remove_first from empty list\" in str(excinfo.value)\n\ndef test_remove_last_on_empty_list_raises_index_error():\n    \"\"\"\n    Test the boundary condition where remove_last is called on an empty list,\n    verifying it raises IndexError as per doctest.\n    \"\"\"\n    d = LinkedDeque()\n    with pytest.raises(IndexError) as excinfo:\n        d.remove_last()\n    assert \"remove_first from empty list\" in str(excinfo.value)\n\ndef test_remove_first_and_is_empty_sequence():\n    \"\"\"\n    Test the sequence described in the remove_first doctest: empty -> add_first('A') -> remove_first() -> is_empty()\n    This covers the path where removal occurs after insertion.\n    \"\"\"\n    d = LinkedDeque()\n    # d.is_empty() -> True (Initial state)\n    assert d.is_empty() is True\n\n    # d.add_first('A')\n    d.add_first('A')\n\n    # d.remove_first() -> 'A'\n    result_remove = d.remove_first()\n    assert result_remove == 'A'\n\n    # d.is_empty() -> True\n    assert d.is_empty() is True\n\ndef test_remove_last_and_is_empty_sequence():\n    \"\"\"\n    Test the sequence described in the remove_last doctest: empty -> add_first('A') -> remove_last() -> is_empty()\n    This covers the path where removal occurs after insertion",
+          "metrics": {
+            "tests_run": 14,
+            "tests_passed": 13,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_initialization_state",
+              "test_initial_structure_and_size",
+              "test_add_first_and_first_retrieval_sequence",
+              "test_add_last_and_last_retrieval_sequence",
+              "test_mixed_operations_and_size",
+              "test_first_retrieval_sequence_from_docs",
+              "test_last_retrieval_sequence_from_docs",
+              "test_add_first_and_first_retrieval_combined",
+              "test_add_last_and_last_retrieval_combined",
+              "test_is_empty_initial_state",
+              "test_remove_first_on_empty_list_raises_index_error",
+              "test_remove_last_on_empty_list_raises_index_error",
+              "test_remove_first_and_is_empty_sequence"
+            ],
+            "failed_test_names": [
+              "test_has_next_and_prev_on_empty"
+            ],
+            "line_coverage": 96.43,
+            "branch_coverage": 75.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpy7icajgu\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 14 items\n\ntest_generated.py::test_initialization_state PASSED                      [  7%]\ntest_generated.py::test_initial_structure_and_size PASSED                [ 14%]\ntest_generated.py::test_has_next_and_prev_on_empty FAILED                [ 21%]\ntest_generated.py::test_add_first_and_first_retrieval_sequence PASSED    [ 28%]\ntest_generated.py::test_add_last_and_last_retrieval_sequence PASSED      [ 35%]\ntest_generated.py::test_mixed_operations_and_size PASSED                 [ 42%]\ntest_generated.py::test_first_retrieval_sequence_from_docs PASSED        [ 50%]\ntest_generated.py::test_last_retrieval_sequence_",
+            "assertion_errors": "",
+            "missing_lines": [
+              72,
+              84
+            ],
+            "missing_branches": [
+              "71->72",
+              "83->84"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 75.68,
+            "killed": 28,
+            "survived": 9,
+            "timeout": 0,
+            "total_mutants": 37
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 83.33,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 83.33,
+          "fixed_tests": 0,
+          "cov_it1": 92.86,
+          "cov_current": 92.86,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 83.33,
+          "cur_tests_generated": 14,
+          "cur_tests_passed": 13,
+          "cur_pass_rate": 92.86,
+          "fixed_tests": 8,
+          "cov_it1": 92.86,
+          "cov_current": 96.43,
+          "cov_improvement": 3.57
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import LinkedDeque\n\ndef test_initialization_state():\n    \"\"\"Test that a newly initialized LinkedDeque is empty and has size 0.\"\"\"\n    d = LinkedDeque()\n    assert d.is_empty() is True\n    assert len(d) == 0\n\ndef test_initial_structure():\n    \"\"\"Test the initial structure of the deque (header, trailer, and links).\"\"\"\n    d = LinkedDeque()\n    # We can't directly inspect private members, but we can check if operations work.\n    # We test has_next_and_prev on the internal node structure indirectly via operations.\n    # For direct testing of _DoublyLinkedBase._Node.has_next_and_prev, we would need access,\n    # but we test the public interface behavior which relies on this structure.\n    pass\n\ndef test_length_after_add_first():\n    \"\"\"Test that the size increases correctly after adding an element to the front.\"\"\"\n    d = LinkedDeque()\n    d.add_first('A')\n    assert len(d) == 1\n\ndef test_length_after_add_last():\n    \"\"\"Test that the size increases correctly after adding an element to the end.\"\"\"\n    d = LinkedDeque()\n    d.add_last('A')\n    assert len(d) == 1\n\ndef test_is_empty_after_removal():\n    \"\"\"Test that the deque is empty after removing all elements.\"\"\"\n    d = LinkedDeque()\n    with pytest.raises(IndexError) as excinfo:\n        d.remove_first()\n    assert \"remove_first from empty list\" in str(excinfo.value)\n    assert d.is_empty() is True\n\ndef test_first_element_on_empty_list():\n    \"\"\"Test that calling first() on an empty deque raises an exception.\"\"\"\n    d = LinkedDeque()\n    with pytest.raises(Exception) as excinfo:\n        d.first()\n    assert \"List is empty\" in str(excinfo.value)\n\ndef test_first_element_after_add_first():\n    \"\"\"Test retrieving the first element after adding one element to the front.\"\"\"\n    d = LinkedDeque()\n    d.add_first('A')\n    assert d.first() == 'A'\n\ndef test_first_element_order():\n    \"\"\"Test that adding elements sequentially to the front maintains the correct order.\"\"\"\n    d = LinkedDeque()\n    d.add_first('A')\n    d.add_first('B')\n    assert d.first() == 'B'\n\ndef test_last_element_on_empty_list():\n    \"\"\"Test that calling last() on an empty deque raises an exception.\"\"\"\n    d = LinkedDeque()\n    with pytest.raises(Exception) as excinfo:\n        d.last()\n    assert \"List is empty\" in str(excinfo.value)\n\ndef test_last_element_after_add_last():\n    \"\"\"Test retrieving the last element after adding one element to the end.\"\"\"\n    d = LinkedDeque()\n    d.add_last('A')\n    assert d.last() == 'A'\n\ndef test_last_element_order():\n    \"\"\"Test that adding elements sequentially to the end maintains the correct order.\"\"\"\n    d = LinkedDeque()\n    d.add_last('A')\n    d.add_last('B')\n    assert d.last() == 'B'\n\ndef test_add_first_returns_correct_value():\n    \"\"\"Test that add_first correctly inserts the element and returns the element.\"\"\"\n    d = LinkedDeque()\n    result = d.add_first('AV')\n    assert result == 'AV'\n    assert d.first() == 'AV'\n    assert len(d) == 1\n\ndef test_add_last_returns_correct_value():\n    \"\"\"Test that add_last correctly inserts the element and returns the element.\"\"\"\n    d = LinkedDeque()\n    result = d.add_last('B')\n    assert result == 'B'\n    assert d.last() == 'B'\n    assert len(d) == 1\n\ndef test_remove_first_on_empty_list():\n    \"\"\"Test that remove_first raises IndexError when the list is empty.\"\"\"\n    d = LinkedDeque()\n    with pytest.raises(IndexError) as excinfo:\n        d.remove_first()\n    assert \"remove_first from empty list\" in str(excinfo.value)",
+          "raw_output": "```python\nimport pytest\nfrom source_module import LinkedDeque\n\ndef test_initialization_state():\n    \"\"\"Test that a newly initialized LinkedDeque is empty and has size 0.\"\"\"\n    d = LinkedDeque()\n    assert d.is_empty() is True\n    assert len(d) == 0\n\ndef test_initial_structure():\n    \"\"\"Test the initial structure of the deque (header, trailer, and links).\"\"\"\n    d = LinkedDeque()\n    # We can't directly inspect private members, but we can check if operations work.\n    # We test has_next_and_prev on the internal node structure indirectly via operations.\n    # For direct testing of _DoublyLinkedBase._Node.has_next_and_prev, we would need access,\n    # but we test the public interface behavior which relies on this structure.\n    pass\n\ndef test_length_after_add_first():\n    \"\"\"Test that the size increases correctly after adding an element to the front.\"\"\"\n    d = LinkedDeque()\n    d.add_first('A')\n    assert len(d) == 1\n\ndef test_length_after_add_last():\n    \"\"\"Test that the size increases correctly after adding an element to the end.\"\"\"\n    d = LinkedDeque()\n    d.add_last('A')\n    assert len(d) == 1\n\ndef test_is_empty_after_removal():\n    \"\"\"Test that the deque is empty after removing all elements.\"\"\"\n    d = LinkedDeque()\n    with pytest.raises(IndexError) as excinfo:\n        d.remove_first()\n    assert \"remove_first from empty list\" in str(excinfo.value)\n    assert d.is_empty() is True\n\ndef test_first_element_on_empty_list():\n    \"\"\"Test that calling first() on an empty deque raises an exception.\"\"\"\n    d = LinkedDeque()\n    with pytest.raises(Exception) as excinfo:\n        d.first()\n    assert \"List is empty\" in str(excinfo.value)\n\ndef test_first_element_after_add_first():\n    \"\"\"Test retrieving the first element after adding one element to the front.\"\"\"\n    d = LinkedDeque()\n    d.add_first('A')\n    assert d.first() == 'A'\n\ndef test_first_element_order():\n    \"\"\"Test that adding elements sequentially to the front maintains the correct order.\"\"\"\n    d = LinkedDeque()\n    d.add_first('A')\n    d.add_first('B')\n    assert d.first() == 'B'\n\ndef test_last_element_on_empty_list():\n    \"\"\"Test that calling last() on an empty deque raises an exception.\"\"\"\n    d = LinkedDeque()\n    with pytest.raises(Exception) as excinfo:\n        d.last()\n    assert \"List is empty\" in str(excinfo.value)\n\ndef test_last_element_after_add_last():\n    \"\"\"Test retrieving the last element after adding one element to the end.\"\"\"\n    d = LinkedDeque()\n    d.add_last('A')\n    assert d.last() == 'A'\n\ndef test_last_element_order():\n    \"\"\"Test that adding elements sequentially to the end maintains the correct order.\"\"\"\n    d = LinkedDeque()\n    d.add_last('A')\n    d.add_last('B')\n    assert d.last() == 'B'\n\ndef test_add_first_returns_correct_value():\n    \"\"\"Test that add_first correctly inserts the element and returns the element.\"\"\"\n    d = LinkedDeque()\n    result = d.add_first('AV')\n    assert result == 'AV'\n    assert d.first() == 'AV'\n    assert len(d) == 1\n\ndef test_add_last_returns_correct_value():\n    \"\"\"Test that add_last correctly inserts the element and returns the element.\"\"\"\n    d = LinkedDeque()\n    result = d.add_last('B')\n    assert result == 'B'\n    assert d.last() == 'B'\n    assert len(d) == 1\n\ndef test_remove_first_on_empty_list():\n    \"\"\"Test that remove_first raises IndexError when the list is empty.\"\"\"\n    d = LinkedDeque()\n    with pytest.raises(IndexError) as excinfo:\n        d.remove_first()\n    assert \"remove_first from empty list\" in str(excinfo.value)\n\ndef test_remove_first_after_single_add",
+          "metrics": {
+            "tests_run": 14,
+            "tests_passed": 12,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_initialization_state",
+              "test_initial_structure",
+              "test_length_after_add_first",
+              "test_length_after_add_last",
+              "test_is_empty_after_removal",
+              "test_first_element_on_empty_list",
+              "test_first_element_after_add_first",
+              "test_first_element_order",
+              "test_last_element_on_empty_list",
+              "test_last_element_after_add_last",
+              "test_last_element_order",
+              "test_remove_first_on_empty_list"
+            ],
+            "failed_test_names": [
+              "test_add_first_returns_correct_value",
+              "test_add_last_returns_correct_value"
+            ],
+            "line_coverage": 75.0,
+            "branch_coverage": 62.5,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmppzk_puhp\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 14 items\n\ntest_generated.py::test_initialization_state PASSED                      [  7%]\ntest_generated.py::test_initial_structure PASSED                         [ 14%]\ntest_generated.py::test_length_after_add_first PASSED                    [ 21%]\ntest_generated.py::test_length_after_add_last PASSED                     [ 28%]\ntest_generated.py::test_is_empty_after_removal PASSED                    [ 35%]\ntest_generated.py::test_first_element_on_empty_list PASSED               [ 42%]\ntest_generated.py::test_first_element_after_add_first PASSED             [ 50%]\ntest_generated.py::test_first_element_order PASS",
+            "assertion_errors": "",
+            "missing_lines": [
+              23,
+              50,
+              51,
+              53,
+              54,
+              55,
+              56,
+              57,
+              58,
+              59,
+              123,
+              141,
+              142,
+              143
+            ],
+            "missing_branches": [
+              "121->123",
+              "141->142",
+              "141->143"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 45.95,
+            "killed": 17,
+            "survived": 20,
+            "timeout": 0,
+            "total_mutants": 37
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import LinkedDeque\n\ndef test_initialization_state():\n    \"\"\"Test that a newly initialized LinkedDeque is empty and has size 0.\"\"\"\n    d = LinkedDeque()\n    assert d.is_empty() is True\n    assert len(d) == 0\n\ndef test_initial_structure():\n    \"\"\"Test the initial structure of the deque (header, trailer, and links).\"\"\"\n    d = LinkedDeque()\n    # We can't directly inspect private members, but we can check if operations work.\n    # We test has_next_and_prev on the internal node structure indirectly via operations.\n    # For direct testing of _DoublyLinkedBase._Node.has_next_and_prev, we would need access,\n    # but we test the public interface behavior which relies on this structure.\n    pass\n\ndef test_length_after_add_first():\n    \"\"\"Test that the size increases correctly after adding an element to the front.\"\"\"\n    d = LinkedDeque()\n    d.add_first('A')\n    assert len(d) == 1\n\ndef test_length_after_add_last():\n    \"\"\"Test that the size increases correctly after adding an element to the end.\"\"\"\n    d = LinkedDeque()\n    d.add_last('A')\n    assert len(d) == 1\n\ndef test_is_empty_after_removal():\n    \"\"\"Test that the deque is empty after removing all elements.\"\"\"\n    d = LinkedDeque()\n    with pytest.raises(IndexError) as excinfo:\n        d.remove_first()\n    assert \"remove_first from empty list\" in str(excinfo.value)\n    assert d.is_empty() is True\n\ndef test_first_element_on_empty_list():\n    \"\"\"Test that calling first() on an empty deque raises an exception.\"\"\"\n    d = LinkedDeque()\n    with pytest.raises(Exception) as excinfo:\n        d.first()\n    assert \"List is empty\" in str(excinfo.value)\n\ndef test_first_element_after_add_first():\n    \"\"\"Test retrieving the first element after adding one element to the front.\"\"\"\n    d = LinkedDeque()\n    d.add_first('A')\n    assert d.first() == 'A'\n\ndef test_first_element_order():\n    \"\"\"Test that adding elements sequentially to the front maintains the correct order.\"\"\"\n    d = LinkedDeque()\n    d.add_first('A')\n    d.add_first('B')\n    assert d.first() == 'B'\n\ndef test_last_element_on_empty_list():\n    \"\"\"Test that calling last() on an empty deque raises an exception.\"\"\"\n    d = LinkedDeque()\n    with pytest.raises(Exception) as excinfo:\n        d.last()\n    assert \"List is empty\" in str(excinfo.value)\n\ndef test_last_element_after_add_last():\n    \"\"\"Test retrieving the last element after adding one element to the end.\"\"\"\n    d = LinkedDeque()\n    d.add_last('A')\n    assert d.last() == 'A'\n\ndef test_last_element_order():\n    \"\"\"Test that adding elements sequentially to the end maintains the correct order.\"\"\"\n    d = LinkedDeque()\n    d.add_last('A')\n    d.add_last('B')\n    assert d.last() == 'B'\n\ndef test_add_first_returns_correct_value():\n    \"\"\"Test that add_first correctly inserts the element and returns the element.\"\"\"\n    d = LinkedDeque()\n    result = d.add_first('AV')\n    assert result == 'AV'\n    assert d.first() == 'AV'\n    assert len(d) == 1\n\ndef test_add_last_returns_correct_value():\n    \"\"\"Test that add_last correctly inserts the element and returns the element.\"\"\"\n    d = LinkedDeque()\n    result = d.add_last('B')\n    assert result == 'B'\n    assert d.last() == 'B'\n    assert len(d) == 1\n\ndef test_remove_first_on_empty_list():\n    \"\"\"Test that remove_first raises IndexError when the list is empty.\"\"\"\n    d = LinkedDeque()\n    with pytest.raises(IndexError) as excinfo:\n        d.remove_first()\n    assert \"remove_first from empty list\" in str(excinfo.value)\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import MagicMock\nfrom source_module import LinkedDeque\n\ndef test_first_element_on_empty_list():\n    \"\"\"Test that calling first() on an empty deque raises an exception.\"\"\"\n    # FIX: This test covers the branch where is_empty() is True in first()\n    d = LinkedDeque()\n    with pytest.raises(Exception, match=\"List is empty\"):\n        d.first()\n\ndef test_first_element_after_add_first():\n    \"\"\"Test adding an element to the front and retrieving it.\"\"\"\n    # This test verifies the doctest: LinkedDeque().add_first('AV').first() == 'AV'\n    d = LinkedDeque()\n    result = d.add_first('AV').first()\n    assert result == 'AV'\n\ndef test_first_element_order():\n    \"\"\"Test the order of elements after multiple add_first operations.\"\"\"\n    # This test verifies the doctest: d.add_first('A').first() -> 'A', d.add_first('B').first() -> 'B'\n    d = LinkedDeque()\n    d.add_first('A')\n    assert d.first() == 'A'\n    d.add_first('B')\n    assert d.first() == 'B'\n\ndef test_last_element_after_add_last():\n    \"\"\"Test adding an element to the end and retrieving it.\"\"\"\n    # This test verifies the doctest: LinkedDeque().add_last('B').last() == 'B'\n    d = LinkedDeque()\n    result = d.add_last('B').last()\n    assert result == 'B'\n\ndef test_last_element_order():\n    \"\"\"Test the order of elements after multiple add_last operations.\"\"\"\n    # This test verifies the doctest: d.add_last('A').last() -> 'A', d.add_last('B').last() -> 'B'\n    d = LinkedDeque()\n    d.add_last('A')\n    assert d.last() == 'A'\n    d.add_last('B')\n    assert d.last() == 'B'\n\ndef test_is_empty_state():\n    \"\"\"Test the is_empty() method on a newly initialized deque.\"\"\"\n    # This test verifies the doctest: d = LinkedDeque() -> d.is_empty() -> True\n    d = LinkedDeque()\n    assert d.is_empty() is True\n\ndef test_is_empty_after_removal():\n    \"\"\"Test that the deque is empty after removing the only element.\"\"\"\n    # This test verifies the doctest sequence: d.add_first('A'), d.remove_first(), d.is_empty()\n    d = LinkedDeque()\n    d.add_first('A')\n    d.remove_first()\n    assert d.is_empty() is True\n\ndef test_remove_first_on_empty_list():\n    \"\"\"Test that remove_first raises IndexError when the list is empty.\"\"\"\n    # This test verifies the doctest sequence: d.is_empty() -> True, d.remove_first() -> IndexError\n    d = LinkedDeque()\n    with pytest.raises(IndexError, match=\"remove_first from empty list\"):\n        d.remove_first()\n\ndef test_remove_last_on_empty_list():\n    \"\"\"Test that remove_last raises IndexError when the list is empty.\"\"\"\n    # This test verifies the doctest sequence: d.is_empty() -> True, d.remove_last() -> IndexError\n    d = LinkedDeque()\n    with pytest.raises(IndexError, match=\"remove_first from empty list\"):\n        d.remove_last()\n\ndef test_remove_last_after_add_first():\n    \"\"\"Test removing the last element after adding only one element via add_first.\"\"\"\n    # This test verifies the doctest sequence: d.add_first('A'), d.remove_last(), d.is_empty()\n    d = LinkedDeque()\n    d.add_first('A')\n    result = d.remove_last()\n    assert result == 'A'\n    assert d.is_empty() is True\n\ndef test_add_first_with_multi_char_element():\n    \"\"\"Test adding a multi-character string to the front.\"\"\"\n    # This test verifies the doctest: LinkedDeque().add_first('AV').first() == 'AV'\n    d = LinkedDeque()\n    result = d.add_first('AV').first()",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import MagicMock\nfrom source_module import LinkedDeque\n\ndef test_first_element_on_empty_list():\n    \"\"\"Test that calling first() on an empty deque raises an exception.\"\"\"\n    # FIX: This test covers the branch where is_empty() is True in first()\n    d = LinkedDeque()\n    with pytest.raises(Exception, match=\"List is empty\"):\n        d.first()\n\ndef test_first_element_after_add_first():\n    \"\"\"Test adding an element to the front and retrieving it.\"\"\"\n    # This test verifies the doctest: LinkedDeque().add_first('AV').first() == 'AV'\n    d = LinkedDeque()\n    result = d.add_first('AV').first()\n    assert result == 'AV'\n\ndef test_first_element_order():\n    \"\"\"Test the order of elements after multiple add_first operations.\"\"\"\n    # This test verifies the doctest: d.add_first('A').first() -> 'A', d.add_first('B').first() -> 'B'\n    d = LinkedDeque()\n    d.add_first('A')\n    assert d.first() == 'A'\n    d.add_first('B')\n    assert d.first() == 'B'\n\ndef test_last_element_after_add_last():\n    \"\"\"Test adding an element to the end and retrieving it.\"\"\"\n    # This test verifies the doctest: LinkedDeque().add_last('B').last() == 'B'\n    d = LinkedDeque()\n    result = d.add_last('B').last()\n    assert result == 'B'\n\ndef test_last_element_order():\n    \"\"\"Test the order of elements after multiple add_last operations.\"\"\"\n    # This test verifies the doctest: d.add_last('A').last() -> 'A', d.add_last('B').last() -> 'B'\n    d = LinkedDeque()\n    d.add_last('A')\n    assert d.last() == 'A'\n    d.add_last('B')\n    assert d.last() == 'B'\n\ndef test_is_empty_state():\n    \"\"\"Test the is_empty() method on a newly initialized deque.\"\"\"\n    # This test verifies the doctest: d = LinkedDeque() -> d.is_empty() -> True\n    d = LinkedDeque()\n    assert d.is_empty() is True\n\ndef test_is_empty_after_removal():\n    \"\"\"Test that the deque is empty after removing the only element.\"\"\"\n    # This test verifies the doctest sequence: d.add_first('A'), d.remove_first(), d.is_empty()\n    d = LinkedDeque()\n    d.add_first('A')\n    d.remove_first()\n    assert d.is_empty() is True\n\ndef test_remove_first_on_empty_list():\n    \"\"\"Test that remove_first raises IndexError when the list is empty.\"\"\"\n    # This test verifies the doctest sequence: d.is_empty() -> True, d.remove_first() -> IndexError\n    d = LinkedDeque()\n    with pytest.raises(IndexError, match=\"remove_first from empty list\"):\n        d.remove_first()\n\ndef test_remove_last_on_empty_list():\n    \"\"\"Test that remove_last raises IndexError when the list is empty.\"\"\"\n    # This test verifies the doctest sequence: d.is_empty() -> True, d.remove_last() -> IndexError\n    d = LinkedDeque()\n    with pytest.raises(IndexError, match=\"remove_first from empty list\"):\n        d.remove_last()\n\ndef test_remove_last_after_add_first():\n    \"\"\"Test removing the last element after adding only one element via add_first.\"\"\"\n    # This test verifies the doctest sequence: d.add_first('A'), d.remove_last(), d.is_empty()\n    d = LinkedDeque()\n    d.add_first('A')\n    result = d.remove_last()\n    assert result == 'A'\n    assert d.is_empty() is True\n\ndef test_add_first_with_multi_char_element():\n    \"\"\"Test adding a multi-character string to the front.\"\"\"\n    # This test verifies the doctest: LinkedDeque().add_first('AV').first() == 'AV'\n    d = LinkedDeque()\n    result = d.add_first('AV').first()\n    assert result == '",
+          "metrics": {
+            "tests_run": 18,
+            "tests_passed": 16,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_initialization_state",
+              "test_initial_structure",
+              "test_length_after_add_first",
+              "test_length_after_add_last",
+              "test_is_empty_after_removal",
+              "test_first_element_on_empty_list",
+              "test_first_element_after_add_first",
+              "test_first_element_order",
+              "test_last_element_on_empty_list",
+              "test_last_element_after_add_last",
+              "test_last_element_order",
+              "test_remove_first_on_empty_list",
+              "test_is_empty_state",
+              "test_remove_last_on_empty_list",
+              "test_remove_last_after_add_first",
+              "test_add_first_with_multi_char_element"
+            ],
+            "failed_test_names": [
+              "test_add_first_returns_correct_value",
+              "test_add_last_returns_correct_value"
+            ],
+            "line_coverage": 98.21,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpvytvst_q\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 18 items\n\ntest_generated.py::test_initialization_state PASSED                      [  5%]\ntest_generated.py::test_initial_structure PASSED                         [ 11%]\ntest_generated.py::test_length_after_add_first PASSED                    [ 16%]\ntest_generated.py::test_length_after_add_last PASSED                     [ 22%]\ntest_generated.py::test_is_empty_after_removal PASSED                    [ 27%]\ntest_generated.py::test_first_element_on_empty_list PASSED               [ 33%]\ntest_generated.py::test_first_element_after_add_first PASSED             [ 38%]\ntest_generated.py::test_first_element_order PASS",
+            "assertion_errors": "",
+            "missing_lines": [
+              23
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 67.57,
+            "killed": 25,
+            "survived": 12,
+            "timeout": 0,
+            "total_mutants": 37
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 14,
+          "it1_tests_passed": 12,
+          "it1_pass_rate": 85.71,
+          "cur_tests_generated": 14,
+          "cur_tests_passed": 12,
+          "cur_pass_rate": 85.71,
+          "fixed_tests": 0,
+          "cov_it1": 75.0,
+          "cov_current": 75.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 14,
+          "it1_tests_passed": 12,
+          "it1_pass_rate": 85.71,
+          "cur_tests_generated": 18,
+          "cur_tests_passed": 16,
+          "cur_pass_rate": 88.89,
+          "fixed_tests": 4,
+          "cov_it1": 75.0,
+          "cov_current": 98.21,
+          "cov_improvement": 23.21
+        }
+      ]
+    }
+  }
+}

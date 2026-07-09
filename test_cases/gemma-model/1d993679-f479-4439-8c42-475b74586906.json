@@ -1,0 +1,249 @@
+{
+  "code_id": "1d993679-f479-4439-8c42-475b74586906",
+  "source_code": "\"\"\"\nProject Euler Problem 50: https://projecteuler.net/problem=50\n\nConsecutive prime sum\n\nThe prime 41, can be written as the sum of six consecutive primes:\n41 = 2 + 3 + 5 + 7 + 11 + 13\n\nThis is the longest sum of consecutive primes that adds to a prime below\none-hundred.\n\nThe longest sum of consecutive primes below one-thousand that adds to a prime,\ncontains 21 terms, and is equal to 953.\n\nWhich prime, below one-million, can be written as the sum of the most\nconsecutive primes?\n\"\"\"\n\nfrom __future__ import annotations\n\n\ndef prime_sieve(limit: int) -> list[int]:\n    \"\"\"\n    Sieve of Erotosthenes\n    Function to return all the prime numbers up to a number 'limit'\n    https://en.wikipedia.org/wiki/Sieve_of_Eratosthenes\n\n    >>> prime_sieve(3)\n    [2]\n\n    >>> prime_sieve(50)\n    [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47]\n    \"\"\"\n    is_prime = [True] * limit\n    is_prime[0] = False\n    is_prime[1] = False\n    is_prime[2] = True\n\n    for i in range(3, int(limit**0.5 + 1), 2):\n        index = i * 2\n        while index < limit:\n            is_prime[index] = False\n            index = index + i\n\n    primes = [2]\n\n    for i in range(3, limit, 2):\n        if is_prime[i]:\n            primes.append(i)\n\n    return primes\n\n\ndef solution(ceiling: int = 1_000_000) -> int:\n    \"\"\"\n    Returns the biggest prime, below the celing, that can be written as the sum\n    of consecutive the most consecutive primes.\n\n    >>> solution(500)\n    499\n\n    >>> solution(1_000)\n    953\n\n    >>> solution(10_000)\n    9521\n    \"\"\"\n    primes = prime_sieve(ceiling)\n    length = 0\n    largest = 0\n\n    for i in range(len(primes)):\n        for j in range(i + length, len(primes)):\n            sol = sum(primes[i:j])\n            if sol >= ceiling:\n                break\n\n            if sol in primes:\n                length = j - i\n                largest = sol\n\n    return largest",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import prime_sieve, solution\n\ndef test_prime_sieve_small_limit():\n    \"\"\"Tests prime_sieve with a very small limit.\"\"\"\n    assert prime_sieve(3) == [2]\n\ndef test_prime_sieve_medium_limit():\n    \"\"\"Tests prime_sieve with a limit that includes several primes.\"\"\"\n    expected = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47]\n    assert prime_sieve(50) == expected\n\ndef test_prime_sieve_limit_below_two():\n    \"\"\"Tests prime_sieve where the limit is less than the first prime (2).\"\"\"\n    assert prime_sieve(1) == []\n    assert prime_sieve(0) == []\n\ndef test_prime_sieve_limit_is_prime():\n    \"\"\"Tests prime_sieve where the limit itself is a prime number.\"\"\"\n    assert prime_sieve(13) == [2, 3, 5, 7, 11, 13]\n\ndef test_prime_sieve_limit_is_composite():\n    \"\"\"Tests prime_sieve where the limit is a composite number.\"\"\"\n    # Primes up to 10: [2, 3, 5, 7]\n    assert prime_sieve(10) == [2, 3, 5, 7]\n\ndef test_prime_sieve_limit_large():\n    \"\"\"Tests prime_sieve with a larger limit to ensure correctness.\"\"\"\n    # Test a limit where we expect a known set of primes\n    # Primes up to 100: 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97\n    expected_count = 25\n    result = prime_sieve(100)\n    assert len(result) == expected_count\n    assert result[-1] == 97\n\ndef test_solution_known_case_500():\n    \"\"\"Tests solution with the known result for ceiling=500.\"\"\"\n    assert solution(500) == 499\n\ndef test_solution_known_case_1000():\n    \"\"\"Tests solution with the known result for ceiling=1000.\"\"\"\n    assert solution(1000) == 953\n\ndef test_solution_known_case_10000():\n    \"\"\"Tests solution with the known result for ceiling=10000.\"\"\"\n    assert solution(10000) == 9521\n\ndef test_solution_boundary_case_just_below_prime():\n    \"\"\"Tests a ceiling value that is just below a prime number, expecting the prime itself.\"\"\"\n    # If the largest prime below ceiling is the answer, it should be found.\n    # Let's test a ceiling slightly larger than 499, e.g., 500.\n    assert solution(500) == 499\n\ndef test_solution_boundary_case_just_above_prime():\n    \"\"\"Tests a ceiling value that is just above a prime number, expecting the prime below it.\"\"\"\n    # If ceiling is 501, the largest prime below it is 499.\n    assert solution(501) == 499\n\ndef test_solution_edge_case_small_ceiling():\n    \"\"\"Tests solution with a very small ceiling where only 2 or 3 might be the answer.\"\"\"\n    # Ceiling = 3. Primes up to 3: [2, 3].\n    # Sums: [2] (is prime), [3] (is prime), [2, 3] = 5 (not prime).\n    # Longest consecutive prime sum that is prime below 3: 3 (length 1).\n    assert solution(3) == 3\n\ndef test_solution_edge_case_ceiling_is_prime():\n    \"\"\"Tests solution where the ceiling itself is a prime number.\"\"\"\n    # Ceiling = 4",
+          "raw_output": "```python\nimport pytest\nfrom source_module import prime_sieve, solution\n\ndef test_prime_sieve_small_limit():\n    \"\"\"Tests prime_sieve with a very small limit.\"\"\"\n    assert prime_sieve(3) == [2]\n\ndef test_prime_sieve_medium_limit():\n    \"\"\"Tests prime_sieve with a limit that includes several primes.\"\"\"\n    expected = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47]\n    assert prime_sieve(50) == expected\n\ndef test_prime_sieve_limit_below_two():\n    \"\"\"Tests prime_sieve where the limit is less than the first prime (2).\"\"\"\n    assert prime_sieve(1) == []\n    assert prime_sieve(0) == []\n\ndef test_prime_sieve_limit_is_prime():\n    \"\"\"Tests prime_sieve where the limit itself is a prime number.\"\"\"\n    assert prime_sieve(13) == [2, 3, 5, 7, 11, 13]\n\ndef test_prime_sieve_limit_is_composite():\n    \"\"\"Tests prime_sieve where the limit is a composite number.\"\"\"\n    # Primes up to 10: [2, 3, 5, 7]\n    assert prime_sieve(10) == [2, 3, 5, 7]\n\ndef test_prime_sieve_limit_large():\n    \"\"\"Tests prime_sieve with a larger limit to ensure correctness.\"\"\"\n    # Test a limit where we expect a known set of primes\n    # Primes up to 100: 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97\n    expected_count = 25\n    result = prime_sieve(100)\n    assert len(result) == expected_count\n    assert result[-1] == 97\n\ndef test_solution_known_case_500():\n    \"\"\"Tests solution with the known result for ceiling=500.\"\"\"\n    assert solution(500) == 499\n\ndef test_solution_known_case_1000():\n    \"\"\"Tests solution with the known result for ceiling=1000.\"\"\"\n    assert solution(1000) == 953\n\ndef test_solution_known_case_10000():\n    \"\"\"Tests solution with the known result for ceiling=10000.\"\"\"\n    assert solution(10000) == 9521\n\ndef test_solution_boundary_case_just_below_prime():\n    \"\"\"Tests a ceiling value that is just below a prime number, expecting the prime itself.\"\"\"\n    # If the largest prime below ceiling is the answer, it should be found.\n    # Let's test a ceiling slightly larger than 499, e.g., 500.\n    assert solution(500) == 499\n\ndef test_solution_boundary_case_just_above_prime():\n    \"\"\"Tests a ceiling value that is just above a prime number, expecting the prime below it.\"\"\"\n    # If ceiling is 501, the largest prime below it is 499.\n    assert solution(501) == 499\n\ndef test_solution_edge_case_small_ceiling():\n    \"\"\"Tests solution with a very small ceiling where only 2 or 3 might be the answer.\"\"\"\n    # Ceiling = 3. Primes up to 3: [2, 3].\n    # Sums: [2] (is prime), [3] (is prime), [2, 3] = 5 (not prime).\n    # Longest consecutive prime sum that is prime below 3: 3 (length 1).\n    assert solution(3) == 3\n\ndef test_solution_edge_case_ceiling_is_prime():\n    \"\"\"Tests solution where the ceiling itself is a prime number.\"\"\"\n    # Ceiling = 4",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 10,
+            "tests_failed": 3,
+            "passed_test_names": [
+              "test_prime_sieve_small_limit",
+              "test_prime_sieve_medium_limit",
+              "test_prime_sieve_limit_is_composite",
+              "test_prime_sieve_limit_large",
+              "test_solution_known_case_500",
+              "test_solution_known_case_1000",
+              "test_solution_known_case_10000",
+              "test_solution_boundary_case_just_below_prime",
+              "test_solution_boundary_case_just_above_prime",
+              "test_solution_edge_case_ceiling_is_prime"
+            ],
+            "failed_test_names": [
+              "test_prime_sieve_limit_below_two",
+              "test_prime_sieve_limit_is_prime",
+              "test_solution_edge_case_small_ceiling"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpu92rjav7\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_prime_sieve_small_limit PASSED                   [  7%]\ntest_generated.py::test_prime_sieve_medium_limit PASSED                  [ 15%]\ntest_generated.py::test_prime_sieve_limit_below_two FAILED               [ 23%]\ntest_generated.py::test_prime_sieve_limit_is_prime FAILED                [ 30%]\ntest_generated.py::test_prime_sieve_limit_is_composite PASSED            [ 38%]\ntest_generated.py::test_prime_sieve_limit_large PASSED                   [ 46%]\ntest_generated.py::test_solution_known_case_500 PASSED                   [ 53%]\ntest_generated.py::test_solution_known_case_1000",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 54.55,
+            "killed": 24,
+            "survived": 20,
+            "timeout": 0,
+            "total_mutants": 44
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import prime_sieve, solution\n\ndef test_prime_sieve_small_limit():\n    \"\"\"Tests prime_sieve with a very small limit.\"\"\"\n    assert prime_sieve(3) == [2]\n\ndef test_prime_sieve_medium_limit():\n    \"\"\"Tests prime_sieve with a limit that includes several primes.\"\"\"\n    expected = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47]\n    assert prime_sieve(50) == expected\n\ndef test_prime_sieve_limit_below_two():\n    \"\"\"Tests prime_sieve where the limit is less than the first prime (2).\"\"\"\n    assert prime_sieve(1) == []\n    assert prime_sieve(0) == []\n\ndef test_prime_sieve_limit_is_prime():\n    \"\"\"Tests prime_sieve where the limit itself is a prime number.\"\"\"\n    assert prime_sieve(13) == [2, 3, 5, 7, 11, 13]\n\ndef test_prime_sieve_limit_is_composite():\n    \"\"\"Tests prime_sieve where the limit is a composite number.\"\"\"\n    # Primes up to 10: [2, 3, 5, 7]\n    assert prime_sieve(10) == [2, 3, 5, 7]\n\ndef test_prime_sieve_limit_large():\n    \"\"\"Tests prime_sieve with a larger limit to ensure correctness.\"\"\"\n    # Test a limit where we expect a known set of primes\n    # Primes up to 100: 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97\n    expected_count = 25\n    result = prime_sieve(100)\n    assert len(result) == expected_count\n    assert result[-1] == 97\n\ndef test_solution_known_case_500():\n    \"\"\"Tests solution with the known result for ceiling=500.\"\"\"\n    assert solution(500) == 499\n\ndef test_solution_known_case_1000():\n    \"\"\"Tests solution with the known result for ceiling=1000.\"\"\"\n    assert solution(1000) == 953\n\ndef test_solution_known_case_10000():\n    \"\"\"Tests solution with the known result for ceiling=10000.\"\"\"\n    assert solution(10000) == 9521\n\ndef test_solution_boundary_case_just_below_prime():\n    \"\"\"Tests a ceiling value that is just below a prime number, expecting the prime itself.\"\"\"\n    # If the largest prime below ceiling is the answer, it should be found.\n    # Let's test a ceiling slightly larger than 499, e.g., 500.\n    assert solution(500) == 499\n\ndef test_solution_boundary_case_just_above_prime():\n    \"\"\"Tests a ceiling value that is just above a prime number, expecting the prime below it.\"\"\"\n    # If ceiling is 501, the largest prime below it is 499.\n    assert solution(501) == 499\n\ndef test_solution_edge_case_small_ceiling():\n    \"\"\"Tests solution with a very small ceiling where only 2 or 3 might be the answer.\"\"\"\n    # Ceiling = 3. Primes up to 3: [2, 3].\n    # Sums: [2] (is prime), [3] (is prime), [2, 3] = 5 (not prime).\n    # Longest consecutive prime sum that is prime below 3: 3 (length 1).\n    assert solution(3) == 3\n\ndef test_solution_edge_case_ceiling_is_prime():\n    \"\"\"Tests solution where the ceiling itself is a prime number.\"\"\"\n    # Ceiling = 4\n\n# --- New tests from Iteration 2 ---\nfrom __future__ import annotations\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import prime_sieve, solution\n\ndef test_prime_sieve_edge_case_one():\n    \"\"\"\n    FIX: Test the boundary condition for prime_sieve with a very small limit (1).\n    Although the sieve logic handles 0 and 1 explicitly, testing 1 ensures robustness.\n    \"\"\"\n    # Expected: Sieve up to 1 should return an empty list as 2 is the first prime.\n    assert prime_sieve(1) == []\n\ndef test_prime_sieve_edge_case_two():\n    \"\"\"\n    FIX: Test the smallest possible limit where primes exist (2).\n    This checks the initialization and the loop structure for the smallest prime.\n    \"\"\"\n    # Expected: prime_sieve(2) should return [2]\n    assert prime_sieve(2) == [2]\n\ndef test_prime_sieve_known_small_case_3():\n    \"\"\"\n    Test case derived from doctest: prime_sieve(3) should return [2].\n    \"\"\"\n    assert prime_sieve(3) == [2]\n\ndef test_prime_sieve_known_medium_case_50():\n    \"\"\"\n    Test case derived from doctest: prime_sieve(50) should return the known list of primes up to 47.\n    \"\"\"\n    expected = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47]\n    assert prime_sieve(50) == expected\n\ndef test_prime_sieve_limit_is_prime():\n    \"\"\"\n    FIX: Test case where the limit itself is a prime number (e.g., 17).\n    This checks if the sieve correctly includes primes up to (but not including) the limit if the logic is correct,\n    or up to the limit if the implementation includes it. Based on the implementation, it seems to sieve up to limit-1 effectively.\n    We test a prime limit to ensure the boundary handling is correct.\n    \"\"\"\n    # Primes up to 17: [2, 3, 5, 7, 11, 13, 17]\n    assert prime_sieve(17) == [2, 3, 5, 7, 11, 13, 17]\n\ndef test_prime_sieve_limit_is_composite():\n    \"\"\"\n    Test case where the limit is a composite number (e.g., 10).\n    Ensures the sieve correctly identifies primes below the limit.\n    \"\"\"\n    # Primes up to 10: [2, 3, 5, 7]\n    assert prime_sieve(10) == [2, 3, 5, 7]\n\ndef test_prime_sieve_limit_large():\n    \"\"\"\n    Test case for a larger limit to ensure performance and correctness on larger inputs.\n    We use a moderately large number to test the main sieve loop structure.\n    \"\"\"\n    # Test with a limit where we expect a substantial number of primes.\n    # We check the count against known prime counts if possible, but here we rely on the function output structure.\n    limit = 100\n    result = prime_sieve(limit)\n    # Expected primes up to 100: 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97 (25 primes)\n    assert len(result) == 25\n    assert result[-1] == 97\n\ndef test_solution_known_case_500():\n    \"\"\"\n    Test case derived from doctest: solution(500) should return 499.\n    This tests the core logic for finding the longest consecutive prime sum below the ceiling.\n    \"\"\"\n    assert solution(500) == 499",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import prime_sieve, solution\n\ndef test_prime_sieve_edge_case_one():\n    \"\"\"\n    FIX: Test the boundary condition for prime_sieve with a very small limit (1).\n    Although the sieve logic handles 0 and 1 explicitly, testing 1 ensures robustness.\n    \"\"\"\n    # Expected: Sieve up to 1 should return an empty list as 2 is the first prime.\n    assert prime_sieve(1) == []\n\ndef test_prime_sieve_edge_case_two():\n    \"\"\"\n    FIX: Test the smallest possible limit where primes exist (2).\n    This checks the initialization and the loop structure for the smallest prime.\n    \"\"\"\n    # Expected: prime_sieve(2) should return [2]\n    assert prime_sieve(2) == [2]\n\ndef test_prime_sieve_known_small_case_3():\n    \"\"\"\n    Test case derived from doctest: prime_sieve(3) should return [2].\n    \"\"\"\n    assert prime_sieve(3) == [2]\n\ndef test_prime_sieve_known_medium_case_50():\n    \"\"\"\n    Test case derived from doctest: prime_sieve(50) should return the known list of primes up to 47.\n    \"\"\"\n    expected = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47]\n    assert prime_sieve(50) == expected\n\ndef test_prime_sieve_limit_is_prime():\n    \"\"\"\n    FIX: Test case where the limit itself is a prime number (e.g., 17).\n    This checks if the sieve correctly includes primes up to (but not including) the limit if the logic is correct,\n    or up to the limit if the implementation includes it. Based on the implementation, it seems to sieve up to limit-1 effectively.\n    We test a prime limit to ensure the boundary handling is correct.\n    \"\"\"\n    # Primes up to 17: [2, 3, 5, 7, 11, 13, 17]\n    assert prime_sieve(17) == [2, 3, 5, 7, 11, 13, 17]\n\ndef test_prime_sieve_limit_is_composite():\n    \"\"\"\n    Test case where the limit is a composite number (e.g., 10).\n    Ensures the sieve correctly identifies primes below the limit.\n    \"\"\"\n    # Primes up to 10: [2, 3, 5, 7]\n    assert prime_sieve(10) == [2, 3, 5, 7]\n\ndef test_prime_sieve_limit_large():\n    \"\"\"\n    Test case for a larger limit to ensure performance and correctness on larger inputs.\n    We use a moderately large number to test the main sieve loop structure.\n    \"\"\"\n    # Test with a limit where we expect a substantial number of primes.\n    # We check the count against known prime counts if possible, but here we rely on the function output structure.\n    limit = 100\n    result = prime_sieve(limit)\n    # Expected primes up to 100: 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97 (25 primes)\n    assert len(result) == 25\n    assert result[-1] == 97\n\ndef test_solution_known_case_500():\n    \"\"\"\n    Test case derived from doctest: solution(500) should return 499.\n    This tests the core logic for finding the longest consecutive prime sum below the ceiling.\n    \"\"\"\n    assert solution(500) == 499\n\ndef test_solution_known_case_1000():\n    \"\"\"\n    Test case derived from doctest: solution(10",
+          "metrics": {
+            "tests_run": 17,
+            "tests_passed": 12,
+            "tests_failed": 5,
+            "passed_test_names": [
+              "test_prime_sieve_small_limit",
+              "test_prime_sieve_medium_limit",
+              "test_prime_sieve_limit_is_composite",
+              "test_prime_sieve_limit_large",
+              "test_solution_known_case_500",
+              "test_solution_known_case_1000",
+              "test_solution_known_case_10000",
+              "test_solution_boundary_case_just_below_prime",
+              "test_solution_boundary_case_just_above_prime",
+              "test_solution_edge_case_ceiling_is_prime",
+              "test_prime_sieve_known_small_case_3",
+              "test_prime_sieve_known_medium_case_50"
+            ],
+            "failed_test_names": [
+              "test_prime_sieve_limit_below_two",
+              "test_prime_sieve_limit_is_prime",
+              "test_solution_edge_case_small_ceiling",
+              "test_prime_sieve_edge_case_one",
+              "test_prime_sieve_edge_case_two"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpjrpqg89v\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 17 items\n\ntest_generated.py::test_prime_sieve_small_limit PASSED                   [  5%]\ntest_generated.py::test_prime_sieve_medium_limit PASSED                  [ 11%]\ntest_generated.py::test_prime_sieve_limit_below_two FAILED               [ 17%]\ntest_generated.py::test_prime_sieve_limit_is_prime FAILED                [ 23%]\ntest_generated.py::test_prime_sieve_limit_is_composite PASSED            [ 29%]\ntest_generated.py::test_prime_sieve_limit_large PASSED                   [ 35%]\ntest_generated.py::test_solution_known_case_500 PASSED                   [ 41%]\ntest_generated.py::test_solution_known_case_1000",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 13,
+          "it1_tests_passed": 10,
+          "it1_pass_rate": 76.92,
+          "cur_tests_generated": 13,
+          "cur_tests_passed": 10,
+          "cur_pass_rate": 76.92,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 13,
+          "it1_tests_passed": 10,
+          "it1_pass_rate": 76.92,
+          "cur_tests_generated": 17,
+          "cur_tests_passed": 12,
+          "cur_pass_rate": 70.59,
+          "fixed_tests": 2,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import prime_sieve, solution\n\ndef test_prime_sieve_small_limit():\n    \"\"\"Tests prime_sieve with a very small limit.\"\"\"\n    assert prime_sieve(3) == [2]\n\ndef test_prime_sieve_medium_limit():\n    \"\"\"Tests prime_sieve with a limit that includes several primes.\"\"\"\n    expected = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47]\n    assert prime_sieve(50) == expected\n\ndef test_prime_sieve_limit_below_two():\n    \"\"\"Tests prime_sieve where limit is less than the first prime (2).\"\"\"\n    assert prime_sieve(1) == []\n    assert prime_sieve(0) == []\n\ndef test_prime_sieve_limit_is_prime():\n    \"\"\"Tests prime_sieve where the limit itself is a prime number.\"\"\"\n    assert prime_sieve(13) == [2, 3, 5, 7, 11, 13]\n\ndef test_prime_sieve_limit_is_composite():\n    \"\"\"Tests prime_sieve where the limit is a composite number.\"\"\"\n    assert prime_sieve(10) == [2, 3, 5, 7]\n\ndef test_prime_sieve_large_limit():\n    \"\"\"Tests prime_sieve with a larger limit to ensure correctness.\"\"\"\n    # Based on manual check or known properties, we test a larger number.\n    # For limit=100, primes should be [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97]\n    expected_100 = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97]\n    assert prime_sieve(100) == expected_100\n\ndef test_solution_known_case_500():\n    \"\"\"Tests solution with the known result for ceiling=500.\"\"\"\n    assert solution(500) == 499\n\ndef test_solution_known_case_1000():\n    \"\"\"Tests solution with the known result for ceiling=1000.\"\"\"\n    assert solution(1000) == 953\n\ndef test_solution_known_case_10000():\n    \"\"\"Tests solution with the known result for ceiling=10000.\"\"\"\n    assert solution(10000) == 9521\n\ndef test_solution_boundary_case_below_first_prime():\n    \"\"\"Tests solution where the ceiling is very small, resulting in no possible sum.\"\"\"\n    # If ceiling is 2, the only prime below it is none, or the sum must be < 2.\n    # The logic requires sol >= ceiling. If primes=[2], i=0, j=1, sol=2. If ceiling=3, sol=2 < 3, loop breaks. largest=0.\n    assert solution(2) == 0\n\ndef test_solution_boundary_case_just_above_first_prime():\n    \"\"\"Tests solution where the ceiling is just above the first prime (2).\"\"\"\n    # Primes up to 3: [2, 3]. Sums: 2, 3, 5.\n    # If ceiling=3, sum=2 fails (2<3). sum=3 succeeds (3>=3). length=1, largest=3.\n    assert solution(3) == 3\n\ndef test_solution_ceiling_larger_than_max_prime():\n    \"\"\"Tests solution where the ceiling is larger than the largest prime generated by the sieve.\"\"\"\n    # If ceiling is very large",
+          "raw_output": "```python\nimport pytest\nfrom source_module import prime_sieve, solution\n\ndef test_prime_sieve_small_limit():\n    \"\"\"Tests prime_sieve with a very small limit.\"\"\"\n    assert prime_sieve(3) == [2]\n\ndef test_prime_sieve_medium_limit():\n    \"\"\"Tests prime_sieve with a limit that includes several primes.\"\"\"\n    expected = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47]\n    assert prime_sieve(50) == expected\n\ndef test_prime_sieve_limit_below_two():\n    \"\"\"Tests prime_sieve where limit is less than the first prime (2).\"\"\"\n    assert prime_sieve(1) == []\n    assert prime_sieve(0) == []\n\ndef test_prime_sieve_limit_is_prime():\n    \"\"\"Tests prime_sieve where the limit itself is a prime number.\"\"\"\n    assert prime_sieve(13) == [2, 3, 5, 7, 11, 13]\n\ndef test_prime_sieve_limit_is_composite():\n    \"\"\"Tests prime_sieve where the limit is a composite number.\"\"\"\n    assert prime_sieve(10) == [2, 3, 5, 7]\n\ndef test_prime_sieve_large_limit():\n    \"\"\"Tests prime_sieve with a larger limit to ensure correctness.\"\"\"\n    # Based on manual check or known properties, we test a larger number.\n    # For limit=100, primes should be [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97]\n    expected_100 = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97]\n    assert prime_sieve(100) == expected_100\n\ndef test_solution_known_case_500():\n    \"\"\"Tests solution with the known result for ceiling=500.\"\"\"\n    assert solution(500) == 499\n\ndef test_solution_known_case_1000():\n    \"\"\"Tests solution with the known result for ceiling=1000.\"\"\"\n    assert solution(1000) == 953\n\ndef test_solution_known_case_10000():\n    \"\"\"Tests solution with the known result for ceiling=10000.\"\"\"\n    assert solution(10000) == 9521\n\ndef test_solution_boundary_case_below_first_prime():\n    \"\"\"Tests solution where the ceiling is very small, resulting in no possible sum.\"\"\"\n    # If ceiling is 2, the only prime below it is none, or the sum must be < 2.\n    # The logic requires sol >= ceiling. If primes=[2], i=0, j=1, sol=2. If ceiling=3, sol=2 < 3, loop breaks. largest=0.\n    assert solution(2) == 0\n\ndef test_solution_boundary_case_just_above_first_prime():\n    \"\"\"Tests solution where the ceiling is just above the first prime (2).\"\"\"\n    # Primes up to 3: [2, 3]. Sums: 2, 3, 5.\n    # If ceiling=3, sum=2 fails (2<3). sum=3 succeeds (3>=3). length=1, largest=3.\n    assert solution(3) == 3\n\ndef test_solution_ceiling_larger_than_max_prime():\n    \"\"\"Tests solution where the ceiling is larger than the largest prime generated by the sieve.\"\"\"\n    # If ceiling is very large",
+          "metrics": {
+            "tests_run": 12,
+            "tests_passed": 8,
+            "tests_failed": 4,
+            "passed_test_names": [
+              "test_prime_sieve_small_limit",
+              "test_prime_sieve_medium_limit",
+              "test_prime_sieve_limit_is_composite",
+              "test_prime_sieve_large_limit",
+              "test_solution_known_case_500",
+              "test_solution_known_case_1000",
+              "test_solution_known_case_10000",
+              "test_solution_ceiling_larger_than_max_prime"
+            ],
+            "failed_test_names": [
+              "test_prime_sieve_limit_below_two",
+              "test_prime_sieve_limit_is_prime",
+              "test_solution_boundary_case_below_first_prime",
+              "test_solution_boundary_case_just_above_first_prime"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpxyut9sek\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 12 items\n\ntest_generated.py::test_prime_sieve_small_limit PASSED                   [  8%]\ntest_generated.py::test_prime_sieve_medium_limit PASSED                  [ 16%]\ntest_generated.py::test_prime_sieve_limit_below_two FAILED               [ 25%]\ntest_generated.py::test_prime_sieve_limit_is_prime FAILED                [ 33%]\ntest_generated.py::test_prime_sieve_limit_is_composite PASSED            [ 41%]\ntest_generated.py::test_prime_sieve_large_limit PASSED                   [ 50%]\ntest_generated.py::test_solution_known_case_500 PASSED                   [ 58%]\ntest_generated.py::test_solution_known_case_1000",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 54.55,
+            "killed": 24,
+            "survived": 20,
+            "timeout": 0,
+            "total_mutants": 44
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import prime_sieve, solution\n\ndef test_prime_sieve_small_limit():\n    \"\"\"Tests prime_sieve with a very small limit.\"\"\"\n    assert prime_sieve(3) == [2]\n\ndef test_prime_sieve_medium_limit():\n    \"\"\"Tests prime_sieve with a limit that includes several primes.\"\"\"\n    expected = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47]\n    assert prime_sieve(50) == expected\n\ndef test_prime_sieve_limit_below_two():\n    \"\"\"Tests prime_sieve where limit is less than the first prime (2).\"\"\"\n    assert prime_sieve(1) == []\n    assert prime_sieve(0) == []\n\ndef test_prime_sieve_limit_is_prime():\n    \"\"\"Tests prime_sieve where the limit itself is a prime number.\"\"\"\n    assert prime_sieve(13) == [2, 3, 5, 7, 11, 13]\n\ndef test_prime_sieve_limit_is_composite():\n    \"\"\"Tests prime_sieve where the limit is a composite number.\"\"\"\n    assert prime_sieve(10) == [2, 3, 5, 7]\n\ndef test_prime_sieve_large_limit():\n    \"\"\"Tests prime_sieve with a larger limit to ensure correctness.\"\"\"\n    # Based on manual check or known properties, we test a larger number.\n    # For limit=100, primes should be [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97]\n    expected_100 = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97]\n    assert prime_sieve(100) == expected_100\n\ndef test_solution_known_case_500():\n    \"\"\"Tests solution with the known result for ceiling=500.\"\"\"\n    assert solution(500) == 499\n\ndef test_solution_known_case_1000():\n    \"\"\"Tests solution with the known result for ceiling=1000.\"\"\"\n    assert solution(1000) == 953\n\ndef test_solution_known_case_10000():\n    \"\"\"Tests solution with the known result for ceiling=10000.\"\"\"\n    assert solution(10000) == 9521\n\ndef test_solution_boundary_case_below_first_prime():\n    \"\"\"Tests solution where the ceiling is very small, resulting in no possible sum.\"\"\"\n    # If ceiling is 2, the only prime below it is none, or the sum must be < 2.\n    # The logic requires sol >= ceiling. If primes=[2], i=0, j=1, sol=2. If ceiling=3, sol=2 < 3, loop breaks. largest=0.\n    assert solution(2) == 0\n\ndef test_solution_boundary_case_just_above_first_prime():\n    \"\"\"Tests solution where the ceiling is just above the first prime (2).\"\"\"\n    # Primes up to 3: [2, 3]. Sums: 2, 3, 5.\n    # If ceiling=3, sum=2 fails (2<3). sum=3 succeeds (3>=3). length=1, largest=3.\n    assert solution(3) == 3\n\ndef test_solution_ceiling_larger_than_max_prime():\n    \"\"\"Tests solution where the ceiling is larger than the largest prime generated by the sieve.\"\"\"\n    # If ceiling is very large\n\n# --- New tests from Iteration 2 ---\nfrom __future__ import annotations\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import prime_sieve, solution\n\ndef test_prime_sieve_edge_case_one():\n    \"\"\"\n    FIX: Test the boundary case where the limit is 1. The sieve should handle this gracefully.\n    \"\"\"\n    # Expected: Primes up to 1 should be empty as 2 is the first prime.\n    assert prime_sieve(1) == []\n\ndef test_prime_sieve_edge_case_two():\n    \"\"\"\n    FIX: Test the smallest prime limit, which is 2.\n    \"\"\"\n    # Expected: Primes up to 2 should be [2].\n    assert prime_sieve(2) == [2]\n\ndef test_prime_sieve_small_limit_doc_check():\n    \"\"\"\n    FIX: Verify the doctest case for a very small limit (3).\n    \"\"\"\n    # Expected: Based on doctest: prime_sieve(3) -> [2]\n    assert prime_sieve(3) == [2]\n\ndef test_prime_sieve_medium_limit_doc_check():\n    \"\"\"\n    FIX: Verify the doctest case for a medium limit (50).\n    \"\"\"\n    # Expected: Based on doctest: prime_sieve(50) -> [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47]\n    expected = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47]\n    assert prime_sieve(50) == expected\n\ndef test_prime_sieve_limit_is_prime():\n    \"\"\"\n    FIX: Test when the limit itself is a prime number (e.g., 13).\n    \"\"\"\n    # Expected: Primes up to 13 should be [2, 3, 5, 7, 11, 13]\n    expected = [2, 3, 5, 7, 11, 13]\n    assert prime_sieve(13) == expected\n\ndef test_prime_sieve_limit_is_composite():\n    \"\"\"\n    FIX: Test when the limit is a composite number (e.g., 10).\n    \"\"\"\n    # Expected: Primes up to 10 should be [2, 3, 5, 7]\n    expected = [2, 3, 5, 7]\n    assert prime_sieve(10) == expected\n\ndef test_prime_sieve_large_limit():\n    \"\"\"\n    FIX: Test a larger limit to ensure the sieve logic holds for larger inputs.\n    \"\"\"\n    # Test a limit where we expect a known set of primes.\n    # Primes up to 30: [2, 3, 5, 7, 11, 13, 17, 19, 23, 29]\n    expected = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29]\n    assert prime_sieve(30) == expected\n\ndef test_solution_known_case_500():\n    \"\"\"\n    FIX: Verify the known result for ceiling = 500.\n    \"\"\"\n    # Expected: Based on doctest: solution(500) -> 499\n    assert solution(500) == 499\n\ndef test_solution_known_case_1000():\n    \"\"\"\n    FIX: Verify the known result for ceiling = 1000.\n    \"\"\"\n    # Expected: Based on doctest: solution(1_000) -> 953\n    assert solution(1000) == 953\n\ndef test_solution_known_case_10000():\n    \"\"\"\n    FIX: Verify the known result for ceiling = 10000.\n    \"\"\"\n    # Expected: Based on doctest: solution(10_000) -> 9521\n    assert solution(10000) == 9521",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import prime_sieve, solution\n\ndef test_prime_sieve_edge_case_one():\n    \"\"\"\n    FIX: Test the boundary case where the limit is 1. The sieve should handle this gracefully.\n    \"\"\"\n    # Expected: Primes up to 1 should be empty as 2 is the first prime.\n    assert prime_sieve(1) == []\n\ndef test_prime_sieve_edge_case_two():\n    \"\"\"\n    FIX: Test the smallest prime limit, which is 2.\n    \"\"\"\n    # Expected: Primes up to 2 should be [2].\n    assert prime_sieve(2) == [2]\n\ndef test_prime_sieve_small_limit_doc_check():\n    \"\"\"\n    FIX: Verify the doctest case for a very small limit (3).\n    \"\"\"\n    # Expected: Based on doctest: prime_sieve(3) -> [2]\n    assert prime_sieve(3) == [2]\n\ndef test_prime_sieve_medium_limit_doc_check():\n    \"\"\"\n    FIX: Verify the doctest case for a medium limit (50).\n    \"\"\"\n    # Expected: Based on doctest: prime_sieve(50) -> [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47]\n    expected = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47]\n    assert prime_sieve(50) == expected\n\ndef test_prime_sieve_limit_is_prime():\n    \"\"\"\n    FIX: Test when the limit itself is a prime number (e.g., 13).\n    \"\"\"\n    # Expected: Primes up to 13 should be [2, 3, 5, 7, 11, 13]\n    expected = [2, 3, 5, 7, 11, 13]\n    assert prime_sieve(13) == expected\n\ndef test_prime_sieve_limit_is_composite():\n    \"\"\"\n    FIX: Test when the limit is a composite number (e.g., 10).\n    \"\"\"\n    # Expected: Primes up to 10 should be [2, 3, 5, 7]\n    expected = [2, 3, 5, 7]\n    assert prime_sieve(10) == expected\n\ndef test_prime_sieve_large_limit():\n    \"\"\"\n    FIX: Test a larger limit to ensure the sieve logic holds for larger inputs.\n    \"\"\"\n    # Test a limit where we expect a known set of primes.\n    # Primes up to 30: [2, 3, 5, 7, 11, 13, 17, 19, 23, 29]\n    expected = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29]\n    assert prime_sieve(30) == expected\n\ndef test_solution_known_case_500():\n    \"\"\"\n    FIX: Verify the known result for ceiling = 500.\n    \"\"\"\n    # Expected: Based on doctest: solution(500) -> 499\n    assert solution(500) == 499\n\ndef test_solution_known_case_1000():\n    \"\"\"\n    FIX: Verify the known result for ceiling = 1000.\n    \"\"\"\n    # Expected: Based on doctest: solution(1_000) -> 953\n    assert solution(1000) == 953\n\ndef test_solution_known_case_10000():\n    \"\"\"\n    FIX: Verify the known result for ceiling = 10000.\n    \"\"\"\n    # Expected: Based on doctest: solution(10_000) -> 9521\n    assert solution(10000) == 9521\n\ndef",
+          "metrics": {
+            "tests_run": 16,
+            "tests_passed": 10,
+            "tests_failed": 6,
+            "passed_test_names": [
+              "test_prime_sieve_small_limit",
+              "test_prime_sieve_medium_limit",
+              "test_prime_sieve_limit_is_composite",
+              "test_prime_sieve_large_limit",
+              "test_solution_known_case_500",
+              "test_solution_known_case_1000",
+              "test_solution_known_case_10000",
+              "test_solution_ceiling_larger_than_max_prime",
+              "test_prime_sieve_small_limit_doc_check",
+              "test_prime_sieve_medium_limit_doc_check"
+            ],
+            "failed_test_names": [
+              "test_prime_sieve_limit_below_two",
+              "test_prime_sieve_limit_is_prime",
+              "test_solution_boundary_case_below_first_prime",
+              "test_solution_boundary_case_just_above_first_prime",
+              "test_prime_sieve_edge_case_one",
+              "test_prime_sieve_edge_case_two",
+              "test_solution_boundary_case_just_above_first_prime"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpv8arinz0\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 16 items\n\ntest_generated.py::test_prime_sieve_small_limit PASSED                   [  6%]\ntest_generated.py::test_prime_sieve_medium_limit PASSED                  [ 12%]\ntest_generated.py::test_prime_sieve_limit_below_two FAILED               [ 18%]\ntest_generated.py::test_prime_sieve_limit_is_prime FAILED                [ 25%]\ntest_generated.py::test_prime_sieve_limit_is_composite PASSED            [ 31%]\ntest_generated.py::test_prime_sieve_large_limit PASSED                   [ 37%]\ntest_generated.py::test_solution_known_case_500 PASSED                   [ 43%]\ntest_generated.py::test_solution_known_case_1000",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 12,
+          "it1_tests_passed": 8,
+          "it1_pass_rate": 66.67,
+          "cur_tests_generated": 12,
+          "cur_tests_passed": 8,
+          "cur_pass_rate": 66.67,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 12,
+          "it1_tests_passed": 8,
+          "it1_pass_rate": 66.67,
+          "cur_tests_generated": 16,
+          "cur_tests_passed": 10,
+          "cur_pass_rate": 62.5,
+          "fixed_tests": 2,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

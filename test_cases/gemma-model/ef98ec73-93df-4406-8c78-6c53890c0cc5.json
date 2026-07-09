@@ -1,0 +1,303 @@
+{
+  "code_id": "ef98ec73-93df-4406-8c78-6c53890c0cc5",
+  "source_code": "\"\"\"\nFinding the shortest path in 0-1-graph in O(E + V) which is faster than dijkstra.\n0-1-graph is the weighted graph with the weights equal to 0 or 1.\nLink: https://codeforces.com/blog/entry/22276\n\"\"\"\n\nfrom __future__ import annotations\n\nfrom collections import deque\nfrom collections.abc import Iterator\nfrom dataclasses import dataclass\n\n\n@dataclass\nclass Edge:\n    \"\"\"Weighted directed graph edge.\"\"\"\n\n    destination_vertex: int\n    weight: int\n\n\nclass AdjacencyList:\n    \"\"\"Graph adjacency list.\"\"\"\n\n    def __init__(self, size: int):\n        self._graph: list[list[Edge]] = [[] for _ in range(size)]\n        self._size = size\n\n    def __getitem__(self, vertex: int) -> Iterator[Edge]:\n        \"\"\"Get all the vertices adjacent to the given one.\"\"\"\n        return iter(self._graph[vertex])\n\n    @property\n    def size(self):\n        return self._size\n\n    def add_edge(self, from_vertex: int, to_vertex: int, weight: int):\n        \"\"\"\n        >>> g = AdjacencyList(2)\n        >>> g.add_edge(0, 1, 0)\n        >>> g.add_edge(1, 0, 1)\n        >>> list(g[0])\n        [Edge(destination_vertex=1, weight=0)]\n        >>> list(g[1])\n        [Edge(destination_vertex=0, weight=1)]\n        >>> g.add_edge(0, 1, 2)\n        Traceback (most recent call last):\n            ...\n        ValueError: Edge weight must be either 0 or 1.\n        >>> g.add_edge(0, 2, 1)\n        Traceback (most recent call last):\n            ...\n        ValueError: Vertex indexes must be in [0; size).\n        \"\"\"\n        if weight not in (0, 1):\n            raise ValueError(\"Edge weight must be either 0 or 1.\")\n\n        if to_vertex < 0 or to_vertex >= self.size:\n            raise ValueError(\"Vertex indexes must be in [0; size).\")\n\n        self._graph[from_vertex].append(Edge(to_vertex, weight))\n\n    def get_shortest_path(self, start_vertex: int, finish_vertex: int) -> int | None:\n        \"\"\"\n        Return the shortest distance from start_vertex to finish_vertex in 0-1-graph.\n              1                  1         1\n         |          ^        ^        ^         |1\n              0         1        1\n        >>> g = AdjacencyList(11)\n        >>> g.add_edge(0, 1, 0)\n        >>> g.add_edge(0, 3, 1)\n        >>> g.add_edge(1, 2, 0)\n        >>> g.add_edge(2, 3, 0)\n        >>> g.add_edge(4, 2, 1)\n        >>> g.add_edge(4, 5, 1)\n        >>> g.add_edge(4, 6, 1)\n        >>> g.add_edge(5, 9, 0)\n        >>> g.add_edge(6, 7, 1)\n        >>> g.add_edge(7, 8, 1)\n        >>> g.add_edge(8, 10, 1)\n        >>> g.add_edge(9, 7, 0)\n        >>> g.add_edge(9, 10, 1)\n        >>> g.add_edge(1, 2, 2)\n        Traceback (most recent call last):\n            ...\n        ValueError: Edge weight must be either 0 or 1.\n        >>> g.get_shortest_path(0, 3)\n        0\n        >>> g.get_shortest_path(0, 4)\n        Traceback (most recent call last):\n            ...\n        ValueError: No path from start_vertex to finish_vertex.\n        >>> g.get_shortest_path(4, 10)\n        2\n        >>> g.get_shortest_path(4, 8)\n        2\n        >>> g.get_shortest_path(0, 1)\n        0\n        >>> g.get_shortest_path(1, 0)\n        Traceback (most recent call last):\n            ...\n        ValueError: No path from start_vertex to finish_vertex.\n        \"\"\"\n        queue = deque([start_vertex])\n        distances: list[int | None] = [None] * self.size\n        distances[start_vertex] = 0\n\n        while queue:\n            current_vertex = queue.popleft()\n            current_distance = distances[current_vertex]\n            if current_distance is None:\n                continue\n\n            for edge in self[current_vertex]:\n                new_distance = current_distance + edge.weight\n                dest_vertex_distance = distances[edge.destination_vertex]\n                if (\n                    isinstance(dest_vertex_distance, int)\n                    and new_distance >= dest_vertex_distance\n                ):\n                    continue\n                distances[edge.destination_vertex] = new_distance\n                if edge.weight == 0:\n                    queue.appendleft(edge.destination_vertex)\n                else:\n                    queue.append(edge.destination_vertex)\n\n        if distances[finish_vertex] is None:\n            raise ValueError(\"No path from start_vertex to finish_vertex.\")\n\n        return distances[finish_vertex]",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from __future__ import annotations\nfrom collections.abc import Iterator\nfrom collections import deque\nfrom dataclasses import dataclass\nimport pytest\nfrom source_module import AdjacencyList, Edge\n\ndef test_adjacency_list_initialization():\n    \"\"\"Test the initialization of AdjacencyList.\"\"\"\n    size = 5\n    g = AdjacencyList(size)\n    assert g.size == size\n    # Check if the internal graph structure is initialized correctly (list of empty lists)\n    assert len(g._graph) == size\n    assert all(not adj_list for adj_list in g._graph)\n\ndef test_adjacency_list_getitem(tmp_path):\n    \"\"\"Test accessing adjacent edges using __getitem__.\"\"\"\n    size = 3\n    g = AdjacencyList(size)\n    \n    # Add an edge from 0 to 1\n    g.add_edge(0, 1, 0)\n    # Add an edge from 0 to 2\n    g.add_edge(0, 2, 1)\n    \n    # Test accessing vertex 0\n    edges_from_0 = list(g[0])\n    assert len(edges_from_0) == 2\n    \n    # Check if the returned edges match expectations\n    expected_edges_0 = {Edge(destination_vertex=1, weight=0), Edge(destination_vertex=2, weight=1)}\n    actual_edges_0 = {Edge(e.destination_vertex, e.weight) for e in edges_from_0}\n    \n    assert actual_edges_0 == expected_edges_0\n\n    # Test accessing a vertex with no outgoing edges\n    g.add_edge(1, 0, 0)\n    edges_from_1 = list(g[1])\n    assert len(edges_from_1) == 1\n    assert edges_from_1[0].destination_vertex == 0\n    assert edges_from_1[0].weight == 0\n\n\ndef test_add_edge_valid_cases():\n    \"\"\"Test adding edges with valid weights (0 or 1) and valid vertex indices.\"\"\"\n    size = 5\n    g = AdjacencyList(size)\n    \n    # Test case 1: Basic edge\n    g.add_edge(0, 1, 0)\n    assert len(g._graph[0]) == 1\n    assert g._graph[0][0].destination_vertex == 1\n    assert g._graph[0][0].weight == 0\n\n    # Test case 2: Another edge from the same vertex\n    g.add_edge(0, 2, 1)\n    assert len(g._graph[0]) == 2\n    assert g._graph[0][1].destination_vertex == 2\n    assert g._graph[0][1].weight == 1\n\n    # Test case 3: Edge with weight 1\n    g.add_edge(3, 4, 1)\n    assert len(g._graph[3]) == 1\n    assert g._graph[3][0].destination_vertex == 4\n    assert g._graph[3][0].weight == 1\n\n    # Test case 4: Self-loop (valid)\n    g.add_edge(2, 2, 0)\n    assert len(g._graph[2]) == 1\n    assert g._graph[2][0].destination_vertex == 2\n    assert g._graph[2][0].weight == 0\n\ndef test_add_edge_invalid_weight():\n    \"\"\"Test that adding an edge with a weight other than 0 or 1 raises ValueError.\"\"\"\n    g = AdjacencyList(3)\n    \n    with pytest.raises(ValueError, match=\"Edge weight must be either 0 or 1.\"):\n        g.add_edge(0, 1, 2)\n        \n    with pytest.raises(ValueError, match=\"Edge weight must be either 0 or 1.\"):\n        g.add_edge(1, 2, -1)\n\ndef test_add_edge_invalid_vertex_index_too_high():\n    \"\"\"Test that adding an edge with an index out of bounds (too high) raises ValueError.\"\"\"\n    size = 3\n    g = AdjacencyList(size)\n    \n    with pytest.raises(ValueError, match=\"Vertex indexes must be in \\[0; size\\).\"):\n        g.add_edge(0, 3, 0) # Index 3 is out of bounds for size 3 (valid indices are 0, 1,",
+          "raw_output": "```python\nimport pytest\nfrom source_module import AdjacencyList, Edge\n\ndef test_adjacency_list_initialization():\n    \"\"\"Test the initialization of AdjacencyList.\"\"\"\n    size = 5\n    g = AdjacencyList(size)\n    assert g.size == size\n    # Check if the internal graph structure is initialized correctly (list of empty lists)\n    assert len(g._graph) == size\n    assert all(not adj_list for adj_list in g._graph)\n\ndef test_adjacency_list_getitem(tmp_path):\n    \"\"\"Test accessing adjacent edges using __getitem__.\"\"\"\n    size = 3\n    g = AdjacencyList(size)\n    \n    # Add an edge from 0 to 1\n    g.add_edge(0, 1, 0)\n    # Add an edge from 0 to 2\n    g.add_edge(0, 2, 1)\n    \n    # Test accessing vertex 0\n    edges_from_0 = list(g[0])\n    assert len(edges_from_0) == 2\n    \n    # Check if the returned edges match expectations\n    expected_edges_0 = {Edge(destination_vertex=1, weight=0), Edge(destination_vertex=2, weight=1)}\n    actual_edges_0 = {Edge(e.destination_vertex, e.weight) for e in edges_from_0}\n    \n    assert actual_edges_0 == expected_edges_0\n\n    # Test accessing a vertex with no outgoing edges\n    g.add_edge(1, 0, 0)\n    edges_from_1 = list(g[1])\n    assert len(edges_from_1) == 1\n    assert edges_from_1[0].destination_vertex == 0\n    assert edges_from_1[0].weight == 0\n\n\ndef test_add_edge_valid_cases():\n    \"\"\"Test adding edges with valid weights (0 or 1) and valid vertex indices.\"\"\"\n    size = 5\n    g = AdjacencyList(size)\n    \n    # Test case 1: Basic edge\n    g.add_edge(0, 1, 0)\n    assert len(g._graph[0]) == 1\n    assert g._graph[0][0].destination_vertex == 1\n    assert g._graph[0][0].weight == 0\n\n    # Test case 2: Another edge from the same vertex\n    g.add_edge(0, 2, 1)\n    assert len(g._graph[0]) == 2\n    assert g._graph[0][1].destination_vertex == 2\n    assert g._graph[0][1].weight == 1\n\n    # Test case 3: Edge with weight 1\n    g.add_edge(3, 4, 1)\n    assert len(g._graph[3]) == 1\n    assert g._graph[3][0].destination_vertex == 4\n    assert g._graph[3][0].weight == 1\n\n    # Test case 4: Self-loop (valid)\n    g.add_edge(2, 2, 0)\n    assert len(g._graph[2]) == 1\n    assert g._graph[2][0].destination_vertex == 2\n    assert g._graph[2][0].weight == 0\n\ndef test_add_edge_invalid_weight():\n    \"\"\"Test that adding an edge with a weight other than 0 or 1 raises ValueError.\"\"\"\n    g = AdjacencyList(3)\n    \n    with pytest.raises(ValueError, match=\"Edge weight must be either 0 or 1.\"):\n        g.add_edge(0, 1, 2)\n        \n    with pytest.raises(ValueError, match=\"Edge weight must be either 0 or 1.\"):\n        g.add_edge(1, 2, -1)\n\ndef test_add_edge_invalid_vertex_index_too_high():\n    \"\"\"Test that adding an edge with an index out of bounds (too high) raises ValueError.\"\"\"\n    size = 3\n    g = AdjacencyList(size)\n    \n    with pytest.raises(ValueError, match=\"Vertex indexes must be in \\[0; size\\).\"):\n        g.add_edge(0, 3, 0) # Index 3 is out of bounds for size 3 (valid indices are 0, 1,",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 4,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_adjacency_list_initialization",
+              "test_add_edge_valid_cases",
+              "test_add_edge_invalid_weight",
+              "test_add_edge_invalid_vertex_index_too_high"
+            ],
+            "failed_test_names": [
+              "test_adjacency_list_getitem"
+            ],
+            "line_coverage": 54.55,
+            "branch_coverage": 25.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpgl_o748y\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_adjacency_list_initialization PASSED             [ 20%]\ntest_generated.py::test_adjacency_list_getitem FAILED                    [ 40%]\ntest_generated.py::test_add_edge_valid_cases PASSED                      [ 60%]\ntest_generated.py::test_add_edge_invalid_weight PASSED                   [ 80%]\ntest_generated.py::test_add_edge_invalid_vertex_index_too_high PASSED    [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpgl_o748y/test_generated.py:32: TypeError: unhashable type: 'Edge'\n=============================== warnings summary ====",
+            "assertion_errors": "",
+            "missing_lines": [
+              104,
+              105,
+              106,
+              108,
+              109,
+              110,
+              111,
+              112,
+              114,
+              115,
+              116,
+              117,
+              121,
+              122,
+              123,
+              124,
+              126,
+              128,
+              129,
+              131
+            ],
+            "missing_branches": [
+              "108->109",
+              "108->128",
+              "111->112",
+              "111->114",
+              "114->108",
+              "114->115",
+              "117->121",
+              "117->122",
+              "123->124",
+              "123->126",
+              "128->129",
+              "128->131"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 26.47,
+            "killed": 9,
+            "survived": 25,
+            "timeout": 0,
+            "total_mutants": 34
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from __future__ import annotations\nfrom collections.abc import Iterator\nfrom collections import deque\nfrom dataclasses import dataclass\nimport pytest\nfrom source_module import AdjacencyList, Edge\n\ndef test_adjacency_list_initialization():\n    \"\"\"Test the initialization of AdjacencyList.\"\"\"\n    size = 5\n    g = AdjacencyList(size)\n    assert g.size == size\n    # Check if the internal graph structure is initialized correctly (list of empty lists)\n    assert len(g._graph) == size\n    assert all(not adj_list for adj_list in g._graph)\n\ndef test_adjacency_list_getitem(tmp_path):\n    \"\"\"Test accessing adjacent edges using __getitem__.\"\"\"\n    size = 3\n    g = AdjacencyList(size)\n    \n    # Add an edge from 0 to 1\n    g.add_edge(0, 1, 0)\n    # Add an edge from 0 to 2\n    g.add_edge(0, 2, 1)\n    \n    # Test accessing vertex 0\n    edges_from_0 = list(g[0])\n    assert len(edges_from_0) == 2\n    \n    # Check if the returned edges match expectations\n    expected_edges_0 = {Edge(destination_vertex=1, weight=0), Edge(destination_vertex=2, weight=1)}\n    actual_edges_0 = {Edge(e.destination_vertex, e.weight) for e in edges_from_0}\n    \n    assert actual_edges_0 == expected_edges_0\n\n    # Test accessing a vertex with no outgoing edges\n    g.add_edge(1, 0, 0)\n    edges_from_1 = list(g[1])\n    assert len(edges_from_1) == 1\n    assert edges_from_1[0].destination_vertex == 0\n    assert edges_from_1[0].weight == 0\n\n\ndef test_add_edge_valid_cases():\n    \"\"\"Test adding edges with valid weights (0 or 1) and valid vertex indices.\"\"\"\n    size = 5\n    g = AdjacencyList(size)\n    \n    # Test case 1: Basic edge\n    g.add_edge(0, 1, 0)\n    assert len(g._graph[0]) == 1\n    assert g._graph[0][0].destination_vertex == 1\n    assert g._graph[0][0].weight == 0\n\n    # Test case 2: Another edge from the same vertex\n    g.add_edge(0, 2, 1)\n    assert len(g._graph[0]) == 2\n    assert g._graph[0][1].destination_vertex == 2\n    assert g._graph[0][1].weight == 1\n\n    # Test case 3: Edge with weight 1\n    g.add_edge(3, 4, 1)\n    assert len(g._graph[3]) == 1\n    assert g._graph[3][0].destination_vertex == 4\n    assert g._graph[3][0].weight == 1\n\n    # Test case 4: Self-loop (valid)\n    g.add_edge(2, 2, 0)\n    assert len(g._graph[2]) == 1\n    assert g._graph[2][0].destination_vertex == 2\n    assert g._graph[2][0].weight == 0\n\ndef test_add_edge_invalid_weight():\n    \"\"\"Test that adding an edge with a weight other than 0 or 1 raises ValueError.\"\"\"\n    g = AdjacencyList(3)\n    \n    with pytest.raises(ValueError, match=\"Edge weight must be either 0 or 1.\"):\n        g.add_edge(0, 1, 2)\n        \n    with pytest.raises(ValueError, match=\"Edge weight must be either 0 or 1.\"):\n        g.add_edge(1, 2, -1)\n\ndef test_add_edge_invalid_vertex_index_too_high():\n    \"\"\"Test that adding an edge with an index out of bounds (too high) raises ValueError.\"\"\"\n    size = 3\n    g = AdjacencyList(size)\n    \n    with pytest.raises(ValueError, match=\"Vertex indexes must be in \\[0; size\\).\"):\n        g.add_edge(0, 3, 0) # Index 3 is out of bounds for size 3 (valid indices are 0, 1,\n\n# --- New tests from Iteration 2 ---\nfrom __future__ import annotations\nfrom collections.abc import Iterator\nfrom collections import deque\nfrom dataclasses import dataclass\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import AdjacencyList, Edge\n\ndef test_add_edge_edge_type_hashability():\n    \"\"\"\n    FIX: The previous test failed with TypeError: unhashable type: 'Edge' when trying to use Edge in a set or dictionary context.\n    This test ensures that Edge objects are handled correctly when added to the adjacency list structure,\n    which is implicitly tested by add_edge, but we explicitly check the structure creation.\n    \"\"\"\n    g = AdjacencyList(1)\n    g.add_edge(0, 0, 0)\n    # Check if the edge was added correctly\n    assert len(g[0]) == 1\n    assert g[0][0].destination_vertex == 0\n    assert g[0][0].weight == 0\n\ndef test_get_shortest_path_path_with_zero_weight():\n    \"\"\"\n    Test case to ensure shortest path calculation correctly handles zero-weight edges,\n    which should prioritize the deque's appendleft behavior.\n    \"\"\"\n    # Setup a simple graph: 0 --(0)--> 1 --(0)--> 2\n    g = AdjacencyList(3)\n    g.add_edge(0, 1, 0)\n    g.add_edge(1, 2, 0)\n\n    # Expected shortest path from 0 to 2 is 0 (0 -> 1 -> 2)\n    assert g.get_shortest_path(0, 2) == 0\n\ndef test_get_shortest_path_path_with_one_weight():\n    \"\"\"\n    Test case to ensure shortest path calculation correctly handles one-weight edges.\n    \"\"\"\n    # Setup a simple graph: 0 --(1)--> 1 --(1)--> 2\n    g = AdjacencyList(3)\n    g.add_edge(0, 1, 1)\n    g.add_edge(1, 2, 1)\n\n    # Expected shortest path from 0 to 2 is 2 (1 + 1)\n    assert g.get_shortest_path(0, 2) == 2\n\ndef test_get_shortest_path_direct_edge_weight_one():\n    \"\"\"\n    Test case for a direct edge with weight 1.\n    \"\"\"\n    g = AdjacencyList(2)\n    g.add_edge(0, 1, 1)\n    assert g.get_shortest_path(0, 1) == 1\n\ndef test_get_shortest_path_direct_edge_weight_zero():\n    \"\"\"\n    Test case for a direct edge with weight 0.\n    \"\"\"\n    g = AdjacencyList(2)\n    g.add_edge(0, 1, 0)\n    assert g.get_shortest_path(0, 1) == 0\n\ndef test_get_shortest_path_no_path_exists():\n    \"\"\"\n    Test case to ensure ValueError is raised when no path exists between vertices.\n    This covers the case where the graph is disconnected.\n    \"\"\"\n    g = AdjacencyList(3)\n    g.add_edge(0, 1, 0)\n    # Vertex 2 is isolated\n\n    with pytest.raises(ValueError, match=\"No path from start_vertex to finish_vertex.\"):\n        g.get_shortest_path(0, 2)\n\ndef test_get_shortest_path_complex_case_from_docs():\n    \"\"\"\n    Test case replicating the complex scenario from the docstring to ensure correctness\n    and coverage of multiple edges and pathfinding logic.\n    \"\"\"\n    # Setup graph based on docstring example (11 vertices)\n    g = AdjacencyList(11)\n    g.add_edge(0, 1, 0)\n    g.add_edge(0, 3, 1)\n    g.add_edge(1, 2, 0)\n    g.add_edge(2, 3, 0)\n    g.add_edge(4, 2, 1)\n    g.add_edge(4, 5, 1)\n    g.add_edge(4, 6, 1)\n    g.add_edge(5, 9, 0)\n    g.add_edge(6, 7, 1)",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import AdjacencyList, Edge\n\ndef test_add_edge_edge_type_hashability():\n    \"\"\"\n    FIX: The previous test failed with TypeError: unhashable type: 'Edge' when trying to use Edge in a set or dictionary context.\n    This test ensures that Edge objects are handled correctly when added to the adjacency list structure,\n    which is implicitly tested by add_edge, but we explicitly check the structure creation.\n    \"\"\"\n    g = AdjacencyList(1)\n    g.add_edge(0, 0, 0)\n    # Check if the edge was added correctly\n    assert len(g[0]) == 1\n    assert g[0][0].destination_vertex == 0\n    assert g[0][0].weight == 0\n\ndef test_get_shortest_path_path_with_zero_weight():\n    \"\"\"\n    Test case to ensure shortest path calculation correctly handles zero-weight edges,\n    which should prioritize the deque's appendleft behavior.\n    \"\"\"\n    # Setup a simple graph: 0 --(0)--> 1 --(0)--> 2\n    g = AdjacencyList(3)\n    g.add_edge(0, 1, 0)\n    g.add_edge(1, 2, 0)\n\n    # Expected shortest path from 0 to 2 is 0 (0 -> 1 -> 2)\n    assert g.get_shortest_path(0, 2) == 0\n\ndef test_get_shortest_path_path_with_one_weight():\n    \"\"\"\n    Test case to ensure shortest path calculation correctly handles one-weight edges.\n    \"\"\"\n    # Setup a simple graph: 0 --(1)--> 1 --(1)--> 2\n    g = AdjacencyList(3)\n    g.add_edge(0, 1, 1)\n    g.add_edge(1, 2, 1)\n\n    # Expected shortest path from 0 to 2 is 2 (1 + 1)\n    assert g.get_shortest_path(0, 2) == 2\n\ndef test_get_shortest_path_direct_edge_weight_one():\n    \"\"\"\n    Test case for a direct edge with weight 1.\n    \"\"\"\n    g = AdjacencyList(2)\n    g.add_edge(0, 1, 1)\n    assert g.get_shortest_path(0, 1) == 1\n\ndef test_get_shortest_path_direct_edge_weight_zero():\n    \"\"\"\n    Test case for a direct edge with weight 0.\n    \"\"\"\n    g = AdjacencyList(2)\n    g.add_edge(0, 1, 0)\n    assert g.get_shortest_path(0, 1) == 0\n\ndef test_get_shortest_path_no_path_exists():\n    \"\"\"\n    Test case to ensure ValueError is raised when no path exists between vertices.\n    This covers the case where the graph is disconnected.\n    \"\"\"\n    g = AdjacencyList(3)\n    g.add_edge(0, 1, 0)\n    # Vertex 2 is isolated\n\n    with pytest.raises(ValueError, match=\"No path from start_vertex to finish_vertex.\"):\n        g.get_shortest_path(0, 2)\n\ndef test_get_shortest_path_complex_case_from_docs():\n    \"\"\"\n    Test case replicating the complex scenario from the docstring to ensure correctness\n    and coverage of multiple edges and pathfinding logic.\n    \"\"\"\n    # Setup graph based on docstring example (11 vertices)\n    g = AdjacencyList(11)\n    g.add_edge(0, 1, 0)\n    g.add_edge(0, 3, 1)\n    g.add_edge(1, 2, 0)\n    g.add_edge(2, 3, 0)\n    g.add_edge(4, 2, 1)\n    g.add_edge(4, 5, 1)\n    g.add_edge(4, 6, 1)\n    g.add_edge(5, 9, 0)\n    g.add_edge(6, 7, 1)\n    g.add_edge(7, 8",
+          "metrics": {
+            "tests_run": 12,
+            "tests_passed": 10,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_adjacency_list_initialization",
+              "test_add_edge_valid_cases",
+              "test_add_edge_invalid_weight",
+              "test_add_edge_invalid_vertex_index_too_high",
+              "test_get_shortest_path_path_with_zero_weight",
+              "test_get_shortest_path_path_with_one_weight",
+              "test_get_shortest_path_direct_edge_weight_one",
+              "test_get_shortest_path_direct_edge_weight_zero",
+              "test_get_shortest_path_no_path_exists",
+              "test_get_shortest_path_complex_case_from_docs"
+            ],
+            "failed_test_names": [
+              "test_adjacency_list_getitem",
+              "test_add_edge_edge_type_hashability"
+            ],
+            "line_coverage": 95.45,
+            "branch_coverage": 87.5,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp1ept0ml2\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 12 items\n\ntest_generated.py::test_adjacency_list_initialization PASSED             [  8%]\ntest_generated.py::test_adjacency_list_getitem FAILED                    [ 16%]\ntest_generated.py::test_add_edge_valid_cases PASSED                      [ 25%]\ntest_generated.py::test_add_edge_invalid_weight PASSED                   [ 33%]\ntest_generated.py::test_add_edge_invalid_vertex_index_too_high PASSED    [ 41%]\ntest_generated.py::test_add_edge_edge_type_hashability FAILED            [ 50%]\ntest_generated.py::test_get_shortest_path_path_with_zero_weight PASSED   [ 58%]\ntest_generated.py::test_get_shortest_path_path_w",
+            "assertion_errors": "",
+            "missing_lines": [
+              112,
+              121
+            ],
+            "missing_branches": [
+              "111->112",
+              "117->121"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 4,
+          "it1_pass_rate": 80.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 4,
+          "cur_pass_rate": 80.0,
+          "fixed_tests": 0,
+          "cov_it1": 54.55,
+          "cov_current": 54.55,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 4,
+          "it1_pass_rate": 80.0,
+          "cur_tests_generated": 12,
+          "cur_tests_passed": 10,
+          "cur_pass_rate": 83.33,
+          "fixed_tests": 6,
+          "cov_it1": 54.55,
+          "cov_current": 95.45,
+          "cov_improvement": 40.9
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from __future__ import annotations\nfrom collections.abc import Iterator\nfrom collections import deque\nfrom dataclasses import dataclass\nimport pytest\nfrom source_module import AdjacencyList, Edge\n\ndef test_adjacency_list_initialization():\n    \"\"\"Test that AdjacencyList initializes correctly with a given size.\"\"\"\n    size = 5\n    g = AdjacencyList(size)\n    assert g.size == size\n    # Check if the internal graph structure is initialized (list of empty lists)\n    assert len(g._graph) == size\n    assert all(not adj_list for adj_list in g._graph)\n\ndef test_adjacency_list_getitem(mocker):\n    \"\"\"Test the __getitem__ method to retrieve adjacent edges.\"\"\"\n    size = 3\n    g = AdjacencyList(size)\n    \n    # Add an edge from 0 to 1\n    g.add_edge(0, 1, 0)\n    \n    # Add an edge from 0 to 2\n    g.add_edge(0, 2, 1)\n    \n    # Add an edge from 1 to 0\n    g.add_edge(1, 0, 0)\n\n    # Test retrieval for vertex 0\n    edges_0 = list(g[0])\n    assert len(edges_0) == 2\n    assert any(edge.destination_vertex == 1 and edge.weight == 0 for edge in edges_0)\n    assert any(edge.destination_vertex == 2 and edge.weight == 1 for edge in edges_0)\n\n    # Test retrieval for vertex 1\n    edges_1 = list(g[1])\n    assert len(edges_1) == 1\n    assert edges_1[0].destination_vertex == 0\n    assert edges_1[0].weight == 0\n\n    # Test retrieval for vertex 2 (isolated)\n    edges_2 = list(g[2])\n    assert len(edges_2) == 0\n\ndef test_add_edge_valid_cases():\n    \"\"\"Test adding edges with valid weights (0 or 1) and valid vertex indices.\"\"\"\n    size = 4\n    g = AdjacencyList(size)\n\n    # Test case 1: Add edge with weight 0\n    g.add_edge(0, 1, 0)\n    assert len(g._graph[0]) == 1\n    assert g._graph[0][0].destination_vertex == 1\n    assert g._graph[0][0].weight == 0\n\n    # Test case 2: Add edge with weight 1\n    g.add_edge(0, 2, 1)\n    assert len(g._graph[0]) == 2\n    assert g._graph[0][1].destination_vertex == 2\n    assert g._graph[0][1].weight == 1\n\n    # Test case 3: Add edge from a different source\n    g.add_edge(1, 3, 1)\n    assert len(g._graph[1]) == 1\n    assert g._graph[1][0].destination_vertex == 3\n    assert g._graph[1][0].weight == 1\n\ndef test_add_edge_invalid_weight():\n    \"\"\"Test that ValueError is raised when edge weight is not 0 or 1.\"\"\"\n    g = AdjacencyList(3)\n    \n    with pytest.raises(ValueError, match=\"Edge weight must be either 0 or 1.\"):\n        g.add_edge(0, 1, 2)\n    \n    with pytest.raises(ValueError, match=\"Edge weight must be either 0 or 1.\"):\n        g.add_edge(1, 2, -1)\n\ndef test_add_edge_invalid_vertex_index_too_high():\n    \"\"\"Test that ValueError is raised when destination vertex index is out of bounds (too high).\"\"\"\n    size = 3\n    g = AdjacencyList(size)\n    \n    with pytest.raises(ValueError, match=\"Vertex indexes must be in \\[0; size\\).\"):\n        g.add_edge(0, 3, 1) # Index 3 is out of bounds for size 3 (valid indices 0, 1, 2)\n\ndef test_add_edge_invalid_vertex_index_negative():\n    \"\"\"Test that ValueError is raised when destination vertex index is negative.\"\"\"\n    size = 3\n    g = AdjacencyList(size)",
+          "raw_output": "```python\nimport pytest\nfrom source_module import AdjacencyList, Edge\n\ndef test_adjacency_list_initialization():\n    \"\"\"Test that AdjacencyList initializes correctly with a given size.\"\"\"\n    size = 5\n    g = AdjacencyList(size)\n    assert g.size == size\n    # Check if the internal graph structure is initialized (list of empty lists)\n    assert len(g._graph) == size\n    assert all(not adj_list for adj_list in g._graph)\n\ndef test_adjacency_list_getitem(mocker):\n    \"\"\"Test the __getitem__ method to retrieve adjacent edges.\"\"\"\n    size = 3\n    g = AdjacencyList(size)\n    \n    # Add an edge from 0 to 1\n    g.add_edge(0, 1, 0)\n    \n    # Add an edge from 0 to 2\n    g.add_edge(0, 2, 1)\n    \n    # Add an edge from 1 to 0\n    g.add_edge(1, 0, 0)\n\n    # Test retrieval for vertex 0\n    edges_0 = list(g[0])\n    assert len(edges_0) == 2\n    assert any(edge.destination_vertex == 1 and edge.weight == 0 for edge in edges_0)\n    assert any(edge.destination_vertex == 2 and edge.weight == 1 for edge in edges_0)\n\n    # Test retrieval for vertex 1\n    edges_1 = list(g[1])\n    assert len(edges_1) == 1\n    assert edges_1[0].destination_vertex == 0\n    assert edges_1[0].weight == 0\n\n    # Test retrieval for vertex 2 (isolated)\n    edges_2 = list(g[2])\n    assert len(edges_2) == 0\n\ndef test_add_edge_valid_cases():\n    \"\"\"Test adding edges with valid weights (0 or 1) and valid vertex indices.\"\"\"\n    size = 4\n    g = AdjacencyList(size)\n\n    # Test case 1: Add edge with weight 0\n    g.add_edge(0, 1, 0)\n    assert len(g._graph[0]) == 1\n    assert g._graph[0][0].destination_vertex == 1\n    assert g._graph[0][0].weight == 0\n\n    # Test case 2: Add edge with weight 1\n    g.add_edge(0, 2, 1)\n    assert len(g._graph[0]) == 2\n    assert g._graph[0][1].destination_vertex == 2\n    assert g._graph[0][1].weight == 1\n\n    # Test case 3: Add edge from a different source\n    g.add_edge(1, 3, 1)\n    assert len(g._graph[1]) == 1\n    assert g._graph[1][0].destination_vertex == 3\n    assert g._graph[1][0].weight == 1\n\ndef test_add_edge_invalid_weight():\n    \"\"\"Test that ValueError is raised when edge weight is not 0 or 1.\"\"\"\n    g = AdjacencyList(3)\n    \n    with pytest.raises(ValueError, match=\"Edge weight must be either 0 or 1.\"):\n        g.add_edge(0, 1, 2)\n    \n    with pytest.raises(ValueError, match=\"Edge weight must be either 0 or 1.\"):\n        g.add_edge(1, 2, -1)\n\ndef test_add_edge_invalid_vertex_index_too_high():\n    \"\"\"Test that ValueError is raised when destination vertex index is out of bounds (too high).\"\"\"\n    size = 3\n    g = AdjacencyList(size)\n    \n    with pytest.raises(ValueError, match=\"Vertex indexes must be in \\[0; size\\).\"):\n        g.add_edge(0, 3, 1) # Index 3 is out of bounds for size 3 (valid indices 0, 1, 2)\n\ndef test_add_edge_invalid_vertex_index_negative():\n    \"\"\"Test that ValueError is raised when destination vertex index is negative.\"\"\"\n    size = 3\n    g = AdjacencyList(size)\n    \n    with pytest.raises(ValueError, match=\"Vertex indexes must be in \\[0;",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 5,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_adjacency_list_initialization",
+              "test_add_edge_valid_cases",
+              "test_add_edge_invalid_weight",
+              "test_add_edge_invalid_vertex_index_too_high",
+              "test_add_edge_invalid_vertex_index_negative"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 52.27,
+            "branch_coverage": 25.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpedmaz8my\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_adjacency_list_initialization PASSED             [ 16%]\ntest_generated.py::test_adjacency_list_getitem ERROR                     [ 33%]\ntest_generated.py::test_add_edge_valid_cases PASSED                      [ 50%]\ntest_generated.py::test_add_edge_invalid_weight PASSED                   [ 66%]\ntest_generated.py::test_add_edge_invalid_vertex_index_too_high PASSED    [ 83%]\ntest_generated.py::test_add_edge_invalid_vertex_index_negative PASSED    [100%]\n\n==================================== ERRORS ====================================\n________________ ERROR at setup of test_adjacen",
+            "assertion_errors": "E       fixture 'mocker' not found",
+            "missing_lines": [
+              31,
+              104,
+              105,
+              106,
+              108,
+              109,
+              110,
+              111,
+              112,
+              114,
+              115,
+              116,
+              117,
+              121,
+              122,
+              123,
+              124,
+              126,
+              128,
+              129,
+              131
+            ],
+            "missing_branches": [
+              "108->109",
+              "108->128",
+              "111->112",
+              "111->114",
+              "114->108",
+              "114->115",
+              "117->121",
+              "117->122",
+              "123->124",
+              "123->126",
+              "128->129",
+              "128->131"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from __future__ import annotations\nfrom collections.abc import Iterator\nfrom collections import deque\nfrom dataclasses import dataclass\nimport pytest\nfrom source_module import AdjacencyList, Edge\n\ndef test_adjacency_list_initialization():\n    \"\"\"Test that AdjacencyList initializes correctly with a given size.\"\"\"\n    size = 5\n    g = AdjacencyList(size)\n    assert g.size == size\n    # Check if the internal graph structure is initialized (list of empty lists)\n    assert len(g._graph) == size\n    assert all(not adj_list for adj_list in g._graph)\n\ndef test_adjacency_list_getitem(mocker):\n    \"\"\"Test the __getitem__ method to retrieve adjacent edges.\"\"\"\n    size = 3\n    g = AdjacencyList(size)\n    \n    # Add an edge from 0 to 1\n    g.add_edge(0, 1, 0)\n    \n    # Add an edge from 0 to 2\n    g.add_edge(0, 2, 1)\n    \n    # Add an edge from 1 to 0\n    g.add_edge(1, 0, 0)\n\n    # Test retrieval for vertex 0\n    edges_0 = list(g[0])\n    assert len(edges_0) == 2\n    assert any(edge.destination_vertex == 1 and edge.weight == 0 for edge in edges_0)\n    assert any(edge.destination_vertex == 2 and edge.weight == 1 for edge in edges_0)\n\n    # Test retrieval for vertex 1\n    edges_1 = list(g[1])\n    assert len(edges_1) == 1\n    assert edges_1[0].destination_vertex == 0\n    assert edges_1[0].weight == 0\n\n    # Test retrieval for vertex 2 (isolated)\n    edges_2 = list(g[2])\n    assert len(edges_2) == 0\n\ndef test_add_edge_valid_cases():\n    \"\"\"Test adding edges with valid weights (0 or 1) and valid vertex indices.\"\"\"\n    size = 4\n    g = AdjacencyList(size)\n\n    # Test case 1: Add edge with weight 0\n    g.add_edge(0, 1, 0)\n    assert len(g._graph[0]) == 1\n    assert g._graph[0][0].destination_vertex == 1\n    assert g._graph[0][0].weight == 0\n\n    # Test case 2: Add edge with weight 1\n    g.add_edge(0, 2, 1)\n    assert len(g._graph[0]) == 2\n    assert g._graph[0][1].destination_vertex == 2\n    assert g._graph[0][1].weight == 1\n\n    # Test case 3: Add edge from a different source\n    g.add_edge(1, 3, 1)\n    assert len(g._graph[1]) == 1\n    assert g._graph[1][0].destination_vertex == 3\n    assert g._graph[1][0].weight == 1\n\ndef test_add_edge_invalid_weight():\n    \"\"\"Test that ValueError is raised when edge weight is not 0 or 1.\"\"\"\n    g = AdjacencyList(3)\n    \n    with pytest.raises(ValueError, match=\"Edge weight must be either 0 or 1.\"):\n        g.add_edge(0, 1, 2)\n    \n    with pytest.raises(ValueError, match=\"Edge weight must be either 0 or 1.\"):\n        g.add_edge(1, 2, -1)\n\ndef test_add_edge_invalid_vertex_index_too_high():\n    \"\"\"Test that ValueError is raised when destination vertex index is out of bounds (too high).\"\"\"\n    size = 3\n    g = AdjacencyList(size)\n    \n    with pytest.raises(ValueError, match=\"Vertex indexes must be in \\[0; size\\).\"):\n        g.add_edge(0, 3, 1) # Index 3 is out of bounds for size 3 (valid indices 0, 1, 2)\n\ndef test_add_edge_invalid_vertex_index_negative():\n    \"\"\"Test that ValueError is raised when destination vertex index is negative.\"\"\"\n    size = 3\n    g = AdjacencyList(size)\n\n# --- New tests from Iteration 2 ---\nfrom __future__ import annotations\nfrom collections.abc import Iterator\nfrom collections import deque\nfrom dataclasses import dataclass\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import AdjacencyList, Edge\n\ndef test_add_edge_valid_weights_and_indices():\n    \"\"\"Test adding edges with valid weights (0 or 1) and valid vertex indices.\"\"\"\n    # Test case derived from doctest: g = AdjacencyList(2), add(0, 1, 0), add(1, 0, 1)\n    g = AdjacencyList(2)\n    g.add_edge(0, 1, 0)\n    g.add_edge(1, 0, 1)\n    \n    # Check list(g[0]) -> [Edge(destination_vertex=1, weight=0)]\n    assert list(g[0]) == [Edge(destination_vertex=1, weight=0)]\n    # Check list(g[1]) -> [Edge(destination_vertex=0, weight=1)]\n    assert list(g[1]) == [Edge(destination_vertex=0, weight=1)]\n\ndef test_add_edge_invalid_weight_raises_value_error():\n    \"\"\"Test that adding an edge with a weight other than 0 or 1 raises ValueError.\"\"\"\n    g = AdjacencyList(5)\n    with pytest.raises(ValueError, match=\"Edge weight must be either 0 or 1.\"):\n        g.add_edge(0, 1, 2)\n\ndef test_add_edge_invalid_vertex_index_raises_value_error():\n    \"\"\"Test that adding an edge with an out-of-bounds vertex index raises ValueError.\"\"\"\n    g = AdjacencyList(3)  # Valid indices are 0, 1, 2\n    with pytest.raises(ValueError, match=\"Vertex indexes must be in \\[0; size\\).\"):\n        g.add_edge(0, 3, 1)\n    \n    with pytest.raises(ValueError, match=\"Vertex indexes must be in \\[0; size\\).\"):\n        g.add_edge(-1, 1, 0)\n\ndef test_get_shortest_path_simple_path_weight_zero():\n    \"\"\"Test a simple path where the shortest distance is 0 (only 0-weight edges).\"\"\"\n    # FIX: Test a path that should result in distance 0.\n    g = AdjacencyList(3)\n    g.add_edge(0, 1, 0)\n    g.add_edge(1, 2, 0)\n    \n    # Expected: shortest path from 0 to 2 is 0\n    assert g.get_shortest_path(0, 2) == 0\n\ndef test_get_shortest_path_simple_path_weight_one():\n    \"\"\"Test a simple path where the shortest distance is 1 (only 1-weight edges).\"\"\"\n    # FIX: Test a path that should result in distance 1.\n    g = AdjacencyList(3)\n    g.add_edge(0, 1, 1)\n    g.add_edge(1, 2, 0) # Total path 1 + 0 = 1\n    \n    # Expected: shortest path from 0 to 2 is 1\n    assert g.get_shortest_path(0, 2) == 1\n\ndef test_get_shortest_path_multiple_paths_chooses_shortest():\n    \"\"\"Test a scenario where multiple paths exist, ensuring the shortest path is chosen.\"\"\"\n    # FIX: Test a scenario with competing paths (0-weight vs 1-weight).\n    g = AdjacencyList(4)\n    g.add_edge(0, 1, 1) # Path 1: 0 -> 1 (cost 1)\n    g.add_edge(0, 2, 0) # Path 2: 0 -> 2 (cost 0)\n    g.add_edge(2, 3, 0) # Path 2 total: 0 -> 2 -> 3 (cost 0)\n    g.add_edge(1, 3, 1) # Path 1 total: 0 -> 1 -> 3 (cost 1 + 1 = 2)\n    \n    # Shortest path from 0 to 3 should be 0 (via 0->2->3)\n    assert g.get_shortest_path(0, 3) == 0",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import AdjacencyList, Edge\n\ndef test_add_edge_valid_weights_and_indices():\n    \"\"\"Test adding edges with valid weights (0 or 1) and valid vertex indices.\"\"\"\n    # Test case derived from doctest: g = AdjacencyList(2), add(0, 1, 0), add(1, 0, 1)\n    g = AdjacencyList(2)\n    g.add_edge(0, 1, 0)\n    g.add_edge(1, 0, 1)\n    \n    # Check list(g[0]) -> [Edge(destination_vertex=1, weight=0)]\n    assert list(g[0]) == [Edge(destination_vertex=1, weight=0)]\n    # Check list(g[1]) -> [Edge(destination_vertex=0, weight=1)]\n    assert list(g[1]) == [Edge(destination_vertex=0, weight=1)]\n\ndef test_add_edge_invalid_weight_raises_value_error():\n    \"\"\"Test that adding an edge with a weight other than 0 or 1 raises ValueError.\"\"\"\n    g = AdjacencyList(5)\n    with pytest.raises(ValueError, match=\"Edge weight must be either 0 or 1.\"):\n        g.add_edge(0, 1, 2)\n\ndef test_add_edge_invalid_vertex_index_raises_value_error():\n    \"\"\"Test that adding an edge with an out-of-bounds vertex index raises ValueError.\"\"\"\n    g = AdjacencyList(3)  # Valid indices are 0, 1, 2\n    with pytest.raises(ValueError, match=\"Vertex indexes must be in \\[0; size\\).\"):\n        g.add_edge(0, 3, 1)\n    \n    with pytest.raises(ValueError, match=\"Vertex indexes must be in \\[0; size\\).\"):\n        g.add_edge(-1, 1, 0)\n\ndef test_get_shortest_path_simple_path_weight_zero():\n    \"\"\"Test a simple path where the shortest distance is 0 (only 0-weight edges).\"\"\"\n    # FIX: Test a path that should result in distance 0.\n    g = AdjacencyList(3)\n    g.add_edge(0, 1, 0)\n    g.add_edge(1, 2, 0)\n    \n    # Expected: shortest path from 0 to 2 is 0\n    assert g.get_shortest_path(0, 2) == 0\n\ndef test_get_shortest_path_simple_path_weight_one():\n    \"\"\"Test a simple path where the shortest distance is 1 (only 1-weight edges).\"\"\"\n    # FIX: Test a path that should result in distance 1.\n    g = AdjacencyList(3)\n    g.add_edge(0, 1, 1)\n    g.add_edge(1, 2, 0) # Total path 1 + 0 = 1\n    \n    # Expected: shortest path from 0 to 2 is 1\n    assert g.get_shortest_path(0, 2) == 1\n\ndef test_get_shortest_path_multiple_paths_chooses_shortest():\n    \"\"\"Test a scenario where multiple paths exist, ensuring the shortest path is chosen.\"\"\"\n    # FIX: Test a scenario with competing paths (0-weight vs 1-weight).\n    g = AdjacencyList(4)\n    g.add_edge(0, 1, 1) # Path 1: 0 -> 1 (cost 1)\n    g.add_edge(0, 2, 0) # Path 2: 0 -> 2 (cost 0)\n    g.add_edge(2, 3, 0) # Path 2 total: 0 -> 2 -> 3 (cost 0)\n    g.add_edge(1, 3, 1) # Path 1 total: 0 -> 1 -> 3 (cost 1 + 1 = 2)\n    \n    # Shortest path from 0 to 3 should be 0 (via 0->2->3)\n    assert g.get_shortest_path(0, 3) == 0\n\ndef test_get_shortest_path_complex_graph_from",
+          "metrics": {
+            "tests_run": 11,
+            "tests_passed": 10,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_adjacency_list_initialization",
+              "test_add_edge_valid_cases",
+              "test_add_edge_invalid_weight",
+              "test_add_edge_invalid_vertex_index_too_high",
+              "test_add_edge_invalid_vertex_index_negative",
+              "test_add_edge_valid_weights_and_indices",
+              "test_add_edge_invalid_weight_raises_value_error",
+              "test_get_shortest_path_simple_path_weight_zero",
+              "test_get_shortest_path_simple_path_weight_one",
+              "test_get_shortest_path_multiple_paths_chooses_shortest"
+            ],
+            "failed_test_names": [
+              "test_add_edge_invalid_vertex_index_raises_value_error"
+            ],
+            "line_coverage": 95.45,
+            "branch_coverage": 87.5,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp40dy258p\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 12 items\n\ntest_generated.py::test_adjacency_list_initialization PASSED             [  8%]\ntest_generated.py::test_adjacency_list_getitem ERROR                     [ 16%]\ntest_generated.py::test_add_edge_valid_cases PASSED                      [ 25%]\ntest_generated.py::test_add_edge_invalid_weight PASSED                   [ 33%]\ntest_generated.py::test_add_edge_invalid_vertex_index_too_high PASSED    [ 41%]\ntest_generated.py::test_add_edge_invalid_vertex_index_negative PASSED    [ 50%]\ntest_generated.py::test_add_edge_valid_weights_and_indices PASSED        [ 58%]\ntest_generated.py::test_add_edge_invalid_weight_",
+            "assertion_errors": "E       fixture 'mocker' not found",
+            "missing_lines": [
+              112,
+              129
+            ],
+            "missing_branches": [
+              "111->112",
+              "128->129"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 52.27,
+          "cov_current": 52.27,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 11,
+          "cur_tests_passed": 10,
+          "cur_pass_rate": 90.91,
+          "fixed_tests": 5,
+          "cov_it1": 52.27,
+          "cov_current": 95.45,
+          "cov_improvement": 43.18
+        }
+      ]
+    }
+  }
+}

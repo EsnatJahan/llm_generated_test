@@ -1,0 +1,267 @@
+{
+  "code_id": "a2c5d0da-aef8-41d9-a9ed-41d1f63d88f4",
+  "source_code": "\"\"\"\nGiven two words word1 and word2, find the minimum number of steps required to\nmake word1 and word2 the same, where in each step you can delete one character\nin either string.\n\nFor example:\nInput: \"sea\", \"eat\"\nOutput: 2\nExplanation: You need one step to make \"sea\" to \"ea\" and another step to make \"eat\" to \"ea\".\n\nReference: https://leetcode.com/problems/delete-operation-for-two-strings/description/\n\"\"\"\n\ndef min_distance(word1, word2):\n    \"\"\"\n    Finds minimum distance by getting longest common subsequence\n\n    :type word1: str\n    :type word2: str\n    :rtype: int\n    \"\"\"\n    return len(word1) + len(word2) - 2 * lcs(word1, word2, len(word1), len(word2))\n\ndef lcs(word1, word2, i, j):\n    \"\"\"\n    The length of longest common subsequence among the two given strings word1 and word2\n    \"\"\"\n    if i == 0 or j == 0:\n        return 0\n    if word1[i - 1] == word2[j - 1]:\n        return 1 + lcs(word1, word2, i - 1, j - 1)\n    return max(lcs(word1, word2, i - 1, j), lcs(word1, word2, i, j - 1))\n\ndef min_distance_dp(word1, word2):\n    \"\"\"\n    Finds minimum distance in a dynamic programming manner\n    TC: O(length1*length2), SC: O(length1*length2)\n\n    :type word1: str\n    :type word2: str\n    :rtype: int\n    \"\"\"\n    length1, length2 = len(word1)+1, len(word2)+1\n    res = [[0 for _ in range(length2)] for _ in range(length1)]\n\n    if length1 == length2:\n        for i in range(1, length1):\n            res[i][0], res[0][i] = i, i\n    else:\n        for i in range(length1):\n            res[i][0] = i\n        for i in range(length2):\n            res[0][i] = i\n\n    for i in range(1, length1):\n        for j in range(1, length2):\n            if word1[i-1] == word2[j-1]:\n                res[i][j] = res[i-1][j-1]\n            else:\n                res[i][j] = min(res[i-1][j], res[i][j-1]) + 1\n\n    return res[len(word1)][len(word2)]",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import min_distance, lcs, min_distance_dp\n\ndef test_lcs_basic_case():\n    \"\"\"Test lcs with simple overlapping strings.\"\"\"\n    word1 = \"abcde\"\n    word2 = \"ace\"\n    # LCS is \"ace\", length 3\n    assert lcs(word1, word2, len(word1), len(word2)) == 3\n\ndef test_lcs_no_common_subsequence():\n    \"\"\"Test lcs when there is no common subsequence.\"\"\"\n    word1 = \"abc\"\n    word2 = \"def\"\n    # LCS is \"\", length 0\n    assert lcs(word1, word2, len(word1), len(word2)) == 0\n\ndef test_lcs_empty_string_word1():\n    \"\"\"Test lcs when word1 is empty.\"\"\"\n    word1 = \"\"\n    word2 = \"abc\"\n    # LCS is \"\", length 0\n    assert lcs(word1, word2, len(word1), len(word2)) == 0\n\ndef test_lcs_empty_string_word2():\n    \"\"\"Test lcs when word2 is empty.\"\"\"\n    word1 = \"abc\"\n    word2 = \"\"\n    # LCS is \"\", length 0\n    assert lcs(word1, word2, len(word1), len(word2)) == 0\n\ndef test_lcs_identical_strings():\n    \"\"\"Test lcs when strings are identical.\"\"\"\n    word1 = \"hello\"\n    word2 = \"hello\"\n    # LCS is \"hello\", length 5\n    assert lcs(word1, word2, len(word1), len(word2)) == 5\n\ndef test_lcs_substring_case():\n    \"\"\"Test lcs where one string is a subsequence of the other.\"\"\"\n    word1 = \"aebc\"\n    word2 = \"abc\"\n    # LCS is \"abc\", length 3\n    assert lcs(word1, word2, len(word1), len(word2)) == 3\n\ndef test_min_distance_example_case():\n    \"\"\"Test min_distance with the example provided in the docstring.\"\"\"\n    word1 = \"sea\"\n    word2 = \"eat\"\n    # LCS(\"sea\", \"eat\") is \"ea\", length 2\n    # Expected distance: len(word1) + len(word2) - 2 * LCS = 3 + 3 - 2 * 2 = 6 - 4 = 2\n    assert min_distance(word1, word2) == 2\n\ndef test_min_distance_no_common_subsequence():\n    \"\"\"Test min_distance when there is no common subsequence.\"\"\"\n    word1 = \"abc\"\n    word2 = \"xyz\"\n    # LCS is \"\", length 0\n    # Expected distance: 3 + 3 - 2 * 0 = 6\n    assert min_distance(word1, word2) == 6\n\ndef test_min_distance_identical_strings():\n    \"\"\"Test min_distance when strings are identical.\"\"\"\n    word1 = \"test\"\n    word2 = \"test\"\n    # LCS is \"test\", length 4\n    # Expected distance: 4 + 4 - 2 * 4 = 8 - 8 = 0\n    assert min_distance(word1, word2) == 0\n\ndef test_min_distance_one_is_substring_of_other():\n    \"\"\"Test min_distance where one word is a subsequence of the other.\"\"\"\n    word1 = \"apple\"\n    word2 = \"aple\"\n    # LCS is \"aple\", length 4\n    # Expected distance: 5 + 4 - 2 * 4 = 9 - 8 = 1\n    assert min_distance(word1, word2) == 1\n\ndef test_min_distance_different_lengths_partial_overlap():\n    \"\"\"Test min_distance with partial overlap.\"\"\"\n    word1 = \"aab\"\n    word2 = \"aba\"\n    # LCS is \"ab\" or \"aa\" (length 2)\n    # If LCS is \"ab\" (from word1[0], word1[1] matching word2[0], word2[2])\n    # Distance: 3 + 3 - 2 * 2 = 2\n    assert min_distance(word1, word2) == 2",
+          "raw_output": "```python\nimport pytest\nfrom source_module import min_distance, lcs, min_distance_dp\n\ndef test_lcs_basic_case():\n    \"\"\"Test lcs with simple overlapping strings.\"\"\"\n    word1 = \"abcde\"\n    word2 = \"ace\"\n    # LCS is \"ace\", length 3\n    assert lcs(word1, word2, len(word1), len(word2)) == 3\n\ndef test_lcs_no_common_subsequence():\n    \"\"\"Test lcs when there is no common subsequence.\"\"\"\n    word1 = \"abc\"\n    word2 = \"def\"\n    # LCS is \"\", length 0\n    assert lcs(word1, word2, len(word1), len(word2)) == 0\n\ndef test_lcs_empty_string_word1():\n    \"\"\"Test lcs when word1 is empty.\"\"\"\n    word1 = \"\"\n    word2 = \"abc\"\n    # LCS is \"\", length 0\n    assert lcs(word1, word2, len(word1), len(word2)) == 0\n\ndef test_lcs_empty_string_word2():\n    \"\"\"Test lcs when word2 is empty.\"\"\"\n    word1 = \"abc\"\n    word2 = \"\"\n    # LCS is \"\", length 0\n    assert lcs(word1, word2, len(word1), len(word2)) == 0\n\ndef test_lcs_identical_strings():\n    \"\"\"Test lcs when strings are identical.\"\"\"\n    word1 = \"hello\"\n    word2 = \"hello\"\n    # LCS is \"hello\", length 5\n    assert lcs(word1, word2, len(word1), len(word2)) == 5\n\ndef test_lcs_substring_case():\n    \"\"\"Test lcs where one string is a subsequence of the other.\"\"\"\n    word1 = \"aebc\"\n    word2 = \"abc\"\n    # LCS is \"abc\", length 3\n    assert lcs(word1, word2, len(word1), len(word2)) == 3\n\ndef test_min_distance_example_case():\n    \"\"\"Test min_distance with the example provided in the docstring.\"\"\"\n    word1 = \"sea\"\n    word2 = \"eat\"\n    # LCS(\"sea\", \"eat\") is \"ea\", length 2\n    # Expected distance: len(word1) + len(word2) - 2 * LCS = 3 + 3 - 2 * 2 = 6 - 4 = 2\n    assert min_distance(word1, word2) == 2\n\ndef test_min_distance_no_common_subsequence():\n    \"\"\"Test min_distance when there is no common subsequence.\"\"\"\n    word1 = \"abc\"\n    word2 = \"xyz\"\n    # LCS is \"\", length 0\n    # Expected distance: 3 + 3 - 2 * 0 = 6\n    assert min_distance(word1, word2) == 6\n\ndef test_min_distance_identical_strings():\n    \"\"\"Test min_distance when strings are identical.\"\"\"\n    word1 = \"test\"\n    word2 = \"test\"\n    # LCS is \"test\", length 4\n    # Expected distance: 4 + 4 - 2 * 4 = 8 - 8 = 0\n    assert min_distance(word1, word2) == 0\n\ndef test_min_distance_one_is_substring_of_other():\n    \"\"\"Test min_distance where one word is a subsequence of the other.\"\"\"\n    word1 = \"apple\"\n    word2 = \"aple\"\n    # LCS is \"aple\", length 4\n    # Expected distance: 5 + 4 - 2 * 4 = 9 - 8 = 1\n    assert min_distance(word1, word2) == 1\n\ndef test_min_distance_different_lengths_partial_overlap():\n    \"\"\"Test min_distance with partial overlap.\"\"\"\n    word1 = \"aab\"\n    word2 = \"aba\"\n    # LCS is \"ab\" or \"aa\" (length 2)\n    # If LCS is \"ab\" (from word1[0], word1[1] matching word2[0], word2[2])\n    # Distance: 3 + 3 - 2 * 2 = 2\n    assert min_distance(word1, word2) == 2\n\ndef test_min_distance_longer",
+          "metrics": {
+            "tests_run": 11,
+            "tests_passed": 11,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_lcs_basic_case",
+              "test_lcs_no_common_subsequence",
+              "test_lcs_empty_string_word1",
+              "test_lcs_empty_string_word2",
+              "test_lcs_identical_strings",
+              "test_lcs_substring_case",
+              "test_min_distance_example_case",
+              "test_min_distance_no_common_subsequence",
+              "test_min_distance_identical_strings",
+              "test_min_distance_one_is_substring_of_other",
+              "test_min_distance_different_lengths_partial_overlap"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 37.5,
+            "branch_coverage": 22.22,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpbnteatkd\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 11 items\n\ntest_generated.py::test_lcs_basic_case PASSED                            [  9%]\ntest_generated.py::test_lcs_no_common_subsequence PASSED                 [ 18%]\ntest_generated.py::test_lcs_empty_string_word1 PASSED                    [ 27%]\ntest_generated.py::test_lcs_empty_string_word2 PASSED                    [ 36%]\ntest_generated.py::test_lcs_identical_strings PASSED                     [ 45%]\ntest_generated.py::test_lcs_substring_case PASSED                        [ 54%]\ntest_generated.py::test_min_distance_example_case PASSED                 [ 63%]\ntest_generated.py::test_min_distance_no_common_s",
+            "assertion_errors": "",
+            "missing_lines": [
+              43,
+              44,
+              46,
+              47,
+              48,
+              50,
+              51,
+              52,
+              53,
+              55,
+              56,
+              57,
+              58,
+              60,
+              62
+            ],
+            "missing_branches": [
+              "46->47",
+              "46->50",
+              "47->48",
+              "47->55",
+              "50->51",
+              "50->52",
+              "52->53",
+              "52->55",
+              "55->56",
+              "55->62",
+              "56->55",
+              "56->57",
+              "57->58",
+              "57->60"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 41.67,
+            "killed": 25,
+            "survived": 35,
+            "timeout": 0,
+            "total_mutants": 60
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import min_distance, lcs, min_distance_dp\n\ndef test_lcs_basic_case():\n    \"\"\"Test lcs with simple overlapping strings.\"\"\"\n    word1 = \"abcde\"\n    word2 = \"ace\"\n    # LCS is \"ace\", length 3\n    assert lcs(word1, word2, len(word1), len(word2)) == 3\n\ndef test_lcs_no_common_subsequence():\n    \"\"\"Test lcs when there is no common subsequence.\"\"\"\n    word1 = \"abc\"\n    word2 = \"def\"\n    # LCS is \"\", length 0\n    assert lcs(word1, word2, len(word1), len(word2)) == 0\n\ndef test_lcs_empty_string_word1():\n    \"\"\"Test lcs when word1 is empty.\"\"\"\n    word1 = \"\"\n    word2 = \"abc\"\n    # LCS is \"\", length 0\n    assert lcs(word1, word2, len(word1), len(word2)) == 0\n\ndef test_lcs_empty_string_word2():\n    \"\"\"Test lcs when word2 is empty.\"\"\"\n    word1 = \"abc\"\n    word2 = \"\"\n    # LCS is \"\", length 0\n    assert lcs(word1, word2, len(word1), len(word2)) == 0\n\ndef test_lcs_identical_strings():\n    \"\"\"Test lcs when strings are identical.\"\"\"\n    word1 = \"hello\"\n    word2 = \"hello\"\n    # LCS is \"hello\", length 5\n    assert lcs(word1, word2, len(word1), len(word2)) == 5\n\ndef test_lcs_substring_case():\n    \"\"\"Test lcs where one string is a subsequence of the other.\"\"\"\n    word1 = \"aebc\"\n    word2 = \"abc\"\n    # LCS is \"abc\", length 3\n    assert lcs(word1, word2, len(word1), len(word2)) == 3\n\ndef test_min_distance_example_case():\n    \"\"\"Test min_distance with the example provided in the docstring.\"\"\"\n    word1 = \"sea\"\n    word2 = \"eat\"\n    # LCS(\"sea\", \"eat\") is \"ea\", length 2\n    # Expected distance: len(word1) + len(word2) - 2 * LCS = 3 + 3 - 2 * 2 = 6 - 4 = 2\n    assert min_distance(word1, word2) == 2\n\ndef test_min_distance_no_common_subsequence():\n    \"\"\"Test min_distance when there is no common subsequence.\"\"\"\n    word1 = \"abc\"\n    word2 = \"xyz\"\n    # LCS is \"\", length 0\n    # Expected distance: 3 + 3 - 2 * 0 = 6\n    assert min_distance(word1, word2) == 6\n\ndef test_min_distance_identical_strings():\n    \"\"\"Test min_distance when strings are identical.\"\"\"\n    word1 = \"test\"\n    word2 = \"test\"\n    # LCS is \"test\", length 4\n    # Expected distance: 4 + 4 - 2 * 4 = 8 - 8 = 0\n    assert min_distance(word1, word2) == 0\n\ndef test_min_distance_one_is_substring_of_other():\n    \"\"\"Test min_distance where one word is a subsequence of the other.\"\"\"\n    word1 = \"apple\"\n    word2 = \"aple\"\n    # LCS is \"aple\", length 4\n    # Expected distance: 5 + 4 - 2 * 4 = 9 - 8 = 1\n    assert min_distance(word1, word2) == 1\n\ndef test_min_distance_different_lengths_partial_overlap():\n    \"\"\"Test min_distance with partial overlap.\"\"\"\n    word1 = \"aab\"\n    word2 = \"aba\"\n    # LCS is \"ab\" or \"aa\" (length 2)\n    # If LCS is \"ab\" (from word1[0], word1[1] matching word2[0], word2[2])\n    # Distance: 3 + 3 - 2 * 2 = 2\n    assert min_distance(word1, word2) == 2\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import min_distance, lcs, min_distance_dp\n\ndef test_min_distance_example_case():\n    \"\"\"\n    Test the min_distance function with the example provided in the docstring: \"sea\", \"eat\" -> 2.\n    This tests the relationship between min_distance and lcs.\n    \"\"\"\n    # Expected: len(\"sea\") + len(\"eat\") - 2 * lcs(\"sea\", \"eat\")\n    # LCS(\"sea\", \"eat\") is \"ea\", length 2.\n    # Result: 3 + 3 - 2 * 2 = 6 - 4 = 2.\n    assert min_distance(\"sea\", \"eat\") == 2\n\ndef test_min_distance_simple_case():\n    \"\"\"\n    Test a simple case where one string is a subsequence of the other.\n    word1=\"abc\", word2=\"abcde\". LCS is 3.\n    Expected distance: 3 + 5 - 2 * 3 = 8 - 6 = 2. (Delete 'd', 'e' from word2)\n    \"\"\"\n    assert min_distance(\"abc\", \"abcde\") == 2\n\ndef test_min_distance_no_common_subsequence():\n    \"\"\"\n    Test case where there is no common subsequence. LCS should be 0.\n    word1=\"abc\", word2=\"xyz\".\n    Expected distance: 3 + 3 - 2 * 0 = 6.\n    \"\"\"\n    assert min_distance(\"abc\", \"xyz\") == 6\n\ndef test_min_distance_identical_strings():\n    \"\"\"\n    Test case where both strings are identical. LCS should be len(word1).\n    word1=\"abc\", word2=\"abc\".\n    Expected distance: 3 + 3 - 2 * 3 = 0.\n    \"\"\"\n    assert min_distance(\"abc\", \"abc\") == 0\n\ndef test_lcs_basic_case():\n    \"\"\"\n    Test the recursive lcs function with a standard case.\n    word1=\"abcde\", word2=\"ace\". LCS should be \"ace\", length 3.\n    \"\"\"\n    # i=5, j=3\n    # word1[4]='e', word2[2]='e'. Match. Returns 1 + lcs(4, 2)\n    # ... eventually returns 3\n    assert lcs(\"abcde\", \"ace\", 5, 3) == 3\n\ndef test_lcs_no_common_subsequence():\n    \"\"\"\n    Test the recursive lcs function when no common subsequence exists.\n    word1=\"abc\", word2=\"xyz\".\n    \"\"\"\n    assert lcs(\"abc\", \"xyz\", 3, 3) == 0\n\ndef test_lcs_empty_string_word1():\n    \"\"\"\n    Test the recursive lcs function when word1 is empty.\n    word1=\"\", word2=\"abc\". LCS should be 0.\n    \"\"\"\n    assert lcs(\"\", \"abc\", 0, 3) == 0\n\ndef test_lcs_empty_string_word2():\n    \"\"\"\n    Test the recursive lcs function when word2 is empty.\n    word1=\"abc\", word2=\"\". LCS should be 0.\n    \"\"\"\n    assert lcs(\"abc\", \"\", 3, 0) == 0\n\ndef test_lcs_identical_strings():\n    \"\"\"\n    Test the recursive lcs function when strings are identical.\n    word1=\"abc\", word2=\"abc\". LCS should be 3.\n    \"\"\"\n    assert lcs(\"abc\", \"abc\", 3, 3) == 3\n\ndef test_lcs_substring_case():\n    \"\"\"\n    Test the recursive lcs function with a case where one is a substring of the other.\n    word1=\"a\", word2=\"aba\". LCS should be 1.\n    \"\"\"\n    assert lcs(\"a\", \"aba\", 1, 3) == 1\n\ndef test_min_distance_dp_simple():\n    \"\"\"\n    Test min_distance_dp with simple, non-identical strings.\n    word1=\"a\", word2=\"b\". LCS=0. Distance = 1 + 1 - 0 = 2.\n    \"\"\"\n    assert min_distance_dp(\"a\", \"b\") == 2",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import min_distance, lcs, min_distance_dp\n\ndef test_min_distance_example_case():\n    \"\"\"\n    Test the min_distance function with the example provided in the docstring: \"sea\", \"eat\" -> 2.\n    This tests the relationship between min_distance and lcs.\n    \"\"\"\n    # Expected: len(\"sea\") + len(\"eat\") - 2 * lcs(\"sea\", \"eat\")\n    # LCS(\"sea\", \"eat\") is \"ea\", length 2.\n    # Result: 3 + 3 - 2 * 2 = 6 - 4 = 2.\n    assert min_distance(\"sea\", \"eat\") == 2\n\ndef test_min_distance_simple_case():\n    \"\"\"\n    Test a simple case where one string is a subsequence of the other.\n    word1=\"abc\", word2=\"abcde\". LCS is 3.\n    Expected distance: 3 + 5 - 2 * 3 = 8 - 6 = 2. (Delete 'd', 'e' from word2)\n    \"\"\"\n    assert min_distance(\"abc\", \"abcde\") == 2\n\ndef test_min_distance_no_common_subsequence():\n    \"\"\"\n    Test case where there is no common subsequence. LCS should be 0.\n    word1=\"abc\", word2=\"xyz\".\n    Expected distance: 3 + 3 - 2 * 0 = 6.\n    \"\"\"\n    assert min_distance(\"abc\", \"xyz\") == 6\n\ndef test_min_distance_identical_strings():\n    \"\"\"\n    Test case where both strings are identical. LCS should be len(word1).\n    word1=\"abc\", word2=\"abc\".\n    Expected distance: 3 + 3 - 2 * 3 = 0.\n    \"\"\"\n    assert min_distance(\"abc\", \"abc\") == 0\n\ndef test_lcs_basic_case():\n    \"\"\"\n    Test the recursive lcs function with a standard case.\n    word1=\"abcde\", word2=\"ace\". LCS should be \"ace\", length 3.\n    \"\"\"\n    # i=5, j=3\n    # word1[4]='e', word2[2]='e'. Match. Returns 1 + lcs(4, 2)\n    # ... eventually returns 3\n    assert lcs(\"abcde\", \"ace\", 5, 3) == 3\n\ndef test_lcs_no_common_subsequence():\n    \"\"\"\n    Test the recursive lcs function when no common subsequence exists.\n    word1=\"abc\", word2=\"xyz\".\n    \"\"\"\n    assert lcs(\"abc\", \"xyz\", 3, 3) == 0\n\ndef test_lcs_empty_string_word1():\n    \"\"\"\n    Test the recursive lcs function when word1 is empty.\n    word1=\"\", word2=\"abc\". LCS should be 0.\n    \"\"\"\n    assert lcs(\"\", \"abc\", 0, 3) == 0\n\ndef test_lcs_empty_string_word2():\n    \"\"\"\n    Test the recursive lcs function when word2 is empty.\n    word1=\"abc\", word2=\"\". LCS should be 0.\n    \"\"\"\n    assert lcs(\"abc\", \"\", 3, 0) == 0\n\ndef test_lcs_identical_strings():\n    \"\"\"\n    Test the recursive lcs function when strings are identical.\n    word1=\"abc\", word2=\"abc\". LCS should be 3.\n    \"\"\"\n    assert lcs(\"abc\", \"abc\", 3, 3) == 3\n\ndef test_lcs_substring_case():\n    \"\"\"\n    Test the recursive lcs function with a case where one is a substring of the other.\n    word1=\"a\", word2=\"aba\". LCS should be 1.\n    \"\"\"\n    assert lcs(\"a\", \"aba\", 1, 3) == 1\n\ndef test_min_distance_dp_simple():\n    \"\"\"\n    Test min_distance_dp with simple, non-identical strings.\n    word1=\"a\", word2=\"b\". LCS=0. Distance = 1 + 1 - 0 = 2.\n    \"\"\"\n    assert min_distance_dp(\"a\", \"b\") == 2\n\ndef test_min_distance_dp_identical():\n    \"\"\"\n    Test min_distance_dp with identical strings",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 13,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_lcs_basic_case",
+              "test_lcs_no_common_subsequence",
+              "test_lcs_empty_string_word1",
+              "test_lcs_empty_string_word2",
+              "test_lcs_identical_strings",
+              "test_lcs_substring_case",
+              "test_min_distance_example_case",
+              "test_min_distance_no_common_subsequence",
+              "test_min_distance_identical_strings",
+              "test_min_distance_one_is_substring_of_other",
+              "test_min_distance_different_lengths_partial_overlap",
+              "test_min_distance_simple_case",
+              "test_min_distance_dp_simple"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 79.17,
+            "branch_coverage": 66.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpv_51te3z\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_lcs_basic_case PASSED                            [  7%]\ntest_generated.py::test_lcs_no_common_subsequence PASSED                 [ 15%]\ntest_generated.py::test_lcs_empty_string_word1 PASSED                    [ 23%]\ntest_generated.py::test_lcs_empty_string_word2 PASSED                    [ 30%]\ntest_generated.py::test_lcs_identical_strings PASSED                     [ 38%]\ntest_generated.py::test_lcs_substring_case PASSED                        [ 46%]\ntest_generated.py::test_min_distance_example_case PASSED                 [ 53%]\ntest_generated.py::test_min_distance_no_common_s",
+            "assertion_errors": "",
+            "missing_lines": [
+              50,
+              51,
+              52,
+              53,
+              58
+            ],
+            "missing_branches": [
+              "46->50",
+              "50->51",
+              "50->52",
+              "52->53",
+              "52->55",
+              "57->58"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 78.33,
+            "killed": 47,
+            "survived": 13,
+            "timeout": 0,
+            "total_mutants": 60
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 11,
+          "it1_tests_passed": 11,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 11,
+          "cur_tests_passed": 11,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 37.5,
+          "cov_current": 37.5,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 11,
+          "it1_tests_passed": 11,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 13,
+          "cur_tests_passed": 13,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 2,
+          "cov_it1": 37.5,
+          "cov_current": 79.17,
+          "cov_improvement": 41.67
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import min_distance, lcs, min_distance_dp\n\ndef test_lcs_empty_strings():\n    \"\"\"Test LCS calculation with empty strings.\"\"\"\n    assert lcs(\"\", \"abc\", 0, 3) == 0\n    assert lcs(\"abc\", \"\", 3, 0) == 0\n    assert lcs(\"\", \"\", 0, 0) == 0\n\ndef test_lcs_identical_strings():\n    \"\"\"Test LCS calculation when strings are identical.\"\"\"\n    assert lcs(\"abc\", \"abc\", 3, 3) == 3\n\ndef test_lcs_no_common_characters():\n    \"\"\"Test LCS calculation when strings share no common characters.\"\"\"\n    assert lcs(\"abc\", \"def\", 3, 3) == 0\n\ndef test_lcs_standard_case_example():\n    \"\"\"Test LCS calculation with a standard case.\"\"\"\n    # word1=\"sea\", word2=\"eat\"\n    # LCS is \"ea\", length 2\n    assert lcs(\"sea\", \"eat\", 3, 3) == 2\n\ndef test_lcs_substring_case():\n    \"\"\"Test LCS calculation where one string is a subsequence of the other.\"\"\"\n    # word1=\"aebc\", word2=\"abc\"\n    # LCS is \"abc\", length 3\n    assert lcs(\"aebc\", \"abc\", 4, 3) == 3\n\ndef test_min_distance_lcs_example():\n    \"\"\"Test min_distance using the LCS formula with the example case.\"\"\"\n    # word1=\"sea\" (len 3), word2=\"eat\" (len 3). LCS(\"sea\", \"eat\") = 2 (\"ea\")\n    # Expected distance = 3 + 3 - 2 * 2 = 6 - 4 = 2\n    assert min_distance(\"sea\", \"eat\") == 2\n\ndef test_min_distance_lcs_different_lengths():\n    \"\"\"Test min_distance with different lengths and a known LCS.\"\"\"\n    # word1=\"abcde\" (len 5), word2=\"ace\" (len 3). LCS is \"ace\", length 3\n    # Expected distance = 5 + 3 - 2 * 3 = 8 - 6 = 2\n    assert min_distance(\"abcde\", \"ace\") == 2\n\ndef test_min_distance_lcs_no_common_chars():\n    \"\"\"Test min_distance when there are no common characters.\"\"\"\n    # word1=\"abc\", word2=\"xyz\". LCS is 0\n    # Expected distance = 3 + 3 - 2 * 0 = 6\n    assert min_distance(\"abc\", \"xyz\") == 6\n\ndef test_min_distance_lcs_identical_strings():\n    \"\"\"Test min_distance when strings are identical.\"\"\"\n    # word1=\"abc\", word2=\"abc\". LCS is 3\n    # Expected distance = 3 + 3 - 2 * 3 = 0\n    assert min_distance(\"abc\", \"abc\") == 0\n\ndef test_min_distance_dp_example():\n    \"\"\"Test min_distance_dp with the example case.\"\"\"\n    # word1=\"sea\", word2=\"eat\"\n    # Expected distance = 2\n    assert min_distance_dp(\"sea\", \"eat\") == 2\n\ndef test_min_distance_dp_different_lengths():\n    \"\"\"Test min_distance_dp with different lengths.\"\"\"\n    # word1=\"abcde\" (len 5), word2=\"ace\" (len 3). LCS is 3\n    # Expected distance = 5 + 3 - 2 * 3 = 2\n    assert min_distance_dp(\"abcde\", \"ace\") == 2\n\ndef test_min_distance_dp_no_common_chars():\n    \"\"\"Test min_distance_dp when there are no common characters.\"\"\"\n    # word1=\"abc\", word2=\"xyz\". LCS is 0\n    # Expected distance = 3 + 3 - 2 * 0 = 6\n    assert min_distance_dp(\"abc\", \"xyz\") == 6\n\ndef test_min_distance_dp_identical_strings():\n    \"\"\"Test min_distance_dp when strings are identical.\"\"\"\n    # word1=\"abc\", word2=\"abc\". LCS is 3\n    # Expected distance = 0\n    assert min_distance_dp(\"abc\", \"abc\") == 0",
+          "raw_output": "```python\nimport pytest\nfrom source_module import min_distance, lcs, min_distance_dp\n\ndef test_lcs_empty_strings():\n    \"\"\"Test LCS calculation with empty strings.\"\"\"\n    assert lcs(\"\", \"abc\", 0, 3) == 0\n    assert lcs(\"abc\", \"\", 3, 0) == 0\n    assert lcs(\"\", \"\", 0, 0) == 0\n\ndef test_lcs_identical_strings():\n    \"\"\"Test LCS calculation when strings are identical.\"\"\"\n    assert lcs(\"abc\", \"abc\", 3, 3) == 3\n\ndef test_lcs_no_common_characters():\n    \"\"\"Test LCS calculation when strings share no common characters.\"\"\"\n    assert lcs(\"abc\", \"def\", 3, 3) == 0\n\ndef test_lcs_standard_case_example():\n    \"\"\"Test LCS calculation with a standard case.\"\"\"\n    # word1=\"sea\", word2=\"eat\"\n    # LCS is \"ea\", length 2\n    assert lcs(\"sea\", \"eat\", 3, 3) == 2\n\ndef test_lcs_substring_case():\n    \"\"\"Test LCS calculation where one string is a subsequence of the other.\"\"\"\n    # word1=\"aebc\", word2=\"abc\"\n    # LCS is \"abc\", length 3\n    assert lcs(\"aebc\", \"abc\", 4, 3) == 3\n\ndef test_min_distance_lcs_example():\n    \"\"\"Test min_distance using the LCS formula with the example case.\"\"\"\n    # word1=\"sea\" (len 3), word2=\"eat\" (len 3). LCS(\"sea\", \"eat\") = 2 (\"ea\")\n    # Expected distance = 3 + 3 - 2 * 2 = 6 - 4 = 2\n    assert min_distance(\"sea\", \"eat\") == 2\n\ndef test_min_distance_lcs_different_lengths():\n    \"\"\"Test min_distance with different lengths and a known LCS.\"\"\"\n    # word1=\"abcde\" (len 5), word2=\"ace\" (len 3). LCS is \"ace\", length 3\n    # Expected distance = 5 + 3 - 2 * 3 = 8 - 6 = 2\n    assert min_distance(\"abcde\", \"ace\") == 2\n\ndef test_min_distance_lcs_no_common_chars():\n    \"\"\"Test min_distance when there are no common characters.\"\"\"\n    # word1=\"abc\", word2=\"xyz\". LCS is 0\n    # Expected distance = 3 + 3 - 2 * 0 = 6\n    assert min_distance(\"abc\", \"xyz\") == 6\n\ndef test_min_distance_lcs_identical_strings():\n    \"\"\"Test min_distance when strings are identical.\"\"\"\n    # word1=\"abc\", word2=\"abc\". LCS is 3\n    # Expected distance = 3 + 3 - 2 * 3 = 0\n    assert min_distance(\"abc\", \"abc\") == 0\n\ndef test_min_distance_dp_example():\n    \"\"\"Test min_distance_dp with the example case.\"\"\"\n    # word1=\"sea\", word2=\"eat\"\n    # Expected distance = 2\n    assert min_distance_dp(\"sea\", \"eat\") == 2\n\ndef test_min_distance_dp_different_lengths():\n    \"\"\"Test min_distance_dp with different lengths.\"\"\"\n    # word1=\"abcde\" (len 5), word2=\"ace\" (len 3). LCS is 3\n    # Expected distance = 5 + 3 - 2 * 3 = 2\n    assert min_distance_dp(\"abcde\", \"ace\") == 2\n\ndef test_min_distance_dp_no_common_chars():\n    \"\"\"Test min_distance_dp when there are no common characters.\"\"\"\n    # word1=\"abc\", word2=\"xyz\". LCS is 0\n    # Expected distance = 3 + 3 - 2 * 0 = 6\n    assert min_distance_dp(\"abc\", \"xyz\") == 6\n\ndef test_min_distance_dp_identical_strings():\n    \"\"\"Test min_distance_dp when strings are identical.\"\"\"\n    # word1=\"abc\", word2=\"abc\". LCS is 3\n    # Expected distance = 0\n    assert min_distance_dp(\"abc\", \"abc\") == 0\n\ndef test_min_distance_dp_one_",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 13,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_lcs_empty_strings",
+              "test_lcs_identical_strings",
+              "test_lcs_no_common_characters",
+              "test_lcs_standard_case_example",
+              "test_lcs_substring_case",
+              "test_min_distance_lcs_example",
+              "test_min_distance_lcs_different_lengths",
+              "test_min_distance_lcs_no_common_chars",
+              "test_min_distance_lcs_identical_strings",
+              "test_min_distance_dp_example",
+              "test_min_distance_dp_different_lengths",
+              "test_min_distance_dp_no_common_chars",
+              "test_min_distance_dp_identical_strings"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmphcycssau\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_lcs_empty_strings PASSED                         [  7%]\ntest_generated.py::test_lcs_identical_strings PASSED                     [ 15%]\ntest_generated.py::test_lcs_no_common_characters PASSED                  [ 23%]\ntest_generated.py::test_lcs_standard_case_example PASSED                 [ 30%]\ntest_generated.py::test_lcs_substring_case PASSED                        [ 38%]\ntest_generated.py::test_min_distance_lcs_example PASSED                  [ 46%]\ntest_generated.py::test_min_distance_lcs_different_lengths PASSED        [ 53%]\ntest_generated.py::test_min_distance_lcs_no_comm",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 96.67,
+            "killed": 58,
+            "survived": 2,
+            "timeout": 0,
+            "total_mutants": 60
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_early_stop_pad",
+          "generated_tests": "import pytest\nfrom source_module import min_distance, lcs, min_distance_dp\n\ndef test_lcs_empty_strings():\n    \"\"\"Test LCS calculation with empty strings.\"\"\"\n    assert lcs(\"\", \"abc\", 0, 3) == 0\n    assert lcs(\"abc\", \"\", 3, 0) == 0\n    assert lcs(\"\", \"\", 0, 0) == 0\n\ndef test_lcs_identical_strings():\n    \"\"\"Test LCS calculation when strings are identical.\"\"\"\n    assert lcs(\"abc\", \"abc\", 3, 3) == 3\n\ndef test_lcs_no_common_characters():\n    \"\"\"Test LCS calculation when strings share no common characters.\"\"\"\n    assert lcs(\"abc\", \"def\", 3, 3) == 0\n\ndef test_lcs_standard_case_example():\n    \"\"\"Test LCS calculation with a standard case.\"\"\"\n    # word1=\"sea\", word2=\"eat\"\n    # LCS is \"ea\", length 2\n    assert lcs(\"sea\", \"eat\", 3, 3) == 2\n\ndef test_lcs_substring_case():\n    \"\"\"Test LCS calculation where one string is a subsequence of the other.\"\"\"\n    # word1=\"aebc\", word2=\"abc\"\n    # LCS is \"abc\", length 3\n    assert lcs(\"aebc\", \"abc\", 4, 3) == 3\n\ndef test_min_distance_lcs_example():\n    \"\"\"Test min_distance using the LCS formula with the example case.\"\"\"\n    # word1=\"sea\" (len 3), word2=\"eat\" (len 3). LCS(\"sea\", \"eat\") = 2 (\"ea\")\n    # Expected distance = 3 + 3 - 2 * 2 = 6 - 4 = 2\n    assert min_distance(\"sea\", \"eat\") == 2\n\ndef test_min_distance_lcs_different_lengths():\n    \"\"\"Test min_distance with different lengths and a known LCS.\"\"\"\n    # word1=\"abcde\" (len 5), word2=\"ace\" (len 3). LCS is \"ace\", length 3\n    # Expected distance = 5 + 3 - 2 * 3 = 8 - 6 = 2\n    assert min_distance(\"abcde\", \"ace\") == 2\n\ndef test_min_distance_lcs_no_common_chars():\n    \"\"\"Test min_distance when there are no common characters.\"\"\"\n    # word1=\"abc\", word2=\"xyz\". LCS is 0\n    # Expected distance = 3 + 3 - 2 * 0 = 6\n    assert min_distance(\"abc\", \"xyz\") == 6\n\ndef test_min_distance_lcs_identical_strings():\n    \"\"\"Test min_distance when strings are identical.\"\"\"\n    # word1=\"abc\", word2=\"abc\". LCS is 3\n    # Expected distance = 3 + 3 - 2 * 3 = 0\n    assert min_distance(\"abc\", \"abc\") == 0\n\ndef test_min_distance_dp_example():\n    \"\"\"Test min_distance_dp with the example case.\"\"\"\n    # word1=\"sea\", word2=\"eat\"\n    # Expected distance = 2\n    assert min_distance_dp(\"sea\", \"eat\") == 2\n\ndef test_min_distance_dp_different_lengths():\n    \"\"\"Test min_distance_dp with different lengths.\"\"\"\n    # word1=\"abcde\" (len 5), word2=\"ace\" (len 3). LCS is 3\n    # Expected distance = 5 + 3 - 2 * 3 = 2\n    assert min_distance_dp(\"abcde\", \"ace\") == 2\n\ndef test_min_distance_dp_no_common_chars():\n    \"\"\"Test min_distance_dp when there are no common characters.\"\"\"\n    # word1=\"abc\", word2=\"xyz\". LCS is 0\n    # Expected distance = 3 + 3 - 2 * 0 = 6\n    assert min_distance_dp(\"abc\", \"xyz\") == 6\n\ndef test_min_distance_dp_identical_strings():\n    \"\"\"Test min_distance_dp when strings are identical.\"\"\"\n    # word1=\"abc\", word2=\"abc\". LCS is 3\n    # Expected distance = 0\n    assert min_distance_dp(\"abc\", \"abc\") == 0",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 13,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_lcs_empty_strings",
+              "test_lcs_identical_strings",
+              "test_lcs_no_common_characters",
+              "test_lcs_standard_case_example",
+              "test_lcs_substring_case",
+              "test_min_distance_lcs_example",
+              "test_min_distance_lcs_different_lengths",
+              "test_min_distance_lcs_no_common_chars",
+              "test_min_distance_lcs_identical_strings",
+              "test_min_distance_dp_example",
+              "test_min_distance_dp_different_lengths",
+              "test_min_distance_dp_no_common_chars",
+              "test_min_distance_dp_identical_strings"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmphcycssau\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_lcs_empty_strings PASSED                         [  7%]\ntest_generated.py::test_lcs_identical_strings PASSED                     [ 15%]\ntest_generated.py::test_lcs_no_common_characters PASSED                  [ 23%]\ntest_generated.py::test_lcs_standard_case_example PASSED                 [ 30%]\ntest_generated.py::test_lcs_substring_case PASSED                        [ 38%]\ntest_generated.py::test_min_distance_lcs_example PASSED                  [ 46%]\ntest_generated.py::test_min_distance_lcs_different_lengths PASSED        [ 53%]\ntest_generated.py::test_min_distance_lcs_no_comm",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 96.67,
+            "killed": 58,
+            "survived": 2,
+            "timeout": 0,
+            "total_mutants": 60
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 13,
+          "it1_tests_passed": 13,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 13,
+          "cur_tests_passed": 13,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

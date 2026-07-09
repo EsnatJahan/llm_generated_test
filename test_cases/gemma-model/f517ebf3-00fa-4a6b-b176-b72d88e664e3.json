@@ -1,0 +1,298 @@
+{
+  "code_id": "f517ebf3-00fa-4a6b-b176-b72d88e664e3",
+  "source_code": "\"\"\"Convert a positive Decimal Number to Any Other Representation\"\"\"\n\nfrom string import ascii_uppercase\n\nALPHABET_VALUES = {str(ord(c) - 55): c for c in ascii_uppercase}\n\n\ndef decimal_to_any(num: int, base: int) -> str:\n    \"\"\"\n    Convert a positive integer to another base as str.\n    >>> decimal_to_any(0, 2)\n    '0'\n    >>> decimal_to_any(5, 4)\n    '11'\n    >>> decimal_to_any(20, 3)\n    '202'\n    >>> decimal_to_any(58, 16)\n    '3A'\n    >>> decimal_to_any(243, 17)\n    'E5'\n    >>> decimal_to_any(34923, 36)\n    'QY3'\n    >>> decimal_to_any(10, 11)\n    'A'\n    >>> decimal_to_any(16, 16)\n    '10'\n    >>> decimal_to_any(36, 36)\n    '10'\n    >>> # negatives will error\n    >>> decimal_to_any(-45, 8)  # doctest: +ELLIPSIS\n    Traceback (most recent call last):\n        ...\n    ValueError: parameter must be positive int\n    >>> # floats will error\n    >>> decimal_to_any(34.4, 6) # doctest: +ELLIPSIS\n    Traceback (most recent call last):\n        ...\n    TypeError: int() can't convert non-string with explicit base\n    >>> # a float base will error\n    >>> decimal_to_any(5, 2.5) # doctest: +ELLIPSIS\n    Traceback (most recent call last):\n        ...\n    TypeError: 'float' object cannot be interpreted as an integer\n    >>> # a str base will error\n    >>> decimal_to_any(10, '16') # doctest: +ELLIPSIS\n    Traceback (most recent call last):\n        ...\n    TypeError: 'str' object cannot be interpreted as an integer\n    >>> # a base less than 2 will error\n    >>> decimal_to_any(7, 0) # doctest: +ELLIPSIS\n    Traceback (most recent call last):\n        ...\n    ValueError: base must be >= 2\n    >>> # a base greater than 36 will error\n    >>> decimal_to_any(34, 37) # doctest: +ELLIPSIS\n    Traceback (most recent call last):\n        ...\n    ValueError: base must be <= 36\n    \"\"\"\n    if isinstance(num, float):\n        raise TypeError(\"int() can't convert non-string with explicit base\")\n    if num < 0:\n        raise ValueError(\"parameter must be positive int\")\n    if isinstance(base, str):\n        raise TypeError(\"'str' object cannot be interpreted as an integer\")\n    if isinstance(base, float):\n        raise TypeError(\"'float' object cannot be interpreted as an integer\")\n    if base in (0, 1):\n        raise ValueError(\"base must be >= 2\")\n    if base > 36:\n        raise ValueError(\"base must be <= 36\")\n    new_value = \"\"\n    mod = 0\n    div = 0\n    while div != 1:\n        div, mod = divmod(num, base)\n        if base >= 11 and 9 < mod < 36:\n            actual_value = ALPHABET_VALUES[str(mod)]\n        else:\n            actual_value = str(mod)\n        new_value += actual_value\n        div = num // base\n        num = div\n        if div == 0:\n            return str(new_value[::-1])\n        elif div == 1:\n            new_value += str(div)\n            return str(new_value[::-1])\n\n    return new_value[::-1]",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import decimal_to_any\n\ndef test_decimal_to_any_zero_input():\n    \"\"\"Test conversion of 0 to base 2.\"\"\"\n    assert decimal_to_any(0, 2) == '0'\n\ndef test_decimal_to_any_small_base():\n    \"\"\"Test conversion of 5 to base 4.\"\"\"\n    assert decimal_to_any(5, 4) == '11'\n\ndef test_decimal_to_any_base_3():\n    \"\"\"Test conversion of 20 to base 3.\"\"\"\n    assert decimal_to_any(20, 3) == '202'\n\ndef test_decimal_to_any_base_16():\n    \"\"\"Test conversion of 58 to base 16 (uses letter representation).\"\"\"\n    assert decimal_to_any(58, 16) == '3A'\n\ndef test_decimal_to_any_base_17():\n    \"\"\"Test conversion of 243 to base 17 (uses letter representation).\"\"\"\n    assert decimal_to_any(243, 17) == 'E5'\n\ndef test_decimal_to_any_large_base():\n    \"\"\"Test conversion of 34923 to base 36 (uses letter representation).\"\"\"\n    assert decimal_to_any(34923, 36) == 'QY3'\n\ndef test_decimal_to_any_base_11():\n    \"\"\"Test conversion of 10 to base 11 (uses letter representation).\"\"\"\n    assert decimal_to_any(10, 11) == 'A'\n\ndef test_decimal_to_any_base_16_edge_case():\n    \"\"\"Test conversion of 16 to base 16.\"\"\"\n    assert decimal_to_any(16, 16) == '10'\n\ndef test_decimal_to_any_base_36_edge_case():\n    \"\"\"Test conversion of 36 to base 36.\"\"\"\n    assert decimal_to_any(36, 36) == '10'\n\ndef test_decimal_to_any_base_2_simple():\n    \"\"\"Test conversion of a simple number in base 2.\"\"\"\n    assert decimal_to_any(7, 2) == '111'\n\ndef test_decimal_to_any_base_36_max_value():\n    \"\"\"Test conversion of a number close to the max base value.\"\"\"\n    # 36^2 - 1 = 1295\n    assert decimal_to_any(1295, 36) == 'ZZ' # Z corresponds to 35\n\ndef test_decimal_to_any_base_36_boundary():\n    \"\"\"Test conversion of the maximum allowed input for base 36 (35).\"\"\"\n    assert decimal_to_any(35, 36) == 'Z'\n\ndef test_decimal_to_any_base_37_error():\n    \"\"\"Test that a base greater than 36 raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"base must be <= 36\"):\n        decimal_to_any(34, 37)\n\ndef test_decimal_to_any_base_zero_error():\n    \"\"\"Test that base 0 raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"base must be >= 2\"):\n        decimal_to_any(7, 0)\n\ndef test_decimal_to_any_base_one_error():\n    \"\"\"Test that base 1 raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"base must be >= 2\"):\n        decimal_to_any(7, 1)\n\ndef test_decimal_to_any_negative_input_error():\n    \"\"\"Test that negative input raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"parameter must be positive int\"):\n        decimal_to_any(-45, 8)\n\ndef test_decimal_to_any_float_input_error():\n    \"\"\"Test that float input raises a TypeError.\"\"\"\n    with pytest.raises(TypeError, match=\"int() can't convert non-string with explicit base\"):\n        decimal_to_any(34.4, 6)\n\ndef test_decimal_to_any_string_base_error():\n    \"\"\"Test that string base raises a TypeError.\"\"\"",
+          "raw_output": "```python\nimport pytest\nfrom source_module import decimal_to_any\n\ndef test_decimal_to_any_zero_input():\n    \"\"\"Test conversion of 0 to base 2.\"\"\"\n    assert decimal_to_any(0, 2) == '0'\n\ndef test_decimal_to_any_small_base():\n    \"\"\"Test conversion of 5 to base 4.\"\"\"\n    assert decimal_to_any(5, 4) == '11'\n\ndef test_decimal_to_any_base_3():\n    \"\"\"Test conversion of 20 to base 3.\"\"\"\n    assert decimal_to_any(20, 3) == '202'\n\ndef test_decimal_to_any_base_16():\n    \"\"\"Test conversion of 58 to base 16 (uses letter representation).\"\"\"\n    assert decimal_to_any(58, 16) == '3A'\n\ndef test_decimal_to_any_base_17():\n    \"\"\"Test conversion of 243 to base 17 (uses letter representation).\"\"\"\n    assert decimal_to_any(243, 17) == 'E5'\n\ndef test_decimal_to_any_large_base():\n    \"\"\"Test conversion of 34923 to base 36 (uses letter representation).\"\"\"\n    assert decimal_to_any(34923, 36) == 'QY3'\n\ndef test_decimal_to_any_base_11():\n    \"\"\"Test conversion of 10 to base 11 (uses letter representation).\"\"\"\n    assert decimal_to_any(10, 11) == 'A'\n\ndef test_decimal_to_any_base_16_edge_case():\n    \"\"\"Test conversion of 16 to base 16.\"\"\"\n    assert decimal_to_any(16, 16) == '10'\n\ndef test_decimal_to_any_base_36_edge_case():\n    \"\"\"Test conversion of 36 to base 36.\"\"\"\n    assert decimal_to_any(36, 36) == '10'\n\ndef test_decimal_to_any_base_2_simple():\n    \"\"\"Test conversion of a simple number in base 2.\"\"\"\n    assert decimal_to_any(7, 2) == '111'\n\ndef test_decimal_to_any_base_36_max_value():\n    \"\"\"Test conversion of a number close to the max base value.\"\"\"\n    # 36^2 - 1 = 1295\n    assert decimal_to_any(1295, 36) == 'ZZ' # Z corresponds to 35\n\ndef test_decimal_to_any_base_36_boundary():\n    \"\"\"Test conversion of the maximum allowed input for base 36 (35).\"\"\"\n    assert decimal_to_any(35, 36) == 'Z'\n\ndef test_decimal_to_any_base_37_error():\n    \"\"\"Test that a base greater than 36 raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"base must be <= 36\"):\n        decimal_to_any(34, 37)\n\ndef test_decimal_to_any_base_zero_error():\n    \"\"\"Test that base 0 raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"base must be >= 2\"):\n        decimal_to_any(7, 0)\n\ndef test_decimal_to_any_base_one_error():\n    \"\"\"Test that base 1 raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"base must be >= 2\"):\n        decimal_to_any(7, 1)\n\ndef test_decimal_to_any_negative_input_error():\n    \"\"\"Test that negative input raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"parameter must be positive int\"):\n        decimal_to_any(-45, 8)\n\ndef test_decimal_to_any_float_input_error():\n    \"\"\"Test that float input raises a TypeError.\"\"\"\n    with pytest.raises(TypeError, match=\"int() can't convert non-string with explicit base\"):\n        decimal_to_any(34.4, 6)\n\ndef test_decimal_to_any_string_base_error():\n    \"\"\"Test that string base raises a TypeError.\"\"\"\n    with",
+          "metrics": {
+            "tests_run": 18,
+            "tests_passed": 17,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_decimal_to_any_zero_input",
+              "test_decimal_to_any_small_base",
+              "test_decimal_to_any_base_3",
+              "test_decimal_to_any_base_16",
+              "test_decimal_to_any_base_17",
+              "test_decimal_to_any_large_base",
+              "test_decimal_to_any_base_11",
+              "test_decimal_to_any_base_16_edge_case",
+              "test_decimal_to_any_base_36_edge_case",
+              "test_decimal_to_any_base_2_simple",
+              "test_decimal_to_any_base_36_max_value",
+              "test_decimal_to_any_base_36_boundary",
+              "test_decimal_to_any_base_37_error",
+              "test_decimal_to_any_base_zero_error",
+              "test_decimal_to_any_base_one_error",
+              "test_decimal_to_any_negative_input_error",
+              "test_decimal_to_any_string_base_error"
+            ],
+            "failed_test_names": [
+              "test_decimal_to_any_float_input_error"
+            ],
+            "line_coverage": 90.62,
+            "branch_coverage": 85.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpe6cu33pu\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 18 items\n\ntest_generated.py::test_decimal_to_any_zero_input PASSED                 [  5%]\ntest_generated.py::test_decimal_to_any_small_base PASSED                 [ 11%]\ntest_generated.py::test_decimal_to_any_base_3 PASSED                     [ 16%]\ntest_generated.py::test_decimal_to_any_base_16 PASSED                    [ 22%]\ntest_generated.py::test_decimal_to_any_base_17 PASSED                    [ 27%]\ntest_generated.py::test_decimal_to_any_large_base PASSED                 [ 33%]\ntest_generated.py::test_decimal_to_any_base_11 PASSED                    [ 38%]\ntest_generated.py::test_decimal_to_any_base_16_e",
+            "assertion_errors": "",
+            "missing_lines": [
+              65,
+              67,
+              90
+            ],
+            "missing_branches": [
+              "64->65",
+              "66->67",
+              "75->90"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 64.71,
+            "killed": 33,
+            "survived": 14,
+            "timeout": 4,
+            "total_mutants": 51
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import decimal_to_any\n\ndef test_decimal_to_any_zero_input():\n    \"\"\"Test conversion of 0 to base 2.\"\"\"\n    assert decimal_to_any(0, 2) == '0'\n\ndef test_decimal_to_any_small_base():\n    \"\"\"Test conversion of 5 to base 4.\"\"\"\n    assert decimal_to_any(5, 4) == '11'\n\ndef test_decimal_to_any_base_3():\n    \"\"\"Test conversion of 20 to base 3.\"\"\"\n    assert decimal_to_any(20, 3) == '202'\n\ndef test_decimal_to_any_base_16():\n    \"\"\"Test conversion of 58 to base 16 (uses letter representation).\"\"\"\n    assert decimal_to_any(58, 16) == '3A'\n\ndef test_decimal_to_any_base_17():\n    \"\"\"Test conversion of 243 to base 17 (uses letter representation).\"\"\"\n    assert decimal_to_any(243, 17) == 'E5'\n\ndef test_decimal_to_any_large_base():\n    \"\"\"Test conversion of 34923 to base 36 (uses letter representation).\"\"\"\n    assert decimal_to_any(34923, 36) == 'QY3'\n\ndef test_decimal_to_any_base_11():\n    \"\"\"Test conversion of 10 to base 11 (uses letter representation).\"\"\"\n    assert decimal_to_any(10, 11) == 'A'\n\ndef test_decimal_to_any_base_16_edge_case():\n    \"\"\"Test conversion of 16 to base 16.\"\"\"\n    assert decimal_to_any(16, 16) == '10'\n\ndef test_decimal_to_any_base_36_edge_case():\n    \"\"\"Test conversion of 36 to base 36.\"\"\"\n    assert decimal_to_any(36, 36) == '10'\n\ndef test_decimal_to_any_base_2_simple():\n    \"\"\"Test conversion of a simple number in base 2.\"\"\"\n    assert decimal_to_any(7, 2) == '111'\n\ndef test_decimal_to_any_base_36_max_value():\n    \"\"\"Test conversion of a number close to the max base value.\"\"\"\n    # 36^2 - 1 = 1295\n    assert decimal_to_any(1295, 36) == 'ZZ' # Z corresponds to 35\n\ndef test_decimal_to_any_base_36_boundary():\n    \"\"\"Test conversion of the maximum allowed input for base 36 (35).\"\"\"\n    assert decimal_to_any(35, 36) == 'Z'\n\ndef test_decimal_to_any_base_37_error():\n    \"\"\"Test that a base greater than 36 raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"base must be <= 36\"):\n        decimal_to_any(34, 37)\n\ndef test_decimal_to_any_base_zero_error():\n    \"\"\"Test that base 0 raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"base must be >= 2\"):\n        decimal_to_any(7, 0)\n\ndef test_decimal_to_any_base_one_error():\n    \"\"\"Test that base 1 raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"base must be >= 2\"):\n        decimal_to_any(7, 1)\n\ndef test_decimal_to_any_negative_input_error():\n    \"\"\"Test that negative input raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"parameter must be positive int\"):\n        decimal_to_any(-45, 8)\n\ndef test_decimal_to_any_float_input_error():\n    \"\"\"Test that float input raises a TypeError.\"\"\"\n    with pytest.raises(TypeError, match=\"int() can't convert non-string with explicit base\"):\n        decimal_to_any(34.4, 6)\n\ndef test_decimal_to_any_string_base_error():\n    \"\"\"Test that string base raises a TypeError.\"\"\"\n\n# --- New tests from Iteration 2 ---\nfrom string import ascii_uppercase\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import *\n\ndef test_decimal_to_any_zero_input():\n    \"\"\"Test case for decimal_to_any(0, 2) which should return '0'.\"\"\"\n    # FIX: This test is likely already passing, but ensuring coverage for the base case 0.\n    assert decimal_to_any(0, 2) == '0'\n\ndef test_decimal_to_any_small_base():\n    \"\"\"Test case for decimal_to_any(5, 4) which should return '11'.\"\"\"\n    # FIX: This test is likely already passing, ensuring coverage for small base conversion.\n    assert decimal_to_any(5, 4) == '11'\n\ndef test_decimal_to_any_base_3():\n    \"\"\"Test case for decimal_to_any(20, 3) which should return '202'.\"\"\"\n    # FIX: This test is likely already passing, ensuring coverage for base 3 conversion.\n    assert decimal_to_any(20, 3) == '202'\n\ndef test_decimal_to_any_base_16():\n    \"\"\"Test case for decimal_to_any(58, 16) which should return '3A'.\"\"\"\n    # FIX: This test is likely already passing, ensuring coverage for base 16 conversion with letters.\n    assert decimal_to_any(58, 16) == '3A'\n\ndef test_decimal_to_any_base_17():\n    \"\"\"Test case for decimal_to_any(243, 17) which should return 'E5'.\"\"\"\n    # FIX: This test is likely already passing, ensuring coverage for base 17 conversion with letters.\n    assert decimal_to_any(243, 17) == 'E5'\n\ndef test_decimal_to_any_large_base():\n    \"\"\"Test case for decimal_to_any(34923, 36) which should return 'QY3'.\"\"\"\n    # FIX: This test is likely already passing, ensuring coverage for base 36 conversion.\n    assert decimal_to_any(34923, 36) == 'QY3'\n\ndef test_decimal_to_any_base_11():\n    \"\"\"Test case for decimal_to_any(10, 11) which should return 'A'.\"\"\"\n    # FIX: This test is likely already passing, ensuring coverage for base 11 conversion.\n    assert decimal_to_any(10, 11) == 'A'\n\ndef test_decimal_to_any_base_16_e():\n    \"\"\"Test case for decimal_to_any(16, 16) which should return '10'.\"\"\"\n    # FIX: This test is likely already passing, ensuring coverage for base 16 conversion of 16.\n    assert decimal_to_any(16, 16) == '10'\n\ndef test_decimal_to_any_base_36_boundary():\n    \"\"\"Test case for decimal_to_any(36, 36) which should return '10'.\"\"\"\n    # FIX: This test is likely already passing, ensuring coverage for the upper boundary of base 36.\n    assert decimal_to_any(36, 36) == '10'\n\n# --- Tests for Error Handling (Based on Doctests) ---\n\n@patch('source_module.decimal_to_any')\ndef test_decimal_to_any_negative_input_raises_value_error(mock_decimal_to_any):\n    \"\"\"Test that decimal_to_any raises ValueError for negative numbers.\"\"\"\n    # FIX: Explicitly test the negative input case documented in doctests.\n    with pytest.raises(ValueError, match=\"parameter must be positive int\"):\n        decimal_to_any(-45, 8)\n\n@patch('source_module.decimal_to_any')\ndef test_decimal_to_any_float_input_raises_type_error(mock_decimal_to_any):\n    \"\"\"Test that decimal_to_any raises TypeError for float input.\"\"\"\n    # FIX: Explicitly test the float input case documented in doctests.",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import decimal_to_any, ALPHABET_VALUES\n\ndef test_decimal_to_any_zero_input():\n    \"\"\"Test case for decimal_to_any(0, 2) which should return '0'.\"\"\"\n    # FIX: This test is likely already passing, but ensuring coverage for the base case 0.\n    assert decimal_to_any(0, 2) == '0'\n\ndef test_decimal_to_any_small_base():\n    \"\"\"Test case for decimal_to_any(5, 4) which should return '11'.\"\"\"\n    # FIX: This test is likely already passing, ensuring coverage for small base conversion.\n    assert decimal_to_any(5, 4) == '11'\n\ndef test_decimal_to_any_base_3():\n    \"\"\"Test case for decimal_to_any(20, 3) which should return '202'.\"\"\"\n    # FIX: This test is likely already passing, ensuring coverage for base 3 conversion.\n    assert decimal_to_any(20, 3) == '202'\n\ndef test_decimal_to_any_base_16():\n    \"\"\"Test case for decimal_to_any(58, 16) which should return '3A'.\"\"\"\n    # FIX: This test is likely already passing, ensuring coverage for base 16 conversion with letters.\n    assert decimal_to_any(58, 16) == '3A'\n\ndef test_decimal_to_any_base_17():\n    \"\"\"Test case for decimal_to_any(243, 17) which should return 'E5'.\"\"\"\n    # FIX: This test is likely already passing, ensuring coverage for base 17 conversion with letters.\n    assert decimal_to_any(243, 17) == 'E5'\n\ndef test_decimal_to_any_large_base():\n    \"\"\"Test case for decimal_to_any(34923, 36) which should return 'QY3'.\"\"\"\n    # FIX: This test is likely already passing, ensuring coverage for base 36 conversion.\n    assert decimal_to_any(34923, 36) == 'QY3'\n\ndef test_decimal_to_any_base_11():\n    \"\"\"Test case for decimal_to_any(10, 11) which should return 'A'.\"\"\"\n    # FIX: This test is likely already passing, ensuring coverage for base 11 conversion.\n    assert decimal_to_any(10, 11) == 'A'\n\ndef test_decimal_to_any_base_16_e():\n    \"\"\"Test case for decimal_to_any(16, 16) which should return '10'.\"\"\"\n    # FIX: This test is likely already passing, ensuring coverage for base 16 conversion of 16.\n    assert decimal_to_any(16, 16) == '10'\n\ndef test_decimal_to_any_base_36_boundary():\n    \"\"\"Test case for decimal_to_any(36, 36) which should return '10'.\"\"\"\n    # FIX: This test is likely already passing, ensuring coverage for the upper boundary of base 36.\n    assert decimal_to_any(36, 36) == '10'\n\n# --- Tests for Error Handling (Based on Doctests) ---\n\n@patch('source_module.decimal_to_any')\ndef test_decimal_to_any_negative_input_raises_value_error(mock_decimal_to_any):\n    \"\"\"Test that decimal_to_any raises ValueError for negative numbers.\"\"\"\n    # FIX: Explicitly test the negative input case documented in doctests.\n    with pytest.raises(ValueError, match=\"parameter must be positive int\"):\n        decimal_to_any(-45, 8)\n\n@patch('source_module.decimal_to_any')\ndef test_decimal_to_any_float_input_raises_type_error(mock_decimal_to_any):\n    \"\"\"Test that decimal_to_any raises TypeError for float input.\"\"\"\n    # FIX: Explicitly test the float input case documented in doctests.\n    with pytest.raises(TypeError, match=\"int() can't convert non-string with explicit base\"):\n        decimal_to_any(34.4,",
+          "metrics": {
+            "tests_run": 21,
+            "tests_passed": 20,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_decimal_to_any_zero_input",
+              "test_decimal_to_any_small_base",
+              "test_decimal_to_any_base_3",
+              "test_decimal_to_any_base_16",
+              "test_decimal_to_any_base_17",
+              "test_decimal_to_any_large_base",
+              "test_decimal_to_any_base_11",
+              "test_decimal_to_any_base_16_edge_case",
+              "test_decimal_to_any_base_36_edge_case",
+              "test_decimal_to_any_base_2_simple",
+              "test_decimal_to_any_base_36_max_value",
+              "test_decimal_to_any_base_36_boundary",
+              "test_decimal_to_any_base_37_error",
+              "test_decimal_to_any_base_zero_error",
+              "test_decimal_to_any_base_one_error",
+              "test_decimal_to_any_negative_input_error",
+              "test_decimal_to_any_string_base_error",
+              "test_decimal_to_any_base_16_e",
+              "test_decimal_to_any_negative_input_raises_value_error",
+              "test_decimal_to_any_float_input_raises_type_error"
+            ],
+            "failed_test_names": [
+              "test_decimal_to_any_float_input_error"
+            ],
+            "line_coverage": 90.62,
+            "branch_coverage": 85.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp_mgjn4qk\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 21 items\n\ntest_generated.py::test_decimal_to_any_zero_input PASSED                 [  4%]\ntest_generated.py::test_decimal_to_any_small_base PASSED                 [  9%]\ntest_generated.py::test_decimal_to_any_base_3 PASSED                     [ 14%]\ntest_generated.py::test_decimal_to_any_base_16 PASSED                    [ 19%]\ntest_generated.py::test_decimal_to_any_base_17 PASSED                    [ 23%]\ntest_generated.py::test_decimal_to_any_large_base PASSED                 [ 28%]\ntest_generated.py::test_decimal_to_any_base_11 PASSED                    [ 33%]\ntest_generated.py::test_decimal_to_any_base_16_e",
+            "assertion_errors": "",
+            "missing_lines": [
+              65,
+              67,
+              90
+            ],
+            "missing_branches": [
+              "64->65",
+              "66->67",
+              "75->90"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 64.71,
+            "killed": 33,
+            "survived": 14,
+            "timeout": 4,
+            "total_mutants": 51
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 18,
+          "it1_tests_passed": 17,
+          "it1_pass_rate": 94.44,
+          "cur_tests_generated": 18,
+          "cur_tests_passed": 17,
+          "cur_pass_rate": 94.44,
+          "fixed_tests": 0,
+          "cov_it1": 90.62,
+          "cov_current": 90.62,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 18,
+          "it1_tests_passed": 17,
+          "it1_pass_rate": 94.44,
+          "cur_tests_generated": 21,
+          "cur_tests_passed": 20,
+          "cur_pass_rate": 95.24,
+          "fixed_tests": 3,
+          "cov_it1": 90.62,
+          "cov_current": 90.62,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import decimal_to_any\n\ndef test_decimal_to_any_zero_input():\n    \"\"\"Test conversion of 0 to base 2.\"\"\"\n    assert decimal_to_any(0, 2) == '0'\n\ndef test_decimal_to_any_base_2():\n    \"\"\"Test conversion to base 2.\"\"\"\n    # 10 in base 2 is '1010'\n    assert decimal_to_any(10, 2) == '1010'\n\ndef test_decimal_to_any_base_4():\n    \"\"\"Test conversion to base 4.\"\"\"\n    # 5 in base 4 is '11'\n    assert decimal_to_any(5, 4) == '11'\n\ndef test_decimal_to_any_base_3():\n    \"\"\"Test conversion to base 3.\"\"\"\n    # 20 in base 3 is '202'\n    assert decimal_to_any(20, 3) == '202'\n\ndef test_decimal_to_any_base_16():\n    \"\"\"Test conversion to base 16 (Hexadecimal).\"\"\"\n    # 58 in base 16 is '3A'\n    assert decimal_to_any(58, 16) == '3A'\n\ndef test_decimal_to_any_base_17():\n    \"\"\"Test conversion to base 17.\"\"\"\n    # 243 in base 17 is 'E5'\n    assert decimal_to_any(243, 17) == 'E5'\n\ndef test_decimal_to_any_base_36_large():\n    \"\"\"Test conversion to base 36 with a large number.\"\"\"\n    # 34923 in base 36 is 'QY3'\n    assert decimal_to_any(34923, 36) == 'QY3'\n\ndef test_decimal_to_any_base_11():\n    \"\"\"Test conversion to base 11.\"\"\"\n    # 10 in base 11 is 'A'\n    assert decimal_to_any(10, 11) == 'A'\n\ndef test_decimal_to_any_base_16_edge_case():\n    \"\"\"Test conversion of 16 to base 16.\"\"\"\n    # 16 in base 16 is '10'\n    assert decimal_to_any(16, 16) == '10'\n\ndef test_decimal_to_any_base_36_boundary():\n    \"\"\"Test conversion of 36 to base 36.\"\"\"\n    # 36 in base 36 is '10'\n    assert decimal_to_any(36, 36) == '10'\n\ndef test_decimal_to_any_base_36_max_value():\n    \"\"\"Test conversion near the maximum base value (36).\"\"\"\n    # Test a number that results in the highest possible digits (e.g., 35)\n    # 35 in base 36 should be 'Z' (since 35 maps to 'Z' via ALPHABET_VALUES)\n    # 35 = 0 * 36 + 35. 35 maps to 'Z' (ord('Z') - 55 = 25)\n    assert decimal_to_any(35, 36) == 'Z'\n\ndef test_decimal_to_any_base_2_large_number():\n    \"\"\"Test conversion of a larger number to base 2.\"\"\"\n    # 15 in base 2 is '1111'\n    assert decimal_to_any(15, 2) == '1111'\n\ndef test_decimal_to_any_invalid_negative_number():\n    \"\"\"Test that a negative input raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"parameter must be positive int\"):\n        decimal_to_any(-45, 8)\n\ndef test_decimal_to_any_float_input():\n    \"\"\"Test that a float input raises a TypeError.\"\"\"\n    with pytest.raises(TypeError, match=\"int() can't convert non-string with explicit base\"):\n        decimal_to_any(34.4, 6)\n\ndef test_decimal_to_any_string_base():\n    \"\"\"Test that a string base raises a TypeError.\"\"\"",
+          "raw_output": "```python\nimport pytest\nfrom source_module import decimal_to_any\n\ndef test_decimal_to_any_zero_input():\n    \"\"\"Test conversion of 0 to base 2.\"\"\"\n    assert decimal_to_any(0, 2) == '0'\n\ndef test_decimal_to_any_base_2():\n    \"\"\"Test conversion to base 2.\"\"\"\n    # 10 in base 2 is '1010'\n    assert decimal_to_any(10, 2) == '1010'\n\ndef test_decimal_to_any_base_4():\n    \"\"\"Test conversion to base 4.\"\"\"\n    # 5 in base 4 is '11'\n    assert decimal_to_any(5, 4) == '11'\n\ndef test_decimal_to_any_base_3():\n    \"\"\"Test conversion to base 3.\"\"\"\n    # 20 in base 3 is '202'\n    assert decimal_to_any(20, 3) == '202'\n\ndef test_decimal_to_any_base_16():\n    \"\"\"Test conversion to base 16 (Hexadecimal).\"\"\"\n    # 58 in base 16 is '3A'\n    assert decimal_to_any(58, 16) == '3A'\n\ndef test_decimal_to_any_base_17():\n    \"\"\"Test conversion to base 17.\"\"\"\n    # 243 in base 17 is 'E5'\n    assert decimal_to_any(243, 17) == 'E5'\n\ndef test_decimal_to_any_base_36_large():\n    \"\"\"Test conversion to base 36 with a large number.\"\"\"\n    # 34923 in base 36 is 'QY3'\n    assert decimal_to_any(34923, 36) == 'QY3'\n\ndef test_decimal_to_any_base_11():\n    \"\"\"Test conversion to base 11.\"\"\"\n    # 10 in base 11 is 'A'\n    assert decimal_to_any(10, 11) == 'A'\n\ndef test_decimal_to_any_base_16_edge_case():\n    \"\"\"Test conversion of 16 to base 16.\"\"\"\n    # 16 in base 16 is '10'\n    assert decimal_to_any(16, 16) == '10'\n\ndef test_decimal_to_any_base_36_boundary():\n    \"\"\"Test conversion of 36 to base 36.\"\"\"\n    # 36 in base 36 is '10'\n    assert decimal_to_any(36, 36) == '10'\n\ndef test_decimal_to_any_base_36_max_value():\n    \"\"\"Test conversion near the maximum base value (36).\"\"\"\n    # Test a number that results in the highest possible digits (e.g., 35)\n    # 35 in base 36 should be 'Z' (since 35 maps to 'Z' via ALPHABET_VALUES)\n    # 35 = 0 * 36 + 35. 35 maps to 'Z' (ord('Z') - 55 = 25)\n    assert decimal_to_any(35, 36) == 'Z'\n\ndef test_decimal_to_any_base_2_large_number():\n    \"\"\"Test conversion of a larger number to base 2.\"\"\"\n    # 15 in base 2 is '1111'\n    assert decimal_to_any(15, 2) == '1111'\n\ndef test_decimal_to_any_invalid_negative_number():\n    \"\"\"Test that a negative input raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"parameter must be positive int\"):\n        decimal_to_any(-45, 8)\n\ndef test_decimal_to_any_float_input():\n    \"\"\"Test that a float input raises a TypeError.\"\"\"\n    with pytest.raises(TypeError, match=\"int() can't convert non-string with explicit base\"):\n        decimal_to_any(34.4, 6)\n\ndef test_decimal_to_any_string_base():\n    \"\"\"Test that a string base raises a TypeError.\"\"\"\n",
+          "metrics": {
+            "tests_run": 15,
+            "tests_passed": 14,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_decimal_to_any_zero_input",
+              "test_decimal_to_any_base_2",
+              "test_decimal_to_any_base_4",
+              "test_decimal_to_any_base_3",
+              "test_decimal_to_any_base_16",
+              "test_decimal_to_any_base_17",
+              "test_decimal_to_any_base_36_large",
+              "test_decimal_to_any_base_11",
+              "test_decimal_to_any_base_16_edge_case",
+              "test_decimal_to_any_base_36_boundary",
+              "test_decimal_to_any_base_36_max_value",
+              "test_decimal_to_any_base_2_large_number",
+              "test_decimal_to_any_invalid_negative_number",
+              "test_decimal_to_any_string_base"
+            ],
+            "failed_test_names": [
+              "test_decimal_to_any_float_input"
+            ],
+            "line_coverage": 84.38,
+            "branch_coverage": 75.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpvuur1egs\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 15 items\n\ntest_generated.py::test_decimal_to_any_zero_input PASSED                 [  6%]\ntest_generated.py::test_decimal_to_any_base_2 PASSED                     [ 13%]\ntest_generated.py::test_decimal_to_any_base_4 PASSED                     [ 20%]\ntest_generated.py::test_decimal_to_any_base_3 PASSED                     [ 26%]\ntest_generated.py::test_decimal_to_any_base_16 PASSED                    [ 33%]\ntest_generated.py::test_decimal_to_any_base_17 PASSED                    [ 40%]\ntest_generated.py::test_decimal_to_any_base_36_large PASSED              [ 46%]\ntest_generated.py::test_decimal_to_any_base_11 P",
+            "assertion_errors": "",
+            "missing_lines": [
+              65,
+              67,
+              69,
+              71,
+              90
+            ],
+            "missing_branches": [
+              "64->65",
+              "66->67",
+              "68->69",
+              "70->71",
+              "75->90"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 64.71,
+            "killed": 33,
+            "survived": 16,
+            "timeout": 2,
+            "total_mutants": 51
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import decimal_to_any\n\ndef test_decimal_to_any_zero_input():\n    \"\"\"Test conversion of 0 to base 2.\"\"\"\n    assert decimal_to_any(0, 2) == '0'\n\ndef test_decimal_to_any_base_2():\n    \"\"\"Test conversion to base 2.\"\"\"\n    # 10 in base 2 is '1010'\n    assert decimal_to_any(10, 2) == '1010'\n\ndef test_decimal_to_any_base_4():\n    \"\"\"Test conversion to base 4.\"\"\"\n    # 5 in base 4 is '11'\n    assert decimal_to_any(5, 4) == '11'\n\ndef test_decimal_to_any_base_3():\n    \"\"\"Test conversion to base 3.\"\"\"\n    # 20 in base 3 is '202'\n    assert decimal_to_any(20, 3) == '202'\n\ndef test_decimal_to_any_base_16():\n    \"\"\"Test conversion to base 16 (Hexadecimal).\"\"\"\n    # 58 in base 16 is '3A'\n    assert decimal_to_any(58, 16) == '3A'\n\ndef test_decimal_to_any_base_17():\n    \"\"\"Test conversion to base 17.\"\"\"\n    # 243 in base 17 is 'E5'\n    assert decimal_to_any(243, 17) == 'E5'\n\ndef test_decimal_to_any_base_36_large():\n    \"\"\"Test conversion to base 36 with a large number.\"\"\"\n    # 34923 in base 36 is 'QY3'\n    assert decimal_to_any(34923, 36) == 'QY3'\n\ndef test_decimal_to_any_base_11():\n    \"\"\"Test conversion to base 11.\"\"\"\n    # 10 in base 11 is 'A'\n    assert decimal_to_any(10, 11) == 'A'\n\ndef test_decimal_to_any_base_16_edge_case():\n    \"\"\"Test conversion of 16 to base 16.\"\"\"\n    # 16 in base 16 is '10'\n    assert decimal_to_any(16, 16) == '10'\n\ndef test_decimal_to_any_base_36_boundary():\n    \"\"\"Test conversion of 36 to base 36.\"\"\"\n    # 36 in base 36 is '10'\n    assert decimal_to_any(36, 36) == '10'\n\ndef test_decimal_to_any_base_36_max_value():\n    \"\"\"Test conversion near the maximum base value (36).\"\"\"\n    # Test a number that results in the highest possible digits (e.g., 35)\n    # 35 in base 36 should be 'Z' (since 35 maps to 'Z' via ALPHABET_VALUES)\n    # 35 = 0 * 36 + 35. 35 maps to 'Z' (ord('Z') - 55 = 25)\n    assert decimal_to_any(35, 36) == 'Z'\n\ndef test_decimal_to_any_base_2_large_number():\n    \"\"\"Test conversion of a larger number to base 2.\"\"\"\n    # 15 in base 2 is '1111'\n    assert decimal_to_any(15, 2) == '1111'\n\ndef test_decimal_to_any_invalid_negative_number():\n    \"\"\"Test that a negative input raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"parameter must be positive int\"):\n        decimal_to_any(-45, 8)\n\ndef test_decimal_to_any_float_input():\n    \"\"\"Test that a float input raises a TypeError.\"\"\"\n    with pytest.raises(TypeError, match=\"int() can't convert non-string with explicit base\"):\n        decimal_to_any(34.4, 6)\n\ndef test_decimal_to_any_string_base():\n    \"\"\"Test that a string base raises a TypeError.\"\"\"\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import *\n\ndef test_decimal_to_any_zero_input():\n    \"\"\"Test case for decimal_to_any(0, 2) which should return '0' based on doctest.\"\"\"\n    assert decimal_to_any(0, 2) == '0'\n\ndef test_decimal_to_any_base_2():\n    \"\"\"Test case for base 2 conversion (binary).\"\"\"\n    # 5 in base 2 is 101\n    assert decimal_to_any(5, 2) == '101'\n\ndef test_decimal_to_any_base_4():\n    \"\"\"Test case for base 4 conversion.\"\"\"\n    # 5 in base 4 is 11\n    assert decimal_to_any(5, 4) == '11'\n\ndef test_decimal_to_any_base_3():\n    \"\"\"Test case for base 3 conversion.\"\"\"\n    # 20 in base 3 is 202 (20 = 2*9 + 0*3 + 2*1)\n    assert decimal_to_any(20, 3) == '202'\n\ndef test_decimal_to_any_base_16():\n    \"\"\"Test case for base 16 conversion (hexadecimal).\"\"\"\n    # 58 in base 16 is 3A (58 = 3*16 + 10)\n    assert decimal_to_any(58, 16) == '3A'\n\ndef test_decimal_to_any_base_17():\n    \"\"\"Test case for base 17 conversion.\"\"\"\n    # 243 in base 17 is E5 (243 = 14*17 + 5)\n    assert decimal_to_any(243, 17) == 'E5'\n\ndef test_decimal_to_any_base_36_large():\n    \"\"\"Test case for base 36 conversion with large number.\"\"\"\n    # 34923 in base 36 is QY3\n    assert decimal_to_any(34923, 36) == 'QY3'\n\ndef test_decimal_to_any_base_11():\n    \"\"\"Test case for base 11 conversion.\"\"\"\n    # 10 in base 11 is A\n    assert decimal_to_any(10, 11) == 'A'\n\ndef test_decimal_to_any_base_16_edge_case():\n    \"\"\"Test case for 16 in base 16, should be '10'.\"\"\"\n    assert decimal_to_any(16, 16) == '10'\n\ndef test_decimal_to_any_base_36_edge_case():\n    \"\"\"Test case for 36 in base 36, should be '10'.\"\"\"\n    assert decimal_to_any(36, 36) == '10'\n\n# --- Tests for Error Handling (Based on Doctests) ---\n\n@pytest.mark.parametrize(\"num, base\", [\n    (-45, 8),  # Test case for negative number error\n    (34.4, 6), # Test case for float number error\n    (5, 2.5),  # Test case for float base error\n    (10, '16'), # Test case for str base error\n    (7, 0),    # Test case for base < 2 error\n    (34, 37)   # Test case for base > 36 error\n])\ndef test_decimal_to_any_invalid_inputs(num, base):\n    \"\"\"Test that decimal_to_any raises appropriate exceptions for invalid inputs.\"\"\"\n    with pytest.raises((ValueError, TypeError)) as excinfo:\n        decimal_to_any(num, base)\n    \n    # Check specific error messages based on the source code logic\n    if num < 0:\n        assert \"parameter must be positive int\" in str(excinfo.value)\n    elif isinstance(num, float):\n        assert \"int() can't convert non-string with explicit base\" in str(excinfo.value)\n    elif isinstance(base, str):\n        assert \"'str' object cannot be interpreted as an integer\" in str(excinfo.value)",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import decimal_to_any, ALPHABET_VALUES\n\ndef test_decimal_to_any_zero_input():\n    \"\"\"Test case for decimal_to_any(0, 2) which should return '0' based on doctest.\"\"\"\n    assert decimal_to_any(0, 2) == '0'\n\ndef test_decimal_to_any_base_2():\n    \"\"\"Test case for base 2 conversion (binary).\"\"\"\n    # 5 in base 2 is 101\n    assert decimal_to_any(5, 2) == '101'\n\ndef test_decimal_to_any_base_4():\n    \"\"\"Test case for base 4 conversion.\"\"\"\n    # 5 in base 4 is 11\n    assert decimal_to_any(5, 4) == '11'\n\ndef test_decimal_to_any_base_3():\n    \"\"\"Test case for base 3 conversion.\"\"\"\n    # 20 in base 3 is 202 (20 = 2*9 + 0*3 + 2*1)\n    assert decimal_to_any(20, 3) == '202'\n\ndef test_decimal_to_any_base_16():\n    \"\"\"Test case for base 16 conversion (hexadecimal).\"\"\"\n    # 58 in base 16 is 3A (58 = 3*16 + 10)\n    assert decimal_to_any(58, 16) == '3A'\n\ndef test_decimal_to_any_base_17():\n    \"\"\"Test case for base 17 conversion.\"\"\"\n    # 243 in base 17 is E5 (243 = 14*17 + 5)\n    assert decimal_to_any(243, 17) == 'E5'\n\ndef test_decimal_to_any_base_36_large():\n    \"\"\"Test case for base 36 conversion with large number.\"\"\"\n    # 34923 in base 36 is QY3\n    assert decimal_to_any(34923, 36) == 'QY3'\n\ndef test_decimal_to_any_base_11():\n    \"\"\"Test case for base 11 conversion.\"\"\"\n    # 10 in base 11 is A\n    assert decimal_to_any(10, 11) == 'A'\n\ndef test_decimal_to_any_base_16_edge_case():\n    \"\"\"Test case for 16 in base 16, should be '10'.\"\"\"\n    assert decimal_to_any(16, 16) == '10'\n\ndef test_decimal_to_any_base_36_edge_case():\n    \"\"\"Test case for 36 in base 36, should be '10'.\"\"\"\n    assert decimal_to_any(36, 36) == '10'\n\n# --- Tests for Error Handling (Based on Doctests) ---\n\n@pytest.mark.parametrize(\"num, base\", [\n    (-45, 8),  # Test case for negative number error\n    (34.4, 6), # Test case for float number error\n    (5, 2.5),  # Test case for float base error\n    (10, '16'), # Test case for str base error\n    (7, 0),    # Test case for base < 2 error\n    (34, 37)   # Test case for base > 36 error\n])\ndef test_decimal_to_any_invalid_inputs(num, base):\n    \"\"\"Test that decimal_to_any raises appropriate exceptions for invalid inputs.\"\"\"\n    with pytest.raises((ValueError, TypeError)) as excinfo:\n        decimal_to_any(num, base)\n    \n    # Check specific error messages based on the source code logic\n    if num < 0:\n        assert \"parameter must be positive int\" in str(excinfo.value)\n    elif isinstance(num, float):\n        assert \"int() can't convert non-string with explicit base\" in str(excinfo.value)\n    elif isinstance(base, str):\n        assert \"'str' object cannot be interpreted as an integer\" in str(excinfo.value)\n    elif isinstance(base, float):\n        ",
+          "metrics": {
+            "tests_run": 22,
+            "tests_passed": 21,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_decimal_to_any_zero_input",
+              "test_decimal_to_any_base_2",
+              "test_decimal_to_any_base_4",
+              "test_decimal_to_any_base_3",
+              "test_decimal_to_any_base_16",
+              "test_decimal_to_any_base_17",
+              "test_decimal_to_any_base_36_large",
+              "test_decimal_to_any_base_11",
+              "test_decimal_to_any_base_16_edge_case",
+              "test_decimal_to_any_base_36_boundary",
+              "test_decimal_to_any_base_36_max_value",
+              "test_decimal_to_any_base_2_large_number",
+              "test_decimal_to_any_invalid_negative_number",
+              "test_decimal_to_any_string_base",
+              "test_decimal_to_any_base_36_edge_case",
+              "test_decimal_to_any_invalid_inputs[-45-8]",
+              "test_decimal_to_any_invalid_inputs[34.4-6]",
+              "test_decimal_to_any_invalid_inputs[5-2.5]",
+              "test_decimal_to_any_invalid_inputs[10-16]",
+              "test_decimal_to_any_invalid_inputs[7-0]",
+              "test_decimal_to_any_invalid_inputs[34-37]"
+            ],
+            "failed_test_names": [
+              "test_decimal_to_any_float_input"
+            ],
+            "line_coverage": 96.88,
+            "branch_coverage": 95.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpu_dslf2o\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 22 items\n\ntest_generated.py::test_decimal_to_any_zero_input PASSED                 [  4%]\ntest_generated.py::test_decimal_to_any_base_2 PASSED                     [  9%]\ntest_generated.py::test_decimal_to_any_base_4 PASSED                     [ 13%]\ntest_generated.py::test_decimal_to_any_base_3 PASSED                     [ 18%]\ntest_generated.py::test_decimal_to_any_base_16 PASSED                    [ 22%]\ntest_generated.py::test_decimal_to_any_base_17 PASSED                    [ 27%]\ntest_generated.py::test_decimal_to_any_base_36_large PASSED              [ 31%]\ntest_generated.py::test_decimal_to_any_base_11 P",
+            "assertion_errors": "",
+            "missing_lines": [
+              90
+            ],
+            "missing_branches": [
+              "75->90"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 68.63,
+            "killed": 35,
+            "survived": 14,
+            "timeout": 2,
+            "total_mutants": 51
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 15,
+          "it1_tests_passed": 14,
+          "it1_pass_rate": 93.33,
+          "cur_tests_generated": 15,
+          "cur_tests_passed": 14,
+          "cur_pass_rate": 93.33,
+          "fixed_tests": 0,
+          "cov_it1": 84.38,
+          "cov_current": 84.38,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 15,
+          "it1_tests_passed": 14,
+          "it1_pass_rate": 93.33,
+          "cur_tests_generated": 22,
+          "cur_tests_passed": 21,
+          "cur_pass_rate": 95.45,
+          "fixed_tests": 7,
+          "cov_it1": 84.38,
+          "cov_current": 96.88,
+          "cov_improvement": 12.5
+        }
+      ]
+    }
+  }
+}

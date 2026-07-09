@@ -1,0 +1,238 @@
+{
+  "code_id": "ef838a84-d63c-4fd4-bc70-0c837ef81c08",
+  "source_code": "# ===============================================================================\n# Validate Binary Search Tree\n'''\nTo check if the given binary tree is a valid binary search tree (BST), we need to ensure that:\n    1. The left subtree of a node contains only nodes with keys less than the node's key.\n    2. The right subtree of a node contains only nodes with keys greater than the node's key.\n    3. Both the left and right subtrees must also be binary search trees.\n'''\n# ===============================================================================\n\n# Tree class definition\nclass TreeNode:\n\n    def __init__(self, value):\n\n        self.val = value\n        self.left = None\n        self.right = None\n\n# Function to validate if a binary tree is a BST\ndef validate_bst(node):\n    '''\n    Validate if a binary tree is a binary search tree (BST).\n    Input params : Tree Node to be validated\n    Returns : Tuple (\n        is_bst: bool, \n        min_value: int | None, \n        max_value: int | None\n    )\n    '''\n\n    # Base case: An empty tree is a valid BST\n    if not node: \n        return (True, None, None)\n\n    # Validate the left and right subtrees\n    valid_left, minn_left, maxx_left = validate_bst(node.left)\n    valid_right, minn_right, maxx_right = validate_bst(node.right)\n\n    # If either subtree is not valid, the whole tree is not a valid BST\n    if not valid_left or not valid_right:\n        return (\n            False, \n            minn_left if minn_left else node.val, \n            maxx_right if maxx_right else node.val\n        )\n\n    # Check the current node's value against the max of the left subtree\n    if maxx_left is not None and maxx_left > node.val:\n        return (\n            False, \n            minn_left if minn_left else node.val, \n            maxx_right if maxx_right else node.val\n        )\n\n    # Check the current node's value against the min of the right subtree\n    if minn_right is not None and minn_right < node.val:\n        return (\n            False, \n            minn_left if minn_left else node.val, \n            maxx_right if maxx_right else node.val\n        )\n\n    # If all checks pass, the tree/subtree is a valid BST\n    return (\n        True, \n        minn_left if minn_left is not None else node.val, \n        maxx_right if maxx_right is not None else node.val\n    )\n\n# Example usage",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import TreeNode, validate_bst\n\ndef test_validate_bst_empty_tree():\n    \"\"\"Test case for an empty tree (None node). Should return (True, None, None).\"\"\"\n    result = validate_bst(None)\n    assert result == (True, None, None)\n\ndef test_validate_bst_single_node_tree_valid():\n    \"\"\"Test case for a single node tree, which is a valid BST.\"\"\"\n    root = TreeNode(10)\n    result = validate_bst(root)\n    # Expected: (True, root.val, root.val)\n    assert result == (True, 10, 10)\n\ndef test_validate_bst_single_node_tree_invalid_concept():\n    \"\"\"\n    Test case for a single node tree. The logic should still pass, \n    returning (True, val, val).\n    \"\"\"\n    root = TreeNode(5)\n    result = validate_bst(root)\n    assert result == (True, 5, 5)\n\ndef test_validate_bst_valid_simple_tree():\n    \"\"\"Test case for a simple, valid BST.\"\"\"\n    #      10\n    #     /  \\\n    #    5    15\n    root = TreeNode(10)\n    root.left = TreeNode(5)\n    root.right = TreeNode(15)\n    \n    result = validate_bst(root)\n    # Expected: (True, min_value=5, max_value=15)\n    assert result == (True, 5, 15)\n\ndef test_validate_bst_valid_complex_tree():\n    \"\"\"Test case for a more complex, valid BST.\"\"\"\n    #       20\n    #      /  \\\n    #     10   30\n    #    / \\   / \\\n    #   5  15 25  35\n    root = TreeNode(20)\n    root.left = TreeNode(10)\n    root.right = TreeNode(30)\n    root.left.left = TreeNode(5)\n    root.left.right = TreeNode(15)\n    root.right.left = TreeNode(25)\n    root.right.right = TreeNode(35)\n    \n    result = validate_bst(root)\n    # Expected: (True, min_value=5, max_value=35)\n    assert result == (True, 5, 35)\n\ndef test_validate_bst_invalid_left_subtree():\n    \"\"\"Test case where the left subtree violates the BST property (left child > root).\"\"\"\n    #      10\n    #     / \\\n    #    15  5  <-- Invalid: 15 > 10\n    root = TreeNode(10)\n    root.left = TreeNode(15)\n    root.left.left = TreeNode(5)\n    \n    result = validate_bst(root)\n    # Expected: (False, min_value=10, max_value=10) (minn_left is None, so node.val=10 is used)\n    assert result[0] is False\n    assert result[1] == 10\n    assert result[2] == 10\n\ndef test_validate_bst_invalid_right_subtree():\n    \"\"\"Test case where the right subtree violates the BST property (right child < root).\"\"\"\n    #      10\n    #     / \\\n    #    5   8  <-- Invalid: 8 < 10 (Wait, this is valid. Let's make it invalid)\n    #      10\n    #     / \\\n    #    5   3  <-- Invalid: 3 < 10 (This is valid for the right side if 3 is the right child)\n    # Let's test:\n    #      10\n    #     / \\\n    #    5   12\n    #       /\n    #      3  <-- Invalid: 3 < 10 (This is fine, 3 is in the left subtree of 12)\n    # Let's test:\n    #      10\n    #     / \\\n    #    5   8\n    #       /\n    #      7  <-- Invalid: 7 is in the right subtree of 5, but 7 > 5. This is fine.\n    # Let's test:\n    #      10\n    #     / \\",
+          "raw_output": "```python\nimport pytest\nfrom source_module import TreeNode, validate_bst\n\ndef test_validate_bst_empty_tree():\n    \"\"\"Test case for an empty tree (None node). Should return (True, None, None).\"\"\"\n    result = validate_bst(None)\n    assert result == (True, None, None)\n\ndef test_validate_bst_single_node_tree_valid():\n    \"\"\"Test case for a single node tree, which is a valid BST.\"\"\"\n    root = TreeNode(10)\n    result = validate_bst(root)\n    # Expected: (True, root.val, root.val)\n    assert result == (True, 10, 10)\n\ndef test_validate_bst_single_node_tree_invalid_concept():\n    \"\"\"\n    Test case for a single node tree. The logic should still pass, \n    returning (True, val, val).\n    \"\"\"\n    root = TreeNode(5)\n    result = validate_bst(root)\n    assert result == (True, 5, 5)\n\ndef test_validate_bst_valid_simple_tree():\n    \"\"\"Test case for a simple, valid BST.\"\"\"\n    #      10\n    #     /  \\\n    #    5    15\n    root = TreeNode(10)\n    root.left = TreeNode(5)\n    root.right = TreeNode(15)\n    \n    result = validate_bst(root)\n    # Expected: (True, min_value=5, max_value=15)\n    assert result == (True, 5, 15)\n\ndef test_validate_bst_valid_complex_tree():\n    \"\"\"Test case for a more complex, valid BST.\"\"\"\n    #       20\n    #      /  \\\n    #     10   30\n    #    / \\   / \\\n    #   5  15 25  35\n    root = TreeNode(20)\n    root.left = TreeNode(10)\n    root.right = TreeNode(30)\n    root.left.left = TreeNode(5)\n    root.left.right = TreeNode(15)\n    root.right.left = TreeNode(25)\n    root.right.right = TreeNode(35)\n    \n    result = validate_bst(root)\n    # Expected: (True, min_value=5, max_value=35)\n    assert result == (True, 5, 35)\n\ndef test_validate_bst_invalid_left_subtree():\n    \"\"\"Test case where the left subtree violates the BST property (left child > root).\"\"\"\n    #      10\n    #     / \\\n    #    15  5  <-- Invalid: 15 > 10\n    root = TreeNode(10)\n    root.left = TreeNode(15)\n    root.left.left = TreeNode(5)\n    \n    result = validate_bst(root)\n    # Expected: (False, min_value=10, max_value=10) (minn_left is None, so node.val=10 is used)\n    assert result[0] is False\n    assert result[1] == 10\n    assert result[2] == 10\n\ndef test_validate_bst_invalid_right_subtree():\n    \"\"\"Test case where the right subtree violates the BST property (right child < root).\"\"\"\n    #      10\n    #     / \\\n    #    5   8  <-- Invalid: 8 < 10 (Wait, this is valid. Let's make it invalid)\n    #      10\n    #     / \\\n    #    5   3  <-- Invalid: 3 < 10 (This is valid for the right side if 3 is the right child)\n    # Let's test:\n    #      10\n    #     / \\\n    #    5   12\n    #       /\n    #      3  <-- Invalid: 3 < 10 (This is fine, 3 is in the left subtree of 12)\n    # Let's test:\n    #      10\n    #     / \\\n    #    5   8\n    #       /\n    #      7  <-- Invalid: 7 is in the right subtree of 5, but 7 > 5. This is fine.\n    # Let's test:\n    #      10\n    #     / \\\n    ",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 6,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_validate_bst_empty_tree",
+              "test_validate_bst_single_node_tree_valid",
+              "test_validate_bst_single_node_tree_invalid_concept",
+              "test_validate_bst_valid_simple_tree",
+              "test_validate_bst_valid_complex_tree",
+              "test_validate_bst_invalid_right_subtree"
+            ],
+            "failed_test_names": [
+              "test_validate_bst_invalid_left_subtree"
+            ],
+            "line_coverage": 88.24,
+            "branch_coverage": 75.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpnk2r9ru9\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_validate_bst_empty_tree PASSED                   [ 14%]\ntest_generated.py::test_validate_bst_single_node_tree_valid PASSED       [ 28%]\ntest_generated.py::test_validate_bst_single_node_tree_invalid_concept PASSED [ 42%]\ntest_generated.py::test_validate_bst_valid_simple_tree PASSED            [ 57%]\ntest_generated.py::test_validate_bst_valid_complex_tree PASSED           [ 71%]\ntest_generated.py::test_validate_bst_invalid_left_subtree FAILED         [ 85%]\ntest_generated.py::test_validate_bst_invalid_right_subtree PASSED        [100%]\n\n=================================== FAILURES",
+            "assertion_errors": "",
+            "missing_lines": [
+              42,
+              58
+            ],
+            "missing_branches": [
+              "41->42",
+              "57->58"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 63.64,
+            "killed": 14,
+            "survived": 8,
+            "timeout": 0,
+            "total_mutants": 22
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import TreeNode, validate_bst\n\ndef test_validate_bst_empty_tree():\n    \"\"\"Test case for an empty tree (None node). Should return (True, None, None).\"\"\"\n    result = validate_bst(None)\n    assert result == (True, None, None)\n\ndef test_validate_bst_single_node_tree_valid():\n    \"\"\"Test case for a single node tree, which is a valid BST.\"\"\"\n    root = TreeNode(10)\n    result = validate_bst(root)\n    # Expected: (True, root.val, root.val)\n    assert result == (True, 10, 10)\n\ndef test_validate_bst_single_node_tree_invalid_concept():\n    \"\"\"\n    Test case for a single node tree. The logic should still pass, \n    returning (True, val, val).\n    \"\"\"\n    root = TreeNode(5)\n    result = validate_bst(root)\n    assert result == (True, 5, 5)\n\ndef test_validate_bst_valid_simple_tree():\n    \"\"\"Test case for a simple, valid BST.\"\"\"\n    #      10\n    #     /  \\\n    #    5    15\n    root = TreeNode(10)\n    root.left = TreeNode(5)\n    root.right = TreeNode(15)\n    \n    result = validate_bst(root)\n    # Expected: (True, min_value=5, max_value=15)\n    assert result == (True, 5, 15)\n\ndef test_validate_bst_valid_complex_tree():\n    \"\"\"Test case for a more complex, valid BST.\"\"\"\n    #       20\n    #      /  \\\n    #     10   30\n    #    / \\   / \\\n    #   5  15 25  35\n    root = TreeNode(20)\n    root.left = TreeNode(10)\n    root.right = TreeNode(30)\n    root.left.left = TreeNode(5)\n    root.left.right = TreeNode(15)\n    root.right.left = TreeNode(25)\n    root.right.right = TreeNode(35)\n    \n    result = validate_bst(root)\n    # Expected: (True, min_value=5, max_value=35)\n    assert result == (True, 5, 35)\n\ndef test_validate_bst_invalid_left_subtree():\n    \"\"\"Test case where the left subtree violates the BST property (left child > root).\"\"\"\n    #      10\n    #     / \\\n    #    15  5  <-- Invalid: 15 > 10\n    root = TreeNode(10)\n    root.left = TreeNode(15)\n    root.left.left = TreeNode(5)\n    \n    result = validate_bst(root)\n    # Expected: (False, min_value=10, max_value=10) (minn_left is None, so node.val=10 is used)\n    assert result[0] is False\n    assert result[1] == 10\n    assert result[2] == 10\n\ndef test_validate_bst_invalid_right_subtree():\n    \"\"\"Test case where the right subtree violates the BST property (right child < root).\"\"\"\n    #      10\n    #     / \\\n    #    5   8  <-- Invalid: 8 < 10 (Wait, this is valid. Let's make it invalid)\n    #      10\n    #     / \\\n    #    5   3  <-- Invalid: 3 < 10 (This is valid for the right side if 3 is the right child)\n    # Let's test:\n    #      10\n    #     / \\\n    #    5   12\n    #       /\n    #      3  <-- Invalid: 3 < 10 (This is fine, 3 is in the left subtree of 12)\n    # Let's test:\n    #      10\n    #     / \\\n    #    5   8\n    #       /\n    #      7  <-- Invalid: 7 is in the right subtree of 5, but 7 > 5. This is fine.\n    # Let's test:\n    #      10\n    #     / \\",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import MagicMock\nfrom source_module import TreeNode, validate_bst\n\ndef test_validate_bst_invalid_left_subtree():\n    \"\"\"\n    Test case to explicitly cover the failure path where the left subtree is invalid.\n    This targets the condition: if not valid_left or not valid_right:\n    \"\"\"\n    # Setup: A tree where the left subtree is invalid (e.g., node.left is None, but we test the logic flow)\n    # Let's construct a tree that fails the BST property deep down.\n    # Tree:\n    #     10\n    #    /  \\\n    #   5    15\n    #  / \\\n    # 2   12 (12 is in the left subtree of 10, but 12 > 10, which is invalid)\n    \n    node12 = TreeNode(12)\n    node5 = TreeNode(5)\n    node10 = TreeNode(10)\n    node15 = TreeNode(15)\n    \n    node5.left = node12\n    node10.left = node5\n    node10.right = node15\n    \n    # Expected: False, min_value derived from minn_left (which should be 5 if 5 was the root of the invalid left subtree, \n    # but the logic returns minn_left if minn_left else node.val)\n    # When valid_left is False, it returns (False, minn_left if minn_left else node.val, maxx_right if maxx_right else node.val)\n    # For this structure, minn_left will be derived from the invalid left branch.\n    \n    is_bst, min_val, max_val = validate_bst(node10)\n    \n    assert not is_bst\n    # Since valid_left is False, it returns minn_left if minn_left else node.val (10)\n    # We need to trace what minn_left is when valid_left is False. It comes from the recursive call.\n    # In the failing branch: return (False, minn_left if minn_left else node.val, maxx_right if maxx_right else node.val)\n    # If node10.left (node5) returns False, it returns (False, minn_left_of_5, maxx_right_of_5)\n    # node5's left (node12) is invalid. node12 returns (False, 12, 12) (assuming base case logic propagates correctly)\n    # node5 sees valid_left=False, so it returns (False, 5, 12) (since minn_left_of_5 is 5, and maxx_right_of_5 is 12)\n    # node10 sees valid_left=False, so it returns (False, 5, 15) (since minn_left_of_10 is 5, and maxx_right_of_10 is 15)\n    assert min_val == 5\n    assert max_val == 15\n\n\ndef test_validate_bst_valid_complex_tree():\n    \"\"\"\n    Test case to ensure a complex, valid BST structure passes correctly.\n    This covers the successful path where all checks pass.\n    \"\"\"\n    # Setup: A valid BST\n    #       20\n    #      /  \\\n    #     10   30\n    #    / \\   / \\\n    #   5  15 25  35\n    \n    node5 = TreeNode(5)\n    node15 = TreeNode(15)\n    node25 = TreeNode(25)\n    node35 = TreeNode(35)\n    \n    node10 = TreeNode(10)\n    node10.left = node5\n    node10.right = node15\n    \n    node30 = TreeNode(30)\n    node30.left = node25\n    node30.right = node35\n    \n    node20 = TreeNode(20)\n    node20.left = node10\n    node20.right = node30\n    \n    is_bst, min_val, max_val = validate_bst(node20)\n    \n    assert is_bst is True\n    # Expected min_value: 5 (smallest element)\n    assert min_val == 5",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 6,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_validate_bst_empty_tree",
+              "test_validate_bst_single_node_tree_valid",
+              "test_validate_bst_single_node_tree_invalid_concept",
+              "test_validate_bst_valid_simple_tree",
+              "test_validate_bst_valid_complex_tree",
+              "test_validate_bst_invalid_right_subtree"
+            ],
+            "failed_test_names": [
+              "test_validate_bst_invalid_left_subtree"
+            ],
+            "line_coverage": 88.24,
+            "branch_coverage": 75.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpnk2r9ru9\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_validate_bst_empty_tree PASSED                   [ 14%]\ntest_generated.py::test_validate_bst_single_node_tree_valid PASSED       [ 28%]\ntest_generated.py::test_validate_bst_single_node_tree_invalid_concept PASSED [ 42%]\ntest_generated.py::test_validate_bst_valid_simple_tree PASSED            [ 57%]\ntest_generated.py::test_validate_bst_valid_complex_tree PASSED           [ 71%]\ntest_generated.py::test_validate_bst_invalid_left_subtree FAILED         [ 85%]\ntest_generated.py::test_validate_bst_invalid_right_subtree PASSED        [100%]\n\n=================================== FAILURES",
+            "assertion_errors": "",
+            "missing_lines": [
+              42,
+              58
+            ],
+            "missing_branches": [
+              "41->42",
+              "57->58"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 63.64,
+            "killed": 14,
+            "survived": 8,
+            "timeout": 0,
+            "total_mutants": 22
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 85.71,
+          "cur_tests_generated": 7,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 85.71,
+          "fixed_tests": 0,
+          "cov_it1": 88.24,
+          "cov_current": 88.24,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 85.71,
+          "cur_tests_generated": 7,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 85.71,
+          "fixed_tests": 0,
+          "cov_it1": 88.24,
+          "cov_current": 88.24,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import TreeNode, validate_bst\n\ndef test_validate_bst_empty_tree():\n    \"\"\"Test validation for an empty tree (None node).\"\"\"\n    is_bst, min_val, max_val = validate_bst(None)\n    assert is_bst is True\n    assert min_val is None\n    assert max_val is None\n\ndef test_validate_bst_single_node():\n    \"\"\"Test validation for a tree with a single node.\"\"\"\n    root = TreeNode(10)\n    is_bst, min_val, max_val = validate_bst(root)\n    assert is_bst is True\n    assert min_val == 10\n    assert max_val == 10\n\ndef test_validate_bst_valid_simple_tree():\n    \"\"\"Test validation for a simple, valid BST.\"\"\"\n    #       20\n    #      /  \\\n    #     10  30\n    root = TreeNode(20)\n    root.left = TreeNode(10)\n    root.right = TreeNode(30)\n    \n    is_bst, min_val, max_val = validate_bst(root)\n    assert is_bst is True\n    assert min_val == 10\n    assert max_val == 30\n\ndef test_validate_bst_valid_complex_tree():\n    \"\"\"Test validation for a more complex, valid BST.\"\"\"\n    #       50\n    #      /  \\\n    #     30  70\n    #    / \\  / \\\n    #   20 40 60 80\n    root = TreeNode(50)\n    root.left = TreeNode(30)\n    root.right = TreeNode(70)\n    root.left.left = TreeNode(20)\n    root.left.right = TreeNode(40)\n    root.right.left = TreeNode(60)\n    root.right.right = TreeNode(80)\n    \n    is_bst, min_val, max_val = validate_bst(root)\n    assert is_bst is True\n    assert min_val == 20\n    assert max_val == 80\n\ndef test_validate_bst_invalid_left_subtree():\n    \"\"\"Test validation where the left subtree violates BST property (left child > root).\"\"\"\n    #       20\n    #      /  \\\n    #     30  10  <-- Invalid: 30 > 20\n    root = TreeNode(20)\n    root.left = TreeNode(30)\n    root.right = TreeNode(10)\n    \n    is_bst, min_val, max_val = validate_bst(root)\n    assert is_bst is False\n    # When invalid, min_val should be the minimum encountered so far (10), max_val should be the max of the right subtree (10)\n    # Tracing: validate_bst(30) returns (True, 30, 30). validate_bst(10) returns (True, 10, 10).\n    # At node 20: maxx_left (30) > node.val (20) -> returns False.\n    # It returns (False, minn_left if minn_left else node.val, maxx_right if maxx_right else node.val)\n    # minn_left is 30. maxx_right is 10.\n    assert min_val == 30\n    assert max_val == 10\n\ndef test_validate_bst_invalid_right_subtree():\n    \"\"\"Test validation where the right subtree violates BST property (right child < root).\"\"\"\n    #       20\n    #      /  \\\n    #     10  15  <-- Invalid: 10 < 20 (Wait, this is valid if 10 is left child. Let's test right child violation)\n    #       20\n    #      /  \\\n    #     10  5  <-- Invalid: 5 < 20 (This is valid for right subtree if 5 is the right child of 20, but 5 < 20)\n    # Let's construct a clear violation:\n    #       20\n    #      /  \\\n    #     10  5  <-- 5 is the right child, 5 < 20. This is fine.\n    # Let's try:\n    #",
+          "raw_output": "```python\nimport pytest\nfrom source_module import TreeNode, validate_bst\n\ndef test_validate_bst_empty_tree():\n    \"\"\"Test validation for an empty tree (None node).\"\"\"\n    is_bst, min_val, max_val = validate_bst(None)\n    assert is_bst is True\n    assert min_val is None\n    assert max_val is None\n\ndef test_validate_bst_single_node():\n    \"\"\"Test validation for a tree with a single node.\"\"\"\n    root = TreeNode(10)\n    is_bst, min_val, max_val = validate_bst(root)\n    assert is_bst is True\n    assert min_val == 10\n    assert max_val == 10\n\ndef test_validate_bst_valid_simple_tree():\n    \"\"\"Test validation for a simple, valid BST.\"\"\"\n    #       20\n    #      /  \\\n    #     10  30\n    root = TreeNode(20)\n    root.left = TreeNode(10)\n    root.right = TreeNode(30)\n    \n    is_bst, min_val, max_val = validate_bst(root)\n    assert is_bst is True\n    assert min_val == 10\n    assert max_val == 30\n\ndef test_validate_bst_valid_complex_tree():\n    \"\"\"Test validation for a more complex, valid BST.\"\"\"\n    #       50\n    #      /  \\\n    #     30  70\n    #    / \\  / \\\n    #   20 40 60 80\n    root = TreeNode(50)\n    root.left = TreeNode(30)\n    root.right = TreeNode(70)\n    root.left.left = TreeNode(20)\n    root.left.right = TreeNode(40)\n    root.right.left = TreeNode(60)\n    root.right.right = TreeNode(80)\n    \n    is_bst, min_val, max_val = validate_bst(root)\n    assert is_bst is True\n    assert min_val == 20\n    assert max_val == 80\n\ndef test_validate_bst_invalid_left_subtree():\n    \"\"\"Test validation where the left subtree violates BST property (left child > root).\"\"\"\n    #       20\n    #      /  \\\n    #     30  10  <-- Invalid: 30 > 20\n    root = TreeNode(20)\n    root.left = TreeNode(30)\n    root.right = TreeNode(10)\n    \n    is_bst, min_val, max_val = validate_bst(root)\n    assert is_bst is False\n    # When invalid, min_val should be the minimum encountered so far (10), max_val should be the max of the right subtree (10)\n    # Tracing: validate_bst(30) returns (True, 30, 30). validate_bst(10) returns (True, 10, 10).\n    # At node 20: maxx_left (30) > node.val (20) -> returns False.\n    # It returns (False, minn_left if minn_left else node.val, maxx_right if maxx_right else node.val)\n    # minn_left is 30. maxx_right is 10.\n    assert min_val == 30\n    assert max_val == 10\n\ndef test_validate_bst_invalid_right_subtree():\n    \"\"\"Test validation where the right subtree violates BST property (right child < root).\"\"\"\n    #       20\n    #      /  \\\n    #     10  15  <-- Invalid: 10 < 20 (Wait, this is valid if 10 is left child. Let's test right child violation)\n    #       20\n    #      /  \\\n    #     10  5  <-- Invalid: 5 < 20 (This is valid for right subtree if 5 is the right child of 20, but 5 < 20)\n    # Let's construct a clear violation:\n    #       20\n    #      /  \\\n    #     10  5  <-- 5 is the right child, 5 < 20. This is fine.\n    # Let's try:\n    #",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 6,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_validate_bst_empty_tree",
+              "test_validate_bst_single_node",
+              "test_validate_bst_valid_simple_tree",
+              "test_validate_bst_valid_complex_tree",
+              "test_validate_bst_invalid_left_subtree",
+              "test_validate_bst_invalid_right_subtree"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 88.24,
+            "branch_coverage": 75.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpxeas3ugg\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_validate_bst_empty_tree PASSED                   [ 16%]\ntest_generated.py::test_validate_bst_single_node PASSED                  [ 33%]\ntest_generated.py::test_validate_bst_valid_simple_tree PASSED            [ 50%]\ntest_generated.py::test_validate_bst_valid_complex_tree PASSED           [ 66%]\ntest_generated.py::test_validate_bst_invalid_left_subtree PASSED         [ 83%]\ntest_generated.py::test_validate_bst_invalid_right_subtree PASSED        [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, pytho",
+            "assertion_errors": "",
+            "missing_lines": [
+              42,
+              58
+            ],
+            "missing_branches": [
+              "41->42",
+              "57->58"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 68.18,
+            "killed": 15,
+            "survived": 7,
+            "timeout": 0,
+            "total_mutants": 22
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import TreeNode, validate_bst\n\ndef test_validate_bst_empty_tree():\n    \"\"\"Test validation for an empty tree (None node).\"\"\"\n    is_bst, min_val, max_val = validate_bst(None)\n    assert is_bst is True\n    assert min_val is None\n    assert max_val is None\n\ndef test_validate_bst_single_node():\n    \"\"\"Test validation for a tree with a single node.\"\"\"\n    root = TreeNode(10)\n    is_bst, min_val, max_val = validate_bst(root)\n    assert is_bst is True\n    assert min_val == 10\n    assert max_val == 10\n\ndef test_validate_bst_valid_simple_tree():\n    \"\"\"Test validation for a simple, valid BST.\"\"\"\n    #       20\n    #      /  \\\n    #     10  30\n    root = TreeNode(20)\n    root.left = TreeNode(10)\n    root.right = TreeNode(30)\n    \n    is_bst, min_val, max_val = validate_bst(root)\n    assert is_bst is True\n    assert min_val == 10\n    assert max_val == 30\n\ndef test_validate_bst_valid_complex_tree():\n    \"\"\"Test validation for a more complex, valid BST.\"\"\"\n    #       50\n    #      /  \\\n    #     30  70\n    #    / \\  / \\\n    #   20 40 60 80\n    root = TreeNode(50)\n    root.left = TreeNode(30)\n    root.right = TreeNode(70)\n    root.left.left = TreeNode(20)\n    root.left.right = TreeNode(40)\n    root.right.left = TreeNode(60)\n    root.right.right = TreeNode(80)\n    \n    is_bst, min_val, max_val = validate_bst(root)\n    assert is_bst is True\n    assert min_val == 20\n    assert max_val == 80\n\ndef test_validate_bst_invalid_left_subtree():\n    \"\"\"Test validation where the left subtree violates BST property (left child > root).\"\"\"\n    #       20\n    #      /  \\\n    #     30  10  <-- Invalid: 30 > 20\n    root = TreeNode(20)\n    root.left = TreeNode(30)\n    root.right = TreeNode(10)\n    \n    is_bst, min_val, max_val = validate_bst(root)\n    assert is_bst is False\n    # When invalid, min_val should be the minimum encountered so far (10), max_val should be the max of the right subtree (10)\n    # Tracing: validate_bst(30) returns (True, 30, 30). validate_bst(10) returns (True, 10, 10).\n    # At node 20: maxx_left (30) > node.val (20) -> returns False.\n    # It returns (False, minn_left if minn_left else node.val, maxx_right if maxx_right else node.val)\n    # minn_left is 30. maxx_right is 10.\n    assert min_val == 30\n    assert max_val == 10\n\ndef test_validate_bst_invalid_right_subtree():\n    \"\"\"Test validation where the right subtree violates BST property (right child < root).\"\"\"\n    #       20\n    #      /  \\\n    #     10  15  <-- Invalid: 10 < 20 (Wait, this is valid if 10 is left child. Let's test right child violation)\n    #       20\n    #      /  \\\n    #     10  5  <-- Invalid: 5 < 20 (This is valid for right subtree if 5 is the right child of 20, but 5 < 20)\n    # Let's construct a clear violation:\n    #       20\n    #      /  \\\n    #     10  5  <-- 5 is the right child, 5 < 20. This is fine.\n    # Let's try:\n    #",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import MagicMock\nfrom source_module import TreeNode, validate_bst\n\ndef test_validate_bst_empty_tree():\n    \"\"\"Test case for an empty tree (None node). Should return (True, None, None).\"\"\"\n    node = None\n    is_bst, min_val, max_val = validate_bst(node)\n    assert is_bst is True\n    assert min_val is None\n    assert max_val is None\n\ndef test_validate_bst_single_node():\n    \"\"\"Test case for a tree with only a root node. Should return (True, node.val, node.val).\"\"\"\n    node = TreeNode(10)\n    is_bst, min_val, max_val = validate_bst(node)\n    assert is_bst is True\n    assert min_val == 10\n    assert max_val == 10\n\ndef test_validate_bst_valid_simple_tree():\n    \"\"\"Test case for a simple, valid BST structure.\"\"\"\n    # Structure:     20\n    #               /  \\\n    #              10  30\n    node10 = TreeNode(10)\n    node30 = TreeNode(30)\n    root = TreeNode(20)\n    root.left = node10\n    root.right = node30\n\n    is_bst, min_val, max_val = validate_bst(root)\n    assert is_bst is True\n    assert min_val == 10\n    assert max_val == 30\n\ndef test_validate_bst_valid_complex_tree():\n    \"\"\"Test case for a more complex, valid BST structure.\"\"\"\n    # Structure:\n    #       50\n    #      /  \\\n    #     30   70\n    #    / \\   / \\\n    #   20 40 60 80\n    node20 = TreeNode(20)\n    node40 = TreeNode(40)\n    node60 = TreeNode(60)\n    node80 = TreeNode(80)\n    node30 = TreeNode(30)\n    node70 = TreeNode(70)\n\n    node20.left = None\n    node20.right = None\n    node40.left = None\n    node40.right = None\n    node60.left = None\n    node60.right = None\n    node80.left = None\n    node80.right = None\n\n    node30.left = node20\n    node30.right = node40\n    node70.left = node60\n    node70.right = node80\n\n    root = TreeNode(50)\n    root.left = node30\n    root.right = node70\n\n    is_bst, min_val, max_val = validate_bst(root)\n    assert is_bst is True\n    assert min_val == 20\n    assert max_val == 80\n\ndef test_validate_bst_invalid_left_subtree():\n    \"\"\"Test case where the left subtree violates the BST property (e.g., left child > root).\"\"\"\n    # Structure:     20\n    #               /  \\\n    #              30   10  <-- Invalid: 30 > 20\n    node30 = TreeNode(30)\n    node10 = TreeNode(10)\n    root = TreeNode(20)\n    root.left = node30\n    root.right = node10\n\n    is_bst, min_val, max_val = validate_bst(root)\n    assert is_bst is False\n    # When invalid, min_value should be min_left (10) or node.val (20) depending on logic path.\n    # Based on code: if not valid_left, min_value is minn_left if minn_left else node.val\n    # validate_bst(node30) will return (True, 30, 30) if it were a single node, but here it's complex.\n    # Let's trace: validate_bst(node30) -> (True, 30, 30)\n    # validate_bst(root.left=node30) -> (True, 30, 30)\n    # Check current node (20): maxx_left (30) > node.val (20) -> returns False.\n",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 6,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_validate_bst_empty_tree",
+              "test_validate_bst_single_node",
+              "test_validate_bst_valid_simple_tree",
+              "test_validate_bst_valid_complex_tree",
+              "test_validate_bst_invalid_left_subtree",
+              "test_validate_bst_invalid_right_subtree"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 88.24,
+            "branch_coverage": 75.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpxeas3ugg\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_validate_bst_empty_tree PASSED                   [ 16%]\ntest_generated.py::test_validate_bst_single_node PASSED                  [ 33%]\ntest_generated.py::test_validate_bst_valid_simple_tree PASSED            [ 50%]\ntest_generated.py::test_validate_bst_valid_complex_tree PASSED           [ 66%]\ntest_generated.py::test_validate_bst_invalid_left_subtree PASSED         [ 83%]\ntest_generated.py::test_validate_bst_invalid_right_subtree PASSED        [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, pytho",
+            "assertion_errors": "",
+            "missing_lines": [
+              42,
+              58
+            ],
+            "missing_branches": [
+              "41->42",
+              "57->58"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 68.18,
+            "killed": 15,
+            "survived": 7,
+            "timeout": 0,
+            "total_mutants": 22
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 88.24,
+          "cov_current": 88.24,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 88.24,
+          "cov_current": 88.24,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

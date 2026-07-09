@@ -1,0 +1,227 @@
+{
+  "code_id": "04af1cab-5798-4b1f-bd33-b388a89c3950",
+  "source_code": "import numpy as np\n\n\ndef solve_linear_system(matrix: np.ndarray) -> np.ndarray:\n    \"\"\"\n    Solve a linear system of equations using Gaussian elimination with partial pivoting\n\n    Args:\n      - `matrix`: Coefficient matrix with the last column representing the constants.\n\n    Returns:\n      - Solution vector.\n\n    Raises:\n      - ``ValueError``: If the matrix is not correct (i.e., singular).\n\n    https://courses.engr.illinois.edu/cs357/su2013/lect.htm Lecture 7\n\n    Example:\n\n    >>> A = np.array([[2, 1, -1], [-3, -1, 2], [-2, 1, 2]], dtype=float)\n    >>> B = np.array([8, -11, -3], dtype=float)\n    >>> solution = solve_linear_system(np.column_stack((A, B)))\n    >>> np.allclose(solution, np.array([2., 3., -1.]))\n    True\n    >>> solve_linear_system(np.array([[0, 0, 0]], dtype=float))\n    Traceback (most recent call last):\n        ...\n    ValueError: Matrix is not square\n    >>> solve_linear_system(np.array([[0, 0, 0], [0, 0, 0]], dtype=float))\n    Traceback (most recent call last):\n        ...\n    ValueError: Matrix is singular\n    \"\"\"\n    ab = np.copy(matrix)\n    num_of_rows = ab.shape[0]\n    num_of_columns = ab.shape[1] - 1\n    x_lst: list[float] = []\n\n    if num_of_rows != num_of_columns:\n        raise ValueError(\"Matrix is not square\")\n\n    for column_num in range(num_of_rows):\n        # Lead element search\n        for i in range(column_num, num_of_columns):\n            if abs(ab[i][column_num]) > abs(ab[column_num][column_num]):\n                ab[[column_num, i]] = ab[[i, column_num]]\n\n        # Upper triangular matrix\n        if abs(ab[column_num, column_num]) < 1e-8:\n            raise ValueError(\"Matrix is singular\")\n\n        if column_num != 0:\n            for i in range(column_num, num_of_rows):\n                ab[i, :] -= (\n                    ab[i, column_num - 1]\n                    / ab[column_num - 1, column_num - 1]\n                    * ab[column_num - 1, :]\n                )\n\n    # Find x vector (Back Substitution)\n    for column_num in range(num_of_rows - 1, -1, -1):\n        x = ab[column_num, -1] / ab[column_num, column_num]\n        x_lst.insert(0, x)\n        for i in range(column_num - 1, -1, -1):\n            ab[i, -1] -= ab[i, column_num] * x\n\n    # Return the solution vector\n    return np.asarray(x_lst)",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nimport numpy as np\nfrom source_module import solve_linear_system\n\ndef test_solve_linear_system_normal_case():\n    \"\"\"\n    Tests the function with a standard, solvable linear system based on the doctest example.\n    \"\"\"\n    A = np.array([[2, 1, -1], [-3, -1, 2], [-2, 1, 2]], dtype=float)\n    B = np.array([8, -11, -3], dtype=float)\n    matrix = np.column_stack((A, B))\n    expected_solution = np.array([2., 3., -1.])\n    \n    solution = solve_linear_system(matrix)\n    \n    assert np.allclose(solution, expected_solution)\n\ndef test_solve_linear_system_singular_matrix():\n    \"\"\"\n    Tests that solve_linear_system raises a ValueError for a singular matrix.\n    \"\"\"\n    # Example of a singular matrix (rows are linearly dependent)\n    singular_matrix = np.array([[1, 2, 3], [2, 4, 6], [0, 1, 1]], dtype=float)\n    \n    with pytest.raises(ValueError, match=\"Matrix is singular\"):\n        solve_linear_system(singular_matrix)\n\ndef test_solve_linear_system_non_square_matrix_too_few_columns():\n    \"\"\"\n    Tests that solve_linear_system raises a ValueError if the matrix is not square (rows != columns).\n    \"\"\"\n    # 3 rows, 2 columns (num_of_columns = 1, num_of_rows = 3)\n    non_square_matrix = np.array([[1, 2], [3, 4], [5, 6]], dtype=float)\n    \n    with pytest.raises(ValueError, match=\"Matrix is not square\"):\n        solve_linear_system(non_square_matrix)\n\ndef test_solve_linear_system_non_square_matrix_too_many_columns():\n    \"\"\"\n    Tests that solve_linear_system raises a ValueError if the matrix is not square (rows != columns).\n    \"\"\"\n    # 2 rows, 3 columns (num_of_columns = 2, num_of_rows = 2) -> This is square (2x2)\n    # Let's test a 2x3 matrix\n    non_square_matrix = np.array([[1, 2, 3], [4, 5, 6]], dtype=float)\n    \n    with pytest.raises(ValueError, match=\"Matrix is not square\"):\n        solve_linear_system(non_square_matrix)\n\ndef test_solve_linear_system_zero_matrix_singular():\n    \"\"\"\n    Tests the specific case of a zero matrix, which should be singular.\n    \"\"\"\n    zero_matrix = np.array([[0, 0, 0], [0, 0, 0]], dtype=float)\n    \n    with pytest.raises(ValueError, match=\"Matrix is singular\"):\n        solve_linear_system(zero_matrix)\n\ndef test_solve_linear_system_single_equation_singular():\n    \"\"\"\n    Tests a 1x1 matrix that is singular (zero on the diagonal).\n    \"\"\"\n    singular_matrix = np.array([[0, 5]], dtype=float)\n    \n    # num_of_rows = 1, num_of_columns = 1. It is square.\n    # The pivot check `abs(ab[column_num, column_num]) < 1e-8` should catch this.\n    with pytest.raises(ValueError, match=\"Matrix is singular\"):\n        solve_linear_system(singular_matrix)\n\ndef test_solve_linear_system_identity_matrix():\n    \"\"\"\n    Tests a simple identity matrix system to ensure correct solution (x = [1, 1, ...]).\n    \"\"\"\n    A = np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1]], dtype=float)\n    B = np.array([1, 2, 3], dtype=float)\n    matrix = np.column_stack((A, B))\n    expected_solution = np.array([1., 2., 3.])\n    \n    solution = solve_linear_system(matrix)\n    \n    assert np.allclose(solution, expected_solution)",
+          "raw_output": "```python\nimport pytest\nimport numpy as np\nfrom source_module import solve_linear_system\n\ndef test_solve_linear_system_normal_case():\n    \"\"\"\n    Tests the function with a standard, solvable linear system based on the doctest example.\n    \"\"\"\n    A = np.array([[2, 1, -1], [-3, -1, 2], [-2, 1, 2]], dtype=float)\n    B = np.array([8, -11, -3], dtype=float)\n    matrix = np.column_stack((A, B))\n    expected_solution = np.array([2., 3., -1.])\n    \n    solution = solve_linear_system(matrix)\n    \n    assert np.allclose(solution, expected_solution)\n\ndef test_solve_linear_system_singular_matrix():\n    \"\"\"\n    Tests that solve_linear_system raises a ValueError for a singular matrix.\n    \"\"\"\n    # Example of a singular matrix (rows are linearly dependent)\n    singular_matrix = np.array([[1, 2, 3], [2, 4, 6], [0, 1, 1]], dtype=float)\n    \n    with pytest.raises(ValueError, match=\"Matrix is singular\"):\n        solve_linear_system(singular_matrix)\n\ndef test_solve_linear_system_non_square_matrix_too_few_columns():\n    \"\"\"\n    Tests that solve_linear_system raises a ValueError if the matrix is not square (rows != columns).\n    \"\"\"\n    # 3 rows, 2 columns (num_of_columns = 1, num_of_rows = 3)\n    non_square_matrix = np.array([[1, 2], [3, 4], [5, 6]], dtype=float)\n    \n    with pytest.raises(ValueError, match=\"Matrix is not square\"):\n        solve_linear_system(non_square_matrix)\n\ndef test_solve_linear_system_non_square_matrix_too_many_columns():\n    \"\"\"\n    Tests that solve_linear_system raises a ValueError if the matrix is not square (rows != columns).\n    \"\"\"\n    # 2 rows, 3 columns (num_of_columns = 2, num_of_rows = 2) -> This is square (2x2)\n    # Let's test a 2x3 matrix\n    non_square_matrix = np.array([[1, 2, 3], [4, 5, 6]], dtype=float)\n    \n    with pytest.raises(ValueError, match=\"Matrix is not square\"):\n        solve_linear_system(non_square_matrix)\n\ndef test_solve_linear_system_zero_matrix_singular():\n    \"\"\"\n    Tests the specific case of a zero matrix, which should be singular.\n    \"\"\"\n    zero_matrix = np.array([[0, 0, 0], [0, 0, 0]], dtype=float)\n    \n    with pytest.raises(ValueError, match=\"Matrix is singular\"):\n        solve_linear_system(zero_matrix)\n\ndef test_solve_linear_system_single_equation_singular():\n    \"\"\"\n    Tests a 1x1 matrix that is singular (zero on the diagonal).\n    \"\"\"\n    singular_matrix = np.array([[0, 5]], dtype=float)\n    \n    # num_of_rows = 1, num_of_columns = 1. It is square.\n    # The pivot check `abs(ab[column_num, column_num]) < 1e-8` should catch this.\n    with pytest.raises(ValueError, match=\"Matrix is singular\"):\n        solve_linear_system(singular_matrix)\n\ndef test_solve_linear_system_identity_matrix():\n    \"\"\"\n    Tests a simple identity matrix system to ensure correct solution (x = [1, 1, ...]).\n    \"\"\"\n    A = np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1]], dtype=float)\n    B = np.array([1, 2, 3], dtype=float)\n    matrix = np.column_stack((A, B))\n    expected_solution = np.array([1., 2., 3.])\n    \n    solution = solve_linear_system(matrix)\n    \n    assert np.allclose(solution, expected_solution)\n\ndef test_solve_linear",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 5,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_solve_linear_system_normal_case",
+              "test_solve_linear_system_non_square_matrix_too_few_columns",
+              "test_solve_linear_system_zero_matrix_singular",
+              "test_solve_linear_system_single_equation_singular",
+              "test_solve_linear_system_identity_matrix"
+            ],
+            "failed_test_names": [
+              "test_solve_linear_system_singular_matrix",
+              "test_solve_linear_system_non_square_matrix_too_many_columns"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp3d_g_gtw\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_solve_linear_system_normal_case PASSED           [ 14%]\ntest_generated.py::test_solve_linear_system_singular_matrix FAILED       [ 28%]\ntest_generated.py::test_solve_linear_system_non_square_matrix_too_few_columns PASSED [ 42%]\ntest_generated.py::test_solve_linear_system_non_square_matrix_too_many_columns FAILED [ 57%]\ntest_generated.py::test_solve_linear_system_zero_matrix_singular PASSED  [ 71%]\ntest_generated.py::test_solve_linear_system_single_equation_singular PASSED [ 85%]\ntest_generated.py::test_solve_linear_system_identity_matrix PASSED       [100%]\n\n====================",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 88.24,
+            "killed": 45,
+            "survived": 6,
+            "timeout": 0,
+            "total_mutants": 51
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nimport numpy as np\nfrom source_module import solve_linear_system\n\ndef test_solve_linear_system_normal_case():\n    \"\"\"\n    Tests the function with a standard, solvable linear system based on the doctest example.\n    \"\"\"\n    A = np.array([[2, 1, -1], [-3, -1, 2], [-2, 1, 2]], dtype=float)\n    B = np.array([8, -11, -3], dtype=float)\n    matrix = np.column_stack((A, B))\n    expected_solution = np.array([2., 3., -1.])\n    \n    solution = solve_linear_system(matrix)\n    \n    assert np.allclose(solution, expected_solution)\n\ndef test_solve_linear_system_singular_matrix():\n    \"\"\"\n    Tests that solve_linear_system raises a ValueError for a singular matrix.\n    \"\"\"\n    # Example of a singular matrix (rows are linearly dependent)\n    singular_matrix = np.array([[1, 2, 3], [2, 4, 6], [0, 1, 1]], dtype=float)\n    \n    with pytest.raises(ValueError, match=\"Matrix is singular\"):\n        solve_linear_system(singular_matrix)\n\ndef test_solve_linear_system_non_square_matrix_too_few_columns():\n    \"\"\"\n    Tests that solve_linear_system raises a ValueError if the matrix is not square (rows != columns).\n    \"\"\"\n    # 3 rows, 2 columns (num_of_columns = 1, num_of_rows = 3)\n    non_square_matrix = np.array([[1, 2], [3, 4], [5, 6]], dtype=float)\n    \n    with pytest.raises(ValueError, match=\"Matrix is not square\"):\n        solve_linear_system(non_square_matrix)\n\ndef test_solve_linear_system_non_square_matrix_too_many_columns():\n    \"\"\"\n    Tests that solve_linear_system raises a ValueError if the matrix is not square (rows != columns).\n    \"\"\"\n    # 2 rows, 3 columns (num_of_columns = 2, num_of_rows = 2) -> This is square (2x2)\n    # Let's test a 2x3 matrix\n    non_square_matrix = np.array([[1, 2, 3], [4, 5, 6]], dtype=float)\n    \n    with pytest.raises(ValueError, match=\"Matrix is not square\"):\n        solve_linear_system(non_square_matrix)\n\ndef test_solve_linear_system_zero_matrix_singular():\n    \"\"\"\n    Tests the specific case of a zero matrix, which should be singular.\n    \"\"\"\n    zero_matrix = np.array([[0, 0, 0], [0, 0, 0]], dtype=float)\n    \n    with pytest.raises(ValueError, match=\"Matrix is singular\"):\n        solve_linear_system(zero_matrix)\n\ndef test_solve_linear_system_single_equation_singular():\n    \"\"\"\n    Tests a 1x1 matrix that is singular (zero on the diagonal).\n    \"\"\"\n    singular_matrix = np.array([[0, 5]], dtype=float)\n    \n    # num_of_rows = 1, num_of_columns = 1. It is square.\n    # The pivot check `abs(ab[column_num, column_num]) < 1e-8` should catch this.\n    with pytest.raises(ValueError, match=\"Matrix is singular\"):\n        solve_linear_system(singular_matrix)\n\ndef test_solve_linear_system_identity_matrix():\n    \"\"\"\n    Tests a simple identity matrix system to ensure correct solution (x = [1, 1, ...]).\n    \"\"\"\n    A = np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1]], dtype=float)\n    B = np.array([1, 2, 3], dtype=float)\n    matrix = np.column_stack((A, B))\n    expected_solution = np.array([1., 2., 3.])\n    \n    solution = solve_linear_system(matrix)\n    \n    assert np.allclose(solution, expected_solution)\n\n# --- New tests from Iteration 2 ---\nimport pytest\nimport numpy as np\nfrom unittest.mock import patch\nfrom source_module import solve_linear_system\n\ndef test_example_from_docstring():\n    \"\"\"\n    Test the primary example provided in the docstring to ensure correct solution calculation.\n    This verifies the core functionality described in the documentation.\n    \"\"\"\n    # FIX: This test verifies the known correct values from the docstring.\n    A = np.array([[2, 1, -1], [-3, -1, 2], [-2, 1, 2]], dtype=float)\n    B = np.array([8, -11, -3], dtype=float)\n    matrix = np.column_stack((A, B))\n    expected_solution = np.array([2., 3., -1.])\n    \n    solution = solve_linear_system(matrix)\n    assert np.allclose(solution, expected_solution)\n\ndef test_singular_matrix_raises_value_error():\n    \"\"\"\n    Test case derived from doctest: A matrix that is singular (all zeros) should raise ValueError.\n    This specifically targets the singular matrix check.\n    \"\"\"\n    # FIX: This test addresses the failure case where a singular matrix is passed.\n    singular_matrix = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]], dtype=float)\n    with pytest.raises(ValueError, match=\"Matrix is singular\"):\n        solve_linear_system(singular_matrix)\n\ndef test_non_square_matrix_too_few_columns_raises_value_error():\n    \"\"\"\n    Test case derived from doctest: A matrix with more rows than columns should raise ValueError.\n    This checks the initial squareness check.\n    \"\"\"\n    # FIX: This test addresses the failure case where the matrix is not square (M > N).\n    non_square_matrix = np.array([[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]], dtype=float)\n    with pytest.raises(ValueError, match=\"Matrix is not square\"):\n        solve_linear_system(non_square_matrix)\n\ndef test_non_square_matrix_too_many_columns_raises_value_error():\n    \"\"\"\n    Test case derived from doctest: A matrix with fewer columns than rows should raise ValueError.\n    This checks the initial squareness check (M < N).\n    \"\"\"\n    # FIX: This test addresses the failure case where the matrix is not square (M < N).\n    non_square_matrix = np.array([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]], dtype=float)\n    with pytest.raises(ValueError, match=\"Matrix is not square\"):\n        solve_linear_system(non_square_matrix)\n\ndef test_single_equation_singular_matrix_raises_value_error():\n    \"\"\"\n    Test case derived from doctest: A 1x3 matrix (1 row, 2 columns for coefficients) should fail the square check.\n    This ensures the initial check handles minimal non-square cases correctly.\n    \"\"\"\n    # FIX: This test ensures the initial check handles a minimal non-square case correctly.\n    single_row_matrix = np.array([[1.0, 2.0, 3.0]], dtype=float)\n    with pytest.raises(ValueError, match=\"Matrix is not square\"):\n        solve_linear_system(single_row_matrix)\n\ndef test_identity_matrix():\n    \"\"\"\n    Test case for an identity matrix to ensure the back-substitution and pivoting work correctly\n    for a simple, well-conditioned system.\n    \"\"\"\n    # FIX: This test ensures the logic holds for a simple, well-conditioned matrix.\n    # If A=I, then B=x, so solution should be B.\n    A = np.array([[1.0, 0.0], [0.0, 1.0]], dtype=float)\n    B = np.array([5.0, -2.0], dtype=float)\n    matrix = np.column_stack((A, B))\n    expected_solution = np.array([5.0, -2.0])\n    \n    solution = solve_linear_system(matrix)\n    assert np.allclose(solution, expected_solution)",
+          "raw_output": "```python\nimport pytest\nimport numpy as np\nfrom unittest.mock import patch\nfrom source_module import solve_linear_system\n\ndef test_example_from_docstring():\n    \"\"\"\n    Test the primary example provided in the docstring to ensure correct solution calculation.\n    This verifies the core functionality described in the documentation.\n    \"\"\"\n    # FIX: This test verifies the known correct values from the docstring.\n    A = np.array([[2, 1, -1], [-3, -1, 2], [-2, 1, 2]], dtype=float)\n    B = np.array([8, -11, -3], dtype=float)\n    matrix = np.column_stack((A, B))\n    expected_solution = np.array([2., 3., -1.])\n    \n    solution = solve_linear_system(matrix)\n    assert np.allclose(solution, expected_solution)\n\ndef test_singular_matrix_raises_value_error():\n    \"\"\"\n    Test case derived from doctest: A matrix that is singular (all zeros) should raise ValueError.\n    This specifically targets the singular matrix check.\n    \"\"\"\n    # FIX: This test addresses the failure case where a singular matrix is passed.\n    singular_matrix = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]], dtype=float)\n    with pytest.raises(ValueError, match=\"Matrix is singular\"):\n        solve_linear_system(singular_matrix)\n\ndef test_non_square_matrix_too_few_columns_raises_value_error():\n    \"\"\"\n    Test case derived from doctest: A matrix with more rows than columns should raise ValueError.\n    This checks the initial squareness check.\n    \"\"\"\n    # FIX: This test addresses the failure case where the matrix is not square (M > N).\n    non_square_matrix = np.array([[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]], dtype=float)\n    with pytest.raises(ValueError, match=\"Matrix is not square\"):\n        solve_linear_system(non_square_matrix)\n\ndef test_non_square_matrix_too_many_columns_raises_value_error():\n    \"\"\"\n    Test case derived from doctest: A matrix with fewer columns than rows should raise ValueError.\n    This checks the initial squareness check (M < N).\n    \"\"\"\n    # FIX: This test addresses the failure case where the matrix is not square (M < N).\n    non_square_matrix = np.array([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]], dtype=float)\n    with pytest.raises(ValueError, match=\"Matrix is not square\"):\n        solve_linear_system(non_square_matrix)\n\ndef test_single_equation_singular_matrix_raises_value_error():\n    \"\"\"\n    Test case derived from doctest: A 1x3 matrix (1 row, 2 columns for coefficients) should fail the square check.\n    This ensures the initial check handles minimal non-square cases correctly.\n    \"\"\"\n    # FIX: This test ensures the initial check handles a minimal non-square case correctly.\n    single_row_matrix = np.array([[1.0, 2.0, 3.0]], dtype=float)\n    with pytest.raises(ValueError, match=\"Matrix is not square\"):\n        solve_linear_system(single_row_matrix)\n\ndef test_identity_matrix():\n    \"\"\"\n    Test case for an identity matrix to ensure the back-substitution and pivoting work correctly\n    for a simple, well-conditioned system.\n    \"\"\"\n    # FIX: This test ensures the logic holds for a simple, well-conditioned matrix.\n    # If A=I, then B=x, so solution should be B.\n    A = np.array([[1.0, 0.0], [0.0, 1.0]], dtype=float)\n    B = np.array([5.0, -2.0], dtype=float)\n    matrix = np.column_stack((A, B))\n    expected_solution = np.array([5.0, -2.0])\n    \n    solution = solve_linear_system(matrix)\n    assert np.allclose(solution, expected_solution)\n\ndef test_matrix_requiring_pivoting():\n    ",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 10,
+            "tests_failed": 3,
+            "passed_test_names": [
+              "test_solve_linear_system_normal_case",
+              "test_solve_linear_system_non_square_matrix_too_few_columns",
+              "test_solve_linear_system_zero_matrix_singular",
+              "test_solve_linear_system_single_equation_singular",
+              "test_solve_linear_system_identity_matrix",
+              "test_example_from_docstring",
+              "test_singular_matrix_raises_value_error",
+              "test_non_square_matrix_too_few_columns_raises_value_error",
+              "test_single_equation_singular_matrix_raises_value_error",
+              "test_identity_matrix"
+            ],
+            "failed_test_names": [
+              "test_solve_linear_system_singular_matrix",
+              "test_solve_linear_system_non_square_matrix_too_many_columns",
+              "test_non_square_matrix_too_many_columns_raises_value_error",
+              "test_solve_linear_system_non_square_matrix_too_many_columns"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp3l0svfh_\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_solve_linear_system_normal_case PASSED           [  7%]\ntest_generated.py::test_solve_linear_system_singular_matrix FAILED       [ 15%]\ntest_generated.py::test_solve_linear_system_non_square_matrix_too_few_columns PASSED [ 23%]\ntest_generated.py::test_solve_linear_system_non_square_matrix_too_many_columns FAILED [ 30%]\ntest_generated.py::test_solve_linear_system_zero_matrix_singular PASSED  [ 38%]\ntest_generated.py::test_solve_linear_system_single_equation_singular PASSED [ 46%]\ntest_generated.py::test_solve_linear_system_identity_matrix PASSED       [ 53%]\ntest_generated.py::t",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 88.24,
+            "killed": 45,
+            "survived": 6,
+            "timeout": 0,
+            "total_mutants": 51
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 71.43,
+          "cur_tests_generated": 7,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 71.43,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 71.43,
+          "cur_tests_generated": 13,
+          "cur_tests_passed": 10,
+          "cur_pass_rate": 76.92,
+          "fixed_tests": 5,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nimport numpy as np\nfrom source_module import solve_linear_system\n\ndef test_solve_linear_system_example_case():\n    \"\"\"\n    Tests the function with the example provided in the docstring.\n    \"\"\"\n    A = np.array([[2, 1, -1], [-3, -1, 2], [-2, 1, 2]], dtype=float)\n    B = np.array([8, -11, -3], dtype=float)\n    matrix = np.column_stack((A, B))\n    expected_solution = np.array([2., 3., -1.])\n    \n    solution = solve_linear_system(matrix)\n    np.testing.assert_allclose(solution, expected_solution)\n\ndef test_solve_linear_system_singular_zero_matrix():\n    \"\"\"\n    Tests that a matrix consisting only of zeros raises a ValueError for singularity.\n    \"\"\"\n    matrix = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]], dtype=float)\n    with pytest.raises(ValueError, match=\"Matrix is singular\"):\n        solve_linear_system(matrix)\n\ndef test_solve_linear_system_non_square_matrix():\n    \"\"\"\n    Tests that a non-square matrix raises a ValueError.\n    \"\"\"\n    matrix = np.array([[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]], dtype=float)\n    with pytest.raises(ValueError, match=\"Matrix is not square\"):\n        solve_linear_system(matrix)\n\ndef test_solve_linear_system_singular_row():\n    \"\"\"\n    Tests a case where the matrix is square but singular (e.g., dependent rows).\n    \"\"\"\n    # Row 3 is 2 * Row 1\n    A = np.array([[1.0, 2.0, 3.0], \n                  [4.0, 5.0, 6.0], \n                  [2.0, 4.0, 6.0]], dtype=float)\n    B = np.array([1.0, 2.0, 3.0], dtype=float)\n    matrix = np.column_stack((A, B))\n    \n    with pytest.raises(ValueError, match=\"Matrix is singular\"):\n        solve_linear_system(matrix)\n\ndef test_solve_linear_system_identity_matrix():\n    \"\"\"\n    Tests solving a system with an identity matrix (simple solution).\n    \"\"\"\n    A = np.array([[1.0, 0.0, 0.0], \n                  [0.0, 1.0, 0.0], \n                  [0.0, 0.0, 1.0]], dtype=float)\n    B = np.array([5.0, 6.0, 7.0], dtype=float)\n    matrix = np.column_stack((A, B))\n    expected_solution = np.array([5.0, 6.0, 7.0])\n    \n    solution = solve_linear_system(matrix)\n    np.testing.assert_allclose(solution, expected_solution)\n\ndef test_solve_linear_system_pivoting_required():\n    \"\"\"\n    Tests a case where partial pivoting should be necessary to ensure stability,\n    though the implementation handles it internally.\n    \"\"\"\n    # A matrix where the first element is small, forcing a swap\n    A = np.array([[1e-9, 1.0, 1.0], \n                  [1.0, 1.0, 1.0], \n                  [1.0, 1.0, 1.0]], dtype=float)\n    B = np.array([2.0, 2.0, 2.0], dtype=float)\n    matrix = np.column_stack((A, B))\n    \n    # The expected solution for this system is complex to calculate manually,\n    # so we primarily test that it runs without crashing and returns a result.\n    # We check if the result is numerically plausible (not NaN/Inf).\n    solution = solve_linear_system(matrix)\n    assert solution.shape == (3,)\n    assert not np.isnan(solution).any()",
+          "raw_output": "```python\nimport pytest\nimport numpy as np\nfrom source_module import solve_linear_system\n\ndef test_solve_linear_system_example_case():\n    \"\"\"\n    Tests the function with the example provided in the docstring.\n    \"\"\"\n    A = np.array([[2, 1, -1], [-3, -1, 2], [-2, 1, 2]], dtype=float)\n    B = np.array([8, -11, -3], dtype=float)\n    matrix = np.column_stack((A, B))\n    expected_solution = np.array([2., 3., -1.])\n    \n    solution = solve_linear_system(matrix)\n    np.testing.assert_allclose(solution, expected_solution)\n\ndef test_solve_linear_system_singular_zero_matrix():\n    \"\"\"\n    Tests that a matrix consisting only of zeros raises a ValueError for singularity.\n    \"\"\"\n    matrix = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]], dtype=float)\n    with pytest.raises(ValueError, match=\"Matrix is singular\"):\n        solve_linear_system(matrix)\n\ndef test_solve_linear_system_non_square_matrix():\n    \"\"\"\n    Tests that a non-square matrix raises a ValueError.\n    \"\"\"\n    matrix = np.array([[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]], dtype=float)\n    with pytest.raises(ValueError, match=\"Matrix is not square\"):\n        solve_linear_system(matrix)\n\ndef test_solve_linear_system_singular_row():\n    \"\"\"\n    Tests a case where the matrix is square but singular (e.g., dependent rows).\n    \"\"\"\n    # Row 3 is 2 * Row 1\n    A = np.array([[1.0, 2.0, 3.0], \n                  [4.0, 5.0, 6.0], \n                  [2.0, 4.0, 6.0]], dtype=float)\n    B = np.array([1.0, 2.0, 3.0], dtype=float)\n    matrix = np.column_stack((A, B))\n    \n    with pytest.raises(ValueError, match=\"Matrix is singular\"):\n        solve_linear_system(matrix)\n\ndef test_solve_linear_system_identity_matrix():\n    \"\"\"\n    Tests solving a system with an identity matrix (simple solution).\n    \"\"\"\n    A = np.array([[1.0, 0.0, 0.0], \n                  [0.0, 1.0, 0.0], \n                  [0.0, 0.0, 1.0]], dtype=float)\n    B = np.array([5.0, 6.0, 7.0], dtype=float)\n    matrix = np.column_stack((A, B))\n    expected_solution = np.array([5.0, 6.0, 7.0])\n    \n    solution = solve_linear_system(matrix)\n    np.testing.assert_allclose(solution, expected_solution)\n\ndef test_solve_linear_system_pivoting_required():\n    \"\"\"\n    Tests a case where partial pivoting should be necessary to ensure stability,\n    though the implementation handles it internally.\n    \"\"\"\n    # A matrix where the first element is small, forcing a swap\n    A = np.array([[1e-9, 1.0, 1.0], \n                  [1.0, 1.0, 1.0], \n                  [1.0, 1.0, 1.0]], dtype=float)\n    B = np.array([2.0, 2.0, 2.0], dtype=float)\n    matrix = np.column_stack((A, B))\n    \n    # The expected solution for this system is complex to calculate manually,\n    # so we primarily test that it runs without crashing and returns a result.\n    # We check if the result is numerically plausible (not NaN/Inf).\n    solution = solve_linear_system(matrix)\n    assert solution.shape == (3,)\n    assert not np.isnan(solution).any()\n```",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 4,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_solve_linear_system_example_case",
+              "test_solve_linear_system_singular_zero_matrix",
+              "test_solve_linear_system_non_square_matrix",
+              "test_solve_linear_system_identity_matrix"
+            ],
+            "failed_test_names": [
+              "test_solve_linear_system_singular_row",
+              "test_solve_linear_system_pivoting_required"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp20yiibny\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_solve_linear_system_example_case PASSED          [ 16%]\ntest_generated.py::test_solve_linear_system_singular_zero_matrix PASSED  [ 33%]\ntest_generated.py::test_solve_linear_system_non_square_matrix PASSED     [ 50%]\ntest_generated.py::test_solve_linear_system_singular_row FAILED          [ 66%]\ntest_generated.py::test_solve_linear_system_identity_matrix PASSED       [ 83%]\ntest_generated.py::test_solve_linear_system_pivoting_required FAILED     [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmp20yiibny/test_generated.py:44: Failed: ",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 88.24,
+            "killed": 45,
+            "survived": 6,
+            "timeout": 0,
+            "total_mutants": 51
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nimport numpy as np\nfrom unittest.mock import patch\nfrom source_module import solve_linear_system\n\ndef test_solve_linear_system_example_case():\n    \"\"\"\n    Test the provided doctest example to ensure the function correctly solves the system\n    with partial pivoting.\n    \"\"\"\n    # FIX: Replicating the exact example from the docstring to confirm correctness.\n    A = np.array([[2, 1, -1], [-3, -1, 2], [-2, 1, 2]], dtype=float)\n    B = np.array([8, -11, -3], dtype=float)\n    matrix = np.column_stack((A, B))\n    expected_solution = np.array([2., 3., -1.])\n    \n    solution = solve_linear_system(matrix)\n    assert np.allclose(solution, expected_solution)\n\ndef test_solve_linear_system_singular_zero_matrix():\n    \"\"\"\n    Test the case where the input matrix is all zeros, which should result in a singular matrix error.\n    \"\"\"\n    # FIX: This test checks the documented behavior for a singular matrix.\n    matrix = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]], dtype=float)\n    with pytest.raises(ValueError, match=\"Matrix is singular\"):\n        solve_linear_system(matrix)\n\ndef test_solve_linear_system_non_square_matrix():\n    \"\"\"\n    Test the case where the number of rows does not equal the number of columns (excluding the constant column).\n    \"\"\"\n    # FIX: Testing the documented behavior for non-square matrices.\n    matrix = np.array([[1, 2, 3], [4, 5, 6]]) # 2 rows, 2 variables (2 columns in A part)\n    with pytest.raises(ValueError, match=\"Matrix is not square\"):\n        solve_linear_system(matrix)\n\ndef test_solve_linear_system_identity_matrix():\n    \"\"\"\n    Test a simple case: an identity matrix augmented with a solution vector.\n    \"\"\"\n    # FIX: Testing a simple, well-conditioned case.\n    A = np.array([[1.0, 0.0], [0.0, 1.0]], dtype=float)\n    B = np.array([5.0, 10.0], dtype=float)\n    matrix = np.column_stack((A, B))\n    expected_solution = np.array([5.0, 10.0])\n    \n    solution = solve_linear_system(matrix)\n    assert np.allclose(solution, expected_solution)\n\ndef test_solve_linear_system_pivoting_required():\n    \"\"\"\n    Test a case where pivoting is necessary to ensure stability and correctness.\n    This tests the logic within the lead element search loop.\n    \"\"\"\n    # FIX: Creating a matrix where the first element is zero, forcing a swap.\n    # System:\n    # 0x + 1y = 1\n    # 1x + 0y = 2\n    A = np.array([[0.0, 1.0], [1.0, 0.0]], dtype=float)\n    B = np.array([1.0, 2.0], dtype=float)\n    matrix = np.column_stack((A, B))\n    # Expected solution: x=2, y=1\n    expected_solution = np.array([2.0, 1.0])\n    \n    solution = solve_linear_system(matrix)\n    assert np.allclose(solution, expected_solution)\n\ndef test_solve_linear_system_small_system():\n    \"\"\"\n    Test a very small 2x2 system to check the back-substitution logic.\n    \"\"\"\n    # FIX: Testing a minimal, non-trivial system.\n    A = np.array([[3.0, 1.0], [1.0, 2.0]], dtype=float)\n    B = np.array([9.0, 8.0], dtype=float) # Solution: x=2, y=3 (3x+y=9, x+2y=8 -> 3(2)+3=9, 2+2(3)=8)\n    matrix = np.column_stack((A, B))",
+          "raw_output": "```python\nimport pytest\nimport numpy as np\nfrom unittest.mock import patch\nfrom source_module import solve_linear_system\n\ndef test_solve_linear_system_example_case():\n    \"\"\"\n    Test the provided doctest example to ensure the function correctly solves the system\n    with partial pivoting.\n    \"\"\"\n    # FIX: Replicating the exact example from the docstring to confirm correctness.\n    A = np.array([[2, 1, -1], [-3, -1, 2], [-2, 1, 2]], dtype=float)\n    B = np.array([8, -11, -3], dtype=float)\n    matrix = np.column_stack((A, B))\n    expected_solution = np.array([2., 3., -1.])\n    \n    solution = solve_linear_system(matrix)\n    assert np.allclose(solution, expected_solution)\n\ndef test_solve_linear_system_singular_zero_matrix():\n    \"\"\"\n    Test the case where the input matrix is all zeros, which should result in a singular matrix error.\n    \"\"\"\n    # FIX: This test checks the documented behavior for a singular matrix.\n    matrix = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]], dtype=float)\n    with pytest.raises(ValueError, match=\"Matrix is singular\"):\n        solve_linear_system(matrix)\n\ndef test_solve_linear_system_non_square_matrix():\n    \"\"\"\n    Test the case where the number of rows does not equal the number of columns (excluding the constant column).\n    \"\"\"\n    # FIX: Testing the documented behavior for non-square matrices.\n    matrix = np.array([[1, 2, 3], [4, 5, 6]]) # 2 rows, 2 variables (2 columns in A part)\n    with pytest.raises(ValueError, match=\"Matrix is not square\"):\n        solve_linear_system(matrix)\n\ndef test_solve_linear_system_identity_matrix():\n    \"\"\"\n    Test a simple case: an identity matrix augmented with a solution vector.\n    \"\"\"\n    # FIX: Testing a simple, well-conditioned case.\n    A = np.array([[1.0, 0.0], [0.0, 1.0]], dtype=float)\n    B = np.array([5.0, 10.0], dtype=float)\n    matrix = np.column_stack((A, B))\n    expected_solution = np.array([5.0, 10.0])\n    \n    solution = solve_linear_system(matrix)\n    assert np.allclose(solution, expected_solution)\n\ndef test_solve_linear_system_pivoting_required():\n    \"\"\"\n    Test a case where pivoting is necessary to ensure stability and correctness.\n    This tests the logic within the lead element search loop.\n    \"\"\"\n    # FIX: Creating a matrix where the first element is zero, forcing a swap.\n    # System:\n    # 0x + 1y = 1\n    # 1x + 0y = 2\n    A = np.array([[0.0, 1.0], [1.0, 0.0]], dtype=float)\n    B = np.array([1.0, 2.0], dtype=float)\n    matrix = np.column_stack((A, B))\n    # Expected solution: x=2, y=1\n    expected_solution = np.array([2.0, 1.0])\n    \n    solution = solve_linear_system(matrix)\n    assert np.allclose(solution, expected_solution)\n\ndef test_solve_linear_system_small_system():\n    \"\"\"\n    Test a very small 2x2 system to check the back-substitution logic.\n    \"\"\"\n    # FIX: Testing a minimal, non-trivial system.\n    A = np.array([[3.0, 1.0], [1.0, 2.0]], dtype=float)\n    B = np.array([9.0, 8.0], dtype=float) # Solution: x=2, y=3 (3x+y=9, x+2y=8 -> 3(2)+3=9, 2+2(3)=8)\n    matrix = np.column_stack((A, B))\n    expected_solution = np.array([2",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 5,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_solve_linear_system_example_case",
+              "test_solve_linear_system_singular_zero_matrix",
+              "test_solve_linear_system_identity_matrix",
+              "test_solve_linear_system_pivoting_required",
+              "test_solve_linear_system_small_system"
+            ],
+            "failed_test_names": [
+              "test_solve_linear_system_non_square_matrix"
+            ],
+            "line_coverage": 95.65,
+            "branch_coverage": 94.44,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpflgx7a0z\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_solve_linear_system_example_case PASSED          [ 16%]\ntest_generated.py::test_solve_linear_system_singular_zero_matrix PASSED  [ 33%]\ntest_generated.py::test_solve_linear_system_non_square_matrix FAILED     [ 50%]\ntest_generated.py::test_solve_linear_system_identity_matrix PASSED       [ 66%]\ntest_generated.py::test_solve_linear_system_pivoting_required PASSED     [ 83%]\ntest_generated.py::test_solve_linear_system_small_system PASSED          [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpflgx7a0z/source_module.py:55: numpy._co",
+            "assertion_errors": "",
+            "missing_lines": [
+              41
+            ],
+            "missing_branches": [
+              "40->41"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 88.24,
+            "killed": 45,
+            "survived": 6,
+            "timeout": 0,
+            "total_mutants": 51
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 4,
+          "it1_pass_rate": 66.67,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 4,
+          "cur_pass_rate": 66.67,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 4,
+          "it1_pass_rate": 66.67,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 83.33,
+          "fixed_tests": 1,
+          "cov_it1": 100.0,
+          "cov_current": 95.65,
+          "cov_improvement": -4.35
+        }
+      ]
+    }
+  }
+}

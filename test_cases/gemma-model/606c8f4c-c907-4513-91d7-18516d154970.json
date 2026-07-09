@@ -1,0 +1,226 @@
+{
+  "code_id": "606c8f4c-c907-4513-91d7-18516d154970",
+  "source_code": "def bailey_borwein_plouffe(digit_position: int, precision: int = 1000) -> str:\n    \"\"\"\n    Implement a popular pi-digit-extraction algorithm known as the\n    Bailey-Borwein-Plouffe (BBP) formula to calculate the nth hex digit of pi.\n    Wikipedia page:\n    https://en.wikipedia.org/wiki/Bailey%E2%80%93Borwein%E2%80%93Plouffe_formula\n    @param digit_position: a positive integer representing the position of the digit to\n    extract.\n    The digit immediately after the decimal point is located at position 1.\n    @param precision: number of terms in the second summation to calculate.\n    A higher number reduces the chance of an error but increases the runtime.\n    @return: a hexadecimal digit representing the digit at the nth position\n    in pi's decimal expansion.\n\n    >>> \"\".join(bailey_borwein_plouffe(i) for i in range(1, 11))\n    '243f6a8885'\n    >>> bailey_borwein_plouffe(5, 10000)\n    '6'\n    >>> bailey_borwein_plouffe(-10)\n    Traceback (most recent call last):\n      ...\n    ValueError: Digit position must be a positive integer\n    >>> bailey_borwein_plouffe(0)\n    Traceback (most recent call last):\n      ...\n    ValueError: Digit position must be a positive integer\n    >>> bailey_borwein_plouffe(1.7)\n    Traceback (most recent call last):\n      ...\n    ValueError: Digit position must be a positive integer\n    >>> bailey_borwein_plouffe(2, -10)\n    Traceback (most recent call last):\n      ...\n    ValueError: Precision must be a nonnegative integer\n    >>> bailey_borwein_plouffe(2, 1.6)\n    Traceback (most recent call last):\n      ...\n    ValueError: Precision must be a nonnegative integer\n    \"\"\"\n    if (not isinstance(digit_position, int)) or (digit_position <= 0):\n        raise ValueError(\"Digit position must be a positive integer\")\n    elif (not isinstance(precision, int)) or (precision < 0):\n        raise ValueError(\"Precision must be a nonnegative integer\")\n\n    # compute an approximation of (16 ** (n - 1)) * pi whose fractional part is mostly\n    # accurate\n    sum_result = (\n        4 * _subsum(digit_position, 1, precision)\n        - 2 * _subsum(digit_position, 4, precision)\n        - _subsum(digit_position, 5, precision)\n        - _subsum(digit_position, 6, precision)\n    )\n\n    # return the first hex digit of the fractional part of the result\n    return hex(int((sum_result % 1) * 16))[2:]\n\n\ndef _subsum(\n    digit_pos_to_extract: int, denominator_addend: int, precision: int\n) -> float:\n    # only care about first digit of fractional part; don't need decimal\n    \"\"\"\n    Private helper function to implement the summation\n    functionality.\n    @param digit_pos_to_extract: digit position to extract\n    @param denominator_addend: added to denominator of fractions in the formula\n    @param precision: same as precision in main function\n    @return: floating-point number whose integer part is not important\n    \"\"\"\n    total = 0.0\n    for sum_index in range(digit_pos_to_extract + precision):\n        denominator = 8 * sum_index + denominator_addend\n        if sum_index < digit_pos_to_extract:\n            # if the exponential term is an integer and we mod it by the denominator\n            # before dividing, only the integer part of the sum will change;\n            # the fractional part will not\n            exponential_term = pow(\n                16, digit_pos_to_extract - 1 - sum_index, denominator\n            )\n        else:\n            exponential_term = pow(16, digit_pos_to_extract - 1 - sum_index)\n        total += exponential_term / denominator\n    return total",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import bailey_borwein_plouffe, _subsum\n\ndef test_bailey_borwein_plouffe_doc_test_sequence():\n    \"\"\"Tests the sequence of calls for digit positions 1 through 10 against the known result.\"\"\"\n    expected_result = '243f6a8885'\n    results = \"\".join(bailey_borwein_plouffe(i) for i in range(1, 11))\n    assert results == expected_result\n\ndef test_bailey_borwein_plouffe_specific_case():\n    \"\"\"Tests a specific known case for digit position 5 with high precision.\"\"\"\n    expected_result = '6'\n    result = bailey_borwein_plouffe(5, 10000)\n    assert result == expected_result\n\ndef test_bailey_borwein_plouffe_boundary_position_one():\n    \"\"\"Tests extraction for the first digit (position 1).\"\"\"\n    # Based on the sequence test, position 1 should be '2'\n    result = bailey_borwein_plouffe(1)\n    assert result == '2'\n\ndef test_bailey_borwein_plouffe_boundary_position_ten():\n    \"\"\"Tests extraction for the tenth digit (position 10).\"\"\"\n    # Based on the sequence test, position 10 should be '5'\n    result = bailey_borwein_plouffe(10)\n    assert result == '5'\n\ndef test_bailey_borwein_plouffe_precision_default():\n    \"\"\"Tests the function with default precision.\"\"\"\n    # Test position 2 with default precision (1000)\n    # We check if it raises an error for invalid precision first, then test a valid one.\n    result = bailey_borwein_plouffe(2)\n    assert isinstance(result, str)\n\ndef test_bailey_borwein_plouffe_precision_high():\n    \"\"\"Tests the function with a high precision value.\"\"\"\n    # Test position 5 with high precision\n    result = bailey_borwein_plouffe(5, 100000)\n    assert isinstance(result, str)\n\ndef test_bailey_borwein_plouffe_raises_value_error_negative_position():\n    \"\"\"Tests that a negative digit position raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Digit position must be a positive integer\"):\n        bailey_borwein_plouffe(-10)\n\ndef test_bailey_borwein_plouffe_raises_value_error_zero_position():\n    \"\"\"Tests that a zero digit position raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Digit position must be a positive integer\"):\n        bailey_borwein_plouffe(0)\n\ndef test_bailey_borwein_plouffe_raises_value_error_float_position():\n    \"\"\"Tests that a float digit position raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Digit position must be a positive integer\"):\n        bailey_borwein_plouffe(1.7)\n\ndef test_bailey_borwein_plouffe_raises_value_error_negative_precision():\n    \"\"\"Tests that a negative precision raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Precision must be a nonnegative integer\"):\n        bailey_borwein_plouffe(2, -10)\n\ndef test_bailey_borwein_plouffe_raises_value_error_float_precision():\n    \"\"\"Tests that a float precision raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Precision must be a nonnegative integer\"):\n        bailey_borwein_plouffe(2, 1.6)\n\ndef test_subsum_basic_case():\n    \"\"\"Tests _subsum with simple inputs to check basic summation logic.\"\"\"\n    # Test case derived from the formula structure.\n    # digit_pos_to_extract=1, denominator_addend=1, precision=1\n    # sum_index runs from 0 to 1.\n    # sum_index=0: denominator = 8*0 + 1 = 1. exp = 16^(1-1-0) = 16^0 = 1. total += 1/1 = 1.0\n    # sum_index=1: denominator = 8*1 + 1 = 9",
+          "raw_output": "```python\nimport pytest\nfrom source_module import bailey_borwein_plouffe, _subsum\n\ndef test_bailey_borwein_plouffe_doc_test_sequence():\n    \"\"\"Tests the sequence of calls for digit positions 1 through 10 against the known result.\"\"\"\n    expected_result = '243f6a8885'\n    results = \"\".join(bailey_borwein_plouffe(i) for i in range(1, 11))\n    assert results == expected_result\n\ndef test_bailey_borwein_plouffe_specific_case():\n    \"\"\"Tests a specific known case for digit position 5 with high precision.\"\"\"\n    expected_result = '6'\n    result = bailey_borwein_plouffe(5, 10000)\n    assert result == expected_result\n\ndef test_bailey_borwein_plouffe_boundary_position_one():\n    \"\"\"Tests extraction for the first digit (position 1).\"\"\"\n    # Based on the sequence test, position 1 should be '2'\n    result = bailey_borwein_plouffe(1)\n    assert result == '2'\n\ndef test_bailey_borwein_plouffe_boundary_position_ten():\n    \"\"\"Tests extraction for the tenth digit (position 10).\"\"\"\n    # Based on the sequence test, position 10 should be '5'\n    result = bailey_borwein_plouffe(10)\n    assert result == '5'\n\ndef test_bailey_borwein_plouffe_precision_default():\n    \"\"\"Tests the function with default precision.\"\"\"\n    # Test position 2 with default precision (1000)\n    # We check if it raises an error for invalid precision first, then test a valid one.\n    result = bailey_borwein_plouffe(2)\n    assert isinstance(result, str)\n\ndef test_bailey_borwein_plouffe_precision_high():\n    \"\"\"Tests the function with a high precision value.\"\"\"\n    # Test position 5 with high precision\n    result = bailey_borwein_plouffe(5, 100000)\n    assert isinstance(result, str)\n\ndef test_bailey_borwein_plouffe_raises_value_error_negative_position():\n    \"\"\"Tests that a negative digit position raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Digit position must be a positive integer\"):\n        bailey_borwein_plouffe(-10)\n\ndef test_bailey_borwein_plouffe_raises_value_error_zero_position():\n    \"\"\"Tests that a zero digit position raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Digit position must be a positive integer\"):\n        bailey_borwein_plouffe(0)\n\ndef test_bailey_borwein_plouffe_raises_value_error_float_position():\n    \"\"\"Tests that a float digit position raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Digit position must be a positive integer\"):\n        bailey_borwein_plouffe(1.7)\n\ndef test_bailey_borwein_plouffe_raises_value_error_negative_precision():\n    \"\"\"Tests that a negative precision raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Precision must be a nonnegative integer\"):\n        bailey_borwein_plouffe(2, -10)\n\ndef test_bailey_borwein_plouffe_raises_value_error_float_precision():\n    \"\"\"Tests that a float precision raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Precision must be a nonnegative integer\"):\n        bailey_borwein_plouffe(2, 1.6)\n\ndef test_subsum_basic_case():\n    \"\"\"Tests _subsum with simple inputs to check basic summation logic.\"\"\"\n    # Test case derived from the formula structure.\n    # digit_pos_to_extract=1, denominator_addend=1, precision=1\n    # sum_index runs from 0 to 1.\n    # sum_index=0: denominator = 8*0 + 1 = 1. exp = 16^(1-1-0) = 16^0 = 1. total += 1/1 = 1.0\n    # sum_index=1: denominator = 8*1 + 1 = 9",
+          "metrics": {
+            "tests_run": 12,
+            "tests_passed": 12,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_bailey_borwein_plouffe_doc_test_sequence",
+              "test_bailey_borwein_plouffe_specific_case",
+              "test_bailey_borwein_plouffe_boundary_position_one",
+              "test_bailey_borwein_plouffe_boundary_position_ten",
+              "test_bailey_borwein_plouffe_precision_default",
+              "test_bailey_borwein_plouffe_precision_high",
+              "test_bailey_borwein_plouffe_raises_value_error_negative_position",
+              "test_bailey_borwein_plouffe_raises_value_error_zero_position",
+              "test_bailey_borwein_plouffe_raises_value_error_float_position",
+              "test_bailey_borwein_plouffe_raises_value_error_negative_precision",
+              "test_bailey_borwein_plouffe_raises_value_error_float_precision",
+              "test_subsum_basic_case"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp_khod5qo\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 12 items\n\ntest_generated.py::test_bailey_borwein_plouffe_doc_test_sequence PASSED  [  8%]\ntest_generated.py::test_bailey_borwein_plouffe_specific_case PASSED      [ 16%]\ntest_generated.py::test_bailey_borwein_plouffe_boundary_position_one PASSED [ 25%]\ntest_generated.py::test_bailey_borwein_plouffe_boundary_position_ten PASSED [ 33%]\ntest_generated.py::test_bailey_borwein_plouffe_precision_default PASSED  [ 41%]\ntest_generated.py::test_bailey_borwein_plouffe_precision_high PASSED     [ 50%]\ntest_generated.py::test_bailey_borwein_plouffe_raises_value_error_negative_position PASSED [ 58%]\ntest_generated.py::test_",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 83.67,
+            "killed": 41,
+            "survived": 8,
+            "timeout": 0,
+            "total_mutants": 49
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_early_stop_pad",
+          "generated_tests": "import pytest\nfrom source_module import bailey_borwein_plouffe, _subsum\n\ndef test_bailey_borwein_plouffe_doc_test_sequence():\n    \"\"\"Tests the sequence of calls for digit positions 1 through 10 against the known result.\"\"\"\n    expected_result = '243f6a8885'\n    results = \"\".join(bailey_borwein_plouffe(i) for i in range(1, 11))\n    assert results == expected_result\n\ndef test_bailey_borwein_plouffe_specific_case():\n    \"\"\"Tests a specific known case for digit position 5 with high precision.\"\"\"\n    expected_result = '6'\n    result = bailey_borwein_plouffe(5, 10000)\n    assert result == expected_result\n\ndef test_bailey_borwein_plouffe_boundary_position_one():\n    \"\"\"Tests extraction for the first digit (position 1).\"\"\"\n    # Based on the sequence test, position 1 should be '2'\n    result = bailey_borwein_plouffe(1)\n    assert result == '2'\n\ndef test_bailey_borwein_plouffe_boundary_position_ten():\n    \"\"\"Tests extraction for the tenth digit (position 10).\"\"\"\n    # Based on the sequence test, position 10 should be '5'\n    result = bailey_borwein_plouffe(10)\n    assert result == '5'\n\ndef test_bailey_borwein_plouffe_precision_default():\n    \"\"\"Tests the function with default precision.\"\"\"\n    # Test position 2 with default precision (1000)\n    # We check if it raises an error for invalid precision first, then test a valid one.\n    result = bailey_borwein_plouffe(2)\n    assert isinstance(result, str)\n\ndef test_bailey_borwein_plouffe_precision_high():\n    \"\"\"Tests the function with a high precision value.\"\"\"\n    # Test position 5 with high precision\n    result = bailey_borwein_plouffe(5, 100000)\n    assert isinstance(result, str)\n\ndef test_bailey_borwein_plouffe_raises_value_error_negative_position():\n    \"\"\"Tests that a negative digit position raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Digit position must be a positive integer\"):\n        bailey_borwein_plouffe(-10)\n\ndef test_bailey_borwein_plouffe_raises_value_error_zero_position():\n    \"\"\"Tests that a zero digit position raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Digit position must be a positive integer\"):\n        bailey_borwein_plouffe(0)\n\ndef test_bailey_borwein_plouffe_raises_value_error_float_position():\n    \"\"\"Tests that a float digit position raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Digit position must be a positive integer\"):\n        bailey_borwein_plouffe(1.7)\n\ndef test_bailey_borwein_plouffe_raises_value_error_negative_precision():\n    \"\"\"Tests that a negative precision raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Precision must be a nonnegative integer\"):\n        bailey_borwein_plouffe(2, -10)\n\ndef test_bailey_borwein_plouffe_raises_value_error_float_precision():\n    \"\"\"Tests that a float precision raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Precision must be a nonnegative integer\"):\n        bailey_borwein_plouffe(2, 1.6)\n\ndef test_subsum_basic_case():\n    \"\"\"Tests _subsum with simple inputs to check basic summation logic.\"\"\"\n    # Test case derived from the formula structure.\n    # digit_pos_to_extract=1, denominator_addend=1, precision=1\n    # sum_index runs from 0 to 1.\n    # sum_index=0: denominator = 8*0 + 1 = 1. exp = 16^(1-1-0) = 16^0 = 1. total += 1/1 = 1.0\n    # sum_index=1: denominator = 8*1 + 1 = 9",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 12,
+            "tests_passed": 12,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_bailey_borwein_plouffe_doc_test_sequence",
+              "test_bailey_borwein_plouffe_specific_case",
+              "test_bailey_borwein_plouffe_boundary_position_one",
+              "test_bailey_borwein_plouffe_boundary_position_ten",
+              "test_bailey_borwein_plouffe_precision_default",
+              "test_bailey_borwein_plouffe_precision_high",
+              "test_bailey_borwein_plouffe_raises_value_error_negative_position",
+              "test_bailey_borwein_plouffe_raises_value_error_zero_position",
+              "test_bailey_borwein_plouffe_raises_value_error_float_position",
+              "test_bailey_borwein_plouffe_raises_value_error_negative_precision",
+              "test_bailey_borwein_plouffe_raises_value_error_float_precision",
+              "test_subsum_basic_case"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp_khod5qo\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 12 items\n\ntest_generated.py::test_bailey_borwein_plouffe_doc_test_sequence PASSED  [  8%]\ntest_generated.py::test_bailey_borwein_plouffe_specific_case PASSED      [ 16%]\ntest_generated.py::test_bailey_borwein_plouffe_boundary_position_one PASSED [ 25%]\ntest_generated.py::test_bailey_borwein_plouffe_boundary_position_ten PASSED [ 33%]\ntest_generated.py::test_bailey_borwein_plouffe_precision_default PASSED  [ 41%]\ntest_generated.py::test_bailey_borwein_plouffe_precision_high PASSED     [ 50%]\ntest_generated.py::test_bailey_borwein_plouffe_raises_value_error_negative_position PASSED [ 58%]\ntest_generated.py::test_",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 83.67,
+            "killed": 41,
+            "survived": 8,
+            "timeout": 0,
+            "total_mutants": 49
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 12,
+          "it1_tests_passed": 12,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 12,
+          "cur_tests_passed": 12,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import bailey_borwein_plouffe, _subsum\n\ndef test_bailey_borwein_plouffe_known_sequence():\n    \"\"\"Tests the sequence of results for digit positions 1 through 10.\"\"\"\n    expected_sequence = '243f6a8885'\n    results = \"\".join(bailey_borwein_plouffe(i) for i in range(1, 11))\n    assert results == expected_sequence\n\ndef test_bailey_borwein_plouffe_known_specific_case():\n    \"\"\"Tests a known specific case provided in the documentation.\"\"\"\n    assert bailey_borwein_plouffe(5, 10000) == '6'\n\ndef test_bailey_borwein_plouffe_positive_position_default_precision():\n    \"\"\"Tests extraction for a small positive position with default precision.\"\"\"\n    # Based on the sequence test, position 1 should be '2'\n    assert bailey_borwein_plouffe(1) == '2'\n\ndef test_bailey_borwein_plouffe_higher_position():\n    \"\"\"Tests extraction for a higher digit position.\"\"\"\n    # Based on the sequence test, position 10 should be '5'\n    assert bailey_borwein_plouffe(10) == '5'\n\ndef test_bailey_borwein_plouffe_precision_effect():\n    \"\"\"Tests that increasing precision might yield a different (but potentially correct) result,\n    or at least that it doesn't crash.\"\"\"\n    # Test position 5 with a very high precision\n    result_high_precision = bailey_borwein_plouffe(5, 100000)\n    assert isinstance(result_high_precision, str)\n    assert len(result_high_precision) == 1\n\ndef test_bailey_borwein_plouffe_invalid_digit_position_zero():\n    \"\"\"Tests that a digit position of 0 raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Digit position must be a positive integer\"):\n        bailey_borwein_plouffe(0, precision=100)\n\ndef test_bailey_borwein_plouffe_invalid_digit_position_negative():\n    \"\"\"Tests that a negative digit position raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Digit position must be a positive integer\"):\n        bailey_borwein_plouffe(-10, precision=100)\n\ndef test_bailey_borwein_plouffe_invalid_digit_position_float():\n    \"\"\"Tests that a non-integer digit position raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Digit position must be a positive integer\"):\n        bailey_borwein_plouffe(1.7, precision=100)\n\ndef test_bailey_borwein_plouffe_invalid_precision_negative():\n    \"\"\"Tests that a negative precision raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Precision must be a nonnegative integer\"):\n        bailey_borwein_plouffe(2, -10)\n\ndef test_bailey_borwein_plouffe_invalid_precision_float():\n    \"\"\"Tests that a non-integer precision raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Precision must be a nonnegative integer\"):\n        bailey_borwein_plouffe(2, 1.6)\n\ndef test_subsum_basic_case():\n    \"\"\"Tests _subsum with simple inputs to check calculation flow.\"\"\"\n    # Test case derived from the main function logic: digit_position=1, denominator_addend=1, precision=1000\n    # We expect a float result.\n    result = _subsum(1, 1, 1000)\n    assert isinstance(result, float)\n    # Since we cannot easily calculate the exact float result without running the full BBP logic,\n    # we primarily check that it runs without error and returns a float.\n    assert result > 0.0\n\ndef test_subsum_higher_position():\n    \"\"\"Tests _subsum with a higher digit position.\"\"\"\n    result = _subsum(5, 1, 100)\n    assert isinstance(result, float)\n    assert result > 0.0\n\ndef test_subsum_zero_precision():\n    \"\"\"Tests _subsum when precision is zero.\"\"\"\n    result = _",
+          "raw_output": "```python\nimport pytest\nfrom source_module import bailey_borwein_plouffe, _subsum\n\ndef test_bailey_borwein_plouffe_known_sequence():\n    \"\"\"Tests the sequence of results for digit positions 1 through 10.\"\"\"\n    expected_sequence = '243f6a8885'\n    results = \"\".join(bailey_borwein_plouffe(i) for i in range(1, 11))\n    assert results == expected_sequence\n\ndef test_bailey_borwein_plouffe_known_specific_case():\n    \"\"\"Tests a known specific case provided in the documentation.\"\"\"\n    assert bailey_borwein_plouffe(5, 10000) == '6'\n\ndef test_bailey_borwein_plouffe_positive_position_default_precision():\n    \"\"\"Tests extraction for a small positive position with default precision.\"\"\"\n    # Based on the sequence test, position 1 should be '2'\n    assert bailey_borwein_plouffe(1) == '2'\n\ndef test_bailey_borwein_plouffe_higher_position():\n    \"\"\"Tests extraction for a higher digit position.\"\"\"\n    # Based on the sequence test, position 10 should be '5'\n    assert bailey_borwein_plouffe(10) == '5'\n\ndef test_bailey_borwein_plouffe_precision_effect():\n    \"\"\"Tests that increasing precision might yield a different (but potentially correct) result,\n    or at least that it doesn't crash.\"\"\"\n    # Test position 5 with a very high precision\n    result_high_precision = bailey_borwein_plouffe(5, 100000)\n    assert isinstance(result_high_precision, str)\n    assert len(result_high_precision) == 1\n\ndef test_bailey_borwein_plouffe_invalid_digit_position_zero():\n    \"\"\"Tests that a digit position of 0 raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Digit position must be a positive integer\"):\n        bailey_borwein_plouffe(0, precision=100)\n\ndef test_bailey_borwein_plouffe_invalid_digit_position_negative():\n    \"\"\"Tests that a negative digit position raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Digit position must be a positive integer\"):\n        bailey_borwein_plouffe(-10, precision=100)\n\ndef test_bailey_borwein_plouffe_invalid_digit_position_float():\n    \"\"\"Tests that a non-integer digit position raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Digit position must be a positive integer\"):\n        bailey_borwein_plouffe(1.7, precision=100)\n\ndef test_bailey_borwein_plouffe_invalid_precision_negative():\n    \"\"\"Tests that a negative precision raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Precision must be a nonnegative integer\"):\n        bailey_borwein_plouffe(2, -10)\n\ndef test_bailey_borwein_plouffe_invalid_precision_float():\n    \"\"\"Tests that a non-integer precision raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Precision must be a nonnegative integer\"):\n        bailey_borwein_plouffe(2, 1.6)\n\ndef test_subsum_basic_case():\n    \"\"\"Tests _subsum with simple inputs to check calculation flow.\"\"\"\n    # Test case derived from the main function logic: digit_position=1, denominator_addend=1, precision=1000\n    # We expect a float result.\n    result = _subsum(1, 1, 1000)\n    assert isinstance(result, float)\n    # Since we cannot easily calculate the exact float result without running the full BBP logic,\n    # we primarily check that it runs without error and returns a float.\n    assert result > 0.0\n\ndef test_subsum_higher_position():\n    \"\"\"Tests _subsum with a higher digit position.\"\"\"\n    result = _subsum(5, 1, 100)\n    assert isinstance(result, float)\n    assert result > 0.0\n\ndef test_subsum_zero_precision():\n    \"\"\"Tests _subsum when precision is zero.\"\"\"\n    result = _",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 12,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_bailey_borwein_plouffe_known_sequence",
+              "test_bailey_borwein_plouffe_known_specific_case",
+              "test_bailey_borwein_plouffe_positive_position_default_precision",
+              "test_bailey_borwein_plouffe_higher_position",
+              "test_bailey_borwein_plouffe_precision_effect",
+              "test_bailey_borwein_plouffe_invalid_digit_position_zero",
+              "test_bailey_borwein_plouffe_invalid_digit_position_negative",
+              "test_bailey_borwein_plouffe_invalid_digit_position_float",
+              "test_bailey_borwein_plouffe_invalid_precision_negative",
+              "test_bailey_borwein_plouffe_invalid_precision_float",
+              "test_subsum_basic_case",
+              "test_subsum_higher_position"
+            ],
+            "failed_test_names": [
+              "test_subsum_zero_precision"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpp0zrjlf4\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_bailey_borwein_plouffe_known_sequence PASSED     [  7%]\ntest_generated.py::test_bailey_borwein_plouffe_known_specific_case PASSED [ 15%]\ntest_generated.py::test_bailey_borwein_plouffe_positive_position_default_precision PASSED [ 23%]\ntest_generated.py::test_bailey_borwein_plouffe_higher_position PASSED    [ 30%]\ntest_generated.py::test_bailey_borwein_plouffe_precision_effect PASSED   [ 38%]\ntest_generated.py::test_bailey_borwein_plouffe_invalid_digit_position_zero PASSED [ 46%]\ntest_generated.py::test_bailey_borwein_plouffe_invalid_digit_position_negative PASSED [ 53%]\ntest_gen",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 83.67,
+            "killed": 41,
+            "survived": 8,
+            "timeout": 0,
+            "total_mutants": 49
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import bailey_borwein_plouffe, _subsum\n\ndef test_bailey_borwein_plouffe_known_sequence():\n    \"\"\"Tests the sequence of results for digit positions 1 through 10.\"\"\"\n    expected_sequence = '243f6a8885'\n    results = \"\".join(bailey_borwein_plouffe(i) for i in range(1, 11))\n    assert results == expected_sequence\n\ndef test_bailey_borwein_plouffe_known_specific_case():\n    \"\"\"Tests a known specific case provided in the documentation.\"\"\"\n    assert bailey_borwein_plouffe(5, 10000) == '6'\n\ndef test_bailey_borwein_plouffe_positive_position_default_precision():\n    \"\"\"Tests extraction for a small positive position with default precision.\"\"\"\n    # Based on the sequence test, position 1 should be '2'\n    assert bailey_borwein_plouffe(1) == '2'\n\ndef test_bailey_borwein_plouffe_higher_position():\n    \"\"\"Tests extraction for a higher digit position.\"\"\"\n    # Based on the sequence test, position 10 should be '5'\n    assert bailey_borwein_plouffe(10) == '5'\n\ndef test_bailey_borwein_plouffe_precision_effect():\n    \"\"\"Tests that increasing precision might yield a different (but potentially correct) result,\n    or at least that it doesn't crash.\"\"\"\n    # Test position 5 with a very high precision\n    result_high_precision = bailey_borwein_plouffe(5, 100000)\n    assert isinstance(result_high_precision, str)\n    assert len(result_high_precision) == 1\n\ndef test_bailey_borwein_plouffe_invalid_digit_position_zero():\n    \"\"\"Tests that a digit position of 0 raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Digit position must be a positive integer\"):\n        bailey_borwein_plouffe(0, precision=100)\n\ndef test_bailey_borwein_plouffe_invalid_digit_position_negative():\n    \"\"\"Tests that a negative digit position raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Digit position must be a positive integer\"):\n        bailey_borwein_plouffe(-10, precision=100)\n\ndef test_bailey_borwein_plouffe_invalid_digit_position_float():\n    \"\"\"Tests that a non-integer digit position raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Digit position must be a positive integer\"):\n        bailey_borwein_plouffe(1.7, precision=100)\n\ndef test_bailey_borwein_plouffe_invalid_precision_negative():\n    \"\"\"Tests that a negative precision raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Precision must be a nonnegative integer\"):\n        bailey_borwein_plouffe(2, -10)\n\ndef test_bailey_borwein_plouffe_invalid_precision_float():\n    \"\"\"Tests that a non-integer precision raises a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Precision must be a nonnegative integer\"):\n        bailey_borwein_plouffe(2, 1.6)\n\ndef test_subsum_basic_case():\n    \"\"\"Tests _subsum with simple inputs to check calculation flow.\"\"\"\n    # Test case derived from the main function logic: digit_position=1, denominator_addend=1, precision=1000\n    # We expect a float result.\n    result = _subsum(1, 1, 1000)\n    assert isinstance(result, float)\n    # Since we cannot easily calculate the exact float result without running the full BBP logic,\n    # we primarily check that it runs without error and returns a float.\n    assert result > 0.0\n\ndef test_subsum_higher_position():\n    \"\"\"Tests _subsum with a higher digit position.\"\"\"\n    result = _subsum(5, 1, 100)\n    assert isinstance(result, float)\n    assert result > 0.0\n\ndef test_subsum_zero_precision():\n    \"\"\"Tests _subsum when precision is zero.\"\"\"\n    result = _\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import bailey_borwein_plouffe, _subsum\n\ndef test_bailey_borwein_plouffe_docstring_sequence():\n    \"\"\"\n    Test the sequence provided in the docstring: \"\".join(bailey_borwein_plouffe(i) for i in range(1, 11)) == '243f6a8885'.\n    This verifies the core functionality for a sequence of digit positions.\n    \"\"\"\n    expected = '243f6a8885'\n    result = \"\".join(bailey_borwein_plouffe(i) for i in range(1, 11))\n    assert result == expected\n\ndef test_bailey_borwein_plouffe_known_specific_case():\n    \"\"\"\n    Test the specific case provided in the docstring: bailey_borwein_plouffe(5, 10000) == '6'.\n    This verifies the function works for a specific position and precision.\n    \"\"\"\n    assert bailey_borwein_plouffe(5, 10000) == '6'\n\ndef test_bailey_borwein_plouffe_positive_position_default_precision():\n    \"\"\"\n    Test the default precision behavior for a valid positive digit position (position 1).\n    Since precision defaults to 1000, we check the output for position 1.\n    \"\"\"\n    # Position 1 should yield the first hex digit.\n    # Based on the sequence '243f6a8885', the first element (i=1) is '2'.\n    assert bailey_borwein_plouffe(1) == '2'\n\ndef test_bailey_borwein_plouffe_higher_position():\n    \"\"\"\n    Test extraction for a higher digit position (e.g., position 10) to ensure the logic scales correctly.\n    We use a small precision to keep runtime low while testing the logic path.\n    \"\"\"\n    # Test position 10 with default precision 1000\n    result = bailey_borwein_plouffe(10)\n    # We don't know the exact expected value, but it must be a valid hex digit.\n    assert len(result) == 1\n    assert result in '0123456789abcdef'\n\ndef test_bailey_borwein_plouffe_precision_effect():\n    \"\"\"\n    Test how changing precision affects the result for a known position.\n    We compare a high precision result with a low precision result for position 5.\n    \"\"\"\n    # Test with high precision (default)\n    result_high_p = bailey_borwein_plouffe(5, 10000)\n    assert result_high_p == '6'\n\n    # Test with very low precision (e.g., precision=1)\n    # Since the exact expected value for low precision is unknown without running the full calculation,\n    # we ensure it returns a valid hex digit and is different from the high precision result if possible.\n    result_low_p = bailey_borwein_plouffe(5, 1)\n    assert len(result_low_p) == 1\n    assert result_low_p in '0123456789abcdef'\n\ndef test_bailey_borwein_plouffe_invalid_digit_position_zero():\n    \"\"\"\n    Test that a ValueError is raised when digit_position is 0, as per docstring.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Digit position must be a positive integer\"):\n        bailey_borwein_plouffe(0)\n\ndef test_bailey_borwein_plouffe_invalid_digit_position_negative():\n    \"\"\"\n    Test that a ValueError is raised when digit_position is negative, as per docstring.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Digit position must be a positive integer\"):\n        bailey_borwein_plouffe(-10)\n\ndef test_bailey_borwein_plouffe_invalid_digit_position_float():\n    \"\"\"\n    Test that a ValueError is raised when digit_position is a float, as per docstring.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Digit position must be a positive integer\"):\n        bailey_borwein_plouffe(1.7)",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import bailey_borwein_plouffe, _subsum\n\ndef test_bailey_borwein_plouffe_docstring_sequence():\n    \"\"\"\n    Test the sequence provided in the docstring: \"\".join(bailey_borwein_plouffe(i) for i in range(1, 11)) == '243f6a8885'.\n    This verifies the core functionality for a sequence of digit positions.\n    \"\"\"\n    expected = '243f6a8885'\n    result = \"\".join(bailey_borwein_plouffe(i) for i in range(1, 11))\n    assert result == expected\n\ndef test_bailey_borwein_plouffe_known_specific_case():\n    \"\"\"\n    Test the specific case provided in the docstring: bailey_borwein_plouffe(5, 10000) == '6'.\n    This verifies the function works for a specific position and precision.\n    \"\"\"\n    assert bailey_borwein_plouffe(5, 10000) == '6'\n\ndef test_bailey_borwein_plouffe_positive_position_default_precision():\n    \"\"\"\n    Test the default precision behavior for a valid positive digit position (position 1).\n    Since precision defaults to 1000, we check the output for position 1.\n    \"\"\"\n    # Position 1 should yield the first hex digit.\n    # Based on the sequence '243f6a8885', the first element (i=1) is '2'.\n    assert bailey_borwein_plouffe(1) == '2'\n\ndef test_bailey_borwein_plouffe_higher_position():\n    \"\"\"\n    Test extraction for a higher digit position (e.g., position 10) to ensure the logic scales correctly.\n    We use a small precision to keep runtime low while testing the logic path.\n    \"\"\"\n    # Test position 10 with default precision 1000\n    result = bailey_borwein_plouffe(10)\n    # We don't know the exact expected value, but it must be a valid hex digit.\n    assert len(result) == 1\n    assert result in '0123456789abcdef'\n\ndef test_bailey_borwein_plouffe_precision_effect():\n    \"\"\"\n    Test how changing precision affects the result for a known position.\n    We compare a high precision result with a low precision result for position 5.\n    \"\"\"\n    # Test with high precision (default)\n    result_high_p = bailey_borwein_plouffe(5, 10000)\n    assert result_high_p == '6'\n\n    # Test with very low precision (e.g., precision=1)\n    # Since the exact expected value for low precision is unknown without running the full calculation,\n    # we ensure it returns a valid hex digit and is different from the high precision result if possible.\n    result_low_p = bailey_borwein_plouffe(5, 1)\n    assert len(result_low_p) == 1\n    assert result_low_p in '0123456789abcdef'\n\ndef test_bailey_borwein_plouffe_invalid_digit_position_zero():\n    \"\"\"\n    Test that a ValueError is raised when digit_position is 0, as per docstring.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Digit position must be a positive integer\"):\n        bailey_borwein_plouffe(0)\n\ndef test_bailey_borwein_plouffe_invalid_digit_position_negative():\n    \"\"\"\n    Test that a ValueError is raised when digit_position is negative, as per docstring.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Digit position must be a positive integer\"):\n        bailey_borwein_plouffe(-10)\n\ndef test_bailey_borwein_plouffe_invalid_digit_position_float():\n    \"\"\"\n    Test that a ValueError is raised when digit_position is a float, as per docstring.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Digit position must be a positive integer\"):\n        bailey_borwein_plouffe(1.7)\n\n",
+          "metrics": {
+            "tests_run": 14,
+            "tests_passed": 13,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_bailey_borwein_plouffe_known_sequence",
+              "test_bailey_borwein_plouffe_known_specific_case",
+              "test_bailey_borwein_plouffe_positive_position_default_precision",
+              "test_bailey_borwein_plouffe_higher_position",
+              "test_bailey_borwein_plouffe_precision_effect",
+              "test_bailey_borwein_plouffe_invalid_digit_position_zero",
+              "test_bailey_borwein_plouffe_invalid_digit_position_negative",
+              "test_bailey_borwein_plouffe_invalid_digit_position_float",
+              "test_bailey_borwein_plouffe_invalid_precision_negative",
+              "test_bailey_borwein_plouffe_invalid_precision_float",
+              "test_subsum_basic_case",
+              "test_subsum_higher_position",
+              "test_bailey_borwein_plouffe_docstring_sequence"
+            ],
+            "failed_test_names": [
+              "test_subsum_zero_precision"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmplrbz6iot\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 14 items\n\ntest_generated.py::test_bailey_borwein_plouffe_known_sequence PASSED     [  7%]\ntest_generated.py::test_bailey_borwein_plouffe_known_specific_case PASSED [ 14%]\ntest_generated.py::test_bailey_borwein_plouffe_positive_position_default_precision PASSED [ 21%]\ntest_generated.py::test_bailey_borwein_plouffe_higher_position PASSED    [ 28%]\ntest_generated.py::test_bailey_borwein_plouffe_precision_effect PASSED   [ 35%]\ntest_generated.py::test_bailey_borwein_plouffe_invalid_digit_position_zero PASSED [ 42%]\ntest_generated.py::test_bailey_borwein_plouffe_invalid_digit_position_negative PASSED [ 50%]\ntest_gen",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 83.67,
+            "killed": 41,
+            "survived": 8,
+            "timeout": 0,
+            "total_mutants": 49
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 13,
+          "it1_tests_passed": 12,
+          "it1_pass_rate": 92.31,
+          "cur_tests_generated": 13,
+          "cur_tests_passed": 12,
+          "cur_pass_rate": 92.31,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 13,
+          "it1_tests_passed": 12,
+          "it1_pass_rate": 92.31,
+          "cur_tests_generated": 14,
+          "cur_tests_passed": 13,
+          "cur_pass_rate": 92.86,
+          "fixed_tests": 1,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

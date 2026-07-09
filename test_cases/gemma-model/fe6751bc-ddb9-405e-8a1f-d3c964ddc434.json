@@ -1,0 +1,207 @@
+{
+  "code_id": "fe6751bc-ddb9-405e-8a1f-d3c964ddc434",
+  "source_code": "from __future__ import annotations\n\n\ndef modular_division(a: int, b: int, n: int) -> int:\n    \"\"\"\n    Modular Division :\n    An efficient algorithm for dividing b by a modulo n.\n\n    GCD ( Greatest Common Divisor ) or HCF ( Highest Common Factor )\n\n    Given three integers a, b, and n, such that gcd(a,n)=1 and n>1, the algorithm should\n    return an integer x such that 0\u2264x\u2264n-1, and  b/a=x(modn) (that is, b=ax(modn)).\n\n    Theorem:\n    a has a multiplicative inverse modulo n iff gcd(a,n) = 1\n\n\n    This find x = b*a^(-1) mod n\n    Uses ExtendedEuclid to find the inverse of a\n\n    >>> modular_division(4,8,5)\n    2\n\n    >>> modular_division(3,8,5)\n    1\n\n    >>> modular_division(4, 11, 5)\n    4\n\n    \"\"\"\n    assert n > 1\n    assert a > 0\n    assert greatest_common_divisor(a, n) == 1\n    (_d, _t, s) = extended_gcd(n, a)  # Implemented below\n    x = (b * s) % n\n    return x\n\n\ndef invert_modulo(a: int, n: int) -> int:\n    \"\"\"\n    This function find the inverses of a i.e., a^(-1)\n\n    >>> invert_modulo(2, 5)\n    3\n\n    >>> invert_modulo(8,7)\n    1\n\n    \"\"\"\n    (b, _x) = extended_euclid(a, n)  # Implemented below\n    if b < 0:\n        b = (b % n + n) % n\n    return b\n\n\n\n\ndef modular_division2(a: int, b: int, n: int) -> int:\n    \"\"\"\n    This function used the above inversion of a to find x = (b*a^(-1))mod n\n\n    >>> modular_division2(4,8,5)\n    2\n\n    >>> modular_division2(3,8,5)\n    1\n\n    >>> modular_division2(4, 11, 5)\n    4\n\n    \"\"\"\n    s = invert_modulo(a, n)\n    x = (b * s) % n\n    return x\n\n\ndef extended_gcd(a: int, b: int) -> tuple[int, int, int]:\n    \"\"\"\n    Extended Euclid's Algorithm : If d divides a and b and d = a*x + b*y for integers x\n    and y, then d = gcd(a,b)\n    >>> extended_gcd(10, 6)\n    (2, -1, 2)\n\n    >>> extended_gcd(7, 5)\n    (1, -2, 3)\n\n    ** extended_gcd function is used when d = gcd(a,b) is required in output\n\n    \"\"\"\n    assert a >= 0\n    assert b >= 0\n\n    if b == 0:\n        d, x, y = a, 1, 0\n    else:\n        (d, p, q) = extended_gcd(b, a % b)\n        x = q\n        y = p - q * (a // b)\n\n    assert a % d == 0\n    assert b % d == 0\n    assert d == a * x + b * y\n\n    return (d, x, y)\n\n\ndef extended_euclid(a: int, b: int) -> tuple[int, int]:\n    \"\"\"\n    Extended Euclid\n    >>> extended_euclid(10, 6)\n    (-1, 2)\n\n    >>> extended_euclid(7, 5)\n    (-2, 3)\n\n    \"\"\"\n    if b == 0:\n        return (1, 0)\n    (x, y) = extended_euclid(b, a % b)\n    k = a // b\n    return (y, x - k * y)\n\n\ndef greatest_common_divisor(a: int, b: int) -> int:\n    \"\"\"\n    Euclid's Lemma :  d divides a and b, if and only if d divides a-b and b\n    Euclid's Algorithm\n\n    >>> greatest_common_divisor(7,5)\n    1\n\n    Note : In number theory, two integers a and b are said to be relatively prime,\n        mutually prime, or co-prime if the only positive integer (factor) that divides\n        both of them is 1  i.e., gcd(a,b) = 1.\n\n    >>> greatest_common_divisor(121, 11)\n    11\n\n    \"\"\"\n    if a < b:\n        a, b = b, a\n\n    while a % b != 0:\n        a, b = b, a % b\n\n    return b",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import modular_division, invert_modulo, modular_division2, extended_gcd, extended_euclid, greatest_common_divisor\n\ndef test_modular_division_known_cases():\n    \"\"\"Tests modular_division with known examples from doctests.\"\"\"\n    # modular_division(4,8,5) -> 2\n    assert modular_division(4, 8, 5) == 2\n    # modular_division(3,8,5) -> 1\n    assert modular_division(3, 8, 5) == 1\n    # modular_division(4, 11, 5) -> 4\n    assert modular_division(4, 11, 5) == 4\n\ndef test_modular_division_edge_cases():\n    \"\"\"Tests modular_division with boundary conditions (e.g., large inputs, different moduli).\"\"\"\n    # Test case where a=1 (gcd(1, n) = 1 is always true)\n    # b/1 mod n = b mod n\n    assert modular_division(1, 10, 7) == 3\n    # Test case where b is large\n    # b=100, a=3, n=7. 100 mod 7 = 2. We need 2 * 3^(-1) mod 7. 3^-1 mod 7 is 5 (3*5=15=1 mod 7). 2*5 = 10 = 3 mod 7.\n    assert modular_division(3, 100, 7) == 3\n\ndef test_invert_modulo_known_cases():\n    \"\"\"Tests invert_modulo with known examples from doctests.\"\"\"\n    # invert_modulo(2, 5) -> 3 (since 2*3 = 6 = 1 mod 5)\n    assert invert_modulo(2, 5) == 3\n    # invert_modulo(8, 7) -> 1 (since 8 mod 7 = 1, and 1*1 = 1 mod 7)\n    assert invert_modulo(8, 7) == 1\n\ndef test_invert_modulo_edge_cases():\n    \"\"\"Tests invert_modulo with edge cases.\"\"\"\n    # Test case where a is large but coprime to n\n    # a=3, n=11. 3*4 = 12 = 1 mod 11.\n    assert invert_modulo(3, 11) == 4\n    # Test case where a is close to n\n    # a=10, n=13. 10*4 = 40 = 1 mod 13.\n    assert invert_modulo(10, 13) == 4\n\ndef test_modular_division2_known_cases():\n    \"\"\"Tests modular_division2 with known examples from doctests.\"\"\"\n    # modular_division2(4,8,5) -> 2\n    assert modular_division2(4, 8, 5) == 2\n    # modular_division2(3,8,5) -> 1\n    assert modular_division2(3, 8, 5) == 1\n    # modular_division2(4, 11, 5) -> 4\n    assert modular_division2(4, 11, 5) == 4\n\ndef test_modular_division2_edge_cases():\n    \"\"\"Tests modular_division2 with edge cases.\"\"\"\n    # Test case where a=1\n    # invert_modulo(1, 5) should be 1. modular_division2(1, b, n) should be b mod n.\n    assert modular_division2(1, 10, 5) == 0\n    # Test case where b is large\n    # a=2, n=5. a^-1 = 3. b=100. (100 * 3) mod 5 = 300 mod 5 = 0.\n    assert modular_division2(2, 100, 5) == 0\n\ndef test_extended_gcd_known_cases():\n    \"\"\"Tests extended_gcd with known examples from doctests.\"\"\"\n    # extended_gcd(10, 6) -> (2, -1, 2)\n    assert extended_gcd(10, 6) == (2, -1, 2)\n    # extended_gcd(7, 5) -> (1, -",
+          "raw_output": "```python\nimport pytest\nfrom source_module import modular_division, invert_modulo, modular_division2, extended_gcd, extended_euclid, greatest_common_divisor\n\ndef test_modular_division_known_cases():\n    \"\"\"Tests modular_division with known examples from doctests.\"\"\"\n    # modular_division(4,8,5) -> 2\n    assert modular_division(4, 8, 5) == 2\n    # modular_division(3,8,5) -> 1\n    assert modular_division(3, 8, 5) == 1\n    # modular_division(4, 11, 5) -> 4\n    assert modular_division(4, 11, 5) == 4\n\ndef test_modular_division_edge_cases():\n    \"\"\"Tests modular_division with boundary conditions (e.g., large inputs, different moduli).\"\"\"\n    # Test case where a=1 (gcd(1, n) = 1 is always true)\n    # b/1 mod n = b mod n\n    assert modular_division(1, 10, 7) == 3\n    # Test case where b is large\n    # b=100, a=3, n=7. 100 mod 7 = 2. We need 2 * 3^(-1) mod 7. 3^-1 mod 7 is 5 (3*5=15=1 mod 7). 2*5 = 10 = 3 mod 7.\n    assert modular_division(3, 100, 7) == 3\n\ndef test_invert_modulo_known_cases():\n    \"\"\"Tests invert_modulo with known examples from doctests.\"\"\"\n    # invert_modulo(2, 5) -> 3 (since 2*3 = 6 = 1 mod 5)\n    assert invert_modulo(2, 5) == 3\n    # invert_modulo(8, 7) -> 1 (since 8 mod 7 = 1, and 1*1 = 1 mod 7)\n    assert invert_modulo(8, 7) == 1\n\ndef test_invert_modulo_edge_cases():\n    \"\"\"Tests invert_modulo with edge cases.\"\"\"\n    # Test case where a is large but coprime to n\n    # a=3, n=11. 3*4 = 12 = 1 mod 11.\n    assert invert_modulo(3, 11) == 4\n    # Test case where a is close to n\n    # a=10, n=13. 10*4 = 40 = 1 mod 13.\n    assert invert_modulo(10, 13) == 4\n\ndef test_modular_division2_known_cases():\n    \"\"\"Tests modular_division2 with known examples from doctests.\"\"\"\n    # modular_division2(4,8,5) -> 2\n    assert modular_division2(4, 8, 5) == 2\n    # modular_division2(3,8,5) -> 1\n    assert modular_division2(3, 8, 5) == 1\n    # modular_division2(4, 11, 5) -> 4\n    assert modular_division2(4, 11, 5) == 4\n\ndef test_modular_division2_edge_cases():\n    \"\"\"Tests modular_division2 with edge cases.\"\"\"\n    # Test case where a=1\n    # invert_modulo(1, 5) should be 1. modular_division2(1, b, n) should be b mod n.\n    assert modular_division2(1, 10, 5) == 0\n    # Test case where b is large\n    # a=2, n=5. a^-1 = 3. b=100. (100 * 3) mod 5 = 300 mod 5 = 0.\n    assert modular_division2(2, 100, 5) == 0\n\ndef test_extended_gcd_known_cases():\n    \"\"\"Tests extended_gcd with known examples from doctests.\"\"\"\n    # extended_gcd(10, 6) -> (2, -1, 2)\n    assert extended_gcd(10, 6) == (2, -1, 2)\n    # extended_gcd(7, 5) -> (1, -",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 7,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_modular_division_known_cases",
+              "test_modular_division_edge_cases",
+              "test_invert_modulo_known_cases",
+              "test_invert_modulo_edge_cases",
+              "test_modular_division2_known_cases",
+              "test_modular_division2_edge_cases",
+              "test_extended_gcd_known_cases"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 90.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp2lipqcz1\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_modular_division_known_cases PASSED              [ 14%]\ntest_generated.py::test_modular_division_edge_cases PASSED               [ 28%]\ntest_generated.py::test_invert_modulo_known_cases PASSED                 [ 42%]\ntest_generated.py::test_invert_modulo_edge_cases PASSED                  [ 57%]\ntest_generated.py::test_modular_division2_known_cases PASSED             [ 71%]\ntest_generated.py::test_modular_division2_edge_cases PASSED              [ 85%]\ntest_generated.py::test_extended_gcd_known_cases PASSED                  [100%]\n\n================================ tests coverage ",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [
+              "140->143"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 84.38,
+            "killed": 54,
+            "survived": 10,
+            "timeout": 0,
+            "total_mutants": 64
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_early_stop_pad",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import modular_division, invert_modulo, modular_division2, extended_gcd, extended_euclid, greatest_common_divisor\n\ndef test_modular_division_known_cases():\n    \"\"\"Tests modular_division with known examples from doctests.\"\"\"\n    # modular_division(4,8,5) -> 2\n    assert modular_division(4, 8, 5) == 2\n    # modular_division(3,8,5) -> 1\n    assert modular_division(3, 8, 5) == 1\n    # modular_division(4, 11, 5) -> 4\n    assert modular_division(4, 11, 5) == 4\n\ndef test_modular_division_edge_cases():\n    \"\"\"Tests modular_division with boundary conditions (e.g., large inputs, different moduli).\"\"\"\n    # Test case where a=1 (gcd(1, n) = 1 is always true)\n    # b/1 mod n = b mod n\n    assert modular_division(1, 10, 7) == 3\n    # Test case where b is large\n    # b=100, a=3, n=7. 100 mod 7 = 2. We need 2 * 3^(-1) mod 7. 3^-1 mod 7 is 5 (3*5=15=1 mod 7). 2*5 = 10 = 3 mod 7.\n    assert modular_division(3, 100, 7) == 3\n\ndef test_invert_modulo_known_cases():\n    \"\"\"Tests invert_modulo with known examples from doctests.\"\"\"\n    # invert_modulo(2, 5) -> 3 (since 2*3 = 6 = 1 mod 5)\n    assert invert_modulo(2, 5) == 3\n    # invert_modulo(8, 7) -> 1 (since 8 mod 7 = 1, and 1*1 = 1 mod 7)\n    assert invert_modulo(8, 7) == 1\n\ndef test_invert_modulo_edge_cases():\n    \"\"\"Tests invert_modulo with edge cases.\"\"\"\n    # Test case where a is large but coprime to n\n    # a=3, n=11. 3*4 = 12 = 1 mod 11.\n    assert invert_modulo(3, 11) == 4\n    # Test case where a is close to n\n    # a=10, n=13. 10*4 = 40 = 1 mod 13.\n    assert invert_modulo(10, 13) == 4\n\ndef test_modular_division2_known_cases():\n    \"\"\"Tests modular_division2 with known examples from doctests.\"\"\"\n    # modular_division2(4,8,5) -> 2\n    assert modular_division2(4, 8, 5) == 2\n    # modular_division2(3,8,5) -> 1\n    assert modular_division2(3, 8, 5) == 1\n    # modular_division2(4, 11, 5) -> 4\n    assert modular_division2(4, 11, 5) == 4\n\ndef test_modular_division2_edge_cases():\n    \"\"\"Tests modular_division2 with edge cases.\"\"\"\n    # Test case where a=1\n    # invert_modulo(1, 5) should be 1. modular_division2(1, b, n) should be b mod n.\n    assert modular_division2(1, 10, 5) == 0\n    # Test case where b is large\n    # a=2, n=5. a^-1 = 3. b=100. (100 * 3) mod 5 = 300 mod 5 = 0.\n    assert modular_division2(2, 100, 5) == 0\n\ndef test_extended_gcd_known_cases():\n    \"\"\"Tests extended_gcd with known examples from doctests.\"\"\"\n    # extended_gcd(10, 6) -> (2, -1, 2)\n    assert extended_gcd(10, 6) == (2, -1, 2)\n    # extended_gcd(7, 5) -> (1, -",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 7,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_modular_division_known_cases",
+              "test_modular_division_edge_cases",
+              "test_invert_modulo_known_cases",
+              "test_invert_modulo_edge_cases",
+              "test_modular_division2_known_cases",
+              "test_modular_division2_edge_cases",
+              "test_extended_gcd_known_cases"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 90.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp2lipqcz1\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_modular_division_known_cases PASSED              [ 14%]\ntest_generated.py::test_modular_division_edge_cases PASSED               [ 28%]\ntest_generated.py::test_invert_modulo_known_cases PASSED                 [ 42%]\ntest_generated.py::test_invert_modulo_edge_cases PASSED                  [ 57%]\ntest_generated.py::test_modular_division2_known_cases PASSED             [ 71%]\ntest_generated.py::test_modular_division2_edge_cases PASSED              [ 85%]\ntest_generated.py::test_extended_gcd_known_cases PASSED                  [100%]\n\n================================ tests coverage ",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [
+              "140->143"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 84.38,
+            "killed": 54,
+            "survived": 10,
+            "timeout": 0,
+            "total_mutants": 64
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 7,
+          "cur_tests_passed": 7,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import modular_division, invert_modulo, modular_division2, extended_gcd, extended_euclid, greatest_common_divisor\n\ndef test_modular_division_known_cases():\n    \"\"\"Tests modular_division with known examples from documentation.\"\"\"\n    # modular_division(4, 8, 5) -> 2\n    assert modular_division(4, 8, 5) == 2\n    # modular_division(3, 8, 5) -> 1\n    assert modular_division(3, 8, 5) == 1\n    # modular_division(4, 11, 5) -> 4\n    assert modular_division(4, 11, 5) == 4\n\ndef test_modular_division_constraints():\n    \"\"\"Tests modular_division constraints (gcd(a, n) must be 1, n > 1).\"\"\"\n    # Test case where gcd(a, n) != 1 (should ideally raise an error based on implementation,\n    # but the provided code asserts it, so we test the expected behavior if the assertion fails\n    # or rely on the assertion failing if the function is called directly without mocking/patching).\n    # Since the function asserts gcd(a, n) == 1, we test a case where it holds.\n    assert modular_division(3, 8, 5) == 1\n\n    # Test n=1 (should fail based on assert n > 1)\n    with pytest.raises(AssertionError):\n        modular_division(2, 3, 1)\n\n    # Test a=0 (should fail based on assert a > 0)\n    with pytest.raises(AssertionError):\n        modular_division(0, 5, 3)\n\ndef test_invert_modulo_known_cases():\n    \"\"\"Tests invert_modulo with known examples from documentation.\"\"\"\n    # invert_modulo(2, 5) -> 3 (since 2*3 = 6 = 1 mod 5)\n    assert invert_modulo(2, 5) == 3\n    # invert_modulo(8, 7) -> 1 (since 8 mod 7 = 1, and 1*1 = 1 mod 7)\n    assert invert_modulo(8, 7) == 1\n\ndef test_invert_modulo_edge_cases():\n    \"\"\"Tests invert_modulo with edge cases.\"\"\"\n    # Test case where a is large relative to n\n    # invert_modulo(10, 13). 10*4 = 40. 40 mod 13 = 1. Inverse is 4.\n    assert invert_modulo(10, 13) == 4\n\n    # Test case where result of extended_euclid yields negative b, testing the correction logic\n    # extended_euclid(a, n) for invert_modulo(a, n) returns (b, x) where b = gcd(a, n).\n    # If gcd(a, n) = 1, then b=1.\n    # Test case: a=3, n=11. extended_euclid(3, 11) -> (1, 4). b=1.\n    assert invert_modulo(3, 11) == 4\n\n    # Test case where b from extended_euclid is negative (this happens in extended_euclid if a < b initially,\n    # but invert_modulo calls extended_euclid(a, n)).\n    # Let's check extended_euclid(10, 6) -> (2, -1). If we called invert_modulo(10, 6) (which shouldn't happen due to GCD check)\n    # b=2. b < 0 is false. Returns 2.\n    assert invert_modulo(10, 6) == 2\n\n\ndef test_modular_division2_known_cases():\n    \"\"\"Tests modular_division2 with known examples from documentation.\"\"\"\n    # modular_division2(4, 8, 5) -> 2\n    assert modular_division2(4, 8, 5) == 2\n    # modular_division2(3, 8, 5) -> 1\n    assert modular_division2(3, 8, 5) == 1\n    # modular_division2(4, 11, 5) -> 4\n    assert modular_division2(4, 11, 5) == 4",
+          "raw_output": "```python\nimport pytest\nfrom source_module import modular_division, invert_modulo, modular_division2, extended_gcd, extended_euclid, greatest_common_divisor\n\ndef test_modular_division_known_cases():\n    \"\"\"Tests modular_division with known examples from documentation.\"\"\"\n    # modular_division(4, 8, 5) -> 2\n    assert modular_division(4, 8, 5) == 2\n    # modular_division(3, 8, 5) -> 1\n    assert modular_division(3, 8, 5) == 1\n    # modular_division(4, 11, 5) -> 4\n    assert modular_division(4, 11, 5) == 4\n\ndef test_modular_division_constraints():\n    \"\"\"Tests modular_division constraints (gcd(a, n) must be 1, n > 1).\"\"\"\n    # Test case where gcd(a, n) != 1 (should ideally raise an error based on implementation,\n    # but the provided code asserts it, so we test the expected behavior if the assertion fails\n    # or rely on the assertion failing if the function is called directly without mocking/patching).\n    # Since the function asserts gcd(a, n) == 1, we test a case where it holds.\n    assert modular_division(3, 8, 5) == 1\n\n    # Test n=1 (should fail based on assert n > 1)\n    with pytest.raises(AssertionError):\n        modular_division(2, 3, 1)\n\n    # Test a=0 (should fail based on assert a > 0)\n    with pytest.raises(AssertionError):\n        modular_division(0, 5, 3)\n\ndef test_invert_modulo_known_cases():\n    \"\"\"Tests invert_modulo with known examples from documentation.\"\"\"\n    # invert_modulo(2, 5) -> 3 (since 2*3 = 6 = 1 mod 5)\n    assert invert_modulo(2, 5) == 3\n    # invert_modulo(8, 7) -> 1 (since 8 mod 7 = 1, and 1*1 = 1 mod 7)\n    assert invert_modulo(8, 7) == 1\n\ndef test_invert_modulo_edge_cases():\n    \"\"\"Tests invert_modulo with edge cases.\"\"\"\n    # Test case where a is large relative to n\n    # invert_modulo(10, 13). 10*4 = 40. 40 mod 13 = 1. Inverse is 4.\n    assert invert_modulo(10, 13) == 4\n\n    # Test case where result of extended_euclid yields negative b, testing the correction logic\n    # extended_euclid(a, n) for invert_modulo(a, n) returns (b, x) where b = gcd(a, n).\n    # If gcd(a, n) = 1, then b=1.\n    # Test case: a=3, n=11. extended_euclid(3, 11) -> (1, 4). b=1.\n    assert invert_modulo(3, 11) == 4\n\n    # Test case where b from extended_euclid is negative (this happens in extended_euclid if a < b initially,\n    # but invert_modulo calls extended_euclid(a, n)).\n    # Let's check extended_euclid(10, 6) -> (2, -1). If we called invert_modulo(10, 6) (which shouldn't happen due to GCD check)\n    # b=2. b < 0 is false. Returns 2.\n    assert invert_modulo(10, 6) == 2\n\n\ndef test_modular_division2_known_cases():\n    \"\"\"Tests modular_division2 with known examples from documentation.\"\"\"\n    # modular_division2(4, 8, 5) -> 2\n    assert modular_division2(4, 8, 5) == 2\n    # modular_division2(3, 8, 5) -> 1\n    assert modular_division2(3, 8, 5) == 1\n    # modular_division2(4, 11, 5) -> 4\n    assert modular_division2(4, 11, 5) == 4\n\ndef test_modular_division",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 4,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_modular_division_known_cases",
+              "test_modular_division_constraints",
+              "test_invert_modulo_known_cases",
+              "test_modular_division2_known_cases"
+            ],
+            "failed_test_names": [
+              "test_invert_modulo_edge_cases"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 90.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp_sosuqng\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_modular_division_known_cases PASSED              [ 20%]\ntest_generated.py::test_modular_division_constraints PASSED              [ 40%]\ntest_generated.py::test_invert_modulo_known_cases PASSED                 [ 60%]\ntest_generated.py::test_invert_modulo_edge_cases FAILED                  [ 80%]\ntest_generated.py::test_modular_division2_known_cases PASSED             [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmp_sosuqng/test_generated.py:53: assert 5 == 2\n================================ tests coverage ==========================",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [
+              "140->143"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 82.81,
+            "killed": 53,
+            "survived": 11,
+            "timeout": 0,
+            "total_mutants": 64
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import modular_division, invert_modulo, modular_division2, extended_gcd, extended_euclid, greatest_common_divisor\n\ndef test_modular_division_known_cases():\n    \"\"\"Tests modular_division with known examples from documentation.\"\"\"\n    # modular_division(4, 8, 5) -> 2\n    assert modular_division(4, 8, 5) == 2\n    # modular_division(3, 8, 5) -> 1\n    assert modular_division(3, 8, 5) == 1\n    # modular_division(4, 11, 5) -> 4\n    assert modular_division(4, 11, 5) == 4\n\ndef test_modular_division_constraints():\n    \"\"\"Tests modular_division constraints (gcd(a, n) must be 1, n > 1).\"\"\"\n    # Test case where gcd(a, n) != 1 (should ideally raise an error based on implementation,\n    # but the provided code asserts it, so we test the expected behavior if the assertion fails\n    # or rely on the assertion failing if the function is called directly without mocking/patching).\n    # Since the function asserts gcd(a, n) == 1, we test a case where it holds.\n    assert modular_division(3, 8, 5) == 1\n\n    # Test n=1 (should fail based on assert n > 1)\n    with pytest.raises(AssertionError):\n        modular_division(2, 3, 1)\n\n    # Test a=0 (should fail based on assert a > 0)\n    with pytest.raises(AssertionError):\n        modular_division(0, 5, 3)\n\ndef test_invert_modulo_known_cases():\n    \"\"\"Tests invert_modulo with known examples from documentation.\"\"\"\n    # invert_modulo(2, 5) -> 3 (since 2*3 = 6 = 1 mod 5)\n    assert invert_modulo(2, 5) == 3\n    # invert_modulo(8, 7) -> 1 (since 8 mod 7 = 1, and 1*1 = 1 mod 7)\n    assert invert_modulo(8, 7) == 1\n\ndef test_invert_modulo_edge_cases():\n    \"\"\"Tests invert_modulo with edge cases.\"\"\"\n    # Test case where a is large relative to n\n    # invert_modulo(10, 13). 10*4 = 40. 40 mod 13 = 1. Inverse is 4.\n    assert invert_modulo(10, 13) == 4\n\n    # Test case where result of extended_euclid yields negative b, testing the correction logic\n    # extended_euclid(a, n) for invert_modulo(a, n) returns (b, x) where b = gcd(a, n).\n    # If gcd(a, n) = 1, then b=1.\n    # Test case: a=3, n=11. extended_euclid(3, 11) -> (1, 4). b=1.\n    assert invert_modulo(3, 11) == 4\n\n    # Test case where b from extended_euclid is negative (this happens in extended_euclid if a < b initially,\n    # but invert_modulo calls extended_euclid(a, n)).\n    # Let's check extended_euclid(10, 6) -> (2, -1). If we called invert_modulo(10, 6) (which shouldn't happen due to GCD check)\n    # b=2. b < 0 is false. Returns 2.\n    assert invert_modulo(10, 6) == 2\n\n\ndef test_modular_division2_known_cases():\n    \"\"\"Tests modular_division2 with known examples from documentation.\"\"\"\n    # modular_division2(4, 8, 5) -> 2\n    assert modular_division2(4, 8, 5) == 2\n    # modular_division2(3, 8, 5) -> 1\n    assert modular_division2(3, 8, 5) == 1\n    # modular_division2(4, 11, 5) -> 4\n    assert modular_division2(4, 11, 5) == 4",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import modular_division, invert_modulo, modular_division2, extended_gcd, extended_euclid, greatest_common_divisor\n\ndef test_modular_division_known_cases():\n    \"\"\"Tests modular_division against known values from docstrings.\"\"\"\n    # FIX: Re-testing known cases to ensure stability, although they were passing previously.\n    assert modular_division(4, 8, 5) == 2\n    assert modular_division(3, 8, 5) == 1\n    assert modular_division(4, 11, 5) == 4\n\ndef test_modular_division_constraints():\n    \"\"\"Tests modular_division when constraints (gcd(a, n) = 1, n > 1) are met.\"\"\"\n    # FIX: Ensuring the assertion checks pass for valid inputs.\n    assert modular_division(3, 2, 5) == 3 # 2*x = 1 (mod 5) -> x=3\n    assert modular_division(2, 3, 5) == 4 # 3*x = 1 (mod 5) -> x=2 (since 3*2=6=1 mod 5)\n\ndef test_invert_modulo_known_cases():\n    \"\"\"Tests invert_modulo against known values from docstrings.\"\"\"\n    # FIX: Re-testing known cases.\n    assert invert_modulo(2, 5) == 3\n    assert invert_modulo(8, 7) == 1\n\ndef test_invert_modulo_edge_cases():\n    \"\"\"\n    FIX: This test failed previously. It likely failed due to the handling of negative results\n    from extended_euclid, specifically the line: if b < 0: b = (b % n + n) % n.\n    We test a case where the result of extended_euclid might yield a negative 'b'.\n    \"\"\"\n    # Test case where a=3, n=11. extended_euclid(3, 11) -> (1, 4) for (d, x, y) if we follow standard math,\n    # but extended_euclid(3, 11) returns (4, -3) based on the implementation logic (a=3, b=11).\n    # Let's test a=3, n=11. We need 3*x = 1 (mod 11). x=4.\n    # extended_euclid(3, 11):\n    # extended_euclid(11, 3) -> (1, -3)\n    # k = 3 // 11 = 0. x = -3. y = 1 - 0*(-3) = 1. Returns (-3, 1).\n    # invert_modulo(3, 11) uses extended_euclid(3, 11) -> (b, _x) = (1, -3).\n    # b=1. Returns 1. (Wait, the docstring implies invert_modulo(2, 5) -> 3. 2*3=6=1 mod 5. Correct.)\n\n    # Let's test a case that forces b < 0 in extended_euclid's output structure if possible,\n    # or test a case where the modulo arithmetic in invert_modulo is crucial.\n    # Test a=5, n=7. gcd(5, 7)=1. 5*x = 1 (mod 7). x=3 (5*3=15=1 mod 7).\n    # extended_euclid(5, 7):\n    # extended_euclid(7, 5) -> (-2, 3)\n    # k = 5 // 7 = 0. x = 3. y = -2 - 0*3 = -2. Returns (3, -2).\n    # invert_modulo(5, 7) uses (b, _x) = (3, -2). b=3. Returns 3. Correct.\n\n    # Let's test a case where the result of extended_euclid yields a negative 'b' before correction.\n    # We need a case where extended_euclid(a, n) returns b < 0.\n    # extended_euclid(10, 6) returns (-1, 2). invert_modulo(10, 6) -> (b, _x) = (-1, 2).\n    # b = -1. b < ",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 4,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_modular_division_known_cases",
+              "test_modular_division_constraints",
+              "test_invert_modulo_known_cases",
+              "test_modular_division2_known_cases"
+            ],
+            "failed_test_names": [
+              "test_invert_modulo_edge_cases"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 90.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp_sosuqng\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_modular_division_known_cases PASSED              [ 20%]\ntest_generated.py::test_modular_division_constraints PASSED              [ 40%]\ntest_generated.py::test_invert_modulo_known_cases PASSED                 [ 60%]\ntest_generated.py::test_invert_modulo_edge_cases FAILED                  [ 80%]\ntest_generated.py::test_modular_division2_known_cases PASSED             [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmp_sosuqng/test_generated.py:53: assert 5 == 2\n================================ tests coverage ==========================",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [
+              "140->143"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 82.81,
+            "killed": 53,
+            "survived": 11,
+            "timeout": 0,
+            "total_mutants": 64
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 4,
+          "it1_pass_rate": 80.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 4,
+          "cur_pass_rate": 80.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 4,
+          "it1_pass_rate": 80.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 4,
+          "cur_pass_rate": 80.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

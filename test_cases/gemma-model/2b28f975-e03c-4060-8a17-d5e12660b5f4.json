@@ -1,0 +1,190 @@
+{
+  "code_id": "2b28f975-e03c-4060-8a17-d5e12660b5f4",
+  "source_code": "\"\"\"\nAssumption:\n    - The values to compress are assumed to be comparable,\n      values can be sorted and compared with '<' and '>' operators.\n\"\"\"\n\n\nclass CoordinateCompressor:\n    \"\"\"\n    A class for coordinate compression.\n\n    This class allows you to compress and decompress a list of values.\n\n    Mapping:\n    In addition to compression and decompression, this class maintains a mapping\n    between original values and their compressed counterparts using two data\n    structures: a dictionary `coordinate_map` and a list `reverse_map`:\n    - `coordinate_map`: A dictionary that maps original values to their compressed\n      coordinates. Keys are original values, and values are compressed coordinates.\n    - `reverse_map`: A list used for reverse mapping, where each index corresponds\n      to a compressed coordinate, and the value at that index is the original value.\n\n    Example of mapping:\n    Original: 10, Compressed: 0\n    Original: 52, Compressed: 1\n    Original: 83, Compressed: 2\n    Original: 100, Compressed: 3\n\n    This mapping allows for efficient compression and decompression of values within\n    the list.\n    \"\"\"\n\n    def __init__(self, arr: list[int | float | str]) -> None:\n        \"\"\"\n        Initialize the CoordinateCompressor with a list.\n\n        Args:\n        arr: The list of values to be compressed.\n\n        >>> arr = [100, 10, 52, 83]\n        >>> cc = CoordinateCompressor(arr)\n        >>> cc.compress(100)\n        3\n        >>> cc.compress(52)\n        1\n        >>> cc.decompress(1)\n        52\n        \"\"\"\n\n        # A dictionary to store compressed coordinates\n        self.coordinate_map: dict[int | float | str, int] = {}\n\n        # A list to store reverse mapping\n        self.reverse_map: list[int | float | str] = [-1] * len(arr)\n\n        self.arr = sorted(arr)  # The input list\n        self.n = len(arr)  # The length of the input list\n        self.compress_coordinates()\n\n    def compress_coordinates(self) -> None:\n        \"\"\"\n        Compress the coordinates in the input list.\n\n        >>> arr = [100, 10, 52, 83]\n        >>> cc = CoordinateCompressor(arr)\n        >>> cc.coordinate_map[83]\n        2\n        >>> cc.coordinate_map[80]  # Value not in the original list\n        Traceback (most recent call last):\n            ...\n        KeyError: 80\n        >>> cc.reverse_map[2]\n        83\n        \"\"\"\n        key = 0\n        for val in self.arr:\n            if val not in self.coordinate_map:\n                self.coordinate_map[val] = key\n                self.reverse_map[key] = val\n                key += 1\n\n    def compress(self, original: float | str) -> int:\n        \"\"\"\n        Compress a single value.\n\n        Args:\n        original: The value to compress.\n\n        Returns:\n        The compressed integer, or -1 if not found in the original list.\n\n        >>> arr = [100, 10, 52, 83]\n        >>> cc = CoordinateCompressor(arr)\n        >>> cc.compress(100)\n        3\n        >>> cc.compress(7)  # Value not in the original list\n        \"\"\"\n        return self.coordinate_map.get(original, -1)\n\n    def decompress(self, num: int) -> int | float | str:\n        \"\"\"\n        Decompress a single integer.\n\n        Args:\n        num: The compressed integer to decompress.\n\n        Returns:\n        The original value.\n\n        >>> arr = [100, 10, 52, 83]\n        >>> cc = CoordinateCompressor(arr)\n        >>> cc.decompress(0)\n        10\n        >>> cc.decompress(5)  # Compressed coordinate out of range\n        \"\"\"\n        return self.reverse_map[num] if 0 <= num < len(self.reverse_map) else -1",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import CoordinateCompressor\n\ndef test_init_and_compression_mapping():\n    \"\"\"\n    Tests the __init__ method to ensure correct sorting, coordinate mapping,\n    and reverse map initialization based on the doctest example.\n    \"\"\"\n    arr = [100, 10, 52, 83]\n    cc = CoordinateCompressor(arr)\n\n    # Check if the internal sorted array is correct\n    assert cc.arr == [10, 52, 83, 100]\n    assert cc.n == 4\n\n    # Check coordinate_map based on sorted order: 10->0, 52->1, 83->2, 100->3\n    assert cc.coordinate_map == {10: 0, 52: 1, 83: 2, 100: 3}\n\n    # Check reverse_map based on sorted order: reverse_map[0]=10, reverse_map[1]=52, reverse_map[2]=83, reverse_map[3]=100\n    assert cc.reverse_map == [10, 52, 83, 100]\n\ndef test_compress_coordinates_logic():\n    \"\"\"\n    Tests the compress_coordinates method by initializing the class and\n    verifying the internal state matches the expected mapping.\n    \"\"\"\n    arr = [100, 10, 52, 83]\n    cc = CoordinateCompressor(arr)\n\n    # Verify specific mappings mentioned in doctests\n    assert cc.coordinate_map[83] == 2\n    assert cc.reverse_map[2] == 83\n\n    # Verify another mapping\n    assert cc.coordinate_map[100] == 3\n\n    # Verify that values not in the original list raise KeyError if accessed directly (as per doctest implication)\n    with pytest.raises(KeyError):\n        _ = cc.coordinate_map[80]\n\ndef test_compress_single_value_found():\n    \"\"\"\n    Tests the compress method when the input value exists in the original list.\n    \"\"\"\n    arr = [100, 10, 52, 83]\n    cc = CoordinateCompressor(arr)\n\n    # Expected: 100 maps to 3\n    compressed_value = cc.compress(100)\n    assert compressed_value == 3\n\n    # Expected: 52 maps to 1\n    compressed_value_52 = cc.compress(52)\n    assert compressed_value_52 == 1\n\n    # Expected: 10 maps to 0\n    compressed_value_10 = cc.compress(10)\n    assert compressed_value_10 == 0\n\ndef test_compress_single_value_not_found():\n    \"\"\"\n    Tests the compress method when the input value does not exist in the original list,\n    expecting a return value of -1.\n    \"\"\"\n    arr = [100, 10, 52, 83]\n    cc = CoordinateCompressor(arr)\n\n    # Expected: 7 is not in the list\n    compressed_value = cc.compress(7)\n    assert compressed_value == -1\n\n    # Test with a float not in the list\n    compressed_value_float = cc.compress(99.9)\n    assert compressed_value_float == -1\n\ndef test_decompress_valid_coordinate():\n    \"\"\"\n    Tests the decompress method with a valid compressed coordinate.\n    \"\"\"\n    arr = [100, 10, 52, 83]\n    cc = CoordinateCompressor(arr)\n\n    # Expected: Coordinate 0 maps back to 10 (since 10 was the smallest element)\n    decompressed_value = cc.decompress(0)\n    assert decompressed_value == 10\n\n    # Expected: Coordinate 1 maps back to 52\n    decompressed_value_1 = cc.decompress(1)\n    assert decompressed_value_1 == 52\n\n    # Expected: Coordinate 2 maps back to 83\n    decompressed_value_2 = cc.decompress(2)\n    assert decompressed_value_2 == 83\n\n    # Expected: Coordinate 3 maps back to 100\n    decompressed_value_3 = cc.decompress(3)",
+          "raw_output": "```python\nimport pytest\nfrom source_module import CoordinateCompressor\n\ndef test_init_and_compression_mapping():\n    \"\"\"\n    Tests the __init__ method to ensure correct sorting, coordinate mapping,\n    and reverse map initialization based on the doctest example.\n    \"\"\"\n    arr = [100, 10, 52, 83]\n    cc = CoordinateCompressor(arr)\n\n    # Check if the internal sorted array is correct\n    assert cc.arr == [10, 52, 83, 100]\n    assert cc.n == 4\n\n    # Check coordinate_map based on sorted order: 10->0, 52->1, 83->2, 100->3\n    assert cc.coordinate_map == {10: 0, 52: 1, 83: 2, 100: 3}\n\n    # Check reverse_map based on sorted order: reverse_map[0]=10, reverse_map[1]=52, reverse_map[2]=83, reverse_map[3]=100\n    assert cc.reverse_map == [10, 52, 83, 100]\n\ndef test_compress_coordinates_logic():\n    \"\"\"\n    Tests the compress_coordinates method by initializing the class and\n    verifying the internal state matches the expected mapping.\n    \"\"\"\n    arr = [100, 10, 52, 83]\n    cc = CoordinateCompressor(arr)\n\n    # Verify specific mappings mentioned in doctests\n    assert cc.coordinate_map[83] == 2\n    assert cc.reverse_map[2] == 83\n\n    # Verify another mapping\n    assert cc.coordinate_map[100] == 3\n\n    # Verify that values not in the original list raise KeyError if accessed directly (as per doctest implication)\n    with pytest.raises(KeyError):\n        _ = cc.coordinate_map[80]\n\ndef test_compress_single_value_found():\n    \"\"\"\n    Tests the compress method when the input value exists in the original list.\n    \"\"\"\n    arr = [100, 10, 52, 83]\n    cc = CoordinateCompressor(arr)\n\n    # Expected: 100 maps to 3\n    compressed_value = cc.compress(100)\n    assert compressed_value == 3\n\n    # Expected: 52 maps to 1\n    compressed_value_52 = cc.compress(52)\n    assert compressed_value_52 == 1\n\n    # Expected: 10 maps to 0\n    compressed_value_10 = cc.compress(10)\n    assert compressed_value_10 == 0\n\ndef test_compress_single_value_not_found():\n    \"\"\"\n    Tests the compress method when the input value does not exist in the original list,\n    expecting a return value of -1.\n    \"\"\"\n    arr = [100, 10, 52, 83]\n    cc = CoordinateCompressor(arr)\n\n    # Expected: 7 is not in the list\n    compressed_value = cc.compress(7)\n    assert compressed_value == -1\n\n    # Test with a float not in the list\n    compressed_value_float = cc.compress(99.9)\n    assert compressed_value_float == -1\n\ndef test_decompress_valid_coordinate():\n    \"\"\"\n    Tests the decompress method with a valid compressed coordinate.\n    \"\"\"\n    arr = [100, 10, 52, 83]\n    cc = CoordinateCompressor(arr)\n\n    # Expected: Coordinate 0 maps back to 10 (since 10 was the smallest element)\n    decompressed_value = cc.decompress(0)\n    assert decompressed_value == 10\n\n    # Expected: Coordinate 1 maps back to 52\n    decompressed_value_1 = cc.decompress(1)\n    assert decompressed_value_1 == 52\n\n    # Expected: Coordinate 2 maps back to 83\n    decompressed_value_2 = cc.decompress(2)\n    assert decompressed_value_2 == 83\n\n    # Expected: Coordinate 3 maps back to 100\n    decompressed_value_3 = cc.decompress(3)",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 5,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_init_and_compression_mapping",
+              "test_compress_coordinates_logic",
+              "test_compress_single_value_found",
+              "test_compress_single_value_not_found",
+              "test_decompress_valid_coordinate"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 75.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpaahakg4a\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_init_and_compression_mapping PASSED              [ 20%]\ntest_generated.py::test_compress_coordinates_logic PASSED                [ 40%]\ntest_generated.py::test_compress_single_value_found PASSED               [ 60%]\ntest_generated.py::test_compress_single_value_not_found PASSED           [ 80%]\ntest_generated.py::test_decompress_valid_coordinate PASSED               [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n=",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [
+              "77->76"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 65.38,
+            "killed": 17,
+            "survived": 9,
+            "timeout": 0,
+            "total_mutants": 26
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_early_stop_pad",
+          "generated_tests": "import pytest\nfrom source_module import CoordinateCompressor\n\ndef test_init_and_compression_mapping():\n    \"\"\"\n    Tests the __init__ method to ensure correct sorting, coordinate mapping,\n    and reverse map initialization based on the doctest example.\n    \"\"\"\n    arr = [100, 10, 52, 83]\n    cc = CoordinateCompressor(arr)\n\n    # Check if the internal sorted array is correct\n    assert cc.arr == [10, 52, 83, 100]\n    assert cc.n == 4\n\n    # Check coordinate_map based on sorted order: 10->0, 52->1, 83->2, 100->3\n    assert cc.coordinate_map == {10: 0, 52: 1, 83: 2, 100: 3}\n\n    # Check reverse_map based on sorted order: reverse_map[0]=10, reverse_map[1]=52, reverse_map[2]=83, reverse_map[3]=100\n    assert cc.reverse_map == [10, 52, 83, 100]\n\ndef test_compress_coordinates_logic():\n    \"\"\"\n    Tests the compress_coordinates method by initializing the class and\n    verifying the internal state matches the expected mapping.\n    \"\"\"\n    arr = [100, 10, 52, 83]\n    cc = CoordinateCompressor(arr)\n\n    # Verify specific mappings mentioned in doctests\n    assert cc.coordinate_map[83] == 2\n    assert cc.reverse_map[2] == 83\n\n    # Verify another mapping\n    assert cc.coordinate_map[100] == 3\n\n    # Verify that values not in the original list raise KeyError if accessed directly (as per doctest implication)\n    with pytest.raises(KeyError):\n        _ = cc.coordinate_map[80]\n\ndef test_compress_single_value_found():\n    \"\"\"\n    Tests the compress method when the input value exists in the original list.\n    \"\"\"\n    arr = [100, 10, 52, 83]\n    cc = CoordinateCompressor(arr)\n\n    # Expected: 100 maps to 3\n    compressed_value = cc.compress(100)\n    assert compressed_value == 3\n\n    # Expected: 52 maps to 1\n    compressed_value_52 = cc.compress(52)\n    assert compressed_value_52 == 1\n\n    # Expected: 10 maps to 0\n    compressed_value_10 = cc.compress(10)\n    assert compressed_value_10 == 0\n\ndef test_compress_single_value_not_found():\n    \"\"\"\n    Tests the compress method when the input value does not exist in the original list,\n    expecting a return value of -1.\n    \"\"\"\n    arr = [100, 10, 52, 83]\n    cc = CoordinateCompressor(arr)\n\n    # Expected: 7 is not in the list\n    compressed_value = cc.compress(7)\n    assert compressed_value == -1\n\n    # Test with a float not in the list\n    compressed_value_float = cc.compress(99.9)\n    assert compressed_value_float == -1\n\ndef test_decompress_valid_coordinate():\n    \"\"\"\n    Tests the decompress method with a valid compressed coordinate.\n    \"\"\"\n    arr = [100, 10, 52, 83]\n    cc = CoordinateCompressor(arr)\n\n    # Expected: Coordinate 0 maps back to 10 (since 10 was the smallest element)\n    decompressed_value = cc.decompress(0)\n    assert decompressed_value == 10\n\n    # Expected: Coordinate 1 maps back to 52\n    decompressed_value_1 = cc.decompress(1)\n    assert decompressed_value_1 == 52\n\n    # Expected: Coordinate 2 maps back to 83\n    decompressed_value_2 = cc.decompress(2)\n    assert decompressed_value_2 == 83\n\n    # Expected: Coordinate 3 maps back to 100\n    decompressed_value_3 = cc.decompress(3)",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 5,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_init_and_compression_mapping",
+              "test_compress_coordinates_logic",
+              "test_compress_single_value_found",
+              "test_compress_single_value_not_found",
+              "test_decompress_valid_coordinate"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 75.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpaahakg4a\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_init_and_compression_mapping PASSED              [ 20%]\ntest_generated.py::test_compress_coordinates_logic PASSED                [ 40%]\ntest_generated.py::test_compress_single_value_found PASSED               [ 60%]\ntest_generated.py::test_compress_single_value_not_found PASSED           [ 80%]\ntest_generated.py::test_decompress_valid_coordinate PASSED               [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n=",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [
+              "77->76"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 65.38,
+            "killed": 17,
+            "survived": 9,
+            "timeout": 0,
+            "total_mutants": 26
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import CoordinateCompressor\n\ndef test_init_and_compression_mapping():\n    \"\"\"\n    Tests the __init__ method to ensure correct sorting, coordinate mapping,\n    and reverse map initialization based on the example provided in docstrings.\n    \"\"\"\n    arr = [100, 10, 52, 83]\n    cc = CoordinateCompressor(arr)\n\n    # Check internal state derived from docstrings/logic\n    # Sorted arr should be [10, 52, 83, 100]\n    # Coordinate map should be: {10: 0, 52: 1, 83: 2, 100: 3}\n    # Reverse map should be: [10, 52, 83, 100]\n    \n    assert cc.n == 4\n    assert len(cc.coordinate_map) == 4\n    assert cc.coordinate_map[100] == 3\n    assert cc.coordinate_map[52] == 1\n    assert cc.coordinate_map[83] == 2\n    \n    assert cc.reverse_map[2] == 83\n    assert cc.reverse_map[0] == 10\n    assert cc.reverse_map[3] == 100\n\ndef test_compress_method_found_value():\n    \"\"\"\n    Tests the compress method when the input value exists in the original list.\n    \"\"\"\n    arr = [100, 10, 52, 83]\n    cc = CoordinateCompressor(arr)\n\n    # Based on docstring: cc.compress(100) -> 3\n    assert cc.compress(100) == 3\n\n    # Based on docstring: cc.compress(52) -> 1\n    assert cc.compress(52) == 1\n    \n    # Test another value\n    assert cc.compress(83) == 2\n\ndef test_compress_method_not_found_value():\n    \"\"\"\n    Tests the compress method when the input value is not in the original list,\n    expecting it to return -1.\n    \"\"\"\n    arr = [100, 10, 52, 83]\n    cc = CoordinateCompressor(arr)\n\n    # Based on docstring: cc.compress(7) -> -1\n    assert cc.compress(7) == -1\n    assert cc.compress(999) == -1\n\ndef test_decompress_method_valid_coordinate():\n    \"\"\"\n    Tests the decompress method with a valid compressed coordinate.\n    \"\"\"\n    arr = [100, 10, 52, 83]\n    cc = CoordinateCompressor(arr)\n\n    # Based on docstring: cc.decompress(1) -> 52\n    assert cc.decompress(1) == 52\n    \n    # Test another coordinate\n    assert cc.decompress(2) == 83\n    assert cc.decompress(3) == 100\n\ndef test_decompress_method_out_of_bounds_low():\n    \"\"\"\n    Tests the decompress method when the compressed coordinate is less than 0.\n    Should return -1 based on implementation logic (0 <= num < len(self.reverse_map)).\n    \"\"\"\n    arr = [100, 10, 52, 83]\n    cc = CoordinateCompressor(arr)\n    \n    # Test coordinate -1\n    assert cc.decompress(-1) == -1\n\ndef test_decompress_method_out_of_bounds_high():\n    \"\"\"\n    Tests the decompress method when the compressed coordinate is out of range (too high).\n    Should return -1 based on implementation logic.\n    \"\"\"\n    arr = [100, 10, 52, 83]\n    cc = CoordinateCompressor(arr)\n    \n    # The size of reverse_map is 4 (indices 0, 1, 2, 3). Index 4 is out of bounds.\n    assert cc.decompress(4) == -1\n    assert cc.decompress(100) == -1",
+          "raw_output": "```python\nimport pytest\nfrom source_module import CoordinateCompressor\n\ndef test_init_and_compression_mapping():\n    \"\"\"\n    Tests the __init__ method to ensure correct sorting, coordinate mapping,\n    and reverse map initialization based on the example provided in docstrings.\n    \"\"\"\n    arr = [100, 10, 52, 83]\n    cc = CoordinateCompressor(arr)\n\n    # Check internal state derived from docstrings/logic\n    # Sorted arr should be [10, 52, 83, 100]\n    # Coordinate map should be: {10: 0, 52: 1, 83: 2, 100: 3}\n    # Reverse map should be: [10, 52, 83, 100]\n    \n    assert cc.n == 4\n    assert len(cc.coordinate_map) == 4\n    assert cc.coordinate_map[100] == 3\n    assert cc.coordinate_map[52] == 1\n    assert cc.coordinate_map[83] == 2\n    \n    assert cc.reverse_map[2] == 83\n    assert cc.reverse_map[0] == 10\n    assert cc.reverse_map[3] == 100\n\ndef test_compress_method_found_value():\n    \"\"\"\n    Tests the compress method when the input value exists in the original list.\n    \"\"\"\n    arr = [100, 10, 52, 83]\n    cc = CoordinateCompressor(arr)\n\n    # Based on docstring: cc.compress(100) -> 3\n    assert cc.compress(100) == 3\n\n    # Based on docstring: cc.compress(52) -> 1\n    assert cc.compress(52) == 1\n    \n    # Test another value\n    assert cc.compress(83) == 2\n\ndef test_compress_method_not_found_value():\n    \"\"\"\n    Tests the compress method when the input value is not in the original list,\n    expecting it to return -1.\n    \"\"\"\n    arr = [100, 10, 52, 83]\n    cc = CoordinateCompressor(arr)\n\n    # Based on docstring: cc.compress(7) -> -1\n    assert cc.compress(7) == -1\n    assert cc.compress(999) == -1\n\ndef test_decompress_method_valid_coordinate():\n    \"\"\"\n    Tests the decompress method with a valid compressed coordinate.\n    \"\"\"\n    arr = [100, 10, 52, 83]\n    cc = CoordinateCompressor(arr)\n\n    # Based on docstring: cc.decompress(1) -> 52\n    assert cc.decompress(1) == 52\n    \n    # Test another coordinate\n    assert cc.decompress(2) == 83\n    assert cc.decompress(3) == 100\n\ndef test_decompress_method_out_of_bounds_low():\n    \"\"\"\n    Tests the decompress method when the compressed coordinate is less than 0.\n    Should return -1 based on implementation logic (0 <= num < len(self.reverse_map)).\n    \"\"\"\n    arr = [100, 10, 52, 83]\n    cc = CoordinateCompressor(arr)\n    \n    # Test coordinate -1\n    assert cc.decompress(-1) == -1\n\ndef test_decompress_method_out_of_bounds_high():\n    \"\"\"\n    Tests the decompress method when the compressed coordinate is out of range (too high).\n    Should return -1 based on implementation logic.\n    \"\"\"\n    arr = [100, 10, 52, 83]\n    cc = CoordinateCompressor(arr)\n    \n    # The size of reverse_map is 4 (indices 0, 1, 2, 3). Index 4 is out of bounds.\n    assert cc.decompress(4) == -1\n    assert cc.decompress(100) == -1\n```",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 6,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_init_and_compression_mapping",
+              "test_compress_method_found_value",
+              "test_compress_method_not_found_value",
+              "test_decompress_method_valid_coordinate",
+              "test_decompress_method_out_of_bounds_low",
+              "test_decompress_method_out_of_bounds_high"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 75.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpnhandm90\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_init_and_compression_mapping PASSED              [ 16%]\ntest_generated.py::test_compress_method_found_value PASSED               [ 33%]\ntest_generated.py::test_compress_method_not_found_value PASSED           [ 50%]\ntest_generated.py::test_decompress_method_valid_coordinate PASSED        [ 66%]\ntest_generated.py::test_decompress_method_out_of_bounds_low PASSED       [ 83%]\ntest_generated.py::test_decompress_method_out_of_bounds_high PASSED      [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, pytho",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [
+              "77->76"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 69.23,
+            "killed": 18,
+            "survived": 8,
+            "timeout": 0,
+            "total_mutants": 26
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_early_stop_pad",
+          "generated_tests": "import pytest\nfrom source_module import CoordinateCompressor\n\ndef test_init_and_compression_mapping():\n    \"\"\"\n    Tests the __init__ method to ensure correct sorting, coordinate mapping,\n    and reverse map initialization based on the example provided in docstrings.\n    \"\"\"\n    arr = [100, 10, 52, 83]\n    cc = CoordinateCompressor(arr)\n\n    # Check internal state derived from docstrings/logic\n    # Sorted arr should be [10, 52, 83, 100]\n    # Coordinate map should be: {10: 0, 52: 1, 83: 2, 100: 3}\n    # Reverse map should be: [10, 52, 83, 100]\n    \n    assert cc.n == 4\n    assert len(cc.coordinate_map) == 4\n    assert cc.coordinate_map[100] == 3\n    assert cc.coordinate_map[52] == 1\n    assert cc.coordinate_map[83] == 2\n    \n    assert cc.reverse_map[2] == 83\n    assert cc.reverse_map[0] == 10\n    assert cc.reverse_map[3] == 100\n\ndef test_compress_method_found_value():\n    \"\"\"\n    Tests the compress method when the input value exists in the original list.\n    \"\"\"\n    arr = [100, 10, 52, 83]\n    cc = CoordinateCompressor(arr)\n\n    # Based on docstring: cc.compress(100) -> 3\n    assert cc.compress(100) == 3\n\n    # Based on docstring: cc.compress(52) -> 1\n    assert cc.compress(52) == 1\n    \n    # Test another value\n    assert cc.compress(83) == 2\n\ndef test_compress_method_not_found_value():\n    \"\"\"\n    Tests the compress method when the input value is not in the original list,\n    expecting it to return -1.\n    \"\"\"\n    arr = [100, 10, 52, 83]\n    cc = CoordinateCompressor(arr)\n\n    # Based on docstring: cc.compress(7) -> -1\n    assert cc.compress(7) == -1\n    assert cc.compress(999) == -1\n\ndef test_decompress_method_valid_coordinate():\n    \"\"\"\n    Tests the decompress method with a valid compressed coordinate.\n    \"\"\"\n    arr = [100, 10, 52, 83]\n    cc = CoordinateCompressor(arr)\n\n    # Based on docstring: cc.decompress(1) -> 52\n    assert cc.decompress(1) == 52\n    \n    # Test another coordinate\n    assert cc.decompress(2) == 83\n    assert cc.decompress(3) == 100\n\ndef test_decompress_method_out_of_bounds_low():\n    \"\"\"\n    Tests the decompress method when the compressed coordinate is less than 0.\n    Should return -1 based on implementation logic (0 <= num < len(self.reverse_map)).\n    \"\"\"\n    arr = [100, 10, 52, 83]\n    cc = CoordinateCompressor(arr)\n    \n    # Test coordinate -1\n    assert cc.decompress(-1) == -1\n\ndef test_decompress_method_out_of_bounds_high():\n    \"\"\"\n    Tests the decompress method when the compressed coordinate is out of range (too high).\n    Should return -1 based on implementation logic.\n    \"\"\"\n    arr = [100, 10, 52, 83]\n    cc = CoordinateCompressor(arr)\n    \n    # The size of reverse_map is 4 (indices 0, 1, 2, 3). Index 4 is out of bounds.\n    assert cc.decompress(4) == -1\n    assert cc.decompress(100) == -1",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 6,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_init_and_compression_mapping",
+              "test_compress_method_found_value",
+              "test_compress_method_not_found_value",
+              "test_decompress_method_valid_coordinate",
+              "test_decompress_method_out_of_bounds_low",
+              "test_decompress_method_out_of_bounds_high"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 75.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpnhandm90\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_init_and_compression_mapping PASSED              [ 16%]\ntest_generated.py::test_compress_method_found_value PASSED               [ 33%]\ntest_generated.py::test_compress_method_not_found_value PASSED           [ 50%]\ntest_generated.py::test_decompress_method_valid_coordinate PASSED        [ 66%]\ntest_generated.py::test_decompress_method_out_of_bounds_low PASSED       [ 83%]\ntest_generated.py::test_decompress_method_out_of_bounds_high PASSED      [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, pytho",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [
+              "77->76"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 69.23,
+            "killed": 18,
+            "survived": 8,
+            "timeout": 0,
+            "total_mutants": 26
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

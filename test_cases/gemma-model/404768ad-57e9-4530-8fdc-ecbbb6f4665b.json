@@ -1,0 +1,283 @@
+{
+  "code_id": "404768ad-57e9-4530-8fdc-ecbbb6f4665b",
+  "source_code": "\"\"\"Convert a Decimal Number to a Binary Number.\"\"\"\n\n\ndef decimal_to_binary_iterative(num: int) -> str:\n    \"\"\"\n    Convert an Integer Decimal Number to a Binary Number as str.\n    >>> decimal_to_binary_iterative(0)\n    '0b0'\n    >>> decimal_to_binary_iterative(2)\n    '0b10'\n    >>> decimal_to_binary_iterative(7)\n    '0b111'\n    >>> decimal_to_binary_iterative(35)\n    '0b100011'\n    >>> # negatives work too\n    >>> decimal_to_binary_iterative(-2)\n    '-0b10'\n    >>> # other floats will error\n    >>> decimal_to_binary_iterative(16.16) # doctest: +ELLIPSIS\n    Traceback (most recent call last):\n        ...\n    TypeError: 'float' object cannot be interpreted as an integer\n    >>> # strings will error as well\n    >>> decimal_to_binary_iterative('0xfffff') # doctest: +ELLIPSIS\n    Traceback (most recent call last):\n        ...\n    TypeError: 'str' object cannot be interpreted as an integer\n    \"\"\"\n\n    if isinstance(num, float):\n        raise TypeError(\"'float' object cannot be interpreted as an integer\")\n    if isinstance(num, str):\n        raise TypeError(\"'str' object cannot be interpreted as an integer\")\n\n    if num == 0:\n        return \"0b0\"\n\n    negative = False\n\n    if num < 0:\n        negative = True\n        num = -num\n\n    binary: list[int] = []\n    while num > 0:\n        binary.insert(0, num % 2)\n        num >>= 1\n\n    if negative:\n        return \"-0b\" + \"\".join(str(e) for e in binary)\n\n    return \"0b\" + \"\".join(str(e) for e in binary)\n\n\ndef decimal_to_binary_recursive_helper(decimal: int) -> str:\n    \"\"\"\n    Take a positive integer value and return its binary equivalent.\n    >>> decimal_to_binary_recursive_helper(1000)\n    '1111101000'\n    >>> decimal_to_binary_recursive_helper(\"72\")\n    '1001000'\n    >>> decimal_to_binary_recursive_helper(\"number\")\n    Traceback (most recent call last):\n        ...\n    ValueError: invalid literal for int() with base 10: 'number'\n    \"\"\"\n    decimal = int(decimal)\n    if decimal in (0, 1):  # Exit cases for the recursion\n        return str(decimal)\n    div, mod = divmod(decimal, 2)\n    return decimal_to_binary_recursive_helper(div) + str(mod)\n\n\ndef decimal_to_binary_recursive(number: str) -> str:\n    \"\"\"\n    Take an integer value and raise ValueError for wrong inputs,\n    call the function above and return the output with prefix \"0b\" & \"-0b\"\n    for positive and negative integers respectively.\n    >>> decimal_to_binary_recursive(0)\n    '0b0'\n    >>> decimal_to_binary_recursive(40)\n    '0b101000'\n    >>> decimal_to_binary_recursive(-40)\n    '-0b101000'\n    >>> decimal_to_binary_recursive(40.8)\n    Traceback (most recent call last):\n        ...\n    ValueError: Input value is not an integer\n    >>> decimal_to_binary_recursive(\"forty\")\n    Traceback (most recent call last):\n        ...\n    ValueError: Input value is not an integer\n    \"\"\"\n    number = str(number).strip()\n    if not number:\n        raise ValueError(\"No input value was provided\")\n    negative = \"-\" if number.startswith(\"-\") else \"\"\n    number = number.lstrip(\"-\")\n    if not number.isnumeric():\n        raise ValueError(\"Input value is not an integer\")\n    return f\"{negative}0b{decimal_to_binary_recursive_helper(int(number))}\"",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import decimal_to_binary_iterative, decimal_to_binary_recursive_helper, decimal_to_binary_recursive\n\ndef test_decimal_to_binary_iterative_zero():\n    \"\"\"Test decimal_to_binary_iterative with input 0.\"\"\"\n    assert decimal_to_binary_iterative(0) == '0b0'\n\ndef test_decimal_to_binary_iterative_positive_small():\n    \"\"\"Test decimal_to_binary_iterative with a small positive integer (2).\"\"\"\n    assert decimal_to_binary_iterative(2) == '0b10'\n\ndef test_decimal_to_binary_iterative_positive_medium():\n    \"\"\"Test decimal_to_binary_iterative with a medium positive integer (7).\"\"\"\n    assert decimal_to_binary_iterative(7) == '0b111'\n\ndef test_decimal_to_binary_iterative_positive_larger():\n    \"\"\"Test decimal_to_binary_iterative with a larger positive integer (35).\"\"\"\n    assert decimal_to_binary_iterative(35) == '0b100011'\n\ndef test_decimal_to_binary_iterative_negative():\n    \"\"\"Test decimal_to_binary_iterative with a negative integer (-2).\"\"\"\n    assert decimal_to_binary_iterative(-2) == '-0b10'\n\ndef test_decimal_to_binary_iterative_float_raises_type_error():\n    \"\"\"Test that decimal_to_binary_iterative raises TypeError for float input.\"\"\"\n    with pytest.raises(TypeError, match=\"'float' object cannot be interpreted as an integer\"):\n        decimal_to_binary_iterative(16.16)\n\ndef test_decimal_to_binary_iterative_string_raises_type_error():\n    \"\"\"Test that decimal_to_binary_iterative raises TypeError for string input.\"\"\"\n    with pytest.raises(TypeError, match=\"'str' object cannot be interpreted as an integer\"):\n        decimal_to_binary_iterative('0xfffff')\n\ndef test_decimal_to_binary_recursive_helper_positive_large():\n    \"\"\"Test decimal_to_binary_recursive_helper with a large positive integer (1000).\"\"\"\n    assert decimal_to_binary_recursive_helper(1000) == '1111101000'\n\ndef test_decimal_to_binary_recursive_helper_string_input():\n    \"\"\"Test decimal_to_binary_recursive_helper with a string input that represents an integer ('72').\"\"\"\n    assert decimal_to_binary_recursive_helper(\"72\") == '1001000'\n\ndef test_decimal_to_binary_recursive_helper_zero():\n    \"\"\"Test decimal_to_binary_recursive_helper with input 0.\"\"\"\n    assert decimal_to_binary_recursive_helper(0) == '0'\n\ndef test_decimal_to_binary_recursive_helper_one():\n    \"\"\"Test decimal_to_binary_recursive_helper with input 1.\"\"\"\n    assert decimal_to_binary_recursive_helper(1) == '1'\n\ndef test_decimal_to_binary_recursive_helper_invalid_string_raises_value_error():\n    \"\"\"Test that decimal_to_binary_recursive_helper raises ValueError for non-integer strings.\"\"\"\n    with pytest.raises(ValueError, match=\"invalid literal for int() with base 10\"):\n        decimal_to_binary_recursive_helper(\"number\")\n\ndef test_decimal_to_binary_recursive_invalid_input_raises_value_error():\n    \"\"\"Test decimal_to_binary_recursive with a float input, expecting ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Input value is not an integer\"):\n        decimal_to_binary_recursive(40.8)\n\ndef test_decimal_to_binary_recursive_invalid_input_raises_value_error_string():\n    \"\"\"Test decimal_to_binary_recursive with a non-numeric string input, expecting ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Input value is not an integer\"):\n        decimal_to_binary_recursive(\"forty\")\n\ndef test_decimal_to_binary_recursive_zero():\n    \"\"\"Test decimal_to_binary_recursive with input 0.\"\"\"\n    assert decimal_to_binary_recursive(0) == '0b0'",
+          "raw_output": "```python\nimport pytest\nfrom source_module import decimal_to_binary_iterative, decimal_to_binary_recursive_helper, decimal_to_binary_recursive\n\ndef test_decimal_to_binary_iterative_zero():\n    \"\"\"Test decimal_to_binary_iterative with input 0.\"\"\"\n    assert decimal_to_binary_iterative(0) == '0b0'\n\ndef test_decimal_to_binary_iterative_positive_small():\n    \"\"\"Test decimal_to_binary_iterative with a small positive integer (2).\"\"\"\n    assert decimal_to_binary_iterative(2) == '0b10'\n\ndef test_decimal_to_binary_iterative_positive_medium():\n    \"\"\"Test decimal_to_binary_iterative with a medium positive integer (7).\"\"\"\n    assert decimal_to_binary_iterative(7) == '0b111'\n\ndef test_decimal_to_binary_iterative_positive_larger():\n    \"\"\"Test decimal_to_binary_iterative with a larger positive integer (35).\"\"\"\n    assert decimal_to_binary_iterative(35) == '0b100011'\n\ndef test_decimal_to_binary_iterative_negative():\n    \"\"\"Test decimal_to_binary_iterative with a negative integer (-2).\"\"\"\n    assert decimal_to_binary_iterative(-2) == '-0b10'\n\ndef test_decimal_to_binary_iterative_float_raises_type_error():\n    \"\"\"Test that decimal_to_binary_iterative raises TypeError for float input.\"\"\"\n    with pytest.raises(TypeError, match=\"'float' object cannot be interpreted as an integer\"):\n        decimal_to_binary_iterative(16.16)\n\ndef test_decimal_to_binary_iterative_string_raises_type_error():\n    \"\"\"Test that decimal_to_binary_iterative raises TypeError for string input.\"\"\"\n    with pytest.raises(TypeError, match=\"'str' object cannot be interpreted as an integer\"):\n        decimal_to_binary_iterative('0xfffff')\n\ndef test_decimal_to_binary_recursive_helper_positive_large():\n    \"\"\"Test decimal_to_binary_recursive_helper with a large positive integer (1000).\"\"\"\n    assert decimal_to_binary_recursive_helper(1000) == '1111101000'\n\ndef test_decimal_to_binary_recursive_helper_string_input():\n    \"\"\"Test decimal_to_binary_recursive_helper with a string input that represents an integer ('72').\"\"\"\n    assert decimal_to_binary_recursive_helper(\"72\") == '1001000'\n\ndef test_decimal_to_binary_recursive_helper_zero():\n    \"\"\"Test decimal_to_binary_recursive_helper with input 0.\"\"\"\n    assert decimal_to_binary_recursive_helper(0) == '0'\n\ndef test_decimal_to_binary_recursive_helper_one():\n    \"\"\"Test decimal_to_binary_recursive_helper with input 1.\"\"\"\n    assert decimal_to_binary_recursive_helper(1) == '1'\n\ndef test_decimal_to_binary_recursive_helper_invalid_string_raises_value_error():\n    \"\"\"Test that decimal_to_binary_recursive_helper raises ValueError for non-integer strings.\"\"\"\n    with pytest.raises(ValueError, match=\"invalid literal for int() with base 10\"):\n        decimal_to_binary_recursive_helper(\"number\")\n\ndef test_decimal_to_binary_recursive_invalid_input_raises_value_error():\n    \"\"\"Test decimal_to_binary_recursive with a float input, expecting ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Input value is not an integer\"):\n        decimal_to_binary_recursive(40.8)\n\ndef test_decimal_to_binary_recursive_invalid_input_raises_value_error_string():\n    \"\"\"Test decimal_to_binary_recursive with a non-numeric string input, expecting ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Input value is not an integer\"):\n        decimal_to_binary_recursive(\"forty\")\n\ndef test_decimal_to_binary_recursive_zero():\n    \"\"\"Test decimal_to_binary_recursive with input 0.\"\"\"\n    assert decimal_to_binary_recursive(0) == '0b0'\n\ndef test_decimal_to_binary",
+          "metrics": {
+            "tests_run": 15,
+            "tests_passed": 14,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_decimal_to_binary_iterative_zero",
+              "test_decimal_to_binary_iterative_positive_small",
+              "test_decimal_to_binary_iterative_positive_medium",
+              "test_decimal_to_binary_iterative_positive_larger",
+              "test_decimal_to_binary_iterative_negative",
+              "test_decimal_to_binary_iterative_float_raises_type_error",
+              "test_decimal_to_binary_iterative_string_raises_type_error",
+              "test_decimal_to_binary_recursive_helper_positive_large",
+              "test_decimal_to_binary_recursive_helper_string_input",
+              "test_decimal_to_binary_recursive_helper_zero",
+              "test_decimal_to_binary_recursive_helper_one",
+              "test_decimal_to_binary_recursive_invalid_input_raises_value_error",
+              "test_decimal_to_binary_recursive_invalid_input_raises_value_error_string",
+              "test_decimal_to_binary_recursive_zero"
+            ],
+            "failed_test_names": [
+              "test_decimal_to_binary_recursive_helper_invalid_string_raises_value_error"
+            ],
+            "line_coverage": 96.97,
+            "branch_coverage": 94.44,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpmkin6n3m\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 15 items\n\ntest_generated.py::test_decimal_to_binary_iterative_zero PASSED          [  6%]\ntest_generated.py::test_decimal_to_binary_iterative_positive_small PASSED [ 13%]\ntest_generated.py::test_decimal_to_binary_iterative_positive_medium PASSED [ 20%]\ntest_generated.py::test_decimal_to_binary_iterative_positive_larger PASSED [ 26%]\ntest_generated.py::test_decimal_to_binary_iterative_negative PASSED      [ 33%]\ntest_generated.py::test_decimal_to_binary_iterative_float_raises_type_error PASSED [ 40%]\ntest_generated.py::test_decimal_to_binary_iterative_string_raises_type_error PASSED [ 46%]\ntest_generated.py::tes",
+            "assertion_errors": "",
+            "missing_lines": [
+              96
+            ],
+            "missing_branches": [
+              "95->96"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 72.34,
+            "killed": 34,
+            "survived": 10,
+            "timeout": 3,
+            "total_mutants": 47
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import decimal_to_binary_iterative, decimal_to_binary_recursive_helper, decimal_to_binary_recursive\n\ndef test_decimal_to_binary_iterative_zero():\n    \"\"\"Test decimal_to_binary_iterative with input 0.\"\"\"\n    assert decimal_to_binary_iterative(0) == '0b0'\n\ndef test_decimal_to_binary_iterative_positive_small():\n    \"\"\"Test decimal_to_binary_iterative with a small positive integer (2).\"\"\"\n    assert decimal_to_binary_iterative(2) == '0b10'\n\ndef test_decimal_to_binary_iterative_positive_medium():\n    \"\"\"Test decimal_to_binary_iterative with a medium positive integer (7).\"\"\"\n    assert decimal_to_binary_iterative(7) == '0b111'\n\ndef test_decimal_to_binary_iterative_positive_larger():\n    \"\"\"Test decimal_to_binary_iterative with a larger positive integer (35).\"\"\"\n    assert decimal_to_binary_iterative(35) == '0b100011'\n\ndef test_decimal_to_binary_iterative_negative():\n    \"\"\"Test decimal_to_binary_iterative with a negative integer (-2).\"\"\"\n    assert decimal_to_binary_iterative(-2) == '-0b10'\n\ndef test_decimal_to_binary_iterative_float_raises_type_error():\n    \"\"\"Test that decimal_to_binary_iterative raises TypeError for float input.\"\"\"\n    with pytest.raises(TypeError, match=\"'float' object cannot be interpreted as an integer\"):\n        decimal_to_binary_iterative(16.16)\n\ndef test_decimal_to_binary_iterative_string_raises_type_error():\n    \"\"\"Test that decimal_to_binary_iterative raises TypeError for string input.\"\"\"\n    with pytest.raises(TypeError, match=\"'str' object cannot be interpreted as an integer\"):\n        decimal_to_binary_iterative('0xfffff')\n\ndef test_decimal_to_binary_recursive_helper_positive_large():\n    \"\"\"Test decimal_to_binary_recursive_helper with a large positive integer (1000).\"\"\"\n    assert decimal_to_binary_recursive_helper(1000) == '1111101000'\n\ndef test_decimal_to_binary_recursive_helper_string_input():\n    \"\"\"Test decimal_to_binary_recursive_helper with a string input that represents an integer ('72').\"\"\"\n    assert decimal_to_binary_recursive_helper(\"72\") == '1001000'\n\ndef test_decimal_to_binary_recursive_helper_zero():\n    \"\"\"Test decimal_to_binary_recursive_helper with input 0.\"\"\"\n    assert decimal_to_binary_recursive_helper(0) == '0'\n\ndef test_decimal_to_binary_recursive_helper_one():\n    \"\"\"Test decimal_to_binary_recursive_helper with input 1.\"\"\"\n    assert decimal_to_binary_recursive_helper(1) == '1'\n\ndef test_decimal_to_binary_recursive_helper_invalid_string_raises_value_error():\n    \"\"\"Test that decimal_to_binary_recursive_helper raises ValueError for non-integer strings.\"\"\"\n    with pytest.raises(ValueError, match=\"invalid literal for int() with base 10\"):\n        decimal_to_binary_recursive_helper(\"number\")\n\ndef test_decimal_to_binary_recursive_invalid_input_raises_value_error():\n    \"\"\"Test decimal_to_binary_recursive with a float input, expecting ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Input value is not an integer\"):\n        decimal_to_binary_recursive(40.8)\n\ndef test_decimal_to_binary_recursive_invalid_input_raises_value_error_string():\n    \"\"\"Test decimal_to_binary_recursive with a non-numeric string input, expecting ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Input value is not an integer\"):\n        decimal_to_binary_recursive(\"forty\")\n\ndef test_decimal_to_binary_recursive_zero():\n    \"\"\"Test decimal_to_binary_recursive with input 0.\"\"\"\n    assert decimal_to_binary_recursive(0) == '0b0'\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import decimal_to_binary_iterative, decimal_to_binary_recursive_helper, decimal_to_binary_recursive\n\ndef test_decimal_to_binary_iterative_edge_case_zero():\n    \"\"\"Test the iterative conversion for the zero case, as specified in doctests.\"\"\"\n    # FIX: Ensure the zero case returns '0b0' as per doctest.\n    assert decimal_to_binary_iterative(0) == '0b0'\n\ndef test_decimal_to_binary_iterative_positive_small():\n    \"\"\"Test iterative conversion for a small positive integer.\"\"\"\n    # This test is assumed to be passing, but included for completeness of coverage.\n    assert decimal_to_binary_iterative(2) == '0b10'\n\ndef test_decimal_to_binary_iterative_positive_medium():\n    \"\"\"Test iterative conversion for a medium positive integer.\"\"\"\n    # This test is assumed to be passing.\n    assert decimal_to_binary_iterative(35) == '0b100011'\n\ndef test_decimal_to_binary_iterative_positive_larger():\n    \"\"\"Test iterative conversion for a larger positive integer.\"\"\"\n    # This test is assumed to be passing.\n    assert decimal_to_binary_iterative(1000) == '0b1111101000'\n\ndef test_decimal_to_binary_iterative_negative():\n    \"\"\"Test iterative conversion for a negative integer, checking the negative prefix.\"\"\"\n    # This test is assumed to be passing.\n    assert decimal_to_binary_iterative(-2) == '-0b10'\n\ndef test_decimal_to_binary_iterative_float_raises_type_error():\n    \"\"\"Test that decimal_to_binary_iterative raises TypeError for float input.\"\"\"\n    # This test is assumed to be passing.\n    with pytest.raises(TypeError, match=\"'float' object cannot be interpreted as an integer\"):\n        decimal_to_binary_iterative(16.16)\n\ndef test_decimal_to_binary_iterative_string_raises_type_error():\n    \"\"\"Test that decimal_to_binary_iterative raises TypeError for string input.\"\"\"\n    # This test is assumed to be passing.\n    with pytest.raises(TypeError, match=\"'str' object cannot be interpreted as an integer\"):\n        decimal_to_binary_iterative('0xfffff')\n\ndef test_decimal_to_binary_iterative_large_negative():\n    \"\"\"Test iterative conversion for a larger negative integer.\"\"\"\n    # FIX: Test a larger negative number to ensure the negative handling logic is robust.\n    # -10 should be -0b1010\n    assert decimal_to_binary_iterative(-10) == '-0b1010'\n\ndef test_decimal_to_binary_recursive_helper_positive():\n    \"\"\"Test the recursive helper function with a standard positive integer.\"\"\"\n    # FIX: Test a value that requires several recursive steps to ensure the recursion works correctly.\n    assert decimal_to_binary_recursive_helper(1000) == '1111101000'\n\ndef test_decimal_to_binary_recursive_helper_string_input():\n    \"\"\"Test the recursive helper function when given a string representation of a positive integer.\"\"\"\n    # FIX: Test the doctest case where a string is passed, which should be converted to int first.\n    assert decimal_to_binary_recursive_helper(\"72\") == '1001000'\n\ndef test_decimal_to_binary_recursive_helper_zero():\n    \"\"\"Test the recursive helper function for the base case of 0.\"\"\"\n    # FIX: Test the base case 0.\n    assert decimal_to_binary_recursive_helper(0) == '0' # Note: The implementation returns '0' for 0, not '0b0' like iterative.\n\ndef test_decimal_to_binary_recursive_helper_one():\n    \"\"\"Test the recursive helper function for the base case of 1.\"\"\"\n    # FIX: Test the base case 1.\n    assert decimal_to_binary_recursive_helper(1) == '1' # Note: The implementation returns '1' for 1.",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import decimal_to_binary_iterative, decimal_to_binary_recursive_helper, decimal_to_binary_recursive\n\ndef test_decimal_to_binary_iterative_edge_case_zero():\n    \"\"\"Test the iterative conversion for the zero case, as specified in doctests.\"\"\"\n    # FIX: Ensure the zero case returns '0b0' as per doctest.\n    assert decimal_to_binary_iterative(0) == '0b0'\n\ndef test_decimal_to_binary_iterative_positive_small():\n    \"\"\"Test iterative conversion for a small positive integer.\"\"\"\n    # This test is assumed to be passing, but included for completeness of coverage.\n    assert decimal_to_binary_iterative(2) == '0b10'\n\ndef test_decimal_to_binary_iterative_positive_medium():\n    \"\"\"Test iterative conversion for a medium positive integer.\"\"\"\n    # This test is assumed to be passing.\n    assert decimal_to_binary_iterative(35) == '0b100011'\n\ndef test_decimal_to_binary_iterative_positive_larger():\n    \"\"\"Test iterative conversion for a larger positive integer.\"\"\"\n    # This test is assumed to be passing.\n    assert decimal_to_binary_iterative(1000) == '0b1111101000'\n\ndef test_decimal_to_binary_iterative_negative():\n    \"\"\"Test iterative conversion for a negative integer, checking the negative prefix.\"\"\"\n    # This test is assumed to be passing.\n    assert decimal_to_binary_iterative(-2) == '-0b10'\n\ndef test_decimal_to_binary_iterative_float_raises_type_error():\n    \"\"\"Test that decimal_to_binary_iterative raises TypeError for float input.\"\"\"\n    # This test is assumed to be passing.\n    with pytest.raises(TypeError, match=\"'float' object cannot be interpreted as an integer\"):\n        decimal_to_binary_iterative(16.16)\n\ndef test_decimal_to_binary_iterative_string_raises_type_error():\n    \"\"\"Test that decimal_to_binary_iterative raises TypeError for string input.\"\"\"\n    # This test is assumed to be passing.\n    with pytest.raises(TypeError, match=\"'str' object cannot be interpreted as an integer\"):\n        decimal_to_binary_iterative('0xfffff')\n\ndef test_decimal_to_binary_iterative_large_negative():\n    \"\"\"Test iterative conversion for a larger negative integer.\"\"\"\n    # FIX: Test a larger negative number to ensure the negative handling logic is robust.\n    # -10 should be -0b1010\n    assert decimal_to_binary_iterative(-10) == '-0b1010'\n\ndef test_decimal_to_binary_recursive_helper_positive():\n    \"\"\"Test the recursive helper function with a standard positive integer.\"\"\"\n    # FIX: Test a value that requires several recursive steps to ensure the recursion works correctly.\n    assert decimal_to_binary_recursive_helper(1000) == '1111101000'\n\ndef test_decimal_to_binary_recursive_helper_string_input():\n    \"\"\"Test the recursive helper function when given a string representation of a positive integer.\"\"\"\n    # FIX: Test the doctest case where a string is passed, which should be converted to int first.\n    assert decimal_to_binary_recursive_helper(\"72\") == '1001000'\n\ndef test_decimal_to_binary_recursive_helper_zero():\n    \"\"\"Test the recursive helper function for the base case of 0.\"\"\"\n    # FIX: Test the base case 0.\n    assert decimal_to_binary_recursive_helper(0) == '0' # Note: The implementation returns '0' for 0, not '0b0' like iterative.\n\ndef test_decimal_to_binary_recursive_helper_one():\n    \"\"\"Test the recursive helper function for the base case of 1.\"\"\"\n    # FIX: Test the base case 1.\n    assert decimal_to_binary_recursive_helper(1) == '1' # Note: The implementation returns '1' for 1.\n\ndef test_decimal_to_binary_recursive_helper_invalid_string_raises_value_error():\n    \"\"\"Test that decimal_to_binary_recursive_helper raises ValueError for non-",
+          "metrics": {
+            "tests_run": 18,
+            "tests_passed": 17,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_decimal_to_binary_iterative_zero",
+              "test_decimal_to_binary_iterative_positive_small",
+              "test_decimal_to_binary_iterative_positive_medium",
+              "test_decimal_to_binary_iterative_positive_larger",
+              "test_decimal_to_binary_iterative_negative",
+              "test_decimal_to_binary_iterative_float_raises_type_error",
+              "test_decimal_to_binary_iterative_string_raises_type_error",
+              "test_decimal_to_binary_recursive_helper_positive_large",
+              "test_decimal_to_binary_recursive_helper_string_input",
+              "test_decimal_to_binary_recursive_helper_zero",
+              "test_decimal_to_binary_recursive_helper_one",
+              "test_decimal_to_binary_recursive_invalid_input_raises_value_error",
+              "test_decimal_to_binary_recursive_invalid_input_raises_value_error_string",
+              "test_decimal_to_binary_recursive_zero",
+              "test_decimal_to_binary_iterative_edge_case_zero",
+              "test_decimal_to_binary_iterative_large_negative",
+              "test_decimal_to_binary_recursive_helper_positive"
+            ],
+            "failed_test_names": [
+              "test_decimal_to_binary_recursive_helper_invalid_string_raises_value_error"
+            ],
+            "line_coverage": 96.97,
+            "branch_coverage": 94.44,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmptgxfcpr2\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 18 items\n\ntest_generated.py::test_decimal_to_binary_iterative_zero PASSED          [  5%]\ntest_generated.py::test_decimal_to_binary_iterative_positive_small PASSED [ 11%]\ntest_generated.py::test_decimal_to_binary_iterative_positive_medium PASSED [ 16%]\ntest_generated.py::test_decimal_to_binary_iterative_positive_larger PASSED [ 22%]\ntest_generated.py::test_decimal_to_binary_iterative_negative PASSED      [ 27%]\ntest_generated.py::test_decimal_to_binary_iterative_float_raises_type_error PASSED [ 33%]\ntest_generated.py::test_decimal_to_binary_iterative_string_raises_type_error PASSED [ 38%]\ntest_generated.py::tes",
+            "assertion_errors": "",
+            "missing_lines": [
+              96
+            ],
+            "missing_branches": [
+              "95->96"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 72.34,
+            "killed": 34,
+            "survived": 10,
+            "timeout": 3,
+            "total_mutants": 47
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 15,
+          "it1_tests_passed": 14,
+          "it1_pass_rate": 93.33,
+          "cur_tests_generated": 15,
+          "cur_tests_passed": 14,
+          "cur_pass_rate": 93.33,
+          "fixed_tests": 0,
+          "cov_it1": 96.97,
+          "cov_current": 96.97,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 15,
+          "it1_tests_passed": 14,
+          "it1_pass_rate": 93.33,
+          "cur_tests_generated": 18,
+          "cur_tests_passed": 17,
+          "cur_pass_rate": 94.44,
+          "fixed_tests": 3,
+          "cov_it1": 96.97,
+          "cov_current": 96.97,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import decimal_to_binary_iterative, decimal_to_binary_recursive_helper, decimal_to_binary_recursive\n\ndef test_decimal_to_binary_iterative_zero():\n    \"\"\"Test decimal_to_binary_iterative with input 0.\"\"\"\n    assert decimal_to_binary_iterative(0) == '0b0'\n\ndef test_decimal_to_binary_iterative_positive_small():\n    \"\"\"Test decimal_to_binary_iterative with a small positive integer (2).\"\"\"\n    assert decimal_to_binary_iterative(2) == '0b10'\n\ndef test_decimal_to_binary_iterative_positive_medium():\n    \"\"\"Test decimal_to_binary_iterative with a medium positive integer (7).\"\"\"\n    assert decimal_to_binary_iterative(7) == '0b111'\n\ndef test_decimal_to_binary_iterative_positive_larger():\n    \"\"\"Test decimal_to_binary_iterative with a larger positive integer (35).\"\"\"\n    assert decimal_to_binary_iterative(35) == '0b100011'\n\ndef test_decimal_to_binary_iterative_negative():\n    \"\"\"Test decimal_to_binary_iterative with a negative integer (-2).\"\"\"\n    assert decimal_to_binary_iterative(-2) == '-0b10'\n\ndef test_decimal_to_binary_iterative_float_raises_type_error():\n    \"\"\"Test decimal_to_binary_iterative raises TypeError for float input.\"\"\"\n    with pytest.raises(TypeError, match=\"'float' object cannot be interpreted as an integer\"):\n        decimal_to_binary_iterative(16.16)\n\ndef test_decimal_to_binary_iterative_string_raises_type_error():\n    \"\"\"Test decimal_to_binary_iterative raises TypeError for string input.\"\"\"\n    with pytest.raises(TypeError, match=\"'str' object cannot be interpreted as an integer\"):\n        decimal_to_binary_iterative('0xfffff')\n\ndef test_decimal_to_binary_recursive_helper_positive_large():\n    \"\"\"Test decimal_to_binary_recursive_helper with a large positive integer (1000).\"\"\"\n    assert decimal_to_binary_recursive_helper(1000) == '1111101000'\n\ndef test_decimal_to_binary_recursive_helper_string_input():\n    \"\"\"Test decimal_to_binary_recursive_helper with a string input (\"72\").\"\"\"\n    assert decimal_to_binary_recursive_helper(\"72\") == '1001000'\n\ndef test_decimal_to_binary_recursive_helper_zero():\n    \"\"\"Test decimal_to_binary_recursive_helper with input 0.\"\"\"\n    assert decimal_to_binary_recursive_helper(0) == '0'\n\ndef test_decimal_to_binary_recursive_helper_one():\n    \"\"\"Test decimal_to_binary_recursive_helper with input 1.\"\"\"\n    assert decimal_to_binary_recursive_helper(1) == '1'\n\ndef test_decimal_to_binary_recursive_helper_invalid_string_raises_value_error():\n    \"\"\"Test decimal_to_binary_recursive_helper raises ValueError for non-integer string input.\"\"\"\n    with pytest.raises(ValueError, match=\"invalid literal for int() with base 10\"):\n        decimal_to_binary_recursive_helper(\"number\")\n\ndef test_decimal_to_binary_recursive_invalid_type_raises_value_error():\n    \"\"\"Test decimal_to_binary_recursive_helper raises ValueError for non-integer type input (e.g., float).\"\"\"\n    with pytest.raises(ValueError, match=\"invalid literal for int() with base 10\"):\n        decimal_to_binary_recursive_helper(16.16)\n\ndef test_decimal_to_binary_recursive_raises_value_error_for_float():\n    \"\"\"Test decimal_to_binary_recursive raises ValueError when input is a float.\"\"\"\n    with pytest.raises(ValueError, match=\"Input value is not an integer\"):\n        decimal_to_binary_recursive(40.8)\n\ndef test_decimal_to_binary_recursive_raises_value_error_for_non_numeric_string():\n    \"\"\"Test decimal_to_binary_recursive raises ValueError when input is a non-numeric string.\"\"\"",
+          "raw_output": "```python\nimport pytest\nfrom source_module import decimal_to_binary_iterative, decimal_to_binary_recursive_helper, decimal_to_binary_recursive\n\ndef test_decimal_to_binary_iterative_zero():\n    \"\"\"Test decimal_to_binary_iterative with input 0.\"\"\"\n    assert decimal_to_binary_iterative(0) == '0b0'\n\ndef test_decimal_to_binary_iterative_positive_small():\n    \"\"\"Test decimal_to_binary_iterative with a small positive integer (2).\"\"\"\n    assert decimal_to_binary_iterative(2) == '0b10'\n\ndef test_decimal_to_binary_iterative_positive_medium():\n    \"\"\"Test decimal_to_binary_iterative with a medium positive integer (7).\"\"\"\n    assert decimal_to_binary_iterative(7) == '0b111'\n\ndef test_decimal_to_binary_iterative_positive_larger():\n    \"\"\"Test decimal_to_binary_iterative with a larger positive integer (35).\"\"\"\n    assert decimal_to_binary_iterative(35) == '0b100011'\n\ndef test_decimal_to_binary_iterative_negative():\n    \"\"\"Test decimal_to_binary_iterative with a negative integer (-2).\"\"\"\n    assert decimal_to_binary_iterative(-2) == '-0b10'\n\ndef test_decimal_to_binary_iterative_float_raises_type_error():\n    \"\"\"Test decimal_to_binary_iterative raises TypeError for float input.\"\"\"\n    with pytest.raises(TypeError, match=\"'float' object cannot be interpreted as an integer\"):\n        decimal_to_binary_iterative(16.16)\n\ndef test_decimal_to_binary_iterative_string_raises_type_error():\n    \"\"\"Test decimal_to_binary_iterative raises TypeError for string input.\"\"\"\n    with pytest.raises(TypeError, match=\"'str' object cannot be interpreted as an integer\"):\n        decimal_to_binary_iterative('0xfffff')\n\ndef test_decimal_to_binary_recursive_helper_positive_large():\n    \"\"\"Test decimal_to_binary_recursive_helper with a large positive integer (1000).\"\"\"\n    assert decimal_to_binary_recursive_helper(1000) == '1111101000'\n\ndef test_decimal_to_binary_recursive_helper_string_input():\n    \"\"\"Test decimal_to_binary_recursive_helper with a string input (\"72\").\"\"\"\n    assert decimal_to_binary_recursive_helper(\"72\") == '1001000'\n\ndef test_decimal_to_binary_recursive_helper_zero():\n    \"\"\"Test decimal_to_binary_recursive_helper with input 0.\"\"\"\n    assert decimal_to_binary_recursive_helper(0) == '0'\n\ndef test_decimal_to_binary_recursive_helper_one():\n    \"\"\"Test decimal_to_binary_recursive_helper with input 1.\"\"\"\n    assert decimal_to_binary_recursive_helper(1) == '1'\n\ndef test_decimal_to_binary_recursive_helper_invalid_string_raises_value_error():\n    \"\"\"Test decimal_to_binary_recursive_helper raises ValueError for non-integer string input.\"\"\"\n    with pytest.raises(ValueError, match=\"invalid literal for int() with base 10\"):\n        decimal_to_binary_recursive_helper(\"number\")\n\ndef test_decimal_to_binary_recursive_invalid_type_raises_value_error():\n    \"\"\"Test decimal_to_binary_recursive_helper raises ValueError for non-integer type input (e.g., float).\"\"\"\n    with pytest.raises(ValueError, match=\"invalid literal for int() with base 10\"):\n        decimal_to_binary_recursive_helper(16.16)\n\ndef test_decimal_to_binary_recursive_raises_value_error_for_float():\n    \"\"\"Test decimal_to_binary_recursive raises ValueError when input is a float.\"\"\"\n    with pytest.raises(ValueError, match=\"Input value is not an integer\"):\n        decimal_to_binary_recursive(40.8)\n\ndef test_decimal_to_binary_recursive_raises_value_error_for_non_numeric_string():\n    \"\"\"Test decimal_to_binary_recursive raises ValueError when input is a non-numeric string.\"\"\"\n    ",
+          "metrics": {
+            "tests_run": 15,
+            "tests_passed": 13,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_decimal_to_binary_iterative_zero",
+              "test_decimal_to_binary_iterative_positive_small",
+              "test_decimal_to_binary_iterative_positive_medium",
+              "test_decimal_to_binary_iterative_positive_larger",
+              "test_decimal_to_binary_iterative_negative",
+              "test_decimal_to_binary_iterative_float_raises_type_error",
+              "test_decimal_to_binary_iterative_string_raises_type_error",
+              "test_decimal_to_binary_recursive_helper_positive_large",
+              "test_decimal_to_binary_recursive_helper_string_input",
+              "test_decimal_to_binary_recursive_helper_zero",
+              "test_decimal_to_binary_recursive_helper_one",
+              "test_decimal_to_binary_recursive_raises_value_error_for_float",
+              "test_decimal_to_binary_recursive_raises_value_error_for_non_numeric_string"
+            ],
+            "failed_test_names": [
+              "test_decimal_to_binary_recursive_helper_invalid_string_raises_value_error",
+              "test_decimal_to_binary_recursive_invalid_type_raises_value_error",
+              "test_decimal_to_binary_recursive_helper_invalid_string_raises_value_error"
+            ],
+            "line_coverage": 93.94,
+            "branch_coverage": 88.89,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmprepv189w\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 15 items\n\ntest_generated.py::test_decimal_to_binary_iterative_zero PASSED          [  6%]\ntest_generated.py::test_decimal_to_binary_iterative_positive_small PASSED [ 13%]\ntest_generated.py::test_decimal_to_binary_iterative_positive_medium PASSED [ 20%]\ntest_generated.py::test_decimal_to_binary_iterative_positive_larger PASSED [ 26%]\ntest_generated.py::test_decimal_to_binary_iterative_negative PASSED      [ 33%]\ntest_generated.py::test_decimal_to_binary_iterative_float_raises_type_error PASSED [ 40%]\ntest_generated.py::test_decimal_to_binary_iterative_string_raises_type_error PASSED [ 46%]\ntest_generated.py::tes",
+            "assertion_errors": "",
+            "missing_lines": [
+              96,
+              101
+            ],
+            "missing_branches": [
+              "95->96",
+              "99->101"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 65.96,
+            "killed": 31,
+            "survived": 13,
+            "timeout": 3,
+            "total_mutants": 47
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import decimal_to_binary_iterative, decimal_to_binary_recursive_helper, decimal_to_binary_recursive\n\ndef test_decimal_to_binary_iterative_zero():\n    \"\"\"Test decimal_to_binary_iterative with input 0.\"\"\"\n    assert decimal_to_binary_iterative(0) == '0b0'\n\ndef test_decimal_to_binary_iterative_positive_small():\n    \"\"\"Test decimal_to_binary_iterative with a small positive integer (2).\"\"\"\n    assert decimal_to_binary_iterative(2) == '0b10'\n\ndef test_decimal_to_binary_iterative_positive_medium():\n    \"\"\"Test decimal_to_binary_iterative with a medium positive integer (7).\"\"\"\n    assert decimal_to_binary_iterative(7) == '0b111'\n\ndef test_decimal_to_binary_iterative_positive_larger():\n    \"\"\"Test decimal_to_binary_iterative with a larger positive integer (35).\"\"\"\n    assert decimal_to_binary_iterative(35) == '0b100011'\n\ndef test_decimal_to_binary_iterative_negative():\n    \"\"\"Test decimal_to_binary_iterative with a negative integer (-2).\"\"\"\n    assert decimal_to_binary_iterative(-2) == '-0b10'\n\ndef test_decimal_to_binary_iterative_float_raises_type_error():\n    \"\"\"Test decimal_to_binary_iterative raises TypeError for float input.\"\"\"\n    with pytest.raises(TypeError, match=\"'float' object cannot be interpreted as an integer\"):\n        decimal_to_binary_iterative(16.16)\n\ndef test_decimal_to_binary_iterative_string_raises_type_error():\n    \"\"\"Test decimal_to_binary_iterative raises TypeError for string input.\"\"\"\n    with pytest.raises(TypeError, match=\"'str' object cannot be interpreted as an integer\"):\n        decimal_to_binary_iterative('0xfffff')\n\ndef test_decimal_to_binary_recursive_helper_positive_large():\n    \"\"\"Test decimal_to_binary_recursive_helper with a large positive integer (1000).\"\"\"\n    assert decimal_to_binary_recursive_helper(1000) == '1111101000'\n\ndef test_decimal_to_binary_recursive_helper_string_input():\n    \"\"\"Test decimal_to_binary_recursive_helper with a string input (\"72\").\"\"\"\n    assert decimal_to_binary_recursive_helper(\"72\") == '1001000'\n\ndef test_decimal_to_binary_recursive_helper_zero():\n    \"\"\"Test decimal_to_binary_recursive_helper with input 0.\"\"\"\n    assert decimal_to_binary_recursive_helper(0) == '0'\n\ndef test_decimal_to_binary_recursive_helper_one():\n    \"\"\"Test decimal_to_binary_recursive_helper with input 1.\"\"\"\n    assert decimal_to_binary_recursive_helper(1) == '1'\n\ndef test_decimal_to_binary_recursive_helper_invalid_string_raises_value_error():\n    \"\"\"Test decimal_to_binary_recursive_helper raises ValueError for non-integer string input.\"\"\"\n    with pytest.raises(ValueError, match=\"invalid literal for int() with base 10\"):\n        decimal_to_binary_recursive_helper(\"number\")\n\ndef test_decimal_to_binary_recursive_invalid_type_raises_value_error():\n    \"\"\"Test decimal_to_binary_recursive_helper raises ValueError for non-integer type input (e.g., float).\"\"\"\n    with pytest.raises(ValueError, match=\"invalid literal for int() with base 10\"):\n        decimal_to_binary_recursive_helper(16.16)\n\ndef test_decimal_to_binary_recursive_raises_value_error_for_float():\n    \"\"\"Test decimal_to_binary_recursive raises ValueError when input is a float.\"\"\"\n    with pytest.raises(ValueError, match=\"Input value is not an integer\"):\n        decimal_to_binary_recursive(40.8)\n\ndef test_decimal_to_binary_recursive_raises_value_error_for_non_numeric_string():\n    \"\"\"Test decimal_to_binary_recursive raises ValueError when input is a non-numeric string.\"\"\"\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import decimal_to_binary_iterative, decimal_to_binary_recursive_helper, decimal_to_binary_recursive\n\ndef test_decimal_to_binary_iterative_edge_case_zero():\n    \"\"\"Test the iterative conversion for the edge case of 0, ensuring it returns '0b0'.\"\"\"\n    # FIX: Ensure the zero case is explicitly tested, although it might be covered by existing tests.\n    assert decimal_to_binary_iterative(0) == '0b0'\n\ndef test_decimal_to_binary_iterative_negative_boundary():\n    \"\"\"Test the iterative conversion for a small negative number (-2), checking the negative prefix.\"\"\"\n    # FIX: Test the negative path explicitly to ensure the logic for negative numbers is correct.\n    assert decimal_to_binary_iterative(-2) == '-0b10'\n\ndef test_decimal_to_binary_iterative_positive_boundary():\n    \"\"\"Test the iterative conversion for a small positive number (2), checking the binary output.\"\"\"\n    # FIX: Test a small positive number to ensure the loop and joining logic works correctly.\n    assert decimal_to_binary_iterative(2) == '0b10'\n\ndef test_decimal_to_binary_iterative_larger_positive():\n    \"\"\"Test the iterative conversion for a larger positive integer (35), checking the binary output.\"\"\"\n    # FIX: Test a medium-sized positive number to ensure the iterative process handles multiple bits correctly.\n    assert decimal_to_binary_iterative(35) == '0b100011'\n\ndef test_decimal_to_binary_iterative_float_raises_type_error():\n    \"\"\"Test that decimal_to_binary_iterative raises TypeError when given a float, as per doctest.\"\"\"\n    # FIX: Explicitly test the float input path that should raise an error.\n    with pytest.raises(TypeError, match=\"'float' object cannot be interpreted as an integer\"):\n        decimal_to_binary_iterative(16.16)\n\ndef test_decimal_to_binary_iterative_string_raises_type_error():\n    \"\"\"Test that decimal_to_binary_iterative raises TypeError when given a string, as per doctest.\"\"\"\n    # FIX: Explicitly test the string input path that should raise an error.\n    with pytest.raises(TypeError, match=\"'str' object cannot be interpreted as an integer\"):\n        decimal_to_binary_iterative('0xfffff')\n\ndef test_decimal_to_binary_recursive_helper_large_positive():\n    \"\"\"Test the recursive helper with a large positive integer (1000) to verify the recursive logic.\"\"\"\n    # FIX: Test the recursive helper with a large number to ensure the recursion depth and division/mod operations are correct.\n    assert decimal_to_binary_recursive_helper(1000) == '1111101000'\n\ndef test_decimal_to_binary_recursive_helper_string_input():\n    \"\"\"Test the recursive helper when given a string representation of an integer ('72'), verifying successful conversion.\"\"\"\n    # FIX: Test the recursive helper with a string input, as shown in the doctest.\n    assert decimal_to_binary_recursive_helper(\"72\") == '1001000'\n\ndef test_decimal_to_binary_recursive_helper_zero_and_one():\n    \"\"\"Test the recursive helper for base cases 0 and 1.\"\"\"\n    # FIX: Test the base cases (0 and 1) explicitly, as they are handled by an early exit.\n    assert decimal_to_binary_recursive_helper(0) == '0'\n    assert decimal_to_binary_recursive_helper(1) == '1'\n\ndef test_decimal_to_binary_recursive_raises_value_error_on_non_integer_string():\n    \"\"\"Test that decimal_to_binary_recursive raises ValueError when the input string is not numeric.\"\"\"\n    # FIX: Test the branch where input is a non-numeric string, as per doctest.\n    with pytest.raises(ValueError, match=\"Input value is not an integer\"):\n        decimal_to_binary_recursive(\"forty\")\n\ndef test_decimal_to_binary_recursive_raises_value_error_on_float():\n    \"\"\"Test that decimal_to_binary_recursive raises ValueError when the input is a float, as per doctest.\"\"\"\n    # FIX: Test the branch where input is a float, which",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import decimal_to_binary_iterative, decimal_to_binary_recursive_helper, decimal_to_binary_recursive\n\ndef test_decimal_to_binary_iterative_edge_case_zero():\n    \"\"\"Test the iterative conversion for the edge case of 0, ensuring it returns '0b0'.\"\"\"\n    # FIX: Ensure the zero case is explicitly tested, although it might be covered by existing tests.\n    assert decimal_to_binary_iterative(0) == '0b0'\n\ndef test_decimal_to_binary_iterative_negative_boundary():\n    \"\"\"Test the iterative conversion for a small negative number (-2), checking the negative prefix.\"\"\"\n    # FIX: Test the negative path explicitly to ensure the logic for negative numbers is correct.\n    assert decimal_to_binary_iterative(-2) == '-0b10'\n\ndef test_decimal_to_binary_iterative_positive_boundary():\n    \"\"\"Test the iterative conversion for a small positive number (2), checking the binary output.\"\"\"\n    # FIX: Test a small positive number to ensure the loop and joining logic works correctly.\n    assert decimal_to_binary_iterative(2) == '0b10'\n\ndef test_decimal_to_binary_iterative_larger_positive():\n    \"\"\"Test the iterative conversion for a larger positive integer (35), checking the binary output.\"\"\"\n    # FIX: Test a medium-sized positive number to ensure the iterative process handles multiple bits correctly.\n    assert decimal_to_binary_iterative(35) == '0b100011'\n\ndef test_decimal_to_binary_iterative_float_raises_type_error():\n    \"\"\"Test that decimal_to_binary_iterative raises TypeError when given a float, as per doctest.\"\"\"\n    # FIX: Explicitly test the float input path that should raise an error.\n    with pytest.raises(TypeError, match=\"'float' object cannot be interpreted as an integer\"):\n        decimal_to_binary_iterative(16.16)\n\ndef test_decimal_to_binary_iterative_string_raises_type_error():\n    \"\"\"Test that decimal_to_binary_iterative raises TypeError when given a string, as per doctest.\"\"\"\n    # FIX: Explicitly test the string input path that should raise an error.\n    with pytest.raises(TypeError, match=\"'str' object cannot be interpreted as an integer\"):\n        decimal_to_binary_iterative('0xfffff')\n\ndef test_decimal_to_binary_recursive_helper_large_positive():\n    \"\"\"Test the recursive helper with a large positive integer (1000) to verify the recursive logic.\"\"\"\n    # FIX: Test the recursive helper with a large number to ensure the recursion depth and division/mod operations are correct.\n    assert decimal_to_binary_recursive_helper(1000) == '1111101000'\n\ndef test_decimal_to_binary_recursive_helper_string_input():\n    \"\"\"Test the recursive helper when given a string representation of an integer ('72'), verifying successful conversion.\"\"\"\n    # FIX: Test the recursive helper with a string input, as shown in the doctest.\n    assert decimal_to_binary_recursive_helper(\"72\") == '1001000'\n\ndef test_decimal_to_binary_recursive_helper_zero_and_one():\n    \"\"\"Test the recursive helper for base cases 0 and 1.\"\"\"\n    # FIX: Test the base cases (0 and 1) explicitly, as they are handled by an early exit.\n    assert decimal_to_binary_recursive_helper(0) == '0'\n    assert decimal_to_binary_recursive_helper(1) == '1'\n\ndef test_decimal_to_binary_recursive_raises_value_error_on_non_integer_string():\n    \"\"\"Test that decimal_to_binary_recursive raises ValueError when the input string is not numeric.\"\"\"\n    # FIX: Test the branch where input is a non-numeric string, as per doctest.\n    with pytest.raises(ValueError, match=\"Input value is not an integer\"):\n        decimal_to_binary_recursive(\"forty\")\n\ndef test_decimal_to_binary_recursive_raises_value_error_on_float():\n    \"\"\"Test that decimal_to_binary_recursive raises ValueError when the input is a float, as per doctest.\"\"\"\n    # FIX: Test the branch where input is a float, which",
+          "metrics": {
+            "tests_run": 23,
+            "tests_passed": 21,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_decimal_to_binary_iterative_zero",
+              "test_decimal_to_binary_iterative_positive_small",
+              "test_decimal_to_binary_iterative_positive_medium",
+              "test_decimal_to_binary_iterative_positive_larger",
+              "test_decimal_to_binary_iterative_negative",
+              "test_decimal_to_binary_iterative_float_raises_type_error",
+              "test_decimal_to_binary_iterative_string_raises_type_error",
+              "test_decimal_to_binary_recursive_helper_positive_large",
+              "test_decimal_to_binary_recursive_helper_string_input",
+              "test_decimal_to_binary_recursive_helper_zero",
+              "test_decimal_to_binary_recursive_helper_one",
+              "test_decimal_to_binary_recursive_raises_value_error_for_float",
+              "test_decimal_to_binary_recursive_raises_value_error_for_non_numeric_string",
+              "test_decimal_to_binary_iterative_edge_case_zero",
+              "test_decimal_to_binary_iterative_negative_boundary",
+              "test_decimal_to_binary_iterative_positive_boundary",
+              "test_decimal_to_binary_iterative_larger_positive",
+              "test_decimal_to_binary_recursive_helper_large_positive",
+              "test_decimal_to_binary_recursive_helper_zero_and_one",
+              "test_decimal_to_binary_recursive_raises_value_error_on_non_integer_string",
+              "test_decimal_to_binary_recursive_raises_value_error_on_float"
+            ],
+            "failed_test_names": [
+              "test_decimal_to_binary_recursive_helper_invalid_string_raises_value_error",
+              "test_decimal_to_binary_recursive_invalid_type_raises_value_error",
+              "test_decimal_to_binary_recursive_helper_invalid_string_raises_value_error"
+            ],
+            "line_coverage": 93.94,
+            "branch_coverage": 88.89,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp1xw2_m6q\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 23 items\n\ntest_generated.py::test_decimal_to_binary_iterative_zero PASSED          [  4%]\ntest_generated.py::test_decimal_to_binary_iterative_positive_small PASSED [  8%]\ntest_generated.py::test_decimal_to_binary_iterative_positive_medium PASSED [ 13%]\ntest_generated.py::test_decimal_to_binary_iterative_positive_larger PASSED [ 17%]\ntest_generated.py::test_decimal_to_binary_iterative_negative PASSED      [ 21%]\ntest_generated.py::test_decimal_to_binary_iterative_float_raises_type_error PASSED [ 26%]\ntest_generated.py::test_decimal_to_binary_iterative_string_raises_type_error PASSED [ 30%]\ntest_generated.py::tes",
+            "assertion_errors": "",
+            "missing_lines": [
+              96,
+              101
+            ],
+            "missing_branches": [
+              "95->96",
+              "99->101"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 65.96,
+            "killed": 31,
+            "survived": 13,
+            "timeout": 3,
+            "total_mutants": 47
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 15,
+          "it1_tests_passed": 13,
+          "it1_pass_rate": 86.67,
+          "cur_tests_generated": 15,
+          "cur_tests_passed": 13,
+          "cur_pass_rate": 86.67,
+          "fixed_tests": 0,
+          "cov_it1": 93.94,
+          "cov_current": 93.94,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 15,
+          "it1_tests_passed": 13,
+          "it1_pass_rate": 86.67,
+          "cur_tests_generated": 23,
+          "cur_tests_passed": 21,
+          "cur_pass_rate": 91.3,
+          "fixed_tests": 8,
+          "cov_it1": 93.94,
+          "cov_current": 93.94,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

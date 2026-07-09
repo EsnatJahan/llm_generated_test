@@ -1,0 +1,166 @@
+{
+  "code_id": "76d459cb-faf3-4431-bdbf-0d250d034923",
+  "source_code": "\"\"\"\nA number container system that uses binary search to delete and insert values into\narrays with O(log n) write times and O(1) read times.\n\nThis container system holds integers at indexes.\n\nFurther explained in this leetcode problem\n> https://leetcode.com/problems/minimum-cost-tree-from-leaf-values\n\"\"\"\n\n\nclass NumberContainer:\n    def __init__(self) -> None:\n        # numbermap keys are the number and its values are lists of indexes sorted\n        # in ascending order\n        self.numbermap: dict[int, list[int]] = {}\n        # indexmap keys are an index and it's values are the number at that index\n        self.indexmap: dict[int, int] = {}\n\n    def binary_search_delete(self, array: list | str | range, item: int) -> list[int]:\n        \"\"\"\n        Removes the item from the sorted array and returns\n        the new array.\n\n        >>> NumberContainer().binary_search_delete([1,2,3], 2)\n        [1, 3]\n        >>> NumberContainer().binary_search_delete([0, 0, 0], 0)\n        [0, 0]\n        >>> NumberContainer().binary_search_delete([-1, -1, -1], -1)\n        [-1, -1]\n        >>> NumberContainer().binary_search_delete([-1, 0], 0)\n        [-1]\n        >>> NumberContainer().binary_search_delete([-1, 0], -1)\n        [0]\n        >>> NumberContainer().binary_search_delete(range(7), 3)\n        [0, 1, 2, 4, 5, 6]\n        >>> NumberContainer().binary_search_delete([1.1, 2.2, 3.3], 2.2)\n        [1.1, 3.3]\n        >>> NumberContainer().binary_search_delete(\"abcde\", \"c\")\n        ['a', 'b', 'd', 'e']\n        >>> NumberContainer().binary_search_delete([0, -1, 2, 4], 0)\n        Traceback (most recent call last):\n            ...\n        ValueError: Either the item is not in the array or the array was unsorted\n        >>> NumberContainer().binary_search_delete([2, 0, 4, -1, 11], -1)\n        Traceback (most recent call last):\n            ...\n        ValueError: Either the item is not in the array or the array was unsorted\n        >>> NumberContainer().binary_search_delete(125, 1)\n        Traceback (most recent call last):\n            ...\n        TypeError: binary_search_delete() only accepts either a list, range or str\n        \"\"\"\n        if isinstance(array, (range, str)):\n            array = list(array)\n        elif not isinstance(array, list):\n            raise TypeError(\n                \"binary_search_delete() only accepts either a list, range or str\"\n            )\n\n        low = 0\n        high = len(array) - 1\n\n        while low <= high:\n            mid = (low + high) // 2\n            if array[mid] == item:\n                array.pop(mid)\n                return array\n            elif array[mid] < item:\n                low = mid + 1\n            else:\n                high = mid - 1\n        raise ValueError(\n            \"Either the item is not in the array or the array was unsorted\"\n        )\n\n    def binary_search_insert(self, array: list | str | range, index: int) -> list[int]:\n        \"\"\"\n        Inserts the index into the sorted array\n        at the correct position.\n\n        >>> NumberContainer().binary_search_insert([1,2,3], 2)\n        [1, 2, 2, 3]\n        >>> NumberContainer().binary_search_insert([0,1,3], 2)\n        [0, 1, 2, 3]\n        >>> NumberContainer().binary_search_insert([-5, -3, 0, 0, 11, 103], 51)\n        [-5, -3, 0, 0, 11, 51, 103]\n        >>> NumberContainer().binary_search_insert([-5, -3, 0, 0, 11, 100, 103], 101)\n        [-5, -3, 0, 0, 11, 100, 101, 103]\n        >>> NumberContainer().binary_search_insert(range(10), 4)\n        [0, 1, 2, 3, 4, 4, 5, 6, 7, 8, 9]\n        >>> NumberContainer().binary_search_insert(\"abd\", \"c\")\n        ['a', 'b', 'c', 'd']\n        >>> NumberContainer().binary_search_insert(131, 23)\n        Traceback (most recent call last):\n            ...\n        TypeError: binary_search_insert() only accepts either a list, range or str\n        \"\"\"\n        if isinstance(array, (range, str)):\n            array = list(array)\n        elif not isinstance(array, list):\n            raise TypeError(\n                \"binary_search_insert() only accepts either a list, range or str\"\n            )\n\n        low = 0\n        high = len(array) - 1\n\n        while low <= high:\n            mid = (low + high) // 2\n            if array[mid] == index:\n                # If the item already exists in the array,\n                # insert it after the existing item\n                array.insert(mid + 1, index)\n                return array\n            elif array[mid] < index:\n                low = mid + 1\n            else:\n                high = mid - 1\n\n        # If the item doesn't exist in the array, insert it at the appropriate position\n        array.insert(low, index)\n        return array\n\n    def change(self, index: int, number: int) -> None:\n        \"\"\"\n        Changes (sets) the index as number\n\n        >>> cont = NumberContainer()\n        >>> cont.change(0, 10)\n        >>> cont.change(0, 20)\n        >>> cont.change(-13, 20)\n        >>> cont.change(-100030, 20032903290)\n        \"\"\"\n        # Remove previous index\n        if index in self.indexmap:\n            n = self.indexmap[index]\n            if len(self.numbermap[n]) == 1:\n                del self.numbermap[n]\n            else:\n                self.numbermap[n] = self.binary_search_delete(self.numbermap[n], index)\n\n        # Set new index\n        self.indexmap[index] = number\n\n        # Number not seen before or empty so insert number value\n        if number not in self.numbermap:\n            self.numbermap[number] = [index]\n\n        # Here we need to perform a binary search insertion in order to insert\n        # The item in the correct place\n        else:\n            self.numbermap[number] = self.binary_search_insert(\n                self.numbermap[number], index\n            )\n\n    def find(self, number: int) -> int:\n        \"\"\"\n        Returns the smallest index where the number is.\n\n        >>> cont = NumberContainer()\n        >>> cont.find(10)\n        >>> cont.change(0, 10)\n        >>> cont.find(10)\n        0\n        >>> cont.change(0, 20)\n        >>> cont.find(10)\n        >>> cont.find(20)\n        0\n        \"\"\"\n        # Simply return the 0th index (smallest) of the indexes found (or -1)\n        return self.numbermap.get(number, [-1])[0]",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "# no tests generated",
+          "raw_output": "",
+          "metrics": {
+            "tests_run": 0,
+            "tests_passed": 0,
+            "tests_failed": 0,
+            "passed_test_names": [],
+            "failed_test_names": [],
+            "line_coverage": 0.0,
+            "branch_coverage": 0.0,
+            "errors": "/usr/local/lib/python3.12/dist-packages/coverage/inorout.py:561: CoverageWarning: Module source_module was never imported. (module-not-imported); see https://coverage.readthedocs.io/en/7.13.4/messages.html#warning-module-not-imported\n  self.warn(f\"Module {pkg} was never imported.\", slug=\"module-not-imported\")\n/usr/local/lib/python3.12/dist-packages/coverage/control.py:958: CoverageWarning: No data was collected. (no-data-collected); see https://coverage.readthedocs.io/en/7.13.4/messages.html#war",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpbgqlw2g6\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 0 items\n\nWARNING: Failed to generate report: No data to report.\n\n\n============================ no tests ran in 0.03s =============================\n",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "# no tests generated",
+          "raw_output": "",
+          "metrics": {
+            "tests_run": 0,
+            "tests_passed": 0,
+            "tests_failed": 0,
+            "passed_test_names": [],
+            "failed_test_names": [],
+            "line_coverage": 0.0,
+            "branch_coverage": 0.0,
+            "errors": "/usr/local/lib/python3.12/dist-packages/coverage/inorout.py:561: CoverageWarning: Module source_module was never imported. (module-not-imported); see https://coverage.readthedocs.io/en/7.13.4/messages.html#warning-module-not-imported\n  self.warn(f\"Module {pkg} was never imported.\", slug=\"module-not-imported\")\n/usr/local/lib/python3.12/dist-packages/coverage/control.py:958: CoverageWarning: No data was collected. (no-data-collected); see https://coverage.readthedocs.io/en/7.13.4/messages.html#war",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpbgqlw2g6\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 0 items\n\nWARNING: Failed to generate report: No data to report.\n\n\n============================ no tests ran in 0.03s =============================\n",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 0,
+          "it1_tests_passed": 0,
+          "it1_pass_rate": 0.0,
+          "cur_tests_generated": 0,
+          "cur_tests_passed": 0,
+          "cur_pass_rate": 0.0,
+          "fixed_tests": 0,
+          "cov_it1": 0.0,
+          "cov_current": 0.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 0,
+          "it1_tests_passed": 0,
+          "it1_pass_rate": 0.0,
+          "cur_tests_generated": 0,
+          "cur_tests_passed": 0,
+          "cur_pass_rate": 0.0,
+          "fixed_tests": 0,
+          "cov_it1": 0.0,
+          "cov_current": 0.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "# no tests generated",
+          "raw_output": "",
+          "metrics": {
+            "tests_run": 0,
+            "tests_passed": 0,
+            "tests_failed": 0,
+            "passed_test_names": [],
+            "failed_test_names": [],
+            "line_coverage": 0.0,
+            "branch_coverage": 0.0,
+            "errors": "/usr/local/lib/python3.12/dist-packages/coverage/inorout.py:561: CoverageWarning: Module source_module was never imported. (module-not-imported); see https://coverage.readthedocs.io/en/7.13.4/messages.html#warning-module-not-imported\n  self.warn(f\"Module {pkg} was never imported.\", slug=\"module-not-imported\")\n/usr/local/lib/python3.12/dist-packages/coverage/control.py:958: CoverageWarning: No data was collected. (no-data-collected); see https://coverage.readthedocs.io/en/7.13.4/messages.html#war",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp2mcfm1m3\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 0 items\n\nWARNING: Failed to generate report: No data to report.\n\n\n============================ no tests ran in 0.03s =============================\n",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "# no tests generated",
+          "raw_output": "",
+          "metrics": {
+            "tests_run": 0,
+            "tests_passed": 0,
+            "tests_failed": 0,
+            "passed_test_names": [],
+            "failed_test_names": [],
+            "line_coverage": 0.0,
+            "branch_coverage": 0.0,
+            "errors": "/usr/local/lib/python3.12/dist-packages/coverage/inorout.py:561: CoverageWarning: Module source_module was never imported. (module-not-imported); see https://coverage.readthedocs.io/en/7.13.4/messages.html#warning-module-not-imported\n  self.warn(f\"Module {pkg} was never imported.\", slug=\"module-not-imported\")\n/usr/local/lib/python3.12/dist-packages/coverage/control.py:958: CoverageWarning: No data was collected. (no-data-collected); see https://coverage.readthedocs.io/en/7.13.4/messages.html#war",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp2mcfm1m3\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 0 items\n\nWARNING: Failed to generate report: No data to report.\n\n\n============================ no tests ran in 0.03s =============================\n",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 0,
+          "it1_tests_passed": 0,
+          "it1_pass_rate": 0.0,
+          "cur_tests_generated": 0,
+          "cur_tests_passed": 0,
+          "cur_pass_rate": 0.0,
+          "fixed_tests": 0,
+          "cov_it1": 0.0,
+          "cov_current": 0.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 0,
+          "it1_tests_passed": 0,
+          "it1_pass_rate": 0.0,
+          "cur_tests_generated": 0,
+          "cur_tests_passed": 0,
+          "cur_pass_rate": 0.0,
+          "fixed_tests": 0,
+          "cov_it1": 0.0,
+          "cov_current": 0.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

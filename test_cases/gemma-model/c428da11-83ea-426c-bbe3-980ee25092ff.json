@@ -1,0 +1,273 @@
+{
+  "code_id": "c428da11-83ea-426c-bbe3-980ee25092ff",
+  "source_code": "\"\"\"\nThe algorithm finds the pattern in given text using following rule.\n\nThe bad-character rule considers the mismatched character in Text.\nThe next occurrence of that character to the left in Pattern is found,\n\nIf the mismatched character occurs to the left in Pattern,\na shift is proposed that aligns text block and pattern.\n\nIf the mismatched character does not occur to the left in Pattern,\na shift is proposed that moves the entirety of Pattern past\nthe point of mismatch in the text.\n\nIf there is no mismatch then the pattern matches with text block.\n\nTime Complexity : O(n/m)\n    n=length of main string\n    m=length of pattern string\n\"\"\"\n\n\nclass BoyerMooreSearch:\n    \"\"\"\n    Example usage:\n\n        bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n        positions = bms.bad_character_heuristic()\n\n    where 'positions' contain the locations where the pattern was matched.\n    \"\"\"\n\n    def __init__(self, text: str, pattern: str):\n        self.text, self.pattern = text, pattern\n        self.textLen, self.patLen = len(text), len(pattern)\n\n    def match_in_pattern(self, char: str) -> int:\n        \"\"\"\n        Finds the index of char in pattern in reverse order.\n\n        Parameters :\n            char (chr): character to be searched\n\n        Returns :\n            i (int): index of char from last in pattern\n            -1 (int): if char is not found in pattern\n\n        >>> bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n        >>> bms.match_in_pattern(\"B\")\n        1\n        \"\"\"\n\n        for i in range(self.patLen - 1, -1, -1):\n            if char == self.pattern[i]:\n                return i\n        return -1\n\n    def mismatch_in_text(self, current_pos: int) -> int:\n        \"\"\"\n        Find the index of mis-matched character in text when compared with pattern\n        from last.\n\n        Parameters :\n            current_pos (int): current index position of text\n\n        Returns :\n            i (int): index of mismatched char from last in text\n            -1 (int): if there is no mismatch between pattern and text block\n\n        >>> bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n        >>> bms.mismatch_in_text(2)\n        3\n        \"\"\"\n\n        for i in range(self.patLen - 1, -1, -1):\n            if self.pattern[i] != self.text[current_pos + i]:\n                return current_pos + i\n        return -1\n\n    def bad_character_heuristic(self) -> list[int]:\n        \"\"\"\n        Finds the positions of the pattern location.\n\n        >>> bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n        >>> bms.bad_character_heuristic()\n        [0, 3]\n        \"\"\"\n\n        positions = []\n        for i in range(self.textLen - self.patLen + 1):\n            mismatch_index = self.mismatch_in_text(i)\n            if mismatch_index == -1:\n                positions.append(i)\n            else:\n                match_index = self.match_in_pattern(self.text[mismatch_index])\n                i = (\n                    mismatch_index - match_index\n                )  # shifting index lgtm [py/multiple-definition]\n        return positions",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import BoyerMooreSearch\n\ndef test_init_initializes_attributes_correctly():\n    \"\"\"Test that the __init__ method correctly sets text, pattern, and lengths.\"\"\"\n    text = \"ABCDE\"\n    pattern = \"CDE\"\n    bms = BoyerMooreSearch(text=text, pattern=pattern)\n    assert bms.text == text\n    assert bms.pattern == pattern\n    assert bms.textLen == 5\n    assert bms.patLen == 3\n\ndef test_match_in_pattern_char_found_at_end():\n    \"\"\"Test match_in_pattern when the character is found at the last position of the pattern.\"\"\"\n    bms = BoyerMooreSearch(text=\"...\", pattern=\"AB\")\n    # Pattern is \"AB\". 'B' is at index 1.\n    assert bms.match_in_pattern(\"B\") == 1\n\ndef test_match_in_pattern_char_found_at_start():\n    \"\"\"Test match_in_pattern when the character is found at the first position of the pattern.\"\"\"\n    bms = BoyerMooreSearch(text=\"...\", pattern=\"AB\")\n    # Pattern is \"AB\". 'A' is at index 0.\n    assert bms.match_in_pattern(\"A\") == 0\n\ndef test_match_in_pattern_char_not_found():\n    \"\"\"Test match_in_pattern when the character is not present in the pattern.\"\"\"\n    bms = BoyerMooreSearch(text=\"...\", pattern=\"AB\")\n    assert bms.match_in_pattern(\"Z\") == -1\n\ndef test_match_in_pattern_pattern_length_one():\n    \"\"\"Test match_in_pattern with a pattern of length 1.\"\"\"\n    bms = BoyerMooreSearch(text=\"ABC\", pattern=\"A\")\n    assert bms.match_in_pattern(\"A\") == 0\n    assert bms.match_in_pattern(\"B\") == -1\n\ndef test_mismatch_in_text_mismatch_found():\n    \"\"\"Test mismatch_in_text when a mismatch occurs and returns the correct index.\"\"\"\n    # Text=\"ABAABA\", Pattern=\"AB\" (Length 2)\n    # current_pos=2: Text[2:4] is \"AA\". Pattern is \"AB\".\n    # Comparison: Text[2+1] ('A') vs Pattern[1] ('B'). Mismatch.\n    # Mismatch index should be current_pos + 1 = 3.\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    assert bms.mismatch_in_text(2) == 3\n\ndef test_mismatch_in_text_full_match():\n    \"\"\"Test mismatch_in_text when the entire pattern matches the text block.\"\"\"\n    # Text=\"ABAB\", Pattern=\"AB\"\n    # current_pos=0: Text[0:2] is \"AB\". Match. Should return -1.\n    bms = BoyerMooreSearch(text=\"ABAB\", pattern=\"AB\")\n    assert bms.mismatch_in_text(0) == -1\n\ndef test_mismatch_in_text_mismatch_at_start():\n    \"\"\"Test mismatch_in_text when mismatch occurs at the very beginning of the text block.\"\"\"\n    # Text=\"XAB\", Pattern=\"AB\"\n    # current_pos=0: Text[0] ('X') vs Pattern[0] ('A'). Mismatch. Returns 0.\n    bms = BoyerMooreSearch(text=\"XAB\", pattern=\"AB\")\n    assert bms.mismatch_in_text(0) == 0\n\ndef test_mismatch_in_text_mismatch_at_end():\n    \"\"\"Test mismatch_in_text when mismatch occurs at the very end of the text block.\"\"\"\n    # Text=\"ABX\", Pattern=\"AB\"\n    # current_pos=1: Text[1:3] is \"BX\".\n    # Comparison: Text[1+1] ('X') vs Pattern[1] ('B'). Mismatch. Returns 1 + 1 = 2.\n    bms = BoyerMooreSearch(text=\"ABX\", pattern=\"AB\")\n    assert bms.mismatch_in_text(1) == 2\n\ndef test_bad_character_heuristic_known_case():\n    \"\"\"Test bad_character_heuristic using the documented example.\"\"\"\n    # Text=\"ABAABA\", Pattern=\"AB\"\n    # Expected: [0, 3]",
+          "raw_output": "```python\nimport pytest\nfrom source_module import BoyerMooreSearch\n\ndef test_init_initializes_attributes_correctly():\n    \"\"\"Test that the __init__ method correctly sets text, pattern, and lengths.\"\"\"\n    text = \"ABCDE\"\n    pattern = \"CDE\"\n    bms = BoyerMooreSearch(text=text, pattern=pattern)\n    assert bms.text == text\n    assert bms.pattern == pattern\n    assert bms.textLen == 5\n    assert bms.patLen == 3\n\ndef test_match_in_pattern_char_found_at_end():\n    \"\"\"Test match_in_pattern when the character is found at the last position of the pattern.\"\"\"\n    bms = BoyerMooreSearch(text=\"...\", pattern=\"AB\")\n    # Pattern is \"AB\". 'B' is at index 1.\n    assert bms.match_in_pattern(\"B\") == 1\n\ndef test_match_in_pattern_char_found_at_start():\n    \"\"\"Test match_in_pattern when the character is found at the first position of the pattern.\"\"\"\n    bms = BoyerMooreSearch(text=\"...\", pattern=\"AB\")\n    # Pattern is \"AB\". 'A' is at index 0.\n    assert bms.match_in_pattern(\"A\") == 0\n\ndef test_match_in_pattern_char_not_found():\n    \"\"\"Test match_in_pattern when the character is not present in the pattern.\"\"\"\n    bms = BoyerMooreSearch(text=\"...\", pattern=\"AB\")\n    assert bms.match_in_pattern(\"Z\") == -1\n\ndef test_match_in_pattern_pattern_length_one():\n    \"\"\"Test match_in_pattern with a pattern of length 1.\"\"\"\n    bms = BoyerMooreSearch(text=\"ABC\", pattern=\"A\")\n    assert bms.match_in_pattern(\"A\") == 0\n    assert bms.match_in_pattern(\"B\") == -1\n\ndef test_mismatch_in_text_mismatch_found():\n    \"\"\"Test mismatch_in_text when a mismatch occurs and returns the correct index.\"\"\"\n    # Text=\"ABAABA\", Pattern=\"AB\" (Length 2)\n    # current_pos=2: Text[2:4] is \"AA\". Pattern is \"AB\".\n    # Comparison: Text[2+1] ('A') vs Pattern[1] ('B'). Mismatch.\n    # Mismatch index should be current_pos + 1 = 3.\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    assert bms.mismatch_in_text(2) == 3\n\ndef test_mismatch_in_text_full_match():\n    \"\"\"Test mismatch_in_text when the entire pattern matches the text block.\"\"\"\n    # Text=\"ABAB\", Pattern=\"AB\"\n    # current_pos=0: Text[0:2] is \"AB\". Match. Should return -1.\n    bms = BoyerMooreSearch(text=\"ABAB\", pattern=\"AB\")\n    assert bms.mismatch_in_text(0) == -1\n\ndef test_mismatch_in_text_mismatch_at_start():\n    \"\"\"Test mismatch_in_text when mismatch occurs at the very beginning of the text block.\"\"\"\n    # Text=\"XAB\", Pattern=\"AB\"\n    # current_pos=0: Text[0] ('X') vs Pattern[0] ('A'). Mismatch. Returns 0.\n    bms = BoyerMooreSearch(text=\"XAB\", pattern=\"AB\")\n    assert bms.mismatch_in_text(0) == 0\n\ndef test_mismatch_in_text_mismatch_at_end():\n    \"\"\"Test mismatch_in_text when mismatch occurs at the very end of the text block.\"\"\"\n    # Text=\"ABX\", Pattern=\"AB\"\n    # current_pos=1: Text[1:3] is \"BX\".\n    # Comparison: Text[1+1] ('X') vs Pattern[1] ('B'). Mismatch. Returns 1 + 1 = 2.\n    bms = BoyerMooreSearch(text=\"ABX\", pattern=\"AB\")\n    assert bms.mismatch_in_text(1) == 2\n\ndef test_bad_character_heuristic_known_case():\n    \"\"\"Test bad_character_heuristic using the documented example.\"\"\"\n    # Text=\"ABAABA\", Pattern=\"AB\"\n    # Expected: [0, 3]\n    ",
+          "metrics": {
+            "tests_run": 10,
+            "tests_passed": 9,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_init_initializes_attributes_correctly",
+              "test_match_in_pattern_char_found_at_end",
+              "test_match_in_pattern_char_found_at_start",
+              "test_match_in_pattern_char_not_found",
+              "test_match_in_pattern_pattern_length_one",
+              "test_mismatch_in_text_mismatch_found",
+              "test_mismatch_in_text_full_match",
+              "test_mismatch_in_text_mismatch_at_end",
+              "test_bad_character_heuristic_known_case"
+            ],
+            "failed_test_names": [
+              "test_mismatch_in_text_mismatch_at_start"
+            ],
+            "line_coverage": 65.22,
+            "branch_coverage": 66.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp9dcul4oy\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 10 items\n\ntest_generated.py::test_init_initializes_attributes_correctly PASSED     [ 10%]\ntest_generated.py::test_match_in_pattern_char_found_at_end PASSED        [ 20%]\ntest_generated.py::test_match_in_pattern_char_found_at_start PASSED      [ 30%]\ntest_generated.py::test_match_in_pattern_char_not_found PASSED           [ 40%]\ntest_generated.py::test_match_in_pattern_pattern_length_one PASSED       [ 50%]\ntest_generated.py::test_mismatch_in_text_mismatch_found PASSED           [ 60%]\ntest_generated.py::test_mismatch_in_text_full_match PASSED               [ 70%]\ntest_generated.py::test_mismatch_in_text_mismatc",
+            "assertion_errors": "",
+            "missing_lines": [
+              88,
+              89,
+              90,
+              91,
+              92,
+              94,
+              95,
+              98
+            ],
+            "missing_branches": [
+              "89->90",
+              "89->98",
+              "91->92",
+              "91->94"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 57.58,
+            "killed": 19,
+            "survived": 14,
+            "timeout": 0,
+            "total_mutants": 33
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import BoyerMooreSearch\n\ndef test_init_initializes_attributes_correctly():\n    \"\"\"Test that the __init__ method correctly sets text, pattern, and lengths.\"\"\"\n    text = \"ABCDE\"\n    pattern = \"CDE\"\n    bms = BoyerMooreSearch(text=text, pattern=pattern)\n    assert bms.text == text\n    assert bms.pattern == pattern\n    assert bms.textLen == 5\n    assert bms.patLen == 3\n\ndef test_match_in_pattern_char_found_at_end():\n    \"\"\"Test match_in_pattern when the character is found at the last position of the pattern.\"\"\"\n    bms = BoyerMooreSearch(text=\"...\", pattern=\"AB\")\n    # Pattern is \"AB\". 'B' is at index 1.\n    assert bms.match_in_pattern(\"B\") == 1\n\ndef test_match_in_pattern_char_found_at_start():\n    \"\"\"Test match_in_pattern when the character is found at the first position of the pattern.\"\"\"\n    bms = BoyerMooreSearch(text=\"...\", pattern=\"AB\")\n    # Pattern is \"AB\". 'A' is at index 0.\n    assert bms.match_in_pattern(\"A\") == 0\n\ndef test_match_in_pattern_char_not_found():\n    \"\"\"Test match_in_pattern when the character is not present in the pattern.\"\"\"\n    bms = BoyerMooreSearch(text=\"...\", pattern=\"AB\")\n    assert bms.match_in_pattern(\"Z\") == -1\n\ndef test_match_in_pattern_pattern_length_one():\n    \"\"\"Test match_in_pattern with a pattern of length 1.\"\"\"\n    bms = BoyerMooreSearch(text=\"ABC\", pattern=\"A\")\n    assert bms.match_in_pattern(\"A\") == 0\n    assert bms.match_in_pattern(\"B\") == -1\n\ndef test_mismatch_in_text_mismatch_found():\n    \"\"\"Test mismatch_in_text when a mismatch occurs and returns the correct index.\"\"\"\n    # Text=\"ABAABA\", Pattern=\"AB\" (Length 2)\n    # current_pos=2: Text[2:4] is \"AA\". Pattern is \"AB\".\n    # Comparison: Text[2+1] ('A') vs Pattern[1] ('B'). Mismatch.\n    # Mismatch index should be current_pos + 1 = 3.\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    assert bms.mismatch_in_text(2) == 3\n\ndef test_mismatch_in_text_full_match():\n    \"\"\"Test mismatch_in_text when the entire pattern matches the text block.\"\"\"\n    # Text=\"ABAB\", Pattern=\"AB\"\n    # current_pos=0: Text[0:2] is \"AB\". Match. Should return -1.\n    bms = BoyerMooreSearch(text=\"ABAB\", pattern=\"AB\")\n    assert bms.mismatch_in_text(0) == -1\n\ndef test_mismatch_in_text_mismatch_at_start():\n    \"\"\"Test mismatch_in_text when mismatch occurs at the very beginning of the text block.\"\"\"\n    # Text=\"XAB\", Pattern=\"AB\"\n    # current_pos=0: Text[0] ('X') vs Pattern[0] ('A'). Mismatch. Returns 0.\n    bms = BoyerMooreSearch(text=\"XAB\", pattern=\"AB\")\n    assert bms.mismatch_in_text(0) == 0\n\ndef test_mismatch_in_text_mismatch_at_end():\n    \"\"\"Test mismatch_in_text when mismatch occurs at the very end of the text block.\"\"\"\n    # Text=\"ABX\", Pattern=\"AB\"\n    # current_pos=1: Text[1:3] is \"BX\".\n    # Comparison: Text[1+1] ('X') vs Pattern[1] ('B'). Mismatch. Returns 1 + 1 = 2.\n    bms = BoyerMooreSearch(text=\"ABX\", pattern=\"AB\")\n    assert bms.mismatch_in_text(1) == 2\n\ndef test_bad_character_heuristic_known_case():\n    \"\"\"Test bad_character_heuristic using the documented example.\"\"\"\n    # Text=\"ABAABA\", Pattern=\"AB\"\n    # Expected: [0, 3]\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import BoyerMooreSearch\n\ndef test_match_in_pattern_char_found_at_end():\n    \"\"\"Test match_in_pattern when the character is found at the last position of the pattern.\"\"\"\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    # Pattern is \"AB\". 'B' is at index 1.\n    assert bms.match_in_pattern(\"B\") == 1\n\ndef test_match_in_pattern_char_found_at_start():\n    \"\"\"Test match_in_pattern when the character is found at the first position of the pattern.\"\"\"\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    # Pattern is \"AB\". 'A' is at index 0.\n    assert bms.match_in_pattern(\"A\") == 0\n\ndef test_match_in_pattern_char_not_found():\n    \"\"\"Test match_in_pattern when the character is not present in the pattern.\"\"\"\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    assert bms.match_in_pattern(\"C\") == -1\n\ndef test_match_in_pattern_pattern_length_one():\n    \"\"\"Test match_in_pattern when the pattern has length 1.\"\"\"\n    bms = BoyerMooreSearch(text=\"AAAAA\", pattern=\"A\")\n    assert bms.match_in_pattern(\"A\") == 0\n    assert bms.match_in_pattern(\"B\") == -1\n\ndef test_mismatch_in_text_mismatch_found():\n    \"\"\"Test mismatch_in_text when a mismatch occurs within the pattern comparison.\"\"\"\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    # text=\"ABAABA\", pattern=\"AB\"\n    # i=0: T[0]='A', P[1]='B'. Mismatch. Returns current_pos + i = 0 + 1 = 1. Wait, doctest expects 3.\n    # Let's trace doctest: bms.mismatch_in_text(2) -> 3\n    # current_pos = 2. Text block starts at index 2: \"AABA\"\n    # i=1: P[1]='B', T[2+1]=T[3]='A'. Mismatch. Returns current_pos + i = 2 + 1 = 3. Correct.\n    assert bms.mismatch_in_text(2) == 3\n\ndef test_mismatch_in_text_full_match():\n    \"\"\"Test mismatch_in_text when the pattern matches the text block entirely (should return -1).\"\"\"\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    # Test position 0: Text block \"AB\" matches pattern \"AB\". Should return -1.\n    assert bms.mismatch_in_text(0) == -1\n\ndef test_bad_character_heuristic_standard_case():\n    \"\"\"Test bad_character_heuristic with the standard example from the docstring.\"\"\"\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    # Expected: [0, 3]\n    assert bms.bad_character_heuristic() == [0, 3]\n\ndef test_bad_character_heuristic_no_match_positions():\n    \"\"\"Test bad_character_heuristic when no full matches are found (all mismatches).\"\"\"\n    # Text=\"ABCDE\", Pattern=\"XY\"\n    bms = BoyerMooreSearch(text=\"ABCDE\", pattern=\"XY\")\n    # i=0: T[0]='A', P[1]='Y'. Mismatch. match_in_pattern('A') -> -1. i = 0 - (-1) = 1.\n    # i=1: T[1]='B', P[1]='Y'. Mismatch. match_in_pattern('B') -> -1. i = 1 - (-1) = 2.\n    # i=2: T[2]='C', P[1]='Y'. Mismatch. match_in_pattern('C') -> -1. i = 2 - (-1) = 3.\n    # i=3: T[3]='D', P[1]='Y'. Mismatch. match_in_pattern('D') -> -1. i = 3 - (-1) = 4.\n    # Positions should be [0, 1, 2",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import BoyerMooreSearch\n\ndef test_match_in_pattern_char_found_at_end():\n    \"\"\"Test match_in_pattern when the character is found at the last position of the pattern.\"\"\"\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    # Pattern is \"AB\". 'B' is at index 1.\n    assert bms.match_in_pattern(\"B\") == 1\n\ndef test_match_in_pattern_char_found_at_start():\n    \"\"\"Test match_in_pattern when the character is found at the first position of the pattern.\"\"\"\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    # Pattern is \"AB\". 'A' is at index 0.\n    assert bms.match_in_pattern(\"A\") == 0\n\ndef test_match_in_pattern_char_not_found():\n    \"\"\"Test match_in_pattern when the character is not present in the pattern.\"\"\"\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    assert bms.match_in_pattern(\"C\") == -1\n\ndef test_match_in_pattern_pattern_length_one():\n    \"\"\"Test match_in_pattern when the pattern has length 1.\"\"\"\n    bms = BoyerMooreSearch(text=\"AAAAA\", pattern=\"A\")\n    assert bms.match_in_pattern(\"A\") == 0\n    assert bms.match_in_pattern(\"B\") == -1\n\ndef test_mismatch_in_text_mismatch_found():\n    \"\"\"Test mismatch_in_text when a mismatch occurs within the pattern comparison.\"\"\"\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    # text=\"ABAABA\", pattern=\"AB\"\n    # i=0: T[0]='A', P[1]='B'. Mismatch. Returns current_pos + i = 0 + 1 = 1. Wait, doctest expects 3.\n    # Let's trace doctest: bms.mismatch_in_text(2) -> 3\n    # current_pos = 2. Text block starts at index 2: \"AABA\"\n    # i=1: P[1]='B', T[2+1]=T[3]='A'. Mismatch. Returns current_pos + i = 2 + 1 = 3. Correct.\n    assert bms.mismatch_in_text(2) == 3\n\ndef test_mismatch_in_text_full_match():\n    \"\"\"Test mismatch_in_text when the pattern matches the text block entirely (should return -1).\"\"\"\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    # Test position 0: Text block \"AB\" matches pattern \"AB\". Should return -1.\n    assert bms.mismatch_in_text(0) == -1\n\ndef test_bad_character_heuristic_standard_case():\n    \"\"\"Test bad_character_heuristic with the standard example from the docstring.\"\"\"\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    # Expected: [0, 3]\n    assert bms.bad_character_heuristic() == [0, 3]\n\ndef test_bad_character_heuristic_no_match_positions():\n    \"\"\"Test bad_character_heuristic when no full matches are found (all mismatches).\"\"\"\n    # Text=\"ABCDE\", Pattern=\"XY\"\n    bms = BoyerMooreSearch(text=\"ABCDE\", pattern=\"XY\")\n    # i=0: T[0]='A', P[1]='Y'. Mismatch. match_in_pattern('A') -> -1. i = 0 - (-1) = 1.\n    # i=1: T[1]='B', P[1]='Y'. Mismatch. match_in_pattern('B') -> -1. i = 1 - (-1) = 2.\n    # i=2: T[2]='C', P[1]='Y'. Mismatch. match_in_pattern('C') -> -1. i = 2 - (-1) = 3.\n    # i=3: T[3]='D', P[1]='Y'. Mismatch. match_in_pattern('D') -> -1. i = 3 - (-1) = 4.\n    # Positions should be [0, 1, 2",
+          "metrics": {
+            "tests_run": 12,
+            "tests_passed": 11,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_init_initializes_attributes_correctly",
+              "test_match_in_pattern_char_found_at_end",
+              "test_match_in_pattern_char_found_at_start",
+              "test_match_in_pattern_char_not_found",
+              "test_match_in_pattern_pattern_length_one",
+              "test_mismatch_in_text_mismatch_found",
+              "test_mismatch_in_text_full_match",
+              "test_mismatch_in_text_mismatch_at_end",
+              "test_bad_character_heuristic_known_case",
+              "test_bad_character_heuristic_standard_case",
+              "test_bad_character_heuristic_no_match_positions"
+            ],
+            "failed_test_names": [
+              "test_mismatch_in_text_mismatch_at_start"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpjz_kmpl5\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 12 items\n\ntest_generated.py::test_init_initializes_attributes_correctly PASSED     [  8%]\ntest_generated.py::test_match_in_pattern_char_found_at_end PASSED        [ 16%]\ntest_generated.py::test_match_in_pattern_char_found_at_start PASSED      [ 25%]\ntest_generated.py::test_match_in_pattern_char_not_found PASSED           [ 33%]\ntest_generated.py::test_match_in_pattern_pattern_length_one PASSED       [ 41%]\ntest_generated.py::test_mismatch_in_text_mismatch_found PASSED           [ 50%]\ntest_generated.py::test_mismatch_in_text_full_match PASSED               [ 58%]\ntest_generated.py::test_mismatch_in_text_mismatc",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 87.88,
+            "killed": 29,
+            "survived": 4,
+            "timeout": 0,
+            "total_mutants": 33
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 10,
+          "it1_tests_passed": 9,
+          "it1_pass_rate": 90.0,
+          "cur_tests_generated": 10,
+          "cur_tests_passed": 9,
+          "cur_pass_rate": 90.0,
+          "fixed_tests": 0,
+          "cov_it1": 65.22,
+          "cov_current": 65.22,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 10,
+          "it1_tests_passed": 9,
+          "it1_pass_rate": 90.0,
+          "cur_tests_generated": 12,
+          "cur_tests_passed": 11,
+          "cur_pass_rate": 91.67,
+          "fixed_tests": 2,
+          "cov_it1": 65.22,
+          "cov_current": 100.0,
+          "cov_improvement": 34.78
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import BoyerMooreSearch\n\ndef test_init_initializes_attributes_correctly():\n    \"\"\"Test that the __init__ method correctly sets text and pattern lengths.\"\"\"\n    text = \"ABAABA\"\n    pattern = \"AB\"\n    bms = BoyerMooreSearch(text=text, pattern=pattern)\n    assert bms.text == text\n    assert bms.pattern == pattern\n    assert bms.textLen == 6\n    assert bms.patLen == 2\n\ndef test_match_in_pattern_char_found_at_end():\n    \"\"\"Test match_in_pattern when the character is found at the last position in the pattern.\"\"\"\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    # Pattern is \"AB\". 'B' is at index 1.\n    result = bms.match_in_pattern(\"B\")\n    assert result == 1\n\ndef test_match_in_pattern_char_found_at_start():\n    \"\"\"Test match_in_pattern when the character is found at the first position in the pattern.\"\"\"\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    # Pattern is \"AB\". 'A' is at index 0.\n    result = bms.match_in_pattern(\"A\")\n    assert result == 0\n\ndef test_match_in_pattern_char_not_found():\n    \"\"\"Test match_in_pattern when the character is not present in the pattern.\"\"\"\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    result = bms.match_in_pattern(\"C\")\n    assert result == -1\n\ndef test_match_in_pattern_longer_pattern():\n    \"\"\"Test match_in_pattern with a longer pattern.\"\"\"\n    bms = BoyerMooreSearch(text=\"ABCDEFG\", pattern=\"CDEFG\")\n    # Pattern is \"CDEFG\". 'G' is at index 3.\n    result = bms.match_in_pattern(\"G\")\n    assert result == 3\n\ndef test_match_in_pattern_empty_pattern_edge_case():\n    \"\"\"Test match_in_pattern with an empty pattern (should handle gracefully, though input constraints might prevent this).\"\"\"\n    bms = BoyerMooreSearch(text=\"ABC\", pattern=\"\")\n    # If pattern is empty, range(patLen - 1, -1, -1) is empty, returns -1.\n    result = bms.match_in_pattern(\"A\")\n    assert result == -1\n\ndef test_mismatch_in_text_known_case():\n    \"\"\"Test mismatch_in_text using the known case from documentation.\"\"\"\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    # current_pos = 2. Text slice starts at index 2: \"AABA\"\n    # Pattern \"AB\" compared to \"AA\" (mismatch at index 1: 'B' != 'A')\n    # The mismatch index returned should be current_pos + i, where i is the index in pattern.\n    # For current_pos=2, mismatch occurs at pattern index 1 ('B' vs 'A'). Return 2 + 1 = 3.\n    result = bms.mismatch_in_text(2)\n    assert result == 3\n\ndef test_mismatch_in_text_no_mismatch():\n    \"\"\"Test mismatch_in_text when the pattern matches the text block starting at current_pos.\"\"\"\n    bms = BoyerMooreSearch(text=\"ABAB\", pattern=\"AB\")\n    # current_pos = 0. Text slice starts at index 0: \"ABAB\"\n    # Pattern \"AB\" matches text[0:2]. Should return -1.\n    result = bms.mismatch_in_text(0)\n    assert result == -1\n\ndef test_mismatch_in_text_mismatch_at_start():\n    \"\"\"Test mismatch_in_text where the first character mismatches.\"\"\"\n    bms = BoyerMooreSearch(text=\"XAB\", pattern=\"AB\")\n    # current_pos = 0. Text slice starts at index 0: \"XAB\"\n    # Mismatch at pattern index 0 ('A' vs 'X'). Return 0 + 0 = 0.\n    result = bms.mismatch_in_text(0)\n    assert result == 0",
+          "raw_output": "```python\nimport pytest\nfrom source_module import BoyerMooreSearch\n\ndef test_init_initializes_attributes_correctly():\n    \"\"\"Test that the __init__ method correctly sets text and pattern lengths.\"\"\"\n    text = \"ABAABA\"\n    pattern = \"AB\"\n    bms = BoyerMooreSearch(text=text, pattern=pattern)\n    assert bms.text == text\n    assert bms.pattern == pattern\n    assert bms.textLen == 6\n    assert bms.patLen == 2\n\ndef test_match_in_pattern_char_found_at_end():\n    \"\"\"Test match_in_pattern when the character is found at the last position in the pattern.\"\"\"\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    # Pattern is \"AB\". 'B' is at index 1.\n    result = bms.match_in_pattern(\"B\")\n    assert result == 1\n\ndef test_match_in_pattern_char_found_at_start():\n    \"\"\"Test match_in_pattern when the character is found at the first position in the pattern.\"\"\"\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    # Pattern is \"AB\". 'A' is at index 0.\n    result = bms.match_in_pattern(\"A\")\n    assert result == 0\n\ndef test_match_in_pattern_char_not_found():\n    \"\"\"Test match_in_pattern when the character is not present in the pattern.\"\"\"\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    result = bms.match_in_pattern(\"C\")\n    assert result == -1\n\ndef test_match_in_pattern_longer_pattern():\n    \"\"\"Test match_in_pattern with a longer pattern.\"\"\"\n    bms = BoyerMooreSearch(text=\"ABCDEFG\", pattern=\"CDEFG\")\n    # Pattern is \"CDEFG\". 'G' is at index 3.\n    result = bms.match_in_pattern(\"G\")\n    assert result == 3\n\ndef test_match_in_pattern_empty_pattern_edge_case():\n    \"\"\"Test match_in_pattern with an empty pattern (should handle gracefully, though input constraints might prevent this).\"\"\"\n    bms = BoyerMooreSearch(text=\"ABC\", pattern=\"\")\n    # If pattern is empty, range(patLen - 1, -1, -1) is empty, returns -1.\n    result = bms.match_in_pattern(\"A\")\n    assert result == -1\n\ndef test_mismatch_in_text_known_case():\n    \"\"\"Test mismatch_in_text using the known case from documentation.\"\"\"\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    # current_pos = 2. Text slice starts at index 2: \"AABA\"\n    # Pattern \"AB\" compared to \"AA\" (mismatch at index 1: 'B' != 'A')\n    # The mismatch index returned should be current_pos + i, where i is the index in pattern.\n    # For current_pos=2, mismatch occurs at pattern index 1 ('B' vs 'A'). Return 2 + 1 = 3.\n    result = bms.mismatch_in_text(2)\n    assert result == 3\n\ndef test_mismatch_in_text_no_mismatch():\n    \"\"\"Test mismatch_in_text when the pattern matches the text block starting at current_pos.\"\"\"\n    bms = BoyerMooreSearch(text=\"ABAB\", pattern=\"AB\")\n    # current_pos = 0. Text slice starts at index 0: \"ABAB\"\n    # Pattern \"AB\" matches text[0:2]. Should return -1.\n    result = bms.mismatch_in_text(0)\n    assert result == -1\n\ndef test_mismatch_in_text_mismatch_at_start():\n    \"\"\"Test mismatch_in_text where the first character mismatches.\"\"\"\n    bms = BoyerMooreSearch(text=\"XAB\", pattern=\"AB\")\n    # current_pos = 0. Text slice starts at index 0: \"XAB\"\n    # Mismatch at pattern index 0 ('A' vs 'X'). Return 0 + 0 = 0.\n    result = bms.mismatch_in_text(0)\n    assert result == 0\n\ndef test_mismatch_in_text_mismatch_at_end():\n    \"\"\"",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 7,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_init_initializes_attributes_correctly",
+              "test_match_in_pattern_char_found_at_end",
+              "test_match_in_pattern_char_found_at_start",
+              "test_match_in_pattern_char_not_found",
+              "test_match_in_pattern_empty_pattern_edge_case",
+              "test_mismatch_in_text_known_case",
+              "test_mismatch_in_text_no_mismatch"
+            ],
+            "failed_test_names": [
+              "test_match_in_pattern_longer_pattern",
+              "test_mismatch_in_text_mismatch_at_start"
+            ],
+            "line_coverage": 65.22,
+            "branch_coverage": 66.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp3n15jvwo\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_init_initializes_attributes_correctly PASSED     [ 11%]\ntest_generated.py::test_match_in_pattern_char_found_at_end PASSED        [ 22%]\ntest_generated.py::test_match_in_pattern_char_found_at_start PASSED      [ 33%]\ntest_generated.py::test_match_in_pattern_char_not_found PASSED           [ 44%]\ntest_generated.py::test_match_in_pattern_longer_pattern FAILED           [ 55%]\ntest_generated.py::test_match_in_pattern_empty_pattern_edge_case PASSED  [ 66%]\ntest_generated.py::test_mismatch_in_text_known_case PASSED               [ 77%]\ntest_generated.py::test_mismatch_in_text_no_misma",
+            "assertion_errors": "",
+            "missing_lines": [
+              88,
+              89,
+              90,
+              91,
+              92,
+              94,
+              95,
+              98
+            ],
+            "missing_branches": [
+              "89->90",
+              "89->98",
+              "91->92",
+              "91->94"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 60.61,
+            "killed": 20,
+            "survived": 13,
+            "timeout": 0,
+            "total_mutants": 33
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import BoyerMooreSearch\n\ndef test_init_initializes_attributes_correctly():\n    \"\"\"Test that the __init__ method correctly sets text and pattern lengths.\"\"\"\n    text = \"ABAABA\"\n    pattern = \"AB\"\n    bms = BoyerMooreSearch(text=text, pattern=pattern)\n    assert bms.text == text\n    assert bms.pattern == pattern\n    assert bms.textLen == 6\n    assert bms.patLen == 2\n\ndef test_match_in_pattern_char_found_at_end():\n    \"\"\"Test match_in_pattern when the character is found at the last position in the pattern.\"\"\"\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    # Pattern is \"AB\". 'B' is at index 1.\n    result = bms.match_in_pattern(\"B\")\n    assert result == 1\n\ndef test_match_in_pattern_char_found_at_start():\n    \"\"\"Test match_in_pattern when the character is found at the first position in the pattern.\"\"\"\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    # Pattern is \"AB\". 'A' is at index 0.\n    result = bms.match_in_pattern(\"A\")\n    assert result == 0\n\ndef test_match_in_pattern_char_not_found():\n    \"\"\"Test match_in_pattern when the character is not present in the pattern.\"\"\"\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    result = bms.match_in_pattern(\"C\")\n    assert result == -1\n\ndef test_match_in_pattern_longer_pattern():\n    \"\"\"Test match_in_pattern with a longer pattern.\"\"\"\n    bms = BoyerMooreSearch(text=\"ABCDEFG\", pattern=\"CDEFG\")\n    # Pattern is \"CDEFG\". 'G' is at index 3.\n    result = bms.match_in_pattern(\"G\")\n    assert result == 3\n\ndef test_match_in_pattern_empty_pattern_edge_case():\n    \"\"\"Test match_in_pattern with an empty pattern (should handle gracefully, though input constraints might prevent this).\"\"\"\n    bms = BoyerMooreSearch(text=\"ABC\", pattern=\"\")\n    # If pattern is empty, range(patLen - 1, -1, -1) is empty, returns -1.\n    result = bms.match_in_pattern(\"A\")\n    assert result == -1\n\ndef test_mismatch_in_text_known_case():\n    \"\"\"Test mismatch_in_text using the known case from documentation.\"\"\"\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    # current_pos = 2. Text slice starts at index 2: \"AABA\"\n    # Pattern \"AB\" compared to \"AA\" (mismatch at index 1: 'B' != 'A')\n    # The mismatch index returned should be current_pos + i, where i is the index in pattern.\n    # For current_pos=2, mismatch occurs at pattern index 1 ('B' vs 'A'). Return 2 + 1 = 3.\n    result = bms.mismatch_in_text(2)\n    assert result == 3\n\ndef test_mismatch_in_text_no_mismatch():\n    \"\"\"Test mismatch_in_text when the pattern matches the text block starting at current_pos.\"\"\"\n    bms = BoyerMooreSearch(text=\"ABAB\", pattern=\"AB\")\n    # current_pos = 0. Text slice starts at index 0: \"ABAB\"\n    # Pattern \"AB\" matches text[0:2]. Should return -1.\n    result = bms.mismatch_in_text(0)\n    assert result == -1\n\ndef test_mismatch_in_text_mismatch_at_start():\n    \"\"\"Test mismatch_in_text where the first character mismatches.\"\"\"\n    bms = BoyerMooreSearch(text=\"XAB\", pattern=\"AB\")\n    # current_pos = 0. Text slice starts at index 0: \"XAB\"\n    # Mismatch at pattern index 0 ('A' vs 'X'). Return 0 + 0 = 0.\n    result = bms.mismatch_in_text(0)\n    assert result == 0\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import BoyerMooreSearch\n\ndef test_match_in_pattern_char_found_at_end():\n    \"\"\"\n    Test case for match_in_pattern where the character is found at the last index of the pattern.\n    This covers the successful path in match_in_pattern.\n    \"\"\"\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    # Pattern is \"AB\". 'B' is at index 1.\n    assert bms.match_in_pattern(\"B\") == 1\n\ndef test_match_in_pattern_char_found_at_start():\n    \"\"\"\n    Test case for match_in_pattern where the character is found at the first index of the pattern.\n    This covers the successful path in match_in_pattern.\n    \"\"\"\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    # Pattern is \"AB\". 'A' is at index 0.\n    assert bms.match_in_pattern(\"A\") == 0\n\ndef test_match_in_pattern_char_not_found():\n    \"\"\"\n    Test case for match_in_pattern where the character is not present in the pattern.\n    This covers the return -1 path in match_in_pattern.\n    \"\"\"\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    # 'C' is not in \"AB\"\n    assert bms.match_in_pattern(\"C\") == -1\n\ndef test_match_in_pattern_longer_pattern():\n    \"\"\"\n    Test case for match_in_pattern with a longer pattern.\n    Ensures the reverse iteration logic works correctly.\n    \"\"\"\n    bms = BoyerMooreSearch(text=\"ABCDEFG\", pattern=\"CDEFG\")\n    # Pattern is \"CDEFG\". 'G' is at index 3.\n    assert bms.match_in_pattern(\"G\") == 3\n\ndef test_match_in_pattern_empty_pattern_edge_case():\n    \"\"\"\n    Test case for match_in_pattern when the pattern is empty.\n    If pattern is empty (patLen=0), range( -1, -1, -1) is empty, should return -1.\n    \"\"\"\n    bms = BoyerMooreSearch(text=\"ABC\", pattern=\"\")\n    assert bms.match_in_pattern(\"A\") == -1\n\ndef test_mismatch_in_text_known_case():\n    \"\"\"\n    Test case for mismatch_in_text based on the provided doctest.\n    Checks the logic when a mismatch occurs and returns the correct index.\n    \"\"\"\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    # text=\"ABAABA\", pattern=\"AB\" (len=2)\n    # current_pos = 2. Text block is \"AABA\"\n    # Comparison:\n    # i=1: pattern[1]='B', text[2+1]=text[3]='A'. Mismatch! Return current_pos + i = 2 + 1 = 3.\n    assert bms.mismatch_in_text(2) == 3\n\ndef test_mismatch_in_text_no_mismatch():\n    \"\"\"\n    Test case for mismatch_in_text when the pattern matches the text block entirely.\n    Checks the return -1 path in mismatch_in_text.\n    \"\"\"\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    # current_pos = 0. Text block is \"AB\"\n    # i=1: pattern[1]='B', text[0+1]=text[1]='B'. Match.\n    # i=0: pattern[0]='A', text[0+0]=text[0]='A'. Match.\n    # Loop finishes, returns -1.\n    assert bms.mismatch_in_text(0) == -1\n\ndef test_bad_character_heuristic_full_match():\n    \"\"\"\n    Test case for bad_character_heuristic when the pattern matches at the start (index 0).\n    This tests the branch where mismatch_index == -1.\n    \"\"\"\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    # Expected: [0, 3] based on doctest.\n    # i=0: text[0:2] = \"AB\". Match. mismatch_index = -1. positions.append(0).\n    #",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import BoyerMooreSearch\n\ndef test_match_in_pattern_char_found_at_end():\n    \"\"\"\n    Test case for match_in_pattern where the character is found at the last index of the pattern.\n    This covers the successful path in match_in_pattern.\n    \"\"\"\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    # Pattern is \"AB\". 'B' is at index 1.\n    assert bms.match_in_pattern(\"B\") == 1\n\ndef test_match_in_pattern_char_found_at_start():\n    \"\"\"\n    Test case for match_in_pattern where the character is found at the first index of the pattern.\n    This covers the successful path in match_in_pattern.\n    \"\"\"\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    # Pattern is \"AB\". 'A' is at index 0.\n    assert bms.match_in_pattern(\"A\") == 0\n\ndef test_match_in_pattern_char_not_found():\n    \"\"\"\n    Test case for match_in_pattern where the character is not present in the pattern.\n    This covers the return -1 path in match_in_pattern.\n    \"\"\"\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    # 'C' is not in \"AB\"\n    assert bms.match_in_pattern(\"C\") == -1\n\ndef test_match_in_pattern_longer_pattern():\n    \"\"\"\n    Test case for match_in_pattern with a longer pattern.\n    Ensures the reverse iteration logic works correctly.\n    \"\"\"\n    bms = BoyerMooreSearch(text=\"ABCDEFG\", pattern=\"CDEFG\")\n    # Pattern is \"CDEFG\". 'G' is at index 3.\n    assert bms.match_in_pattern(\"G\") == 3\n\ndef test_match_in_pattern_empty_pattern_edge_case():\n    \"\"\"\n    Test case for match_in_pattern when the pattern is empty.\n    If pattern is empty (patLen=0), range( -1, -1, -1) is empty, should return -1.\n    \"\"\"\n    bms = BoyerMooreSearch(text=\"ABC\", pattern=\"\")\n    assert bms.match_in_pattern(\"A\") == -1\n\ndef test_mismatch_in_text_known_case():\n    \"\"\"\n    Test case for mismatch_in_text based on the provided doctest.\n    Checks the logic when a mismatch occurs and returns the correct index.\n    \"\"\"\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    # text=\"ABAABA\", pattern=\"AB\" (len=2)\n    # current_pos = 2. Text block is \"AABA\"\n    # Comparison:\n    # i=1: pattern[1]='B', text[2+1]=text[3]='A'. Mismatch! Return current_pos + i = 2 + 1 = 3.\n    assert bms.mismatch_in_text(2) == 3\n\ndef test_mismatch_in_text_no_mismatch():\n    \"\"\"\n    Test case for mismatch_in_text when the pattern matches the text block entirely.\n    Checks the return -1 path in mismatch_in_text.\n    \"\"\"\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    # current_pos = 0. Text block is \"AB\"\n    # i=1: pattern[1]='B', text[0+1]=text[1]='B'. Match.\n    # i=0: pattern[0]='A', text[0+0]=text[0]='A'. Match.\n    # Loop finishes, returns -1.\n    assert bms.mismatch_in_text(0) == -1\n\ndef test_bad_character_heuristic_full_match():\n    \"\"\"\n    Test case for bad_character_heuristic when the pattern matches at the start (index 0).\n    This tests the branch where mismatch_index == -1.\n    \"\"\"\n    bms = BoyerMooreSearch(text=\"ABAABA\", pattern=\"AB\")\n    # Expected: [0, 3] based on doctest.\n    # i=0: text[0:2] = \"AB\". Match. mismatch_index = -1. positions.append(0).\n    #",
+          "metrics": {
+            "tests_run": 10,
+            "tests_passed": 8,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_init_initializes_attributes_correctly",
+              "test_match_in_pattern_char_found_at_end",
+              "test_match_in_pattern_char_found_at_start",
+              "test_match_in_pattern_char_not_found",
+              "test_match_in_pattern_empty_pattern_edge_case",
+              "test_mismatch_in_text_known_case",
+              "test_mismatch_in_text_no_mismatch",
+              "test_bad_character_heuristic_full_match"
+            ],
+            "failed_test_names": [
+              "test_match_in_pattern_longer_pattern",
+              "test_mismatch_in_text_mismatch_at_start"
+            ],
+            "line_coverage": 65.22,
+            "branch_coverage": 66.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpq1scmo20\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 10 items\n\ntest_generated.py::test_init_initializes_attributes_correctly PASSED     [ 10%]\ntest_generated.py::test_match_in_pattern_char_found_at_end PASSED        [ 20%]\ntest_generated.py::test_match_in_pattern_char_found_at_start PASSED      [ 30%]\ntest_generated.py::test_match_in_pattern_char_not_found PASSED           [ 40%]\ntest_generated.py::test_match_in_pattern_longer_pattern FAILED           [ 50%]\ntest_generated.py::test_match_in_pattern_empty_pattern_edge_case PASSED  [ 60%]\ntest_generated.py::test_mismatch_in_text_known_case PASSED               [ 70%]\ntest_generated.py::test_mismatch_in_text_no_mism",
+            "assertion_errors": "",
+            "missing_lines": [
+              88,
+              89,
+              90,
+              91,
+              92,
+              94,
+              95,
+              98
+            ],
+            "missing_branches": [
+              "89->90",
+              "89->98",
+              "91->92",
+              "91->94"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 60.61,
+            "killed": 20,
+            "survived": 13,
+            "timeout": 0,
+            "total_mutants": 33
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 77.78,
+          "cur_tests_generated": 9,
+          "cur_tests_passed": 7,
+          "cur_pass_rate": 77.78,
+          "fixed_tests": 0,
+          "cov_it1": 65.22,
+          "cov_current": 65.22,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 77.78,
+          "cur_tests_generated": 10,
+          "cur_tests_passed": 8,
+          "cur_pass_rate": 80.0,
+          "fixed_tests": 1,
+          "cov_it1": 65.22,
+          "cov_current": 65.22,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

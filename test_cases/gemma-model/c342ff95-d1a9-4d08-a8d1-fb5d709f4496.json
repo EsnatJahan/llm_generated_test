@@ -1,0 +1,207 @@
+{
+  "code_id": "c342ff95-d1a9-4d08-a8d1-fb5d709f4496",
+  "source_code": "\"\"\"\nCalculating the center of mass for a discrete system of particles, given their\npositions and masses.\n\nDescription:\n\nIn physics, the center of mass of a distribution of mass in space (sometimes referred\nto as the barycenter or balance point) is the unique point at any given time where the\nweighted relative position of the distributed mass sums to zero. This is the point to\nwhich a force may be applied to cause a linear acceleration without an angular\nacceleration.\n\nCalculations in mechanics are often simplified when formulated with respect to the\ncenter of mass. It is a hypothetical point where the entire mass of an object may be\nassumed to be concentrated to visualize its motion. In other words, the center of mass\nis the particle equivalent of a given object for the application of Newton's laws of\nmotion.\n\nIn the case of a system of particles P_i, i = 1, ..., n , each with mass m_i that are\nlocated in space with coordinates r_i, i = 1, ..., n , the coordinates R of the center\nof mass corresponds to:\n\nR = (\u03a3(mi * ri) / \u03a3(mi))\n\nReference: https://en.wikipedia.org/wiki/Center_of_mass\n\"\"\"\n\nfrom collections import namedtuple\n\nParticle = namedtuple(\"Particle\", \"x y z mass\")  # noqa: PYI024\nCoord3D = namedtuple(\"Coord3D\", \"x y z\")  # noqa: PYI024\n\n\ndef center_of_mass(particles: list[Particle]) -> Coord3D:\n    \"\"\"\n    Input Parameters\n    particles: list(Particle):\n    A list of particles where each particle is a tuple with it's (x, y, z) position and\n    it's mass.\n\n    Returns\n    Coord3D:\n    A tuple with the coordinates of the center of mass (Xcm, Ycm, Zcm) rounded to two\n    decimal places.\n\n    Examples\n    >>> center_of_mass([\n    ...     Particle(1.5, 4, 3.4, 4),\n    ...     Particle(5, 6.8, 7, 8.1),\n    ...     Particle(9.4, 10.1, 11.6, 12)\n    ... ])\n    Coord3D(x=6.61, y=7.98, z=8.69)\n\n    >>> center_of_mass([\n    ...     Particle(1, 2, 3, 4),\n    ...     Particle(5, 6, 7, 8),\n    ...     Particle(9, 10, 11, 12)\n    ... ])\n    Coord3D(x=6.33, y=7.33, z=8.33)\n\n    >>> center_of_mass([\n    ...     Particle(1, 2, 3, -4),\n    ...     Particle(5, 6, 7, 8),\n    ...     Particle(9, 10, 11, 12)\n    ... ])\n    Traceback (most recent call last):\n        ...\n    ValueError: Mass of all particles must be greater than 0\n\n    >>> center_of_mass([\n    ...     Particle(1, 2, 3, 0),\n    ...     Particle(5, 6, 7, 8),\n    ...     Particle(9, 10, 11, 12)\n    ... ])\n    Traceback (most recent call last):\n        ...\n    ValueError: Mass of all particles must be greater than 0\n\n    >>> center_of_mass([])\n    Traceback (most recent call last):\n        ...\n    ValueError: No particles provided\n    \"\"\"\n    if not particles:\n        raise ValueError(\"No particles provided\")\n\n    if any(particle.mass <= 0 for particle in particles):\n        raise ValueError(\"Mass of all particles must be greater than 0\")\n\n    total_mass = sum(particle.mass for particle in particles)\n\n    center_of_mass_x = round(\n        sum(particle.x * particle.mass for particle in particles) / total_mass, 2\n    )\n    center_of_mass_y = round(\n        sum(particle.y * particle.mass for particle in particles) / total_mass, 2\n    )\n    center_of_mass_z = round(\n        sum(particle.z * particle.mass for particle in particles) / total_mass, 2\n    )\n    return Coord3D(center_of_mass_x, center_of_mass_y, center_of_mass_z)",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from collections import namedtuple\nimport pytest\nfrom source_module import *\n\ndef test_center_of_mass_example_one():\n    \"\"\"Tests the center of mass calculation for the first example provided in the docstring.\"\"\"\n    particles = [\n        Particle(1.5, 4, 3.4, 4),\n        Particle(5, 6.8, 7, 8.1),\n        Particle(9.4, 10.1, 11.6, 12)\n    ]\n    expected = Coord3D(x=6.61, y=7.98, z=8.69)\n    result = center_of_mass(particles)\n    assert result == expected\n\ndef test_center_of_mass_example_two():\n    \"\"\"Tests the center of mass calculation for the second example provided in the docstring.\"\"\"\n    particles = [\n        Particle(1, 2, 3, 4),\n        Particle(5, 6, 7, 8),\n        Particle(9, 10, 11, 12)\n    ]\n    expected = Coord3D(x=6.33, y=7.33, z=8.33)\n    result = center_of_mass(particles)\n    assert result == expected\n\ndef test_center_of_mass_negative_mass_raises_value_error():\n    \"\"\"Tests that a ValueError is raised if any particle has a non-positive mass (negative or zero).\"\"\"\n    particles_with_zero_mass = [\n        Particle(1, 2, 3, 0),\n        Particle(5, 6, 7, 8),\n        Particle(9, 10, 11, 12)\n    ]\n    with pytest.raises(ValueError, match=\"Mass of all particles must be greater than 0\"):\n        center_of_mass(particles_with_zero_mass)\n\n    particles_with_negative_mass = [\n        Particle(1, 2, 3, -4),\n        Particle(5, 6, 7, 8),\n        Particle(9, 10, 11, 12)\n    ]\n    with pytest.raises(ValueError, match=\"Mass of all particles must be greater than 0\"):\n        center_of_mass(particles_with_negative_mass)\n\ndef test_center_of_mass_empty_list_raises_value_error():\n    \"\"\"Tests that a ValueError is raised when an empty list of particles is provided.\"\"\"\n    particles = []\n    with pytest.raises(ValueError, match=\"No particles provided\"):\n        center_of_mass(particles)\n\ndef test_center_of_mass_single_particle():\n    \"\"\"Tests the center of mass calculation for a single particle (should return the particle's coordinates).\"\"\"\n    particles = [Particle(10, -5, 0, 5)]\n    expected = Coord3D(x=10.0, y=-5.0, z=0.0)\n    result = center_of_mass(particles)\n    assert result == expected\n\ndef test_center_of_mass_simple_integers():\n    \"\"\"Tests a simple case with integer coordinates and masses.\"\"\"\n    particles = [\n        Particle(0, 0, 0, 1),\n        Particle(10, 0, 0, 1)\n    ]\n    # Expected Xcm = (0*1 + 10*1) / (1 + 1) = 10 / 2 = 5.0\n    expected = Coord3D(x=5.0, y=0.0, z=0.0)\n    result = center_of_mass(particles)\n    assert result == expected\n\ndef test_center_of_mass_with_floating_point_results():\n    \"\"\"Tests a case where the calculation results in non-terminating decimals, checking rounding to two places.\"\"\"\n    particles = [\n        Particle(1, 1, 1, 3),\n        Particle(2, 2, 2, 3)\n    ]\n    # Expected Xcm = (1*3 + 2*3) / (3 + 3) = (3 + 6) / 6 = 9 / 6 = 1.5\n    expected = Coord3D(x=1.5, y=1.5, z=1.5)\n    result = center",
+          "raw_output": "```python\nimport pytest\nfrom source_module import Particle, Coord3D, center_of_mass\n\ndef test_center_of_mass_example_one():\n    \"\"\"Tests the center of mass calculation for the first example provided in the docstring.\"\"\"\n    particles = [\n        Particle(1.5, 4, 3.4, 4),\n        Particle(5, 6.8, 7, 8.1),\n        Particle(9.4, 10.1, 11.6, 12)\n    ]\n    expected = Coord3D(x=6.61, y=7.98, z=8.69)\n    result = center_of_mass(particles)\n    assert result == expected\n\ndef test_center_of_mass_example_two():\n    \"\"\"Tests the center of mass calculation for the second example provided in the docstring.\"\"\"\n    particles = [\n        Particle(1, 2, 3, 4),\n        Particle(5, 6, 7, 8),\n        Particle(9, 10, 11, 12)\n    ]\n    expected = Coord3D(x=6.33, y=7.33, z=8.33)\n    result = center_of_mass(particles)\n    assert result == expected\n\ndef test_center_of_mass_negative_mass_raises_value_error():\n    \"\"\"Tests that a ValueError is raised if any particle has a non-positive mass (negative or zero).\"\"\"\n    particles_with_zero_mass = [\n        Particle(1, 2, 3, 0),\n        Particle(5, 6, 7, 8),\n        Particle(9, 10, 11, 12)\n    ]\n    with pytest.raises(ValueError, match=\"Mass of all particles must be greater than 0\"):\n        center_of_mass(particles_with_zero_mass)\n\n    particles_with_negative_mass = [\n        Particle(1, 2, 3, -4),\n        Particle(5, 6, 7, 8),\n        Particle(9, 10, 11, 12)\n    ]\n    with pytest.raises(ValueError, match=\"Mass of all particles must be greater than 0\"):\n        center_of_mass(particles_with_negative_mass)\n\ndef test_center_of_mass_empty_list_raises_value_error():\n    \"\"\"Tests that a ValueError is raised when an empty list of particles is provided.\"\"\"\n    particles = []\n    with pytest.raises(ValueError, match=\"No particles provided\"):\n        center_of_mass(particles)\n\ndef test_center_of_mass_single_particle():\n    \"\"\"Tests the center of mass calculation for a single particle (should return the particle's coordinates).\"\"\"\n    particles = [Particle(10, -5, 0, 5)]\n    expected = Coord3D(x=10.0, y=-5.0, z=0.0)\n    result = center_of_mass(particles)\n    assert result == expected\n\ndef test_center_of_mass_simple_integers():\n    \"\"\"Tests a simple case with integer coordinates and masses.\"\"\"\n    particles = [\n        Particle(0, 0, 0, 1),\n        Particle(10, 0, 0, 1)\n    ]\n    # Expected Xcm = (0*1 + 10*1) / (1 + 1) = 10 / 2 = 5.0\n    expected = Coord3D(x=5.0, y=0.0, z=0.0)\n    result = center_of_mass(particles)\n    assert result == expected\n\ndef test_center_of_mass_with_floating_point_results():\n    \"\"\"Tests a case where the calculation results in non-terminating decimals, checking rounding to two places.\"\"\"\n    particles = [\n        Particle(1, 1, 1, 3),\n        Particle(2, 2, 2, 3)\n    ]\n    # Expected Xcm = (1*3 + 2*3) / (3 + 3) = (3 + 6) / 6 = 9 / 6 = 1.5\n    expected = Coord3D(x=1.5, y=1.5, z=1.5)\n    result = center",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 6,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_center_of_mass_example_one",
+              "test_center_of_mass_example_two",
+              "test_center_of_mass_negative_mass_raises_value_error",
+              "test_center_of_mass_empty_list_raises_value_error",
+              "test_center_of_mass_single_particle",
+              "test_center_of_mass_simple_integers"
+            ],
+            "failed_test_names": [
+              "test_center_of_mass_with_floating_point_results"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpdcsaywrm\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_center_of_mass_example_one PASSED                [ 14%]\ntest_generated.py::test_center_of_mass_example_two PASSED                [ 28%]\ntest_generated.py::test_center_of_mass_negative_mass_raises_value_error PASSED [ 42%]\ntest_generated.py::test_center_of_mass_empty_list_raises_value_error PASSED [ 57%]\ntest_generated.py::test_center_of_mass_single_particle PASSED            [ 71%]\ntest_generated.py::test_center_of_mass_simple_integers PASSED            [ 85%]\ntest_generated.py::test_center_of_mass_with_floating_point_results FAILED [100%]\n\n=================================== FA",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 83.33,
+            "killed": 20,
+            "survived": 4,
+            "timeout": 0,
+            "total_mutants": 24
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from collections import namedtuple\nimport pytest\nfrom source_module import *\n\ndef test_center_of_mass_example_one():\n    \"\"\"Tests the center of mass calculation for the first example provided in the docstring.\"\"\"\n    particles = [\n        Particle(1.5, 4, 3.4, 4),\n        Particle(5, 6.8, 7, 8.1),\n        Particle(9.4, 10.1, 11.6, 12)\n    ]\n    expected = Coord3D(x=6.61, y=7.98, z=8.69)\n    result = center_of_mass(particles)\n    assert result == expected\n\ndef test_center_of_mass_example_two():\n    \"\"\"Tests the center of mass calculation for the second example provided in the docstring.\"\"\"\n    particles = [\n        Particle(1, 2, 3, 4),\n        Particle(5, 6, 7, 8),\n        Particle(9, 10, 11, 12)\n    ]\n    expected = Coord3D(x=6.33, y=7.33, z=8.33)\n    result = center_of_mass(particles)\n    assert result == expected\n\ndef test_center_of_mass_negative_mass_raises_value_error():\n    \"\"\"Tests that a ValueError is raised if any particle has a non-positive mass (negative or zero).\"\"\"\n    particles_with_zero_mass = [\n        Particle(1, 2, 3, 0),\n        Particle(5, 6, 7, 8),\n        Particle(9, 10, 11, 12)\n    ]\n    with pytest.raises(ValueError, match=\"Mass of all particles must be greater than 0\"):\n        center_of_mass(particles_with_zero_mass)\n\n    particles_with_negative_mass = [\n        Particle(1, 2, 3, -4),\n        Particle(5, 6, 7, 8),\n        Particle(9, 10, 11, 12)\n    ]\n    with pytest.raises(ValueError, match=\"Mass of all particles must be greater than 0\"):\n        center_of_mass(particles_with_negative_mass)\n\ndef test_center_of_mass_empty_list_raises_value_error():\n    \"\"\"Tests that a ValueError is raised when an empty list of particles is provided.\"\"\"\n    particles = []\n    with pytest.raises(ValueError, match=\"No particles provided\"):\n        center_of_mass(particles)\n\ndef test_center_of_mass_single_particle():\n    \"\"\"Tests the center of mass calculation for a single particle (should return the particle's coordinates).\"\"\"\n    particles = [Particle(10, -5, 0, 5)]\n    expected = Coord3D(x=10.0, y=-5.0, z=0.0)\n    result = center_of_mass(particles)\n    assert result == expected\n\ndef test_center_of_mass_simple_integers():\n    \"\"\"Tests a simple case with integer coordinates and masses.\"\"\"\n    particles = [\n        Particle(0, 0, 0, 1),\n        Particle(10, 0, 0, 1)\n    ]\n    # Expected Xcm = (0*1 + 10*1) / (1 + 1) = 10 / 2 = 5.0\n    expected = Coord3D(x=5.0, y=0.0, z=0.0)\n    result = center_of_mass(particles)\n    assert result == expected\n\ndef test_center_of_mass_with_floating_point_results():\n    \"\"\"Tests a case where the calculation results in non-terminating decimals, checking rounding to two places.\"\"\"\n    particles = [\n        Particle(1, 1, 1, 3),\n        Particle(2, 2, 2, 3)\n    ]\n    # Expected Xcm = (1*3 + 2*3) / (3 + 3) = (3 + 6) / 6 = 9 / 6 = 1.5\n    expected = Coord3D(x=1.5, y=1.5, z=1.5)\n    result = center\n\n# --- New tests from Iteration 2 ---\nfrom collections import namedtuple\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import *\n\ndef test_center_of_mass_example_one_from_docs():\n    \"\"\"\n    Test case derived directly from the first doctest example in the source code.\n    Verifies calculation with floating-point inputs and rounding to two decimal places.\n    \"\"\"\n    # FIX: This test case is derived from the doctest example provided in the source code.\n    particles = [\n        Particle(1.5, 4, 3.4, 4),\n        Particle(5, 6.8, 7, 8.1),\n        Particle(9.4, 10.1, 11.6, 12)\n    ]\n    # Expected calculation check:\n    # Total Mass = 4 + 8.1 + 12 = 24.1\n    # Xcm numerator = (1.5*4) + (5*8.1) + (9.4*12) = 6.0 + 40.5 + 112.8 = 159.3\n    # Xcm = 159.3 / 24.1 = 6.6126... -> round(6.6126..., 2) = 6.61\n    # Ycm numerator = (4*4) + (6.8*8.1) + (10.1*12) = 16.0 + 55.08 + 121.2 = 192.28\n    # Ycm = 192.28 / 24.1 = 7.9834... -> round(7.9834..., 2) = 7.98\n    # Zcm numerator = (3.4*4) + (7*8.1) + (11.6*12) = 13.6 + 56.7 + 139.2 = 209.5\n    # Zcm = 209.5 / 24.1 = 8.6912... -> round(8.6912..., 2) = 8.69\n    expected = Coord3D(x=6.61, y=7.98, z=8.69)\n    assert center_of_mass(particles) == expected\n\ndef test_center_of_mass_example_two_from_docs():\n    \"\"\"\n    Test case derived directly from the second doctest example in the source code.\n    Verifies calculation with integer inputs and rounding.\n    \"\"\"\n    # FIX: This test case is derived from the second doctest example provided in the source code.\n    particles = [\n        Particle(1, 2, 3, 4),\n        Particle(5, 6, 7, 8),\n        Particle(9, 10, 11, 12)\n    ]\n    # Expected calculation check:\n    # Total Mass = 4 + 8 + 12 = 24\n    # Xcm numerator = (1*4) + (5*8) + (9*12) = 4 + 40 + 108 = 152\n    # Xcm = 152 / 24 = 6.3333... -> round(6.3333..., 2) = 6.33\n    # Ycm numerator = (2*4) + (6*8) + (10*12) = 8 + 48 + 120 = 176\n    # Ycm = 176 / 24 = 7.3333... -> round(7.3333..., 2) = 7.33\n    # Zcm numerator = (3*4) + (7*8) + (11*12) = 12 + 56 + 132 = 200\n    # Zcm = 200 / 24 = 8.3333... -> round(8.3333..., 2) = 8.33\n    expected = Coord3D(x=6.33, y=7.33, z=8.33)\n    assert center_of_mass(particles) == expected",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import center_of_mass, Particle, Coord3D\n\ndef test_center_of_mass_example_one_from_docs():\n    \"\"\"\n    Test case derived directly from the first doctest example in the source code.\n    Verifies calculation with floating-point inputs and rounding to two decimal places.\n    \"\"\"\n    # FIX: This test case is derived from the doctest example provided in the source code.\n    particles = [\n        Particle(1.5, 4, 3.4, 4),\n        Particle(5, 6.8, 7, 8.1),\n        Particle(9.4, 10.1, 11.6, 12)\n    ]\n    # Expected calculation check:\n    # Total Mass = 4 + 8.1 + 12 = 24.1\n    # Xcm numerator = (1.5*4) + (5*8.1) + (9.4*12) = 6.0 + 40.5 + 112.8 = 159.3\n    # Xcm = 159.3 / 24.1 = 6.6126... -> round(6.6126..., 2) = 6.61\n    # Ycm numerator = (4*4) + (6.8*8.1) + (10.1*12) = 16.0 + 55.08 + 121.2 = 192.28\n    # Ycm = 192.28 / 24.1 = 7.9834... -> round(7.9834..., 2) = 7.98\n    # Zcm numerator = (3.4*4) + (7*8.1) + (11.6*12) = 13.6 + 56.7 + 139.2 = 209.5\n    # Zcm = 209.5 / 24.1 = 8.6912... -> round(8.6912..., 2) = 8.69\n    expected = Coord3D(x=6.61, y=7.98, z=8.69)\n    assert center_of_mass(particles) == expected\n\ndef test_center_of_mass_example_two_from_docs():\n    \"\"\"\n    Test case derived directly from the second doctest example in the source code.\n    Verifies calculation with integer inputs and rounding.\n    \"\"\"\n    # FIX: This test case is derived from the second doctest example provided in the source code.\n    particles = [\n        Particle(1, 2, 3, 4),\n        Particle(5, 6, 7, 8),\n        Particle(9, 10, 11, 12)\n    ]\n    # Expected calculation check:\n    # Total Mass = 4 + 8 + 12 = 24\n    # Xcm numerator = (1*4) + (5*8) + (9*12) = 4 + 40 + 108 = 152\n    # Xcm = 152 / 24 = 6.3333... -> round(6.3333..., 2) = 6.33\n    # Ycm numerator = (2*4) + (6*8) + (10*12) = 8 + 48 + 120 = 176\n    # Ycm = 176 / 24 = 7.3333... -> round(7.3333..., 2) = 7.33\n    # Zcm numerator = (3*4) + (7*8) + (11*12) = 12 + 56 + 132 = 200\n    # Zcm = 200 / 24 = 8.3333... -> round(8.3333..., 2) = 8.33\n    expected = Coord3D(x=6.33, y=7.33, z=8.33)\n    assert center_of_mass(particles) == expected\n\ndef test_center_of_",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 8,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_center_of_mass_example_one",
+              "test_center_of_mass_example_two",
+              "test_center_of_mass_negative_mass_raises_value_error",
+              "test_center_of_mass_empty_list_raises_value_error",
+              "test_center_of_mass_single_particle",
+              "test_center_of_mass_simple_integers",
+              "test_center_of_mass_example_one_from_docs",
+              "test_center_of_mass_example_two_from_docs"
+            ],
+            "failed_test_names": [
+              "test_center_of_mass_with_floating_point_results"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpyk378clb\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_center_of_mass_example_one PASSED                [ 11%]\ntest_generated.py::test_center_of_mass_example_two PASSED                [ 22%]\ntest_generated.py::test_center_of_mass_negative_mass_raises_value_error PASSED [ 33%]\ntest_generated.py::test_center_of_mass_empty_list_raises_value_error PASSED [ 44%]\ntest_generated.py::test_center_of_mass_single_particle PASSED            [ 55%]\ntest_generated.py::test_center_of_mass_simple_integers PASSED            [ 66%]\ntest_generated.py::test_center_of_mass_with_floating_point_results FAILED [ 77%]\ntest_generated.py::test_center_of_mass_",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 83.33,
+            "killed": 20,
+            "survived": 4,
+            "timeout": 0,
+            "total_mutants": 24
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 85.71,
+          "cur_tests_generated": 7,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 85.71,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 85.71,
+          "cur_tests_generated": 9,
+          "cur_tests_passed": 8,
+          "cur_pass_rate": 88.89,
+          "fixed_tests": 2,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from collections import namedtuple\nimport pytest\nfrom source_module import *\n\ndef test_center_of_mass_example_one():\n    \"\"\"Tests the center of mass calculation based on the first doctest example.\"\"\"\n    particles = [\n        Particle(1.5, 4, 3.4, 4),\n        Particle(5, 6.8, 7, 8.1),\n        Particle(9.4, 10.1, 11.6, 12)\n    ]\n    expected = Coord3D(x=6.61, y=7.98, z=8.69)\n    result = center_of_mass(particles)\n    assert result == expected\n\ndef test_center_of_mass_example_two():\n    \"\"\"Tests the center of mass calculation based on the second doctest example.\"\"\"\n    particles = [\n        Particle(1, 2, 3, 4),\n        Particle(5, 6, 7, 8),\n        Particle(9, 10, 11, 12)\n    ]\n    expected = Coord3D(x=6.33, y=7.33, z=8.33)\n    result = center_of_mass(particles)\n    assert result == expected\n\ndef test_center_of_mass_with_negative_mass():\n    \"\"\"Tests that a ValueError is raised if any particle has a non-positive mass.\"\"\"\n    particles = [\n        Particle(1, 2, 3, -4),\n        Particle(5, 6, 7, 8),\n        Particle(9, 10, 11, 12)\n    ]\n    with pytest.raises(ValueError, match=\"Mass of all particles must be greater than 0\"):\n        center_of_mass(particles)\n\ndef test_center_of_mass_with_zero_mass():\n    \"\"\"Tests that a ValueError is raised if any particle has zero mass.\"\"\"\n    particles = [\n        Particle(1, 2, 3, 0),\n        Particle(5, 6, 7, 8),\n        Particle(9, 10, 11, 12)\n    ]\n    with pytest.raises(ValueError, match=\"Mass of all particles must be greater than 0\"):\n        center_of_mass(particles)\n\ndef test_center_of_mass_empty_list():\n    \"\"\"Tests that a ValueError is raised when an empty list of particles is provided.\"\"\"\n    particles = []\n    with pytest.raises(ValueError, match=\"No particles provided\"):\n        center_of_mass(particles)\n\ndef test_center_of_mass_single_particle():\n    \"\"\"Tests the center of mass calculation for a single particle (should return the particle's coordinates).\"\"\"\n    particles = [Particle(10, -5, 0, 5)]\n    expected = Coord3D(x=10.0, y=-5.0, z=0.0)\n    result = center_of_mass(particles)\n    assert result == expected\n\ndef test_center_of_mass_simple_integers():\n    \"\"\"Tests a simple case with integer coordinates and masses.\"\"\"\n    particles = [\n        Particle(1, 1, 1, 1),\n        Particle(3, 3, 3, 1)\n    ]\n    # Expected Xcm = (1*1 + 3*1) / (1 + 1) = 4 / 2 = 2.0\n    # Expected Ycm = (1*1 + 3*1) / (1 + 1) = 4 / 2 = 2.0\n    # Expected Zcm = (1*1 + 3*1) / (1 + 1) = 4 / 2 = 2.0\n    expected = Coord3D(x=2.0, y=2.0, z=2.0)\n    result = center_of_mass(particles)\n    assert result == expected\n\ndef test_center_of_mass_floating_point_result():\n    \"\"\"Tests a case where the result requires rounding to two decimal places.\"\"\"\n    particles = [\n        Particle(1.0, 1.0, 1.0, 3),\n        Particle(10.0, 10.0, 10.0, 1)\n    ]\n    # Expected Xcm = (1*3 + 1",
+          "raw_output": "```python\nimport pytest\nfrom source_module import center_of_mass, Particle, Coord3D\n\ndef test_center_of_mass_example_one():\n    \"\"\"Tests the center of mass calculation based on the first doctest example.\"\"\"\n    particles = [\n        Particle(1.5, 4, 3.4, 4),\n        Particle(5, 6.8, 7, 8.1),\n        Particle(9.4, 10.1, 11.6, 12)\n    ]\n    expected = Coord3D(x=6.61, y=7.98, z=8.69)\n    result = center_of_mass(particles)\n    assert result == expected\n\ndef test_center_of_mass_example_two():\n    \"\"\"Tests the center of mass calculation based on the second doctest example.\"\"\"\n    particles = [\n        Particle(1, 2, 3, 4),\n        Particle(5, 6, 7, 8),\n        Particle(9, 10, 11, 12)\n    ]\n    expected = Coord3D(x=6.33, y=7.33, z=8.33)\n    result = center_of_mass(particles)\n    assert result == expected\n\ndef test_center_of_mass_with_negative_mass():\n    \"\"\"Tests that a ValueError is raised if any particle has a non-positive mass.\"\"\"\n    particles = [\n        Particle(1, 2, 3, -4),\n        Particle(5, 6, 7, 8),\n        Particle(9, 10, 11, 12)\n    ]\n    with pytest.raises(ValueError, match=\"Mass of all particles must be greater than 0\"):\n        center_of_mass(particles)\n\ndef test_center_of_mass_with_zero_mass():\n    \"\"\"Tests that a ValueError is raised if any particle has zero mass.\"\"\"\n    particles = [\n        Particle(1, 2, 3, 0),\n        Particle(5, 6, 7, 8),\n        Particle(9, 10, 11, 12)\n    ]\n    with pytest.raises(ValueError, match=\"Mass of all particles must be greater than 0\"):\n        center_of_mass(particles)\n\ndef test_center_of_mass_empty_list():\n    \"\"\"Tests that a ValueError is raised when an empty list of particles is provided.\"\"\"\n    particles = []\n    with pytest.raises(ValueError, match=\"No particles provided\"):\n        center_of_mass(particles)\n\ndef test_center_of_mass_single_particle():\n    \"\"\"Tests the center of mass calculation for a single particle (should return the particle's coordinates).\"\"\"\n    particles = [Particle(10, -5, 0, 5)]\n    expected = Coord3D(x=10.0, y=-5.0, z=0.0)\n    result = center_of_mass(particles)\n    assert result == expected\n\ndef test_center_of_mass_simple_integers():\n    \"\"\"Tests a simple case with integer coordinates and masses.\"\"\"\n    particles = [\n        Particle(1, 1, 1, 1),\n        Particle(3, 3, 3, 1)\n    ]\n    # Expected Xcm = (1*1 + 3*1) / (1 + 1) = 4 / 2 = 2.0\n    # Expected Ycm = (1*1 + 3*1) / (1 + 1) = 4 / 2 = 2.0\n    # Expected Zcm = (1*1 + 3*1) / (1 + 1) = 4 / 2 = 2.0\n    expected = Coord3D(x=2.0, y=2.0, z=2.0)\n    result = center_of_mass(particles)\n    assert result == expected\n\ndef test_center_of_mass_floating_point_result():\n    \"\"\"Tests a case where the result requires rounding to two decimal places.\"\"\"\n    particles = [\n        Particle(1.0, 1.0, 1.0, 3),\n        Particle(10.0, 10.0, 10.0, 1)\n    ]\n    # Expected Xcm = (1*3 + 1",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 8,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_center_of_mass_example_one",
+              "test_center_of_mass_example_two",
+              "test_center_of_mass_with_negative_mass",
+              "test_center_of_mass_with_zero_mass",
+              "test_center_of_mass_empty_list",
+              "test_center_of_mass_single_particle",
+              "test_center_of_mass_simple_integers",
+              "test_center_of_mass_floating_point_result"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpw6zamqnr\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_center_of_mass_example_one PASSED                [ 12%]\ntest_generated.py::test_center_of_mass_example_two PASSED                [ 25%]\ntest_generated.py::test_center_of_mass_with_negative_mass PASSED         [ 37%]\ntest_generated.py::test_center_of_mass_with_zero_mass PASSED             [ 50%]\ntest_generated.py::test_center_of_mass_empty_list PASSED                 [ 62%]\ntest_generated.py::test_center_of_mass_single_particle PASSED            [ 75%]\ntest_generated.py::test_center_of_mass_simple_integers PASSED            [ 87%]\ntest_generated.py::test_center_of_mass_floating_p",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 83.33,
+            "killed": 20,
+            "survived": 4,
+            "timeout": 0,
+            "total_mutants": 24
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_early_stop_pad",
+          "generated_tests": "from collections import namedtuple\nimport pytest\nfrom source_module import *\n\ndef test_center_of_mass_example_one():\n    \"\"\"Tests the center of mass calculation based on the first doctest example.\"\"\"\n    particles = [\n        Particle(1.5, 4, 3.4, 4),\n        Particle(5, 6.8, 7, 8.1),\n        Particle(9.4, 10.1, 11.6, 12)\n    ]\n    expected = Coord3D(x=6.61, y=7.98, z=8.69)\n    result = center_of_mass(particles)\n    assert result == expected\n\ndef test_center_of_mass_example_two():\n    \"\"\"Tests the center of mass calculation based on the second doctest example.\"\"\"\n    particles = [\n        Particle(1, 2, 3, 4),\n        Particle(5, 6, 7, 8),\n        Particle(9, 10, 11, 12)\n    ]\n    expected = Coord3D(x=6.33, y=7.33, z=8.33)\n    result = center_of_mass(particles)\n    assert result == expected\n\ndef test_center_of_mass_with_negative_mass():\n    \"\"\"Tests that a ValueError is raised if any particle has a non-positive mass.\"\"\"\n    particles = [\n        Particle(1, 2, 3, -4),\n        Particle(5, 6, 7, 8),\n        Particle(9, 10, 11, 12)\n    ]\n    with pytest.raises(ValueError, match=\"Mass of all particles must be greater than 0\"):\n        center_of_mass(particles)\n\ndef test_center_of_mass_with_zero_mass():\n    \"\"\"Tests that a ValueError is raised if any particle has zero mass.\"\"\"\n    particles = [\n        Particle(1, 2, 3, 0),\n        Particle(5, 6, 7, 8),\n        Particle(9, 10, 11, 12)\n    ]\n    with pytest.raises(ValueError, match=\"Mass of all particles must be greater than 0\"):\n        center_of_mass(particles)\n\ndef test_center_of_mass_empty_list():\n    \"\"\"Tests that a ValueError is raised when an empty list of particles is provided.\"\"\"\n    particles = []\n    with pytest.raises(ValueError, match=\"No particles provided\"):\n        center_of_mass(particles)\n\ndef test_center_of_mass_single_particle():\n    \"\"\"Tests the center of mass calculation for a single particle (should return the particle's coordinates).\"\"\"\n    particles = [Particle(10, -5, 0, 5)]\n    expected = Coord3D(x=10.0, y=-5.0, z=0.0)\n    result = center_of_mass(particles)\n    assert result == expected\n\ndef test_center_of_mass_simple_integers():\n    \"\"\"Tests a simple case with integer coordinates and masses.\"\"\"\n    particles = [\n        Particle(1, 1, 1, 1),\n        Particle(3, 3, 3, 1)\n    ]\n    # Expected Xcm = (1*1 + 3*1) / (1 + 1) = 4 / 2 = 2.0\n    # Expected Ycm = (1*1 + 3*1) / (1 + 1) = 4 / 2 = 2.0\n    # Expected Zcm = (1*1 + 3*1) / (1 + 1) = 4 / 2 = 2.0\n    expected = Coord3D(x=2.0, y=2.0, z=2.0)\n    result = center_of_mass(particles)\n    assert result == expected\n\ndef test_center_of_mass_floating_point_result():\n    \"\"\"Tests a case where the result requires rounding to two decimal places.\"\"\"\n    particles = [\n        Particle(1.0, 1.0, 1.0, 3),\n        Particle(10.0, 10.0, 10.0, 1)\n    ]\n    # Expected Xcm = (1*3 + 1",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 8,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_center_of_mass_example_one",
+              "test_center_of_mass_example_two",
+              "test_center_of_mass_with_negative_mass",
+              "test_center_of_mass_with_zero_mass",
+              "test_center_of_mass_empty_list",
+              "test_center_of_mass_single_particle",
+              "test_center_of_mass_simple_integers",
+              "test_center_of_mass_floating_point_result"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpw6zamqnr\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_center_of_mass_example_one PASSED                [ 12%]\ntest_generated.py::test_center_of_mass_example_two PASSED                [ 25%]\ntest_generated.py::test_center_of_mass_with_negative_mass PASSED         [ 37%]\ntest_generated.py::test_center_of_mass_with_zero_mass PASSED             [ 50%]\ntest_generated.py::test_center_of_mass_empty_list PASSED                 [ 62%]\ntest_generated.py::test_center_of_mass_single_particle PASSED            [ 75%]\ntest_generated.py::test_center_of_mass_simple_integers PASSED            [ 87%]\ntest_generated.py::test_center_of_mass_floating_p",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 83.33,
+            "killed": 20,
+            "survived": 4,
+            "timeout": 0,
+            "total_mutants": 24
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 8,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 8,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

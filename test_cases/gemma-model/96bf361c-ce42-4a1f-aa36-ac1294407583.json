@@ -1,0 +1,311 @@
+{
+  "code_id": "96bf361c-ce42-4a1f-aa36-ac1294407583",
+  "source_code": "# Following program is the python implementation of\n# Rabin Karp Algorithm\n\nclass RollingHash:\n    def __init__(self, text, size_word):\n        self.text = text\n        self.hash = 0\n        self.size_word = size_word\n\n        for i in range(0, size_word):\n            #ord maps the character to a number\n            #subtract out the ASCII value of \"a\" to start the indexing at zero\n            self.hash += (ord(self.text[i]) - ord(\"a\")+1)*(26**(size_word - i -1))\n\n        #start index of current window\n        self.window_start = 0\n        #end of index window\n        self.window_end = size_word\n\n    def move_window(self):\n        if self.window_end <= len(self.text) - 1:\n            #remove left letter from hash value\n            self.hash -= (ord(self.text[self.window_start]) - ord(\"a\")+1)*26**(self.size_word-1)\n            self.hash *= 26\n            self.hash += ord(self.text[self.window_end])- ord(\"a\")+1\n            self.window_start += 1\n            self.window_end += 1\n\n    def window_text(self):\n        return self.text[self.window_start:self.window_end]\n\ndef rabin_karp(word, text):\n    if word == \"\" or text == \"\":\n        return None\n    if len(word) > len(text):\n        return None\n\n    rolling_hash = RollingHash(text, len(word))\n    word_hash = RollingHash(word, len(word))\n    #word_hash.move_window()\n\n    for i in range(len(text) - len(word) + 1):\n        if rolling_hash.hash == word_hash.hash:\n            if rolling_hash.window_text() == word:\n                return i\n        rolling_hash.move_window()\n    return None",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import RollingHash, rabin_karp\n\nclass TestRollingHash:\n    \"\"\"Tests for the RollingHash class.\"\"\"\n\n    def test_rolling_hash_initialization(self):\n        \"\"\"Tests the __init__ method of RollingHash with a simple text and word size.\"\"\"\n        text = \"abcde\"\n        size_word = 3\n        rh = RollingHash(text, size_word)\n\n        # Manually calculate expected hash for \"abc\" (a=1, b=2, c=3) with size_word=3\n        # Hash = (ord('a')-ord('a')+1) * 26^2 + (ord('b')-ord('a')+1) * 26^1 + (ord('c')-ord('a')+1) * 26^0\n        # Hash = 1 * 676 + 2 * 26 + 3 * 1 = 676 + 52 + 3 = 731\n        assert rh.hash == 731\n        assert rh.size_word == 3\n        assert rh.window_start == 0\n        assert rh.window_end == 3\n\n    def test_rolling_hash_initialization_full_window(self):\n        \"\"\"Tests initialization when text length equals word size.\"\"\"\n        text = \"abc\"\n        size_word = 3\n        rh = RollingHash(text, size_word)\n        # Hash for \"abc\" should be 731 (calculated above)\n        assert rh.hash == 731\n        assert rh.window_start == 0\n        assert rh.window_end == 3\n\n    def test_move_window_basic(self):\n        \"\"\"Tests the move_window method for a standard shift.\"\"\"\n        text = \"abcde\"\n        size_word = 3\n        rh = RollingHash(text, size_word)\n        # Initial state: window_start=0, window_end=3, hash=731 (for \"abc\")\n\n        rh.move_window()\n        # New window should be \"bcd\" (start=1, end=4)\n        # Expected hash for \"bcd\": (2*26^2) + (3*26^1) + (4*26^0) = 1568 + 78 + 4 = 1650\n        assert rh.window_start == 1\n        assert rh.window_end == 4\n        assert rh.hash == 1650\n\n    def test_move_window_boundary_condition(self):\n        \"\"\"Tests move_window when the window reaches the end of the text.\"\"\"\n        text = \"abcde\"\n        size_word = 3\n        rh = RollingHash(text, size_word)\n        # Initial state: window_start=0, window_end=3, hash=731 (for \"abc\")\n\n        rh.move_window()  # Window moves to \"bcd\" (start=1, end=4)\n        assert rh.window_start == 1\n        assert rh.window_end == 4\n        assert rh.hash == 1650\n\n        rh.move_window()  # Window moves to \"cde\" (start=2, end=5)\n        # Text length is 5. window_end=5. len(text)-1 = 4. Condition: 5 <= 4 is False.\n        # The move_window logic checks: if self.window_end <= len(self.text) - 1:\n        # For \"cde\", window_end=5. len(text)=5. 5 <= 4 is False. Move should not happen.\n        assert rh.window_start == 2\n        assert rh.window_end == 5\n        # Hash for \"cde\": (3*26^2) + (4*26^1) + (5*26^0) = 2028 + 104 + 5 = 2137\n        assert rh.hash == 2137\n\n    def test_window_text(self):\n        \"\"\"Tests the window_text method returns the correct slice of text.\"\"\"\n        text = \"abcdefg\"\n        size_word = 4\n        rh = RollingHash(text, size_word)\n        # Initial state: window_start=0, window_end=4",
+          "raw_output": "```python\nimport pytest\nfrom source_module import RollingHash, rabin_karp\n\nclass TestRollingHash:\n    \"\"\"Tests for the RollingHash class.\"\"\"\n\n    def test_rolling_hash_initialization(self):\n        \"\"\"Tests the __init__ method of RollingHash with a simple text and word size.\"\"\"\n        text = \"abcde\"\n        size_word = 3\n        rh = RollingHash(text, size_word)\n\n        # Manually calculate expected hash for \"abc\" (a=1, b=2, c=3) with size_word=3\n        # Hash = (ord('a')-ord('a')+1) * 26^2 + (ord('b')-ord('a')+1) * 26^1 + (ord('c')-ord('a')+1) * 26^0\n        # Hash = 1 * 676 + 2 * 26 + 3 * 1 = 676 + 52 + 3 = 731\n        assert rh.hash == 731\n        assert rh.size_word == 3\n        assert rh.window_start == 0\n        assert rh.window_end == 3\n\n    def test_rolling_hash_initialization_full_window(self):\n        \"\"\"Tests initialization when text length equals word size.\"\"\"\n        text = \"abc\"\n        size_word = 3\n        rh = RollingHash(text, size_word)\n        # Hash for \"abc\" should be 731 (calculated above)\n        assert rh.hash == 731\n        assert rh.window_start == 0\n        assert rh.window_end == 3\n\n    def test_move_window_basic(self):\n        \"\"\"Tests the move_window method for a standard shift.\"\"\"\n        text = \"abcde\"\n        size_word = 3\n        rh = RollingHash(text, size_word)\n        # Initial state: window_start=0, window_end=3, hash=731 (for \"abc\")\n\n        rh.move_window()\n        # New window should be \"bcd\" (start=1, end=4)\n        # Expected hash for \"bcd\": (2*26^2) + (3*26^1) + (4*26^0) = 1568 + 78 + 4 = 1650\n        assert rh.window_start == 1\n        assert rh.window_end == 4\n        assert rh.hash == 1650\n\n    def test_move_window_boundary_condition(self):\n        \"\"\"Tests move_window when the window reaches the end of the text.\"\"\"\n        text = \"abcde\"\n        size_word = 3\n        rh = RollingHash(text, size_word)\n        # Initial state: window_start=0, window_end=3, hash=731 (for \"abc\")\n\n        rh.move_window()  # Window moves to \"bcd\" (start=1, end=4)\n        assert rh.window_start == 1\n        assert rh.window_end == 4\n        assert rh.hash == 1650\n\n        rh.move_window()  # Window moves to \"cde\" (start=2, end=5)\n        # Text length is 5. window_end=5. len(text)-1 = 4. Condition: 5 <= 4 is False.\n        # The move_window logic checks: if self.window_end <= len(self.text) - 1:\n        # For \"cde\", window_end=5. len(text)=5. 5 <= 4 is False. Move should not happen.\n        assert rh.window_start == 2\n        assert rh.window_end == 5\n        # Hash for \"cde\": (3*26^2) + (4*26^1) + (5*26^0) = 2028 + 104 + 5 = 2137\n        assert rh.hash == 2137\n\n    def test_window_text(self):\n        \"\"\"Tests the window_text method returns the correct slice of text.\"\"\"\n        text = \"abcdefg\"\n        size_word = 4\n        rh = RollingHash(text, size_word)\n        # Initial state: window_start=0, window_end=4\n        assert rh.window_text() ==",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 3,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "TestRollingHash::test_rolling_hash_initialization",
+              "TestRollingHash::test_rolling_hash_initialization_full_window",
+              "TestRollingHash::test_window_text"
+            ],
+            "failed_test_names": [
+              "TestRollingHash::test_move_window_basic",
+              "TestRollingHash::test_move_window_boundary_condition"
+            ],
+            "line_coverage": 58.06,
+            "branch_coverage": 21.43,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp897k_8a_\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::TestRollingHash::test_rolling_hash_initialization PASSED [ 20%]\ntest_generated.py::TestRollingHash::test_rolling_hash_initialization_full_window PASSED [ 40%]\ntest_generated.py::TestRollingHash::test_move_window_basic FAILED        [ 60%]\ntest_generated.py::TestRollingHash::test_move_window_boundary_condition FAILED [ 80%]\ntest_generated.py::TestRollingHash::test_window_text PASSED              [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmp897k_8a_/test_generated.py:43: assert 1434 == 1650\n/tmp/tmp897k_8a_/test_generated.py:55: asser",
+            "assertion_errors": "",
+            "missing_lines": [
+              30,
+              33,
+              34,
+              35,
+              36,
+              38,
+              39,
+              42,
+              43,
+              44,
+              45,
+              46,
+              47
+            ],
+            "missing_branches": [
+              "21->-20",
+              "33->34",
+              "33->35",
+              "35->36",
+              "35->38",
+              "42->43",
+              "42->47",
+              "43->44",
+              "43->46",
+              "44->45",
+              "44->46"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import RollingHash, rabin_karp\n\nclass TestRollingHash:\n    \"\"\"Tests for the RollingHash class.\"\"\"\n\n    def test_rolling_hash_initialization(self):\n        \"\"\"Tests the __init__ method of RollingHash with a simple text and word size.\"\"\"\n        text = \"abcde\"\n        size_word = 3\n        rh = RollingHash(text, size_word)\n\n        # Manually calculate expected hash for \"abc\" (a=1, b=2, c=3) with size_word=3\n        # Hash = (ord('a')-ord('a')+1) * 26^2 + (ord('b')-ord('a')+1) * 26^1 + (ord('c')-ord('a')+1) * 26^0\n        # Hash = 1 * 676 + 2 * 26 + 3 * 1 = 676 + 52 + 3 = 731\n        assert rh.hash == 731\n        assert rh.size_word == 3\n        assert rh.window_start == 0\n        assert rh.window_end == 3\n\n    def test_rolling_hash_initialization_full_window(self):\n        \"\"\"Tests initialization when text length equals word size.\"\"\"\n        text = \"abc\"\n        size_word = 3\n        rh = RollingHash(text, size_word)\n        # Hash for \"abc\" should be 731 (calculated above)\n        assert rh.hash == 731\n        assert rh.window_start == 0\n        assert rh.window_end == 3\n\n    def test_move_window_basic(self):\n        \"\"\"Tests the move_window method for a standard shift.\"\"\"\n        text = \"abcde\"\n        size_word = 3\n        rh = RollingHash(text, size_word)\n        # Initial state: window_start=0, window_end=3, hash=731 (for \"abc\")\n\n        rh.move_window()\n        # New window should be \"bcd\" (start=1, end=4)\n        # Expected hash for \"bcd\": (2*26^2) + (3*26^1) + (4*26^0) = 1568 + 78 + 4 = 1650\n        assert rh.window_start == 1\n        assert rh.window_end == 4\n        assert rh.hash == 1650\n\n    def test_move_window_boundary_condition(self):\n        \"\"\"Tests move_window when the window reaches the end of the text.\"\"\"\n        text = \"abcde\"\n        size_word = 3\n        rh = RollingHash(text, size_word)\n        # Initial state: window_start=0, window_end=3, hash=731 (for \"abc\")\n\n        rh.move_window()  # Window moves to \"bcd\" (start=1, end=4)\n        assert rh.window_start == 1\n        assert rh.window_end == 4\n        assert rh.hash == 1650\n\n        rh.move_window()  # Window moves to \"cde\" (start=2, end=5)\n        # Text length is 5. window_end=5. len(text)-1 = 4. Condition: 5 <= 4 is False.\n        # The move_window logic checks: if self.window_end <= len(self.text) - 1:\n        # For \"cde\", window_end=5. len(text)=5. 5 <= 4 is False. Move should not happen.\n        assert rh.window_start == 2\n        assert rh.window_end == 5\n        # Hash for \"cde\": (3*26^2) + (4*26^1) + (5*26^0) = 2028 + 104 + 5 = 2137\n        assert rh.hash == 2137\n\n    def test_window_text(self):\n        \"\"\"Tests the window_text method returns the correct slice of text.\"\"\"\n        text = \"abcdefg\"\n        size_word = 4\n        rh = RollingHash(text, size_word)\n        # Initial state: window_start=0, window_end=4\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import RollingHash, rabin_karp\n\nclass TestRollingHash:\n    \"\"\"Tests for the RollingHash class.\"\"\"\n\n    def test_rolling_hash_initialization(self):\n        \"\"\"Tests the initialization of RollingHash with a standard text and word size.\"\"\"\n        text = \"abcde\"\n        size_word = 3\n        rh = RollingHash(text, size_word)\n        # Expected hash calculation for \"abc\" (a=1, b=2, c=3) with size_word=3:\n        # (1 * 26^2) + (2 * 26^1) + (3 * 26^0) = 676 + 52 + 3 = 731\n        assert rh.hash == 731\n        assert rh.window_start == 0\n        assert rh.window_end == 3\n\n    def test_rolling_hash_initialization_full_window(self):\n        \"\"\"Tests initialization when the text length equals the word size.\"\"\"\n        text = \"abc\"\n        size_word = 3\n        rh = RollingHash(text, size_word)\n        # Expected hash calculation for \"abc\": (1 * 26^2) + (2 * 26^1) + (3 * 26^0) = 731\n        assert rh.hash == 731\n        assert rh.window_start == 0\n        assert rh.window_end == 3\n\n    def test_move_window_basic(self):\n        \"\"\"Tests the basic functionality of move_window when the window can slide.\"\"\"\n        text = \"abcdefg\"\n        size_word = 3\n        rh = RollingHash(text, size_word)\n        # Initial state: window_start=0, window_end=3. Hash for \"abc\" = 731\n        \n        rh.move_window()\n        # Expected state: window_start=1, window_end=4. Window is \"bcd\"\n        # Calculation check:\n        # Remove 'a': (1 * 26^2) = 676. hash = 731 - 676 = 55\n        # hash *= 26: 55 * 26 = 1430\n        # Add 'd' (d=4): 1430 + 4 = 1434\n        assert rh.hash == 1434\n        assert rh.window_start == 1\n        assert rh.window_end == 4\n        assert rh.window_text() == \"bcd\"\n\n    def test_move_window_boundary_condition(self):\n        \"\"\"Tests move_window when the window reaches the end of the text (boundary condition).\"\"\"\n        text = \"abcde\"\n        size_word = 3\n        rh = RollingHash(text, size_word)\n        # Initial state: window_start=0, window_end=3. Hash for \"abc\" = 731\n\n        # First move (should succeed)\n        rh.move_window() # State: start=1, end=4. Window \"bcd\". Hash 1434.\n\n        # Second move (should succeed)\n        rh.move_window() # State: start=2, end=5. Window \"cde\".\n        # Calculation check for move 2:\n        # Remove 'b' (b=2): (2 * 26^2) = 1352. hash = 1434 - 1352 = 82\n        # hash *= 26: 82 * 26 = 2132\n        # Add 'e' (e=5): 2132 + 5 = 2137\n        assert rh.hash == 2137\n        assert rh.window_start == 2\n        assert rh.window_end == 5\n        assert rh.window_text() == \"cde\"\n\n        # Third move (should fail because window_end (5) is not <= len(text) - 1 (4))\n        # The condition is: if self.window_end <= len(self.text) - 1:\n        # Current state: window_end=5, len(text)=5. 5 <= 4 is False. Move should not happen.\n        initial_hash = rh.hash\n        rh.move_window",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import RollingHash, rabin_karp\n\nclass TestRollingHash:\n    \"\"\"Tests for the RollingHash class.\"\"\"\n\n    def test_rolling_hash_initialization(self):\n        \"\"\"Tests the initialization of RollingHash with a standard text and word size.\"\"\"\n        text = \"abcde\"\n        size_word = 3\n        rh = RollingHash(text, size_word)\n        # Expected hash calculation for \"abc\" (a=1, b=2, c=3) with size_word=3:\n        # (1 * 26^2) + (2 * 26^1) + (3 * 26^0) = 676 + 52 + 3 = 731\n        assert rh.hash == 731\n        assert rh.window_start == 0\n        assert rh.window_end == 3\n\n    def test_rolling_hash_initialization_full_window(self):\n        \"\"\"Tests initialization when the text length equals the word size.\"\"\"\n        text = \"abc\"\n        size_word = 3\n        rh = RollingHash(text, size_word)\n        # Expected hash calculation for \"abc\": (1 * 26^2) + (2 * 26^1) + (3 * 26^0) = 731\n        assert rh.hash == 731\n        assert rh.window_start == 0\n        assert rh.window_end == 3\n\n    def test_move_window_basic(self):\n        \"\"\"Tests the basic functionality of move_window when the window can slide.\"\"\"\n        text = \"abcdefg\"\n        size_word = 3\n        rh = RollingHash(text, size_word)\n        # Initial state: window_start=0, window_end=3. Hash for \"abc\" = 731\n        \n        rh.move_window()\n        # Expected state: window_start=1, window_end=4. Window is \"bcd\"\n        # Calculation check:\n        # Remove 'a': (1 * 26^2) = 676. hash = 731 - 676 = 55\n        # hash *= 26: 55 * 26 = 1430\n        # Add 'd' (d=4): 1430 + 4 = 1434\n        assert rh.hash == 1434\n        assert rh.window_start == 1\n        assert rh.window_end == 4\n        assert rh.window_text() == \"bcd\"\n\n    def test_move_window_boundary_condition(self):\n        \"\"\"Tests move_window when the window reaches the end of the text (boundary condition).\"\"\"\n        text = \"abcde\"\n        size_word = 3\n        rh = RollingHash(text, size_word)\n        # Initial state: window_start=0, window_end=3. Hash for \"abc\" = 731\n\n        # First move (should succeed)\n        rh.move_window() # State: start=1, end=4. Window \"bcd\". Hash 1434.\n\n        # Second move (should succeed)\n        rh.move_window() # State: start=2, end=5. Window \"cde\".\n        # Calculation check for move 2:\n        # Remove 'b' (b=2): (2 * 26^2) = 1352. hash = 1434 - 1352 = 82\n        # hash *= 26: 82 * 26 = 2132\n        # Add 'e' (e=5): 2132 + 5 = 2137\n        assert rh.hash == 2137\n        assert rh.window_start == 2\n        assert rh.window_end == 5\n        assert rh.window_text() == \"cde\"\n\n        # Third move (should fail because window_end (5) is not <= len(text) - 1 (4))\n        # The condition is: if self.window_end <= len(self.text) - 1:\n        # Current state: window_end=5, len(text)=5. 5 <= 4 is False. Move should not happen.\n        initial_hash = rh.hash\n        rh.move_window",
+          "metrics": {
+            "tests_run": 4,
+            "tests_passed": 4,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "TestRollingHash::test_rolling_hash_initialization",
+              "TestRollingHash::test_rolling_hash_initialization_full_window",
+              "TestRollingHash::test_move_window_basic",
+              "TestRollingHash::test_move_window_boundary_condition"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 61.29,
+            "branch_coverage": 21.43,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpeu59ckyi\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 4 items\n\ntest_generated.py::TestRollingHash::test_rolling_hash_initialization PASSED [ 25%]\ntest_generated.py::TestRollingHash::test_rolling_hash_initialization_full_window PASSED [ 50%]\ntest_generated.py::TestRollingHash::test_move_window_basic PASSED        [ 75%]\ntest_generated.py::TestRollingHash::test_move_window_boundary_condition PASSED [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n============================== 4 passed in 0.07s ========",
+            "assertion_errors": "",
+            "missing_lines": [
+              33,
+              34,
+              35,
+              36,
+              38,
+              39,
+              42,
+              43,
+              44,
+              45,
+              46,
+              47
+            ],
+            "missing_branches": [
+              "21->-20",
+              "33->34",
+              "33->35",
+              "35->36",
+              "35->38",
+              "42->43",
+              "42->47",
+              "43->44",
+              "43->46",
+              "44->45",
+              "44->46"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 77.42,
+            "killed": 48,
+            "survived": 14,
+            "timeout": 0,
+            "total_mutants": 62
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 3,
+          "it1_pass_rate": 60.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 3,
+          "cur_pass_rate": 60.0,
+          "fixed_tests": 0,
+          "cov_it1": 58.06,
+          "cov_current": 58.06,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 3,
+          "it1_pass_rate": 60.0,
+          "cur_tests_generated": 4,
+          "cur_tests_passed": 4,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 1,
+          "cov_it1": 58.06,
+          "cov_current": 61.29,
+          "cov_improvement": 3.23
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import RollingHash, rabin_karp\n\nclass TestRollingHash:\n    \"\"\"Tests for the RollingHash class.\"\"\"\n\n    def test_rolling_hash_initialization_basic(self):\n        \"\"\"Tests the __init__ method with a simple text and word size.\"\"\"\n        text = \"abcde\"\n        size_word = 3\n        rh = RollingHash(text, size_word)\n        \n        # Manual calculation check for 'abc' (a=1, b=2, c=3)\n        # Hash = (1 * 26^2) + (2 * 26^1) + (3 * 26^0)\n        # Hash = 676 + 52 + 3 = 731\n        assert rh.hash == 731\n        assert rh.window_start == 0\n        assert rh.window_end == size_word\n\n    def test_rolling_hash_initialization_full_window(self):\n        \"\"\"Tests initialization when text length equals word size.\"\"\"\n        text = \"abc\"\n        size_word = 3\n        rh = RollingHash(text, size_word)\n        \n        # Hash = (1 * 26^2) + (2 * 26^1) + (3 * 26^0) = 731\n        assert rh.hash == 731\n        assert rh.window_start == 0\n        assert rh.window_end == 3\n\n    def test_rolling_hash_initialization_larger_word_than_text(self):\n        \"\"\"Tests initialization when word size is larger than text length (should still initialize based on size_word).\"\"\"\n        text = \"abc\"\n        size_word = 5\n        rh = RollingHash(text, size_word)\n        \n        # Only the first 3 characters contribute to the hash calculation based on the loop range(0, size_word)\n        # i=0: (ord('a')-ord('a')+1) * 26^4 = 1 * 456976\n        # i=1: (ord('b')-ord('a')+1) * 26^3 = 2 * 17576 = 35152\n        # i=2: (ord('c')-ord('a')+1) * 26^2 = 3 * 676 = 2028\n        expected_hash = 456976 + 35152 + 2028\n        assert rh.hash == expected_hash\n        assert rh.window_start == 0\n        assert rh.window_end == 5\n\n    def test_move_window_basic_step(self):\n        \"\"\"Tests the move_window method performs one correct step.\"\"\"\n        text = \"abcde\"\n        size_word = 3\n        rh = RollingHash(text, size_word)\n        \n        # Initial state: window_start=0, window_end=3, hash=731 (from 'abc')\n        rh.move_window()\n        \n        # New window should be 'bcd' (start=1, end=4)\n        assert rh.window_start == 1\n        assert rh.window_end == 4\n        \n        # Manual check for 'bcd': (2 * 26^2) + (3 * 26^1) + (4 * 26^0)\n        # Hash = 1352 + 78 + 4 = 1434\n        assert rh.hash == 1434\n\n    def test_move_window_boundary_condition_end_of_text(self):\n        \"\"\"Tests move_window when the window reaches the end of the text.\"\"\"\n        text = \"abc\"\n        size_word = 3\n        rh = RollingHash(text, size_word)\n        \n        # Initial state: window_start=0, window_end=3, hash=731\n        # move_window should fail the condition: self.window_end <= len(self.text) - 1 (3 <= 3 - 1 is False)\n        \n        # We check if it attempts to move, but should not change state if the condition fails\n        initial_hash = rh.hash\n        initial_start = rh.window_start\n        initial_end = rh.window_end\n        \n        rh.move_window",
+          "raw_output": "```python\nimport pytest\nfrom source_module import RollingHash, rabin_karp\n\nclass TestRollingHash:\n    \"\"\"Tests for the RollingHash class.\"\"\"\n\n    def test_rolling_hash_initialization_basic(self):\n        \"\"\"Tests the __init__ method with a simple text and word size.\"\"\"\n        text = \"abcde\"\n        size_word = 3\n        rh = RollingHash(text, size_word)\n        \n        # Manual calculation check for 'abc' (a=1, b=2, c=3)\n        # Hash = (1 * 26^2) + (2 * 26^1) + (3 * 26^0)\n        # Hash = 676 + 52 + 3 = 731\n        assert rh.hash == 731\n        assert rh.window_start == 0\n        assert rh.window_end == size_word\n\n    def test_rolling_hash_initialization_full_window(self):\n        \"\"\"Tests initialization when text length equals word size.\"\"\"\n        text = \"abc\"\n        size_word = 3\n        rh = RollingHash(text, size_word)\n        \n        # Hash = (1 * 26^2) + (2 * 26^1) + (3 * 26^0) = 731\n        assert rh.hash == 731\n        assert rh.window_start == 0\n        assert rh.window_end == 3\n\n    def test_rolling_hash_initialization_larger_word_than_text(self):\n        \"\"\"Tests initialization when word size is larger than text length (should still initialize based on size_word).\"\"\"\n        text = \"abc\"\n        size_word = 5\n        rh = RollingHash(text, size_word)\n        \n        # Only the first 3 characters contribute to the hash calculation based on the loop range(0, size_word)\n        # i=0: (ord('a')-ord('a')+1) * 26^4 = 1 * 456976\n        # i=1: (ord('b')-ord('a')+1) * 26^3 = 2 * 17576 = 35152\n        # i=2: (ord('c')-ord('a')+1) * 26^2 = 3 * 676 = 2028\n        expected_hash = 456976 + 35152 + 2028\n        assert rh.hash == expected_hash\n        assert rh.window_start == 0\n        assert rh.window_end == 5\n\n    def test_move_window_basic_step(self):\n        \"\"\"Tests the move_window method performs one correct step.\"\"\"\n        text = \"abcde\"\n        size_word = 3\n        rh = RollingHash(text, size_word)\n        \n        # Initial state: window_start=0, window_end=3, hash=731 (from 'abc')\n        rh.move_window()\n        \n        # New window should be 'bcd' (start=1, end=4)\n        assert rh.window_start == 1\n        assert rh.window_end == 4\n        \n        # Manual check for 'bcd': (2 * 26^2) + (3 * 26^1) + (4 * 26^0)\n        # Hash = 1352 + 78 + 4 = 1434\n        assert rh.hash == 1434\n\n    def test_move_window_boundary_condition_end_of_text(self):\n        \"\"\"Tests move_window when the window reaches the end of the text.\"\"\"\n        text = \"abc\"\n        size_word = 3\n        rh = RollingHash(text, size_word)\n        \n        # Initial state: window_start=0, window_end=3, hash=731\n        # move_window should fail the condition: self.window_end <= len(self.text) - 1 (3 <= 3 - 1 is False)\n        \n        # We check if it attempts to move, but should not change state if the condition fails\n        initial_hash = rh.hash\n        initial_start = rh.window_start\n        initial_end = rh.window_end\n        \n        rh.move_window",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 4,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "TestRollingHash::test_rolling_hash_initialization_basic",
+              "TestRollingHash::test_rolling_hash_initialization_full_window",
+              "TestRollingHash::test_move_window_basic_step",
+              "TestRollingHash::test_move_window_boundary_condition_end_of_text"
+            ],
+            "failed_test_names": [
+              "TestRollingHash::test_rolling_hash_initialization_larger_word_than_text"
+            ],
+            "line_coverage": 58.06,
+            "branch_coverage": 21.43,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpqid6vuv6\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::TestRollingHash::test_rolling_hash_initialization_basic PASSED [ 20%]\ntest_generated.py::TestRollingHash::test_rolling_hash_initialization_full_window PASSED [ 40%]\ntest_generated.py::TestRollingHash::test_rolling_hash_initialization_larger_word_than_text FAILED [ 60%]\ntest_generated.py::TestRollingHash::test_move_window_basic_step PASSED   [ 80%]\ntest_generated.py::TestRollingHash::test_move_window_boundary_condition_end_of_text PASSED [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpqid6vuv6/source_module.py:13: IndexError: string ind",
+            "assertion_errors": "",
+            "missing_lines": [
+              30,
+              33,
+              34,
+              35,
+              36,
+              38,
+              39,
+              42,
+              43,
+              44,
+              45,
+              46,
+              47
+            ],
+            "missing_branches": [
+              "21->-20",
+              "33->34",
+              "33->35",
+              "35->36",
+              "35->38",
+              "42->43",
+              "42->47",
+              "43->44",
+              "43->46",
+              "44->45",
+              "44->46"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import RollingHash, rabin_karp\n\nclass TestRollingHash:\n    \"\"\"Tests for the RollingHash class.\"\"\"\n\n    def test_rolling_hash_initialization_basic(self):\n        \"\"\"Tests the __init__ method with a simple text and word size.\"\"\"\n        text = \"abcde\"\n        size_word = 3\n        rh = RollingHash(text, size_word)\n        \n        # Manual calculation check for 'abc' (a=1, b=2, c=3)\n        # Hash = (1 * 26^2) + (2 * 26^1) + (3 * 26^0)\n        # Hash = 676 + 52 + 3 = 731\n        assert rh.hash == 731\n        assert rh.window_start == 0\n        assert rh.window_end == size_word\n\n    def test_rolling_hash_initialization_full_window(self):\n        \"\"\"Tests initialization when text length equals word size.\"\"\"\n        text = \"abc\"\n        size_word = 3\n        rh = RollingHash(text, size_word)\n        \n        # Hash = (1 * 26^2) + (2 * 26^1) + (3 * 26^0) = 731\n        assert rh.hash == 731\n        assert rh.window_start == 0\n        assert rh.window_end == 3\n\n    def test_rolling_hash_initialization_larger_word_than_text(self):\n        \"\"\"Tests initialization when word size is larger than text length (should still initialize based on size_word).\"\"\"\n        text = \"abc\"\n        size_word = 5\n        rh = RollingHash(text, size_word)\n        \n        # Only the first 3 characters contribute to the hash calculation based on the loop range(0, size_word)\n        # i=0: (ord('a')-ord('a')+1) * 26^4 = 1 * 456976\n        # i=1: (ord('b')-ord('a')+1) * 26^3 = 2 * 17576 = 35152\n        # i=2: (ord('c')-ord('a')+1) * 26^2 = 3 * 676 = 2028\n        expected_hash = 456976 + 35152 + 2028\n        assert rh.hash == expected_hash\n        assert rh.window_start == 0\n        assert rh.window_end == 5\n\n    def test_move_window_basic_step(self):\n        \"\"\"Tests the move_window method performs one correct step.\"\"\"\n        text = \"abcde\"\n        size_word = 3\n        rh = RollingHash(text, size_word)\n        \n        # Initial state: window_start=0, window_end=3, hash=731 (from 'abc')\n        rh.move_window()\n        \n        # New window should be 'bcd' (start=1, end=4)\n        assert rh.window_start == 1\n        assert rh.window_end == 4\n        \n        # Manual check for 'bcd': (2 * 26^2) + (3 * 26^1) + (4 * 26^0)\n        # Hash = 1352 + 78 + 4 = 1434\n        assert rh.hash == 1434\n\n    def test_move_window_boundary_condition_end_of_text(self):\n        \"\"\"Tests move_window when the window reaches the end of the text.\"\"\"\n        text = \"abc\"\n        size_word = 3\n        rh = RollingHash(text, size_word)\n        \n        # Initial state: window_start=0, window_end=3, hash=731\n        # move_window should fail the condition: self.window_end <= len(self.text) - 1 (3 <= 3 - 1 is False)\n        \n        # We check if it attempts to move, but should not change state if the condition fails\n        initial_hash = rh.hash\n        initial_start = rh.window_start\n        initial_end = rh.window_end\n        \n        rh.move_window",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import RollingHash, rabin_karp\n\nclass TestRollingHash:\n    \"\"\"Tests for the RollingHash class.\"\"\"\n\n    def test_rolling_hash_initialization_basic(self):\n        \"\"\"Tests initialization with a simple text and word size.\"\"\"\n        text = \"abcde\"\n        size_word = 3\n        rh = RollingHash(text, size_word)\n        # Expected hash calculation for \"abc\" (a=1, b=2, c=3) with size 3:\n        # (1 * 26^2) + (2 * 26^1) + (3 * 26^0) = 676 + 52 + 3 = 731\n        assert rh.hash == 731\n        assert rh.window_start == 0\n        assert rh.window_end == 3\n\n    def test_rolling_hash_initialization_full_window(self):\n        \"\"\"Tests initialization where the text length equals the word size.\"\"\"\n        text = \"abc\"\n        size_word = 3\n        rh = RollingHash(text, size_word)\n        # Expected hash calculation for \"abc\": 731\n        assert rh.hash == 731\n        assert rh.window_start == 0\n        assert rh.window_end == 3\n\n    def test_rolling_hash_initialization_larger_word_than_text(self):\n        \"\"\"Tests initialization when the word size is larger than the text length.\"\"\"\n        text = \"abc\"\n        size_word = 4\n        rh = RollingHash(text, size_word)\n        # The loop runs for i in range(0, 4). text only has indices 0, 1, 2.\n        # The calculation will use text[0], text[1], text[2] and potentially fail if text indexing is not handled.\n        # Based on the implementation: it iterates size_word times.\n        # i=0: ord('a') -> (1) * 26^3\n        # i=1: ord('b') -> (2) * 26^2\n        # i=2: ord('c') -> (3) * 26^1\n        # i=3: Index out of bounds for text[3] if text=\"abc\" (len=3). This causes IndexError.\n        with pytest.raises(IndexError):\n            RollingHash(text, size_word)\n\n    def test_move_window_basic_step(self):\n        \"\"\"Tests a single, successful window move.\"\"\"\n        text = \"abcdef\"\n        size_word = 3\n        rh = RollingHash(text, size_word)\n        # Initial state: window_start=0, window_end=3. Text: \"abc\"\n        # Initial hash for \"abc\" (a=1, b=2, c=3): 731\n        assert rh.hash == 731\n        assert rh.window_start == 0\n        assert rh.window_end == 3\n\n        rh.move_window()\n        # Expected new window: \"bcd\". window_start=1, window_end=4.\n        # Hash calculation for \"bcd\" (b=2, c=3, d=4): (2*26^2) + (3*26^1) + (4*26^0) = 1568 + 78 + 4 = 1650\n        assert rh.hash == 1650\n        assert rh.window_start == 1\n        assert rh.window_end == 4\n        assert rh.window_text() == \"bcd\"\n\n    def test_move_window_boundary_condition_end_of_text(self):\n        \"\"\"Tests moving the window when it reaches the end of the text.\"\"\"\n        text = \"abc\"\n        size_word = 3\n        rh = RollingHash(text, size_word)\n        # Initial state: window_start=0, window_end=3. Text: \"abc\"\n        assert rh.hash == 731\n        assert rh.window_start == 0\n        assert rh.window_end == 3\n\n        # Attempting to move the window when window_end (3) is not <= len(text) - 1 (3 - 1 = 2).\n        # The condition is: if self.window_end <= len(self.",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 4,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "TestRollingHash::test_rolling_hash_initialization_basic",
+              "TestRollingHash::test_rolling_hash_initialization_full_window",
+              "TestRollingHash::test_move_window_basic_step",
+              "TestRollingHash::test_move_window_boundary_condition_end_of_text"
+            ],
+            "failed_test_names": [
+              "TestRollingHash::test_rolling_hash_initialization_larger_word_than_text"
+            ],
+            "line_coverage": 58.06,
+            "branch_coverage": 21.43,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpqid6vuv6\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::TestRollingHash::test_rolling_hash_initialization_basic PASSED [ 20%]\ntest_generated.py::TestRollingHash::test_rolling_hash_initialization_full_window PASSED [ 40%]\ntest_generated.py::TestRollingHash::test_rolling_hash_initialization_larger_word_than_text FAILED [ 60%]\ntest_generated.py::TestRollingHash::test_move_window_basic_step PASSED   [ 80%]\ntest_generated.py::TestRollingHash::test_move_window_boundary_condition_end_of_text PASSED [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpqid6vuv6/source_module.py:13: IndexError: string ind",
+            "assertion_errors": "",
+            "missing_lines": [
+              30,
+              33,
+              34,
+              35,
+              36,
+              38,
+              39,
+              42,
+              43,
+              44,
+              45,
+              46,
+              47
+            ],
+            "missing_branches": [
+              "21->-20",
+              "33->34",
+              "33->35",
+              "35->36",
+              "35->38",
+              "42->43",
+              "42->47",
+              "43->44",
+              "43->46",
+              "44->45",
+              "44->46"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 4,
+          "it1_pass_rate": 80.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 4,
+          "cur_pass_rate": 80.0,
+          "fixed_tests": 0,
+          "cov_it1": 58.06,
+          "cov_current": 58.06,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 4,
+          "it1_pass_rate": 80.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 4,
+          "cur_pass_rate": 80.0,
+          "fixed_tests": 0,
+          "cov_it1": 58.06,
+          "cov_current": 58.06,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

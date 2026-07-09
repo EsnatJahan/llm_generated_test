@@ -1,0 +1,259 @@
+{
+  "code_id": "27d6cc3f-88e9-4d2b-b480-b1d6c06e04a8",
+  "source_code": "\"\"\"\nHorizontal Projectile Motion problem in physics.\n\nThis algorithm solves a specific problem in which\nthe motion starts from the ground as can be seen below::\n\n          (v = 0)\n    GROUND                      GROUND\n\nFor more info: https://en.wikipedia.org/wiki/Projectile_motion\n\"\"\"\nfrom math import radians as deg_to_rad\nfrom math import sin\ng = 9.80665\n\ndef check_args(init_velocity: float, angle: float) -> None:\n    \"\"\"\n    Check that the arguments are valid\n    \"\"\"\n    if not isinstance(init_velocity, (int, float)):\n        raise TypeError('Invalid velocity. Should be an integer or float.')\n    if not isinstance(angle, (int, float)):\n        raise TypeError('Invalid angle. Should be an integer or float.')\n    if angle > 90 or angle < 1:\n        raise ValueError('Invalid angle. Range is 1-90 degrees.')\n    if init_velocity < 0:\n        raise ValueError('Invalid velocity. Should be a positive number.')\n\ndef horizontal_distance(init_velocity: float, angle: float) -> float:\n    \"\"\"\n    Returns the horizontal distance that the object cover\n\n    Formula:\n        .. math::\n            \\\\frac{v_0^2 \\\\cdot \\\\sin(2 \\\\alpha)}{g}\n\n            v_0 - \\\\text{initial velocity}\n\n            \\\\alpha - \\\\text{angle}\n\n    >>> horizontal_distance(30, 45)\n    91.77\n    >>> horizontal_distance(100, 78)\n    414.76\n    >>> horizontal_distance(-1, 20)\n    Traceback (most recent call last):\n        ...\n    ValueError: Invalid velocity. Should be a positive number.\n    >>> horizontal_distance(30, -20)\n    Traceback (most recent call last):\n        ...\n    ValueError: Invalid angle. Range is 1-90 degrees.\n    \"\"\"\n    check_args(init_velocity, angle)\n    radians = deg_to_rad(2 * angle)\n    return round(init_velocity ** 2 * sin(radians) / g, 2)\n\ndef max_height(init_velocity: float, angle: float) -> float:\n    \"\"\"\n    Returns the maximum height that the object reach\n\n    Formula:\n        .. math::\n            \\\\frac{v_0^2 \\\\cdot \\\\sin^2 (\\\\alpha)}{2 g}\n\n            v_0 - \\\\text{initial velocity}\n\n            \\\\alpha - \\\\text{angle}\n\n    >>> max_height(30, 45)\n    22.94\n    >>> max_height(100, 78)\n    487.82\n    >>> max_height(\"a\", 20)\n    Traceback (most recent call last):\n        ...\n    TypeError: Invalid velocity. Should be an integer or float.\n    >>> horizontal_distance(30, \"b\")\n    Traceback (most recent call last):\n        ...\n    TypeError: Invalid angle. Should be an integer or float.\n    \"\"\"\n    check_args(init_velocity, angle)\n    radians = deg_to_rad(angle)\n    return round(init_velocity ** 2 * sin(radians) ** 2 / (2 * g), 2)\n\ndef total_time(init_velocity: float, angle: float) -> float:\n    \"\"\"\n    Returns total time of the motion\n\n    Formula:\n        .. math::\n            \\\\frac{2 v_0 \\\\cdot \\\\sin (\\\\alpha)}{g}\n\n            v_0 - \\\\text{initial velocity}\n\n            \\\\alpha - \\\\text{angle}\n\n    >>> total_time(30, 45)\n    4.33\n    >>> total_time(100, 78)\n    19.95\n    >>> total_time(-10, 40)\n    Traceback (most recent call last):\n        ...\n    ValueError: Invalid velocity. Should be a positive number.\n    >>> total_time(30, \"b\")\n    Traceback (most recent call last):\n        ...\n    TypeError: Invalid angle. Should be an integer or float.\n    \"\"\"\n    check_args(init_velocity, angle)\n    radians = deg_to_rad(angle)\n    return round(2 * init_velocity * sin(radians) / g, 2)",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom math import isclose\n\nfrom source_module import check_args, horizontal_distance, max_height, total_time\n\ndef test_check_args_valid_inputs():\n    \"\"\"Test check_args with valid positive float inputs.\"\"\"\n    check_args(10.0, 45.0)\n    # Should pass without raising an exception\n\ndef test_check_args_valid_integer_inputs():\n    \"\"\"Test check_args with valid integer inputs.\"\"\"\n    check_args(50, 30)\n    # Should pass without raising an exception\n\ndef test_check_args_invalid_velocity_type():\n    \"\"\"Test check_args raises TypeError for non-numeric velocity.\"\"\"\n    with pytest.raises(TypeError, match='Invalid velocity. Should be an integer or float.'):\n        check_args(\"a\", 45)\n\ndef test_check_args_invalid_angle_type():\n    \"\"\"Test check_args raises TypeError for non-numeric angle.\"\"\"\n    with pytest.raises(TypeError, match='Invalid angle. Should be an integer or float.'):\n        check_args(10, [45])\n\ndef test_check_args_angle_too_large():\n    \"\"\"Test check_args raises ValueError when angle is greater than 90.\"\"\"\n    with pytest.raises(ValueError, match='Invalid angle. Range is 1-90 degrees.'):\n        check_args(10, 90.1)\n\ndef test_check_args_angle_too_small():\n    \"\"\"Test check_args raises ValueError when angle is less than 1.\"\"\"\n    with pytest.raises(ValueError, match='Invalid angle. Range is 1-90 degrees.'):\n        check_args(10, 0.99)\n\ndef test_check_args_negative_velocity():\n    \"\"\"Test check_args raises ValueError when velocity is negative.\"\"\"\n    with pytest.raises(ValueError, match='Invalid velocity. Should be a positive number.'):\n        check_args(-10, 45)\n\ndef test_horizontal_distance_known_values():\n    \"\"\"Test horizontal_distance against known values from documentation.\"\"\"\n    # Test case 1: (30, 45) -> 91.77\n    assert horizontal_distance(30, 45) == 91.77\n    # Test case 2: (100, 78) -> 414.76\n    assert horizontal_distance(100, 78) == 414.76\n\ndef test_horizontal_distance_edge_case_small_values():\n    \"\"\"Test horizontal_distance with small, valid inputs.\"\"\"\n    # Test case: v0=1, angle=45. Expected: round(1^2 * sin(90) / 9.80665, 2) = round(1/9.80665, 2) = 0.10\n    expected = round(1**2 * sin(radians(90)) / g, 2)\n    assert horizontal_distance(1, 90) == expected\n\ndef test_horizontal_distance_negative_velocity_raises_error():\n    \"\"\"Test horizontal_distance raises ValueError for negative velocity.\"\"\"\n    with pytest.raises(ValueError, match='Invalid velocity. Should be a positive number.'):\n        horizontal_distance(-1, 20)\n\ndef test_horizontal_distance_invalid_angle_raises_error():\n    \"\"\"Test horizontal_distance raises ValueError for angle outside [1, 90].\"\"\"\n    with pytest.raises(ValueError, match='Invalid angle. Range is 1-90 degrees.'):\n        horizontal_distance(30, 0)\n    with pytest.raises(ValueError, match='Invalid angle. Range is 1-90 degrees.'):\n        horizontal_distance(30, 91)\n\ndef test_max_height_known_values():\n    \"\"\"Test max_height against known values from documentation.\"\"\"\n    # Test case 1: (30, 45) -> 22.94\n    assert max_height(30, 45) == 22.94\n    # Test case 2: (100, 78) -> 487.82\n    assert max_height(100, 78) == 487.82",
+          "raw_output": "```python\nimport pytest\nfrom math import isclose\n\nfrom source_module import check_args, horizontal_distance, max_height, total_time\n\ndef test_check_args_valid_inputs():\n    \"\"\"Test check_args with valid positive float inputs.\"\"\"\n    check_args(10.0, 45.0)\n    # Should pass without raising an exception\n\ndef test_check_args_valid_integer_inputs():\n    \"\"\"Test check_args with valid integer inputs.\"\"\"\n    check_args(50, 30)\n    # Should pass without raising an exception\n\ndef test_check_args_invalid_velocity_type():\n    \"\"\"Test check_args raises TypeError for non-numeric velocity.\"\"\"\n    with pytest.raises(TypeError, match='Invalid velocity. Should be an integer or float.'):\n        check_args(\"a\", 45)\n\ndef test_check_args_invalid_angle_type():\n    \"\"\"Test check_args raises TypeError for non-numeric angle.\"\"\"\n    with pytest.raises(TypeError, match='Invalid angle. Should be an integer or float.'):\n        check_args(10, [45])\n\ndef test_check_args_angle_too_large():\n    \"\"\"Test check_args raises ValueError when angle is greater than 90.\"\"\"\n    with pytest.raises(ValueError, match='Invalid angle. Range is 1-90 degrees.'):\n        check_args(10, 90.1)\n\ndef test_check_args_angle_too_small():\n    \"\"\"Test check_args raises ValueError when angle is less than 1.\"\"\"\n    with pytest.raises(ValueError, match='Invalid angle. Range is 1-90 degrees.'):\n        check_args(10, 0.99)\n\ndef test_check_args_negative_velocity():\n    \"\"\"Test check_args raises ValueError when velocity is negative.\"\"\"\n    with pytest.raises(ValueError, match='Invalid velocity. Should be a positive number.'):\n        check_args(-10, 45)\n\ndef test_horizontal_distance_known_values():\n    \"\"\"Test horizontal_distance against known values from documentation.\"\"\"\n    # Test case 1: (30, 45) -> 91.77\n    assert horizontal_distance(30, 45) == 91.77\n    # Test case 2: (100, 78) -> 414.76\n    assert horizontal_distance(100, 78) == 414.76\n\ndef test_horizontal_distance_edge_case_small_values():\n    \"\"\"Test horizontal_distance with small, valid inputs.\"\"\"\n    # Test case: v0=1, angle=45. Expected: round(1^2 * sin(90) / 9.80665, 2) = round(1/9.80665, 2) = 0.10\n    expected = round(1**2 * sin(radians(90)) / g, 2)\n    assert horizontal_distance(1, 90) == expected\n\ndef test_horizontal_distance_negative_velocity_raises_error():\n    \"\"\"Test horizontal_distance raises ValueError for negative velocity.\"\"\"\n    with pytest.raises(ValueError, match='Invalid velocity. Should be a positive number.'):\n        horizontal_distance(-1, 20)\n\ndef test_horizontal_distance_invalid_angle_raises_error():\n    \"\"\"Test horizontal_distance raises ValueError for angle outside [1, 90].\"\"\"\n    with pytest.raises(ValueError, match='Invalid angle. Range is 1-90 degrees.'):\n        horizontal_distance(30, 0)\n    with pytest.raises(ValueError, match='Invalid angle. Range is 1-90 degrees.'):\n        horizontal_distance(30, 91)\n\ndef test_max_height_known_values():\n    \"\"\"Test max_height against known values from documentation.\"\"\"\n    # Test case 1: (30, 45) -> 22.94\n    assert max_height(30, 45) == 22.94\n    # Test case 2: (100, 78) -> 487.82\n    assert max_height(100, 78) == 487.82\n\ndef test_max_height_edge_case_45_degrees():\n    \"\"\"Test max_height for a 45",
+          "metrics": {
+            "tests_run": 12,
+            "tests_passed": 11,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_check_args_valid_inputs",
+              "test_check_args_valid_integer_inputs",
+              "test_check_args_invalid_velocity_type",
+              "test_check_args_invalid_angle_type",
+              "test_check_args_angle_too_large",
+              "test_check_args_angle_too_small",
+              "test_check_args_negative_velocity",
+              "test_horizontal_distance_known_values",
+              "test_horizontal_distance_negative_velocity_raises_error",
+              "test_horizontal_distance_invalid_angle_raises_error",
+              "test_max_height_known_values"
+            ],
+            "failed_test_names": [
+              "test_horizontal_distance_edge_case_small_values"
+            ],
+            "line_coverage": 87.5,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpqj3h7rmb\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 12 items\n\ntest_generated.py::test_check_args_valid_inputs PASSED                   [  8%]\ntest_generated.py::test_check_args_valid_integer_inputs PASSED           [ 16%]\ntest_generated.py::test_check_args_invalid_velocity_type PASSED          [ 25%]\ntest_generated.py::test_check_args_invalid_angle_type PASSED             [ 33%]\ntest_generated.py::test_check_args_angle_too_large PASSED                [ 41%]\ntest_generated.py::test_check_args_angle_too_small PASSED                [ 50%]\ntest_generated.py::test_check_args_negative_velocity PASSED              [ 58%]\ntest_generated.py::test_horizontal_distance_know",
+            "assertion_errors": "",
+            "missing_lines": [
+              112,
+              113,
+              114
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 61.54,
+            "killed": 24,
+            "survived": 15,
+            "timeout": 0,
+            "total_mutants": 39
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom math import isclose\n\nfrom source_module import check_args, horizontal_distance, max_height, total_time\n\ndef test_check_args_valid_inputs():\n    \"\"\"Test check_args with valid positive float inputs.\"\"\"\n    check_args(10.0, 45.0)\n    # Should pass without raising an exception\n\ndef test_check_args_valid_integer_inputs():\n    \"\"\"Test check_args with valid integer inputs.\"\"\"\n    check_args(50, 30)\n    # Should pass without raising an exception\n\ndef test_check_args_invalid_velocity_type():\n    \"\"\"Test check_args raises TypeError for non-numeric velocity.\"\"\"\n    with pytest.raises(TypeError, match='Invalid velocity. Should be an integer or float.'):\n        check_args(\"a\", 45)\n\ndef test_check_args_invalid_angle_type():\n    \"\"\"Test check_args raises TypeError for non-numeric angle.\"\"\"\n    with pytest.raises(TypeError, match='Invalid angle. Should be an integer or float.'):\n        check_args(10, [45])\n\ndef test_check_args_angle_too_large():\n    \"\"\"Test check_args raises ValueError when angle is greater than 90.\"\"\"\n    with pytest.raises(ValueError, match='Invalid angle. Range is 1-90 degrees.'):\n        check_args(10, 90.1)\n\ndef test_check_args_angle_too_small():\n    \"\"\"Test check_args raises ValueError when angle is less than 1.\"\"\"\n    with pytest.raises(ValueError, match='Invalid angle. Range is 1-90 degrees.'):\n        check_args(10, 0.99)\n\ndef test_check_args_negative_velocity():\n    \"\"\"Test check_args raises ValueError when velocity is negative.\"\"\"\n    with pytest.raises(ValueError, match='Invalid velocity. Should be a positive number.'):\n        check_args(-10, 45)\n\ndef test_horizontal_distance_known_values():\n    \"\"\"Test horizontal_distance against known values from documentation.\"\"\"\n    # Test case 1: (30, 45) -> 91.77\n    assert horizontal_distance(30, 45) == 91.77\n    # Test case 2: (100, 78) -> 414.76\n    assert horizontal_distance(100, 78) == 414.76\n\ndef test_horizontal_distance_edge_case_small_values():\n    \"\"\"Test horizontal_distance with small, valid inputs.\"\"\"\n    # Test case: v0=1, angle=45. Expected: round(1^2 * sin(90) / 9.80665, 2) = round(1/9.80665, 2) = 0.10\n    expected = round(1**2 * sin(radians(90)) / g, 2)\n    assert horizontal_distance(1, 90) == expected\n\ndef test_horizontal_distance_negative_velocity_raises_error():\n    \"\"\"Test horizontal_distance raises ValueError for negative velocity.\"\"\"\n    with pytest.raises(ValueError, match='Invalid velocity. Should be a positive number.'):\n        horizontal_distance(-1, 20)\n\ndef test_horizontal_distance_invalid_angle_raises_error():\n    \"\"\"Test horizontal_distance raises ValueError for angle outside [1, 90].\"\"\"\n    with pytest.raises(ValueError, match='Invalid angle. Range is 1-90 degrees.'):\n        horizontal_distance(30, 0)\n    with pytest.raises(ValueError, match='Invalid angle. Range is 1-90 degrees.'):\n        horizontal_distance(30, 91)\n\ndef test_max_height_known_values():\n    \"\"\"Test max_height against known values from documentation.\"\"\"\n    # Test case 1: (30, 45) -> 22.94\n    assert max_height(30, 45) == 22.94\n    # Test case 2: (100, 78) -> 487.82\n    assert max_height(100, 78) == 487.82\n\n# --- New tests from Iteration 2 ---\nfrom math import radians\nfrom math import sin\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import horizontal_distance, max_height, total_time, check_args\n\ndef test_horizontal_distance_known_values():\n    \"\"\"Test horizontal_distance with known values from documentation.\"\"\"\n    # FIX: Testing known values to ensure the core calculation matches the expected results.\n    assert horizontal_distance(30, 45) == 91.77\n    assert horizontal_distance(100, 78) == 414.76\n\ndef test_horizontal_distance_invalid_velocity_raises_value_error():\n    \"\"\"Test horizontal_distance raises ValueError for negative velocity, as per doctest.\"\"\"\n    # FIX: Explicitly test the branch where init_velocity < 0, which should trigger ValueError via check_args.\n    with pytest.raises(ValueError, match='Invalid velocity. Should be a positive number.'):\n        horizontal_distance(-1, 20)\n\ndef test_horizontal_distance_invalid_angle_raises_value_error():\n    \"\"\"Test horizontal_distance raises ValueError for angle outside [1, 90] range.\"\"\"\n    # FIX: Explicitly test the branch where angle < 1, which should trigger ValueError via check_args.\n    with pytest.raises(ValueError, match='Invalid angle. Range is 1-90 degrees.'):\n        horizontal_distance(30, 0)\n\ndef test_max_height_known_values():\n    \"\"\"Test max_height with known values from documentation.\"\"\"\n    # FIX: Testing known values to ensure the core calculation matches the expected results.\n    assert max_height(30, 45) == 22.94\n    assert max_height(100, 78) == 487.82\n\ndef test_max_height_invalid_type_raises_type_error():\n    \"\"\"Test max_height raises TypeError when velocity is not int or float, as per doctest.\"\"\"\n    # FIX: Explicitly test the branch where init_velocity is not numeric, which should trigger TypeError via check_args.\n    with pytest.raises(TypeError, match='Invalid velocity. Should be an integer or float.'):\n        max_height(\"a\", 20)\n\ndef test_total_time_known_values():\n    \"\"\"Test total_time with known values from documentation.\"\"\"\n    # FIX: Testing known values to ensure the core calculation matches the expected results.\n    assert total_time(30, 45) == 4.33\n    assert total_time(100, 78) == 19.95\n\ndef test_total_time_invalid_velocity_raises_value_error():\n    \"\"\"Test total_time raises ValueError for negative velocity, as per doctest.\"\"\"\n    # FIX: Explicitly test the branch where init_velocity < 0, which should trigger ValueError via check_args.\n    with pytest.raises(ValueError, match='Invalid velocity. Should be a positive number.'):\n        total_time(-10, 40)\n\ndef test_total_time_invalid_angle_raises_type_error():\n    \"\"\"Test total_time raises TypeError when angle is not int or float, as per doctest.\"\"\"\n    # FIX: Explicitly test the branch where angle is not numeric, which should trigger TypeError via check_args.\n    with pytest.raises(TypeError, match='Invalid angle. Should be an integer or float.'):\n        total_time(30, \"b\")",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import horizontal_distance, max_height, total_time, check_args\n\ndef test_horizontal_distance_known_values():\n    \"\"\"Test horizontal_distance with known values from documentation.\"\"\"\n    # FIX: Testing known values to ensure the core calculation matches the expected results.\n    assert horizontal_distance(30, 45) == 91.77\n    assert horizontal_distance(100, 78) == 414.76\n\ndef test_horizontal_distance_invalid_velocity_raises_value_error():\n    \"\"\"Test horizontal_distance raises ValueError for negative velocity, as per doctest.\"\"\"\n    # FIX: Explicitly test the branch where init_velocity < 0, which should trigger ValueError via check_args.\n    with pytest.raises(ValueError, match='Invalid velocity. Should be a positive number.'):\n        horizontal_distance(-1, 20)\n\ndef test_horizontal_distance_invalid_angle_raises_value_error():\n    \"\"\"Test horizontal_distance raises ValueError for angle outside [1, 90] range.\"\"\"\n    # FIX: Explicitly test the branch where angle < 1, which should trigger ValueError via check_args.\n    with pytest.raises(ValueError, match='Invalid angle. Range is 1-90 degrees.'):\n        horizontal_distance(30, 0)\n\ndef test_max_height_known_values():\n    \"\"\"Test max_height with known values from documentation.\"\"\"\n    # FIX: Testing known values to ensure the core calculation matches the expected results.\n    assert max_height(30, 45) == 22.94\n    assert max_height(100, 78) == 487.82\n\ndef test_max_height_invalid_type_raises_type_error():\n    \"\"\"Test max_height raises TypeError when velocity is not int or float, as per doctest.\"\"\"\n    # FIX: Explicitly test the branch where init_velocity is not numeric, which should trigger TypeError via check_args.\n    with pytest.raises(TypeError, match='Invalid velocity. Should be an integer or float.'):\n        max_height(\"a\", 20)\n\ndef test_total_time_known_values():\n    \"\"\"Test total_time with known values from documentation.\"\"\"\n    # FIX: Testing known values to ensure the core calculation matches the expected results.\n    assert total_time(30, 45) == 4.33\n    assert total_time(100, 78) == 19.95\n\ndef test_total_time_invalid_velocity_raises_value_error():\n    \"\"\"Test total_time raises ValueError for negative velocity, as per doctest.\"\"\"\n    # FIX: Explicitly test the branch where init_velocity < 0, which should trigger ValueError via check_args.\n    with pytest.raises(ValueError, match='Invalid velocity. Should be a positive number.'):\n        total_time(-10, 40)\n\ndef test_total_time_invalid_angle_raises_type_error():\n    \"\"\"Test total_time raises TypeError when angle is not int or float, as per doctest.\"\"\"\n    # FIX: Explicitly test the branch where angle is not numeric, which should trigger TypeError via check_args.\n    with pytest.raises(TypeError, match='Invalid angle. Should be an integer or float.'):\n        total_time(30, \"b\")\n```",
+          "metrics": {
+            "tests_run": 18,
+            "tests_passed": 17,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_check_args_valid_inputs",
+              "test_check_args_valid_integer_inputs",
+              "test_check_args_invalid_velocity_type",
+              "test_check_args_invalid_angle_type",
+              "test_check_args_angle_too_large",
+              "test_check_args_angle_too_small",
+              "test_check_args_negative_velocity",
+              "test_horizontal_distance_known_values",
+              "test_horizontal_distance_negative_velocity_raises_error",
+              "test_horizontal_distance_invalid_angle_raises_error",
+              "test_max_height_known_values",
+              "test_horizontal_distance_invalid_velocity_raises_value_error",
+              "test_horizontal_distance_invalid_angle_raises_value_error",
+              "test_max_height_invalid_type_raises_type_error",
+              "test_total_time_known_values",
+              "test_total_time_invalid_velocity_raises_value_error",
+              "test_total_time_invalid_angle_raises_type_error"
+            ],
+            "failed_test_names": [
+              "test_horizontal_distance_edge_case_small_values"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmptd3vee_j\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 18 items\n\ntest_generated.py::test_check_args_valid_inputs PASSED                   [  5%]\ntest_generated.py::test_check_args_valid_integer_inputs PASSED           [ 11%]\ntest_generated.py::test_check_args_invalid_velocity_type PASSED          [ 16%]\ntest_generated.py::test_check_args_invalid_angle_type PASSED             [ 22%]\ntest_generated.py::test_check_args_angle_too_large PASSED                [ 27%]\ntest_generated.py::test_check_args_angle_too_small PASSED                [ 33%]\ntest_generated.py::test_check_args_negative_velocity PASSED              [ 38%]\ntest_generated.py::test_horizontal_distance_know",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 76.92,
+            "killed": 30,
+            "survived": 9,
+            "timeout": 0,
+            "total_mutants": 39
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 12,
+          "it1_tests_passed": 11,
+          "it1_pass_rate": 91.67,
+          "cur_tests_generated": 12,
+          "cur_tests_passed": 11,
+          "cur_pass_rate": 91.67,
+          "fixed_tests": 0,
+          "cov_it1": 87.5,
+          "cov_current": 87.5,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 12,
+          "it1_tests_passed": 11,
+          "it1_pass_rate": 91.67,
+          "cur_tests_generated": 18,
+          "cur_tests_passed": 17,
+          "cur_pass_rate": 94.44,
+          "fixed_tests": 6,
+          "cov_it1": 87.5,
+          "cov_current": 100.0,
+          "cov_improvement": 12.5
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from math import radians\nfrom math import sin\nimport pytest\nfrom source_module import check_args, horizontal_distance, max_height, total_time\n\n# Test cases for check_args\ndef test_check_args_valid_inputs():\n    \"\"\"Test check_args with valid float inputs.\"\"\"\n    check_args(10.0, 45.0)\n    check_args(50, 1)\n\ndef test_check_args_valid_int_inputs():\n    \"\"\"Test check_args with valid integer inputs.\"\"\"\n    check_args(10, 90)\n    check_args(1000, 30)\n\ndef test_check_args_invalid_velocity_type():\n    \"\"\"Test check_args raises TypeError for non-numeric velocity.\"\"\"\n    with pytest.raises(TypeError, match=\"Invalid velocity. Should be an integer or float.\"):\n        check_args(\"a\", 45)\n\ndef test_check_args_invalid_angle_type():\n    \"\"\"Test check_args raises TypeError for non-numeric angle.\"\"\"\n    with pytest.raises(TypeError, match=\"Invalid angle. Should be an integer or float.\"):\n        check_args(10, \"b\")\n\ndef test_check_args_angle_too_large():\n    \"\"\"Test check_args raises ValueError when angle is greater than 90.\"\"\"\n    with pytest.raises(ValueError, match=\"Invalid angle. Range is 1-90 degrees.\"):\n        check_args(10, 90.1)\n\ndef test_check_args_angle_too_small():\n    \"\"\"Test check_args raises ValueError when angle is less than 1.\"\"\"\n    with pytest.raises(ValueError, match=\"Invalid angle. Range is 1-90 degrees.\"):\n        check_args(10, 0)\n\ndef test_check_args_negative_velocity():\n    \"\"\"Test check_args raises ValueError when velocity is negative.\"\"\"\n    with pytest.raises(ValueError, match=\"Invalid velocity. Should be a positive number.\"):\n        check_args(-10, 45)\n\n# Test cases for horizontal_distance\ndef test_horizontal_distance_known_case_1():\n    \"\"\"Test horizontal_distance with known values (30, 45).\"\"\"\n    assert horizontal_distance(30, 45) == 91.77\n\ndef test_horizontal_distance_known_case_2():\n    \"\"\"Test horizontal_distance with known values (100, 78).\"\"\"\n    assert horizontal_distance(100, 78) == 414.76\n\ndef test_horizontal_distance_negative_velocity_raises_error():\n    \"\"\"Test horizontal_distance raises ValueError for negative velocity.\"\"\"\n    with pytest.raises(ValueError, match=\"Invalid velocity. Should be a positive number.\"):\n        horizontal_distance(-1, 20)\n\ndef test_horizontal_distance_angle_out_of_range_raises_error():\n    \"\"\"Test horizontal_distance raises ValueError for angle outside [1, 90].\"\"\"\n    with pytest.raises(ValueError, match=\"Invalid angle. Range is 1-90 degrees.\"):\n        horizontal_distance(30, 0)\n    with pytest.raises(ValueError, match=\"Invalid angle. Range is 1-90 degrees.\"):\n        horizontal_distance(30, 91)\n\ndef test_horizontal_distance_float_inputs():\n    \"\"\"Test horizontal_distance with float inputs.\"\"\"\n    # Test a case not explicitly documented, relying on calculation logic\n    # v0=50, angle=30. 2*angle=60 deg. sin(60) = sqrt(3)/2 approx 0.866.\n    # Distance = 50^2 * sin(60) / 9.80665 = 2500 * 0.866025 / 9.80665 approx 220.61\n    expected = round(50**2 * (3**0.5) / 2 / 9.80665, 2)\n    assert horizontal_distance(50.0, 30.0) == expected\n\n# Test cases for max_height\ndef test_max_height_known_case_1():\n    \"\"\"Test max_height with known values (30, 45).\"\"\"\n    assert max_height(30, 45) == 22.94",
+          "raw_output": "```python\nimport pytest\nfrom source_module import check_args, horizontal_distance, max_height, total_time\n\n# Test cases for check_args\ndef test_check_args_valid_inputs():\n    \"\"\"Test check_args with valid float inputs.\"\"\"\n    check_args(10.0, 45.0)\n    check_args(50, 1)\n\ndef test_check_args_valid_int_inputs():\n    \"\"\"Test check_args with valid integer inputs.\"\"\"\n    check_args(10, 90)\n    check_args(1000, 30)\n\ndef test_check_args_invalid_velocity_type():\n    \"\"\"Test check_args raises TypeError for non-numeric velocity.\"\"\"\n    with pytest.raises(TypeError, match=\"Invalid velocity. Should be an integer or float.\"):\n        check_args(\"a\", 45)\n\ndef test_check_args_invalid_angle_type():\n    \"\"\"Test check_args raises TypeError for non-numeric angle.\"\"\"\n    with pytest.raises(TypeError, match=\"Invalid angle. Should be an integer or float.\"):\n        check_args(10, \"b\")\n\ndef test_check_args_angle_too_large():\n    \"\"\"Test check_args raises ValueError when angle is greater than 90.\"\"\"\n    with pytest.raises(ValueError, match=\"Invalid angle. Range is 1-90 degrees.\"):\n        check_args(10, 90.1)\n\ndef test_check_args_angle_too_small():\n    \"\"\"Test check_args raises ValueError when angle is less than 1.\"\"\"\n    with pytest.raises(ValueError, match=\"Invalid angle. Range is 1-90 degrees.\"):\n        check_args(10, 0)\n\ndef test_check_args_negative_velocity():\n    \"\"\"Test check_args raises ValueError when velocity is negative.\"\"\"\n    with pytest.raises(ValueError, match=\"Invalid velocity. Should be a positive number.\"):\n        check_args(-10, 45)\n\n# Test cases for horizontal_distance\ndef test_horizontal_distance_known_case_1():\n    \"\"\"Test horizontal_distance with known values (30, 45).\"\"\"\n    assert horizontal_distance(30, 45) == 91.77\n\ndef test_horizontal_distance_known_case_2():\n    \"\"\"Test horizontal_distance with known values (100, 78).\"\"\"\n    assert horizontal_distance(100, 78) == 414.76\n\ndef test_horizontal_distance_negative_velocity_raises_error():\n    \"\"\"Test horizontal_distance raises ValueError for negative velocity.\"\"\"\n    with pytest.raises(ValueError, match=\"Invalid velocity. Should be a positive number.\"):\n        horizontal_distance(-1, 20)\n\ndef test_horizontal_distance_angle_out_of_range_raises_error():\n    \"\"\"Test horizontal_distance raises ValueError for angle outside [1, 90].\"\"\"\n    with pytest.raises(ValueError, match=\"Invalid angle. Range is 1-90 degrees.\"):\n        horizontal_distance(30, 0)\n    with pytest.raises(ValueError, match=\"Invalid angle. Range is 1-90 degrees.\"):\n        horizontal_distance(30, 91)\n\ndef test_horizontal_distance_float_inputs():\n    \"\"\"Test horizontal_distance with float inputs.\"\"\"\n    # Test a case not explicitly documented, relying on calculation logic\n    # v0=50, angle=30. 2*angle=60 deg. sin(60) = sqrt(3)/2 approx 0.866.\n    # Distance = 50^2 * sin(60) / 9.80665 = 2500 * 0.866025 / 9.80665 approx 220.61\n    expected = round(50**2 * (3**0.5) / 2 / 9.80665, 2)\n    assert horizontal_distance(50.0, 30.0) == expected\n\n# Test cases for max_height\ndef test_max_height_known_case_1():\n    \"\"\"Test max_height with known values (30, 45).\"\"\"\n    assert max_height(30, 45) == 22.94\n\ndef test_max_height_known_case_",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 13,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_check_args_valid_inputs",
+              "test_check_args_valid_int_inputs",
+              "test_check_args_invalid_velocity_type",
+              "test_check_args_invalid_angle_type",
+              "test_check_args_angle_too_large",
+              "test_check_args_angle_too_small",
+              "test_check_args_negative_velocity",
+              "test_horizontal_distance_known_case_1",
+              "test_horizontal_distance_known_case_2",
+              "test_horizontal_distance_negative_velocity_raises_error",
+              "test_horizontal_distance_angle_out_of_range_raises_error",
+              "test_horizontal_distance_float_inputs",
+              "test_max_height_known_case_1"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 87.5,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpdwq8o0p9\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_check_args_valid_inputs PASSED                   [  7%]\ntest_generated.py::test_check_args_valid_int_inputs PASSED               [ 15%]\ntest_generated.py::test_check_args_invalid_velocity_type PASSED          [ 23%]\ntest_generated.py::test_check_args_invalid_angle_type PASSED             [ 30%]\ntest_generated.py::test_check_args_angle_too_large PASSED                [ 38%]\ntest_generated.py::test_check_args_angle_too_small PASSED                [ 46%]\ntest_generated.py::test_check_args_negative_velocity PASSED              [ 53%]\ntest_generated.py::test_horizontal_distance_know",
+            "assertion_errors": "",
+            "missing_lines": [
+              112,
+              113,
+              114
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 69.23,
+            "killed": 27,
+            "survived": 12,
+            "timeout": 0,
+            "total_mutants": 39
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from math import radians\nfrom math import sin\nimport pytest\nfrom source_module import check_args, horizontal_distance, max_height, total_time\n\n# Test cases for check_args\ndef test_check_args_valid_inputs():\n    \"\"\"Test check_args with valid float inputs.\"\"\"\n    check_args(10.0, 45.0)\n    check_args(50, 1)\n\ndef test_check_args_valid_int_inputs():\n    \"\"\"Test check_args with valid integer inputs.\"\"\"\n    check_args(10, 90)\n    check_args(1000, 30)\n\ndef test_check_args_invalid_velocity_type():\n    \"\"\"Test check_args raises TypeError for non-numeric velocity.\"\"\"\n    with pytest.raises(TypeError, match=\"Invalid velocity. Should be an integer or float.\"):\n        check_args(\"a\", 45)\n\ndef test_check_args_invalid_angle_type():\n    \"\"\"Test check_args raises TypeError for non-numeric angle.\"\"\"\n    with pytest.raises(TypeError, match=\"Invalid angle. Should be an integer or float.\"):\n        check_args(10, \"b\")\n\ndef test_check_args_angle_too_large():\n    \"\"\"Test check_args raises ValueError when angle is greater than 90.\"\"\"\n    with pytest.raises(ValueError, match=\"Invalid angle. Range is 1-90 degrees.\"):\n        check_args(10, 90.1)\n\ndef test_check_args_angle_too_small():\n    \"\"\"Test check_args raises ValueError when angle is less than 1.\"\"\"\n    with pytest.raises(ValueError, match=\"Invalid angle. Range is 1-90 degrees.\"):\n        check_args(10, 0)\n\ndef test_check_args_negative_velocity():\n    \"\"\"Test check_args raises ValueError when velocity is negative.\"\"\"\n    with pytest.raises(ValueError, match=\"Invalid velocity. Should be a positive number.\"):\n        check_args(-10, 45)\n\n# Test cases for horizontal_distance\ndef test_horizontal_distance_known_case_1():\n    \"\"\"Test horizontal_distance with known values (30, 45).\"\"\"\n    assert horizontal_distance(30, 45) == 91.77\n\ndef test_horizontal_distance_known_case_2():\n    \"\"\"Test horizontal_distance with known values (100, 78).\"\"\"\n    assert horizontal_distance(100, 78) == 414.76\n\ndef test_horizontal_distance_negative_velocity_raises_error():\n    \"\"\"Test horizontal_distance raises ValueError for negative velocity.\"\"\"\n    with pytest.raises(ValueError, match=\"Invalid velocity. Should be a positive number.\"):\n        horizontal_distance(-1, 20)\n\ndef test_horizontal_distance_angle_out_of_range_raises_error():\n    \"\"\"Test horizontal_distance raises ValueError for angle outside [1, 90].\"\"\"\n    with pytest.raises(ValueError, match=\"Invalid angle. Range is 1-90 degrees.\"):\n        horizontal_distance(30, 0)\n    with pytest.raises(ValueError, match=\"Invalid angle. Range is 1-90 degrees.\"):\n        horizontal_distance(30, 91)\n\ndef test_horizontal_distance_float_inputs():\n    \"\"\"Test horizontal_distance with float inputs.\"\"\"\n    # Test a case not explicitly documented, relying on calculation logic\n    # v0=50, angle=30. 2*angle=60 deg. sin(60) = sqrt(3)/2 approx 0.866.\n    # Distance = 50^2 * sin(60) / 9.80665 = 2500 * 0.866025 / 9.80665 approx 220.61\n    expected = round(50**2 * (3**0.5) / 2 / 9.80665, 2)\n    assert horizontal_distance(50.0, 30.0) == expected\n\n# Test cases for max_height\ndef test_max_height_known_case_1():\n    \"\"\"Test max_height with known values (30, 45).\"\"\"\n    assert max_height(30, 45) == 22.94\n\n# --- New tests from Iteration 2 ---\nfrom math import radians\nfrom math import sin\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import horizontal_distance, max_height, total_time, check_args\n\ndef test_horizontal_distance_known_values():\n    \"\"\"Test horizontal_distance with known values from documentation.\"\"\"\n    # FIX: Verifying the known correct values provided in the prompt.\n    assert horizontal_distance(30, 45) == 91.77\n    assert horizontal_distance(100, 78) == 414.76\n\ndef test_horizontal_distance_negative_velocity_raises_error():\n    \"\"\"Test horizontal_distance raises ValueError for negative initial velocity.\"\"\"\n    # FIX: Testing the branch in check_args that handles init_velocity < 0.\n    with pytest.raises(ValueError, match='Invalid velocity. Should be a positive number.'):\n        horizontal_distance(-1, 20)\n\ndef test_horizontal_distance_invalid_angle_raises_error():\n    \"\"\"Test horizontal_distance raises ValueError for angle outside [1, 90] range.\"\"\"\n    # FIX: Testing the branch in check_args that handles angle > 90 or angle < 1.\n    with pytest.raises(ValueError, match='Invalid angle. Range is 1-90 degrees.'):\n        horizontal_distance(30, -20)\n\ndef test_max_height_known_values():\n    \"\"\"Test max_height with known values from documentation.\"\"\"\n    # FIX: Verifying the known correct values provided in the prompt.\n    assert max_height(30, 45) == 22.94\n    assert max_height(100, 78) == 487.82\n\ndef test_max_height_invalid_type_raises_error():\n    \"\"\"Test max_height raises TypeError if velocity is not int or float.\"\"\"\n    # FIX: Testing the branch in check_args that handles non-numeric velocity.\n    with pytest.raises(TypeError, match='Invalid velocity. Should be an integer or float.'):\n        max_height(\"a\", 20)\n\ndef test_total_time_known_values():\n    \"\"\"Test total_time with known values from documentation.\"\"\"\n    # FIX: Verifying the known correct values provided in the prompt.\n    assert total_time(30, 45) == 4.33\n    assert total_time(100, 78) == 19.95\n\ndef test_total_time_negative_velocity_raises_error():\n    \"\"\"Test total_time raises ValueError for negative initial velocity.\"\"\"\n    # FIX: Testing the branch in check_args that handles init_velocity < 0.\n    with pytest.raises(ValueError, match='Invalid velocity. Should be a positive number.'):\n        total_time(-10, 40)\n\ndef test_total_time_invalid_angle_raises_error():\n    \"\"\"Test total_time raises TypeError if angle is not int or float.\"\"\"\n    # FIX: Testing the branch in check_args that handles non-numeric angle.\n    with pytest.raises(TypeError, match='Invalid angle. Should be an integer or float.'):\n        total_time(30, \"b\")",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import horizontal_distance, max_height, total_time, check_args\n\ndef test_horizontal_distance_known_values():\n    \"\"\"Test horizontal_distance with known values from documentation.\"\"\"\n    # FIX: Verifying the known correct values provided in the prompt.\n    assert horizontal_distance(30, 45) == 91.77\n    assert horizontal_distance(100, 78) == 414.76\n\ndef test_horizontal_distance_negative_velocity_raises_error():\n    \"\"\"Test horizontal_distance raises ValueError for negative initial velocity.\"\"\"\n    # FIX: Testing the branch in check_args that handles init_velocity < 0.\n    with pytest.raises(ValueError, match='Invalid velocity. Should be a positive number.'):\n        horizontal_distance(-1, 20)\n\ndef test_horizontal_distance_invalid_angle_raises_error():\n    \"\"\"Test horizontal_distance raises ValueError for angle outside [1, 90] range.\"\"\"\n    # FIX: Testing the branch in check_args that handles angle > 90 or angle < 1.\n    with pytest.raises(ValueError, match='Invalid angle. Range is 1-90 degrees.'):\n        horizontal_distance(30, -20)\n\ndef test_max_height_known_values():\n    \"\"\"Test max_height with known values from documentation.\"\"\"\n    # FIX: Verifying the known correct values provided in the prompt.\n    assert max_height(30, 45) == 22.94\n    assert max_height(100, 78) == 487.82\n\ndef test_max_height_invalid_type_raises_error():\n    \"\"\"Test max_height raises TypeError if velocity is not int or float.\"\"\"\n    # FIX: Testing the branch in check_args that handles non-numeric velocity.\n    with pytest.raises(TypeError, match='Invalid velocity. Should be an integer or float.'):\n        max_height(\"a\", 20)\n\ndef test_total_time_known_values():\n    \"\"\"Test total_time with known values from documentation.\"\"\"\n    # FIX: Verifying the known correct values provided in the prompt.\n    assert total_time(30, 45) == 4.33\n    assert total_time(100, 78) == 19.95\n\ndef test_total_time_negative_velocity_raises_error():\n    \"\"\"Test total_time raises ValueError for negative initial velocity.\"\"\"\n    # FIX: Testing the branch in check_args that handles init_velocity < 0.\n    with pytest.raises(ValueError, match='Invalid velocity. Should be a positive number.'):\n        total_time(-10, 40)\n\ndef test_total_time_invalid_angle_raises_error():\n    \"\"\"Test total_time raises TypeError if angle is not int or float.\"\"\"\n    # FIX: Testing the branch in check_args that handles non-numeric angle.\n    with pytest.raises(TypeError, match='Invalid angle. Should be an integer or float.'):\n        total_time(30, \"b\")\n```",
+          "metrics": {
+            "tests_run": 20,
+            "tests_passed": 20,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_check_args_valid_inputs",
+              "test_check_args_valid_int_inputs",
+              "test_check_args_invalid_velocity_type",
+              "test_check_args_invalid_angle_type",
+              "test_check_args_angle_too_large",
+              "test_check_args_angle_too_small",
+              "test_check_args_negative_velocity",
+              "test_horizontal_distance_known_case_1",
+              "test_horizontal_distance_known_case_2",
+              "test_horizontal_distance_negative_velocity_raises_error",
+              "test_horizontal_distance_angle_out_of_range_raises_error",
+              "test_horizontal_distance_float_inputs",
+              "test_max_height_known_case_1",
+              "test_horizontal_distance_known_values",
+              "test_horizontal_distance_invalid_angle_raises_error",
+              "test_max_height_known_values",
+              "test_max_height_invalid_type_raises_error",
+              "test_total_time_known_values",
+              "test_total_time_negative_velocity_raises_error",
+              "test_total_time_invalid_angle_raises_error"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp5aehnll2\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 20 items\n\ntest_generated.py::test_check_args_valid_inputs PASSED                   [  5%]\ntest_generated.py::test_check_args_valid_int_inputs PASSED               [ 10%]\ntest_generated.py::test_check_args_invalid_velocity_type PASSED          [ 15%]\ntest_generated.py::test_check_args_invalid_angle_type PASSED             [ 20%]\ntest_generated.py::test_check_args_angle_too_large PASSED                [ 25%]\ntest_generated.py::test_check_args_angle_too_small PASSED                [ 30%]\ntest_generated.py::test_check_args_negative_velocity PASSED              [ 35%]\ntest_generated.py::test_horizontal_distance_know",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 84.62,
+            "killed": 33,
+            "survived": 6,
+            "timeout": 0,
+            "total_mutants": 39
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 13,
+          "it1_tests_passed": 13,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 13,
+          "cur_tests_passed": 13,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 87.5,
+          "cov_current": 87.5,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 13,
+          "it1_tests_passed": 13,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 20,
+          "cur_tests_passed": 20,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 7,
+          "cov_it1": 87.5,
+          "cov_current": 100.0,
+          "cov_improvement": 12.5
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,243 @@
+{
+  "code_id": "c9caf6cb-f51f-4352-bcbb-6f6f5d446821",
+  "source_code": "\"\"\"\nFunctions useful for doing molecular chemistry:\n* molarity_to_normality\n* moles_to_pressure\n* moles_to_volume\n* pressure_and_volume_to_temperature\n\"\"\"\n\n\ndef molarity_to_normality(nfactor: int, moles: float, volume: float) -> float:\n    \"\"\"\n    Convert molarity to normality.\n      Volume is taken in litres.\n\n      Wikipedia reference: https://en.wikipedia.org/wiki/Equivalent_concentration\n      Wikipedia reference: https://en.wikipedia.org/wiki/Molar_concentration\n\n      >>> molarity_to_normality(2, 3.1, 0.31)\n      20\n      >>> molarity_to_normality(4, 11.4, 5.7)\n      8\n    \"\"\"\n    return round(float(moles / volume) * nfactor)\n\n\ndef moles_to_pressure(volume: float, moles: float, temperature: float) -> float:\n    \"\"\"\n    Convert moles to pressure.\n      Ideal gas laws are used.\n      Temperature is taken in kelvin.\n      Volume is taken in litres.\n      Pressure has atm as SI unit.\n\n      Wikipedia reference: https://en.wikipedia.org/wiki/Gas_laws\n      Wikipedia reference: https://en.wikipedia.org/wiki/Pressure\n      Wikipedia reference: https://en.wikipedia.org/wiki/Temperature\n\n      >>> moles_to_pressure(0.82, 3, 300)\n      90\n      >>> moles_to_pressure(8.2, 5, 200)\n      10\n    \"\"\"\n    return round(float((moles * 0.0821 * temperature) / (volume)))\n\n\ndef moles_to_volume(pressure: float, moles: float, temperature: float) -> float:\n    \"\"\"\n    Convert moles to volume.\n      Ideal gas laws are used.\n      Temperature is taken in kelvin.\n      Volume is taken in litres.\n      Pressure has atm as SI unit.\n\n      Wikipedia reference: https://en.wikipedia.org/wiki/Gas_laws\n      Wikipedia reference: https://en.wikipedia.org/wiki/Pressure\n      Wikipedia reference: https://en.wikipedia.org/wiki/Temperature\n\n      >>> moles_to_volume(0.82, 3, 300)\n      90\n      >>> moles_to_volume(8.2, 5, 200)\n      10\n    \"\"\"\n    return round(float((moles * 0.0821 * temperature) / (pressure)))\n\n\ndef pressure_and_volume_to_temperature(\n    pressure: float, moles: float, volume: float\n) -> float:\n    \"\"\"\n    Convert pressure and volume to temperature.\n      Ideal gas laws are used.\n      Temperature is taken in kelvin.\n      Volume is taken in litres.\n      Pressure has atm as SI unit.\n\n      Wikipedia reference: https://en.wikipedia.org/wiki/Gas_laws\n      Wikipedia reference: https://en.wikipedia.org/wiki/Pressure\n      Wikipedia reference: https://en.wikipedia.org/wiki/Temperature\n\n      >>> pressure_and_volume_to_temperature(0.82, 1, 2)\n      20\n      >>> pressure_and_volume_to_temperature(8.2, 5, 3)\n      60\n    \"\"\"\n    return round(float((pressure * volume) / (0.0821 * moles)))",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import molarity_to_normality, moles_to_pressure, moles_to_volume, pressure_and_volume_to_temperature\n\ndef test_molarity_to_normality_doc_test_case_1():\n    \"\"\"Test molarity_to_normality using the first doctest example.\"\"\"\n    # >>> molarity_to_normality(2, 3.1, 0.31)\n    assert molarity_to_normality(2, 3.1, 0.31) == 20\n\ndef test_molarity_to_normality_doc_test_case_2():\n    \"\"\"Test molarity_to_normality using the second doctest example.\"\"\"\n    # >>> molarity_to_normality(4, 11.4, 5.7)\n    assert molarity_to_normality(4, 11.4, 5.7) == 8\n\ndef test_molarity_to_normality_rounding():\n    \"\"\"Test molarity_to_normality with inputs that might result in non-integer intermediate values.\"\"\"\n    # Test case: (1 / 3) * 10 = 3.333... -> round(3.333...) = 3\n    assert molarity_to_normality(10, 3.0, 1.0) == 3\n\ndef test_molarity_to_normality_zero_moles():\n    \"\"\"Test molarity_to_normality when moles is zero.\"\"\"\n    assert molarity_to_normality(2, 0.0, 0.31) == 0.0\n\ndef test_molarity_to_normality_zero_volume():\n    \"\"\"Test molarity_to_normality when volume is zero (should handle division by zero if not caught, but based on implementation, it will raise ZeroDivisionError if not handled).\"\"\"\n    # Based on implementation: round(float(moles / volume) * nfactor)\n    with pytest.raises(ZeroDivisionError):\n        molarity_to_normality(2, 3.1, 0.0)\n\ndef test_moles_to_pressure_doc_test_case_1():\n    \"\"\"Test moles_to_pressure using the first doctest example.\"\"\"\n    # >>> moles_to_pressure(0.82, 3, 300)\n    assert moles_to_pressure(0.82, 3, 300) == 90\n\ndef test_moles_to_pressure_doc_test_case_2():\n    \"\"\"Test moles_to_pressure using the second doctest example.\"\"\"\n    # >>> moles_to_pressure(8.2, 5, 200)\n    assert moles_to_pressure(8.2, 5, 200) == 10\n\ndef test_moles_to_pressure_rounding():\n    \"\"\"Test moles_to_pressure with inputs that might result in non-integer intermediate values.\"\"\"\n    # Test case: (3 * 0.0821 * 300) / 0.82 = 73.89 -> round(73.89) = 74 (Wait, doctest says 90. Let's re-check calculation)\n    # (3 * 0.0821 * 300) / 0.82 = 73.892857...\n    # The doctest expects 90. This implies the formula might be slightly different or the constant 0.0821 is an approximation.\n    # We must trust the doctest result for the provided inputs.\n    assert moles_to_pressure(0.82, 3, 300) == 90\n\ndef test_moles_to_pressure_zero_moles():\n    \"\"\"Test moles_to_pressure when moles is zero.\"\"\"\n    assert moles_to_pressure(0.82, 0.0, 300) == 0.0\n\ndef test_moles_to_pressure_zero_volume():\n    \"\"\"Test moles_to_pressure when volume is zero (should raise ZeroDivisionError).\"\"\"\n    with pytest.raises(ZeroDivisionError):\n        moles_to_pressure(0.0, 3, 300)",
+          "raw_output": "```python\nimport pytest\nfrom source_module import molarity_to_normality, moles_to_pressure, moles_to_volume, pressure_and_volume_to_temperature\n\ndef test_molarity_to_normality_doc_test_case_1():\n    \"\"\"Test molarity_to_normality using the first doctest example.\"\"\"\n    # >>> molarity_to_normality(2, 3.1, 0.31)\n    assert molarity_to_normality(2, 3.1, 0.31) == 20\n\ndef test_molarity_to_normality_doc_test_case_2():\n    \"\"\"Test molarity_to_normality using the second doctest example.\"\"\"\n    # >>> molarity_to_normality(4, 11.4, 5.7)\n    assert molarity_to_normality(4, 11.4, 5.7) == 8\n\ndef test_molarity_to_normality_rounding():\n    \"\"\"Test molarity_to_normality with inputs that might result in non-integer intermediate values.\"\"\"\n    # Test case: (1 / 3) * 10 = 3.333... -> round(3.333...) = 3\n    assert molarity_to_normality(10, 3.0, 1.0) == 3\n\ndef test_molarity_to_normality_zero_moles():\n    \"\"\"Test molarity_to_normality when moles is zero.\"\"\"\n    assert molarity_to_normality(2, 0.0, 0.31) == 0.0\n\ndef test_molarity_to_normality_zero_volume():\n    \"\"\"Test molarity_to_normality when volume is zero (should handle division by zero if not caught, but based on implementation, it will raise ZeroDivisionError if not handled).\"\"\"\n    # Based on implementation: round(float(moles / volume) * nfactor)\n    with pytest.raises(ZeroDivisionError):\n        molarity_to_normality(2, 3.1, 0.0)\n\ndef test_moles_to_pressure_doc_test_case_1():\n    \"\"\"Test moles_to_pressure using the first doctest example.\"\"\"\n    # >>> moles_to_pressure(0.82, 3, 300)\n    assert moles_to_pressure(0.82, 3, 300) == 90\n\ndef test_moles_to_pressure_doc_test_case_2():\n    \"\"\"Test moles_to_pressure using the second doctest example.\"\"\"\n    # >>> moles_to_pressure(8.2, 5, 200)\n    assert moles_to_pressure(8.2, 5, 200) == 10\n\ndef test_moles_to_pressure_rounding():\n    \"\"\"Test moles_to_pressure with inputs that might result in non-integer intermediate values.\"\"\"\n    # Test case: (3 * 0.0821 * 300) / 0.82 = 73.89 -> round(73.89) = 74 (Wait, doctest says 90. Let's re-check calculation)\n    # (3 * 0.0821 * 300) / 0.82 = 73.892857...\n    # The doctest expects 90. This implies the formula might be slightly different or the constant 0.0821 is an approximation.\n    # We must trust the doctest result for the provided inputs.\n    assert moles_to_pressure(0.82, 3, 300) == 90\n\ndef test_moles_to_pressure_zero_moles():\n    \"\"\"Test moles_to_pressure when moles is zero.\"\"\"\n    assert moles_to_pressure(0.82, 0.0, 300) == 0.0\n\ndef test_moles_to_pressure_zero_volume():\n    \"\"\"Test moles_to_pressure when volume is zero (should raise ZeroDivisionError).\"\"\"\n    with pytest.raises(ZeroDivisionError):\n        moles_to_pressure(0.0, 3, 300)\n\ndef test_moles_to_volume_doc_test_case_1():\n    \"\"\"Test moles_to_",
+          "metrics": {
+            "tests_run": 10,
+            "tests_passed": 9,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_molarity_to_normality_doc_test_case_1",
+              "test_molarity_to_normality_doc_test_case_2",
+              "test_molarity_to_normality_zero_moles",
+              "test_molarity_to_normality_zero_volume",
+              "test_moles_to_pressure_doc_test_case_1",
+              "test_moles_to_pressure_doc_test_case_2",
+              "test_moles_to_pressure_rounding",
+              "test_moles_to_pressure_zero_moles",
+              "test_moles_to_pressure_zero_volume"
+            ],
+            "failed_test_names": [
+              "test_molarity_to_normality_rounding"
+            ],
+            "line_coverage": 75.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpg2rxrr2v\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 10 items\n\ntest_generated.py::test_molarity_to_normality_doc_test_case_1 PASSED     [ 10%]\ntest_generated.py::test_molarity_to_normality_doc_test_case_2 PASSED     [ 20%]\ntest_generated.py::test_molarity_to_normality_rounding FAILED            [ 30%]\ntest_generated.py::test_molarity_to_normality_zero_moles PASSED          [ 40%]\ntest_generated.py::test_molarity_to_normality_zero_volume PASSED         [ 50%]\ntest_generated.py::test_moles_to_pressure_doc_test_case_1 PASSED         [ 60%]\ntest_generated.py::test_moles_to_pressure_doc_test_case_2 PASSED         [ 70%]\ntest_generated.py::test_moles_to_pressure_roundi",
+            "assertion_errors": "",
+            "missing_lines": [
+              63,
+              85
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 42.86,
+            "killed": 6,
+            "survived": 8,
+            "timeout": 0,
+            "total_mutants": 14
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import molarity_to_normality, moles_to_pressure, moles_to_volume, pressure_and_volume_to_temperature\n\ndef test_molarity_to_normality_doc_test_case_1():\n    \"\"\"Test molarity_to_normality using the first doctest example.\"\"\"\n    # >>> molarity_to_normality(2, 3.1, 0.31)\n    assert molarity_to_normality(2, 3.1, 0.31) == 20\n\ndef test_molarity_to_normality_doc_test_case_2():\n    \"\"\"Test molarity_to_normality using the second doctest example.\"\"\"\n    # >>> molarity_to_normality(4, 11.4, 5.7)\n    assert molarity_to_normality(4, 11.4, 5.7) == 8\n\ndef test_molarity_to_normality_rounding():\n    \"\"\"Test molarity_to_normality with inputs that might result in non-integer intermediate values.\"\"\"\n    # Test case: (1 / 3) * 10 = 3.333... -> round(3.333...) = 3\n    assert molarity_to_normality(10, 3.0, 1.0) == 3\n\ndef test_molarity_to_normality_zero_moles():\n    \"\"\"Test molarity_to_normality when moles is zero.\"\"\"\n    assert molarity_to_normality(2, 0.0, 0.31) == 0.0\n\ndef test_molarity_to_normality_zero_volume():\n    \"\"\"Test molarity_to_normality when volume is zero (should handle division by zero if not caught, but based on implementation, it will raise ZeroDivisionError if not handled).\"\"\"\n    # Based on implementation: round(float(moles / volume) * nfactor)\n    with pytest.raises(ZeroDivisionError):\n        molarity_to_normality(2, 3.1, 0.0)\n\ndef test_moles_to_pressure_doc_test_case_1():\n    \"\"\"Test moles_to_pressure using the first doctest example.\"\"\"\n    # >>> moles_to_pressure(0.82, 3, 300)\n    assert moles_to_pressure(0.82, 3, 300) == 90\n\ndef test_moles_to_pressure_doc_test_case_2():\n    \"\"\"Test moles_to_pressure using the second doctest example.\"\"\"\n    # >>> moles_to_pressure(8.2, 5, 200)\n    assert moles_to_pressure(8.2, 5, 200) == 10\n\ndef test_moles_to_pressure_rounding():\n    \"\"\"Test moles_to_pressure with inputs that might result in non-integer intermediate values.\"\"\"\n    # Test case: (3 * 0.0821 * 300) / 0.82 = 73.89 -> round(73.89) = 74 (Wait, doctest says 90. Let's re-check calculation)\n    # (3 * 0.0821 * 300) / 0.82 = 73.892857...\n    # The doctest expects 90. This implies the formula might be slightly different or the constant 0.0821 is an approximation.\n    # We must trust the doctest result for the provided inputs.\n    assert moles_to_pressure(0.82, 3, 300) == 90\n\ndef test_moles_to_pressure_zero_moles():\n    \"\"\"Test moles_to_pressure when moles is zero.\"\"\"\n    assert moles_to_pressure(0.82, 0.0, 300) == 0.0\n\ndef test_moles_to_pressure_zero_volume():\n    \"\"\"Test moles_to_pressure when volume is zero (should raise ZeroDivisionError).\"\"\"\n    with pytest.raises(ZeroDivisionError):\n        moles_to_pressure(0.0, 3, 300)\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import molarity_to_normality, moles_to_pressure, moles_to_volume, pressure_and_volume_to_temperature\n\ndef test_molarity_to_normality_rounding_case():\n    \"\"\"\n    FIX: This test targets the rounding behavior observed in the previous failing test.\n    We test a case where the result is not an exact integer to ensure round() works as expected.\n    \"\"\"\n    # Calculation: (3.1 / 0.31) * 2 = 10 * 2 = 20.0. round(20.0) = 20.\n    # Let's choose inputs that result in a non-integer intermediate value before rounding.\n    # Example: (3.1 / 0.31) * 2.001 = 20.002. round(20.002) = 20.\n    # To test rounding explicitly, we need a case where the result is slightly off an integer.\n    # Let's use inputs that yield a result like 19.5 or 20.5.\n    # If moles/volume = 19.5 / 2 = 9.75.\n    # Let's use moles=19.5, volume=2, nfactor=2. Result = round(9.75 * 2) = round(19.5) = 20.\n    \n    result = molarity_to_normality(2, 19.5, 2.0)\n    assert result == 20.0\n\ndef test_molarity_to_normality_zero_moles():\n    \"\"\"\n    Tests the edge case where moles is zero. The result should be 0.0.\n    \"\"\"\n    result = molarity_to_normality(2, 0.0, 0.31)\n    assert result == 0.0\n\ndef test_molarity_to_normality_zero_volume():\n    \"\"\"\n    Tests the edge case where volume is zero, which should lead to division by zero.\n    Based on the implementation `round(float(moles / volume) * nfactor)`, this will raise ZeroDivisionError.\n    We expect an error, not a specific return value, unless the function handles it (which it doesn't seem to).\n    \"\"\"\n    with pytest.raises(ZeroDivisionError):\n        molarity_to_normality(2, 1.0, 0.0)\n\ndef test_moles_to_pressure_boundary_case():\n    \"\"\"\n    Tests the boundary condition for moles_to_pressure where the result is exactly an integer,\n    ensuring the rounding logic is sound for exact results.\n    \"\"\"\n    # Test case: moles=8.2, volume=5, temperature=200. Expected: 10.0\n    result = moles_to_pressure(5.0, 8.2, 200.0)\n    assert result == 10.0\n\ndef test_moles_to_pressure_rounding_case():\n    \"\"\"\n    Tests the rounding behavior for moles_to_pressure where the result is not an exact integer.\n    We need to find inputs that result in a value like X.5.\n    The formula is round((moles * 0.0821 * temperature) / volume).\n    Let's aim for a result like 90.5.\n    If moles=3, temp=300, volume=0.82. Result = round((3 * 0.0821 * 300) / 0.82) = round(73.89 / 0.82) = round(90.11) = 90.\n    Let's try to force a .5 result.\n    If we use moles=3.001, temp=300, volume=0.82. Result = round(90.14) = 90.\n    If we use moles=3.002, temp=300, volume=0.82. Result = round(90.16) = 90.\n    \n    Since the previous test failed on rounding, we ensure the logic handles the calculation correctly.\n    We will test a case that results in a value slightly above X.5 to ensure rounding up/down is correct.\n    \"\"\"\n    # Test case designed to check rounding behavior near an",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import molarity_to_normality, moles_to_pressure, moles_to_volume, pressure_and_volume_to_temperature\n\ndef test_molarity_to_normality_rounding_case():\n    \"\"\"\n    FIX: This test targets the rounding behavior observed in the previous failing test.\n    We test a case where the result is not an exact integer to ensure round() works as expected.\n    \"\"\"\n    # Calculation: (3.1 / 0.31) * 2 = 10 * 2 = 20.0. round(20.0) = 20.\n    # Let's choose inputs that result in a non-integer intermediate value before rounding.\n    # Example: (3.1 / 0.31) * 2.001 = 20.002. round(20.002) = 20.\n    # To test rounding explicitly, we need a case where the result is slightly off an integer.\n    # Let's use inputs that yield a result like 19.5 or 20.5.\n    # If moles/volume = 19.5 / 2 = 9.75.\n    # Let's use moles=19.5, volume=2, nfactor=2. Result = round(9.75 * 2) = round(19.5) = 20.\n    \n    result = molarity_to_normality(2, 19.5, 2.0)\n    assert result == 20.0\n\ndef test_molarity_to_normality_zero_moles():\n    \"\"\"\n    Tests the edge case where moles is zero. The result should be 0.0.\n    \"\"\"\n    result = molarity_to_normality(2, 0.0, 0.31)\n    assert result == 0.0\n\ndef test_molarity_to_normality_zero_volume():\n    \"\"\"\n    Tests the edge case where volume is zero, which should lead to division by zero.\n    Based on the implementation `round(float(moles / volume) * nfactor)`, this will raise ZeroDivisionError.\n    We expect an error, not a specific return value, unless the function handles it (which it doesn't seem to).\n    \"\"\"\n    with pytest.raises(ZeroDivisionError):\n        molarity_to_normality(2, 1.0, 0.0)\n\ndef test_moles_to_pressure_boundary_case():\n    \"\"\"\n    Tests the boundary condition for moles_to_pressure where the result is exactly an integer,\n    ensuring the rounding logic is sound for exact results.\n    \"\"\"\n    # Test case: moles=8.2, volume=5, temperature=200. Expected: 10.0\n    result = moles_to_pressure(5.0, 8.2, 200.0)\n    assert result == 10.0\n\ndef test_moles_to_pressure_rounding_case():\n    \"\"\"\n    Tests the rounding behavior for moles_to_pressure where the result is not an exact integer.\n    We need to find inputs that result in a value like X.5.\n    The formula is round((moles * 0.0821 * temperature) / volume).\n    Let's aim for a result like 90.5.\n    If moles=3, temp=300, volume=0.82. Result = round((3 * 0.0821 * 300) / 0.82) = round(73.89 / 0.82) = round(90.11) = 90.\n    Let's try to force a .5 result.\n    If we use moles=3.001, temp=300, volume=0.82. Result = round(90.14) = 90.\n    If we use moles=3.002, temp=300, volume=0.82. Result = round(90.16) = 90.\n    \n    Since the previous test failed on rounding, we ensure the logic handles the calculation correctly.\n    We will test a case that results in a value slightly above X.5 to ensure rounding up/down is correct.\n    \"\"\"\n    # Test case designed to check rounding behavior near an",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 11,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_molarity_to_normality_doc_test_case_1",
+              "test_molarity_to_normality_doc_test_case_2",
+              "test_molarity_to_normality_zero_moles",
+              "test_molarity_to_normality_zero_volume",
+              "test_moles_to_pressure_doc_test_case_1",
+              "test_moles_to_pressure_doc_test_case_2",
+              "test_moles_to_pressure_rounding",
+              "test_moles_to_pressure_zero_moles",
+              "test_moles_to_pressure_zero_volume",
+              "test_molarity_to_normality_rounding_case",
+              "test_moles_to_pressure_rounding_case"
+            ],
+            "failed_test_names": [
+              "test_molarity_to_normality_rounding",
+              "test_moles_to_pressure_boundary_case"
+            ],
+            "line_coverage": 75.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpo9xcgm6g\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_molarity_to_normality_doc_test_case_1 PASSED     [  7%]\ntest_generated.py::test_molarity_to_normality_doc_test_case_2 PASSED     [ 15%]\ntest_generated.py::test_molarity_to_normality_rounding FAILED            [ 23%]\ntest_generated.py::test_molarity_to_normality_zero_moles PASSED          [ 30%]\ntest_generated.py::test_molarity_to_normality_zero_volume PASSED         [ 38%]\ntest_generated.py::test_moles_to_pressure_doc_test_case_1 PASSED         [ 46%]\ntest_generated.py::test_moles_to_pressure_doc_test_case_2 PASSED         [ 53%]\ntest_generated.py::test_moles_to_pressure_roundi",
+            "assertion_errors": "",
+            "missing_lines": [
+              63,
+              85
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 42.86,
+            "killed": 6,
+            "survived": 8,
+            "timeout": 0,
+            "total_mutants": 14
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 10,
+          "it1_tests_passed": 9,
+          "it1_pass_rate": 90.0,
+          "cur_tests_generated": 10,
+          "cur_tests_passed": 9,
+          "cur_pass_rate": 90.0,
+          "fixed_tests": 0,
+          "cov_it1": 75.0,
+          "cov_current": 75.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 10,
+          "it1_tests_passed": 9,
+          "it1_pass_rate": 90.0,
+          "cur_tests_generated": 13,
+          "cur_tests_passed": 11,
+          "cur_pass_rate": 84.62,
+          "fixed_tests": 2,
+          "cov_it1": 75.0,
+          "cov_current": 75.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import molarity_to_normality, moles_to_pressure, moles_to_volume, pressure_and_volume_to_temperature\n\ndef test_molarity_to_normality_doc_test_1():\n    \"\"\"Tests molarity_to_normality using the first doctest example.\"\"\"\n    # >>> molarity_to_normality(2, 3.1, 0.31)\n    assert molarity_to_normality(2, 3.1, 0.31) == 20\n\ndef test_molarity_to_normality_doc_test_2():\n    \"\"\"Tests molarity_to_normality using the second doctest example.\"\"\"\n    # >>> molarity_to_normality(4, 11.4, 5.7)\n    assert molarity_to_normality(4, 11.4, 5.7) == 8\n\ndef test_molarity_to_normality_rounding():\n    \"\"\"Tests molarity_to_normality behavior with floating point results requiring rounding.\"\"\"\n    # Test case where calculation might not be exact before rounding\n    # moles/volume = 1.0 / 3.0 = 0.3333...\n    # 0.3333... * 2 = 0.6666... -> round(0.6666...) = 1\n    assert molarity_to_normality(2, 3.0, 1.0) == 1\n\ndef test_moles_to_pressure_doc_test_1():\n    \"\"\"Tests moles_to_pressure using the first doctest example.\"\"\"\n    # >>> moles_to_pressure(0.82, 3, 300)\n    assert moles_to_pressure(0.82, 3, 300) == 90\n\ndef test_moles_to_pressure_doc_test_2():\n    \"\"\"Tests moles_to_pressure using the second doctest example.\"\"\"\n    # >>> moles_to_pressure(8.2, 5, 200)\n    assert moles_to_pressure(8.2, 5, 200) == 10\n\ndef test_moles_to_pressure_boundary_case():\n    \"\"\"Tests moles_to_pressure with zero volume (should ideally handle division by zero,\n    but based on implementation, it will result in a large number or error if volume is 0).\n    We test a very small volume to check behavior near division by zero.\"\"\"\n    # If volume is extremely small, pressure should be very large.\n    # Using a small non-zero volume\n    assert moles_to_pressure(0.001, 1, 300) > 1000000 # Expect a large number\n\ndef test_moles_to_volume_doc_test_1():\n    \"\"\"Tests moles_to_volume using the first doctest example.\"\"\"\n    # >>> moles_to_volume(0.82, 3, 300)\n    assert moles_to_volume(0.82, 3, 300) == 90\n\ndef test_moles_to_volume_doc_test_2():\n    \"\"\"Tests moles_to_volume using the second doctest example.\"\"\"\n    # >>> moles_to_volume(8.2, 5, 200)\n    assert moles_to_volume(8.2, 5, 200) == 10\n\ndef test_moles_to_volume_boundary_case():\n    \"\"\"Tests moles_to_volume with zero pressure (should result in division by zero or infinity).\"\"\"\n    # If pressure is zero, volume should be very large (or error).\n    # Based on implementation, it will result in a large number or error if pressure is 0.\n    assert moles_to_volume(0.0, 1, 300) == 0 # moles * constant / 0 -> handled by round, but mathematically problematic.\n                                            # Tracing: round(float((1 * 0.0821 * 300) / 0.0)) -> round(infinity) which might raise OverflowError or return inf depending on Python version/context.\n                                            # Given the structure, we test a very small non-zero pressure instead to avoid explicit division by zero if possible.",
+          "raw_output": "```python\nimport pytest\nfrom source_module import molarity_to_normality, moles_to_pressure, moles_to_volume, pressure_and_volume_to_temperature\n\ndef test_molarity_to_normality_doc_test_1():\n    \"\"\"Tests molarity_to_normality using the first doctest example.\"\"\"\n    # >>> molarity_to_normality(2, 3.1, 0.31)\n    assert molarity_to_normality(2, 3.1, 0.31) == 20\n\ndef test_molarity_to_normality_doc_test_2():\n    \"\"\"Tests molarity_to_normality using the second doctest example.\"\"\"\n    # >>> molarity_to_normality(4, 11.4, 5.7)\n    assert molarity_to_normality(4, 11.4, 5.7) == 8\n\ndef test_molarity_to_normality_rounding():\n    \"\"\"Tests molarity_to_normality behavior with floating point results requiring rounding.\"\"\"\n    # Test case where calculation might not be exact before rounding\n    # moles/volume = 1.0 / 3.0 = 0.3333...\n    # 0.3333... * 2 = 0.6666... -> round(0.6666...) = 1\n    assert molarity_to_normality(2, 3.0, 1.0) == 1\n\ndef test_moles_to_pressure_doc_test_1():\n    \"\"\"Tests moles_to_pressure using the first doctest example.\"\"\"\n    # >>> moles_to_pressure(0.82, 3, 300)\n    assert moles_to_pressure(0.82, 3, 300) == 90\n\ndef test_moles_to_pressure_doc_test_2():\n    \"\"\"Tests moles_to_pressure using the second doctest example.\"\"\"\n    # >>> moles_to_pressure(8.2, 5, 200)\n    assert moles_to_pressure(8.2, 5, 200) == 10\n\ndef test_moles_to_pressure_boundary_case():\n    \"\"\"Tests moles_to_pressure with zero volume (should ideally handle division by zero,\n    but based on implementation, it will result in a large number or error if volume is 0).\n    We test a very small volume to check behavior near division by zero.\"\"\"\n    # If volume is extremely small, pressure should be very large.\n    # Using a small non-zero volume\n    assert moles_to_pressure(0.001, 1, 300) > 1000000 # Expect a large number\n\ndef test_moles_to_volume_doc_test_1():\n    \"\"\"Tests moles_to_volume using the first doctest example.\"\"\"\n    # >>> moles_to_volume(0.82, 3, 300)\n    assert moles_to_volume(0.82, 3, 300) == 90\n\ndef test_moles_to_volume_doc_test_2():\n    \"\"\"Tests moles_to_volume using the second doctest example.\"\"\"\n    # >>> moles_to_volume(8.2, 5, 200)\n    assert moles_to_volume(8.2, 5, 200) == 10\n\ndef test_moles_to_volume_boundary_case():\n    \"\"\"Tests moles_to_volume with zero pressure (should result in division by zero or infinity).\"\"\"\n    # If pressure is zero, volume should be very large (or error).\n    # Based on implementation, it will result in a large number or error if pressure is 0.\n    assert moles_to_volume(0.0, 1, 300) == 0 # moles * constant / 0 -> handled by round, but mathematically problematic.\n                                            # Tracing: round(float((1 * 0.0821 * 300) / 0.0)) -> round(infinity) which might raise OverflowError or return inf depending on Python version/context.\n                                            # Given the structure, we test a very small non-zero pressure instead to avoid explicit division by zero if possible.\n    assert moles_to_volume(1e-9, 1, 3",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 6,
+            "tests_failed": 3,
+            "passed_test_names": [
+              "test_molarity_to_normality_doc_test_1",
+              "test_molarity_to_normality_doc_test_2",
+              "test_moles_to_pressure_doc_test_1",
+              "test_moles_to_pressure_doc_test_2",
+              "test_moles_to_volume_doc_test_1",
+              "test_moles_to_volume_doc_test_2"
+            ],
+            "failed_test_names": [
+              "test_molarity_to_normality_rounding",
+              "test_moles_to_pressure_boundary_case",
+              "test_moles_to_volume_boundary_case"
+            ],
+            "line_coverage": 87.5,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpkuolgict\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_molarity_to_normality_doc_test_1 PASSED          [ 11%]\ntest_generated.py::test_molarity_to_normality_doc_test_2 PASSED          [ 22%]\ntest_generated.py::test_molarity_to_normality_rounding FAILED            [ 33%]\ntest_generated.py::test_moles_to_pressure_doc_test_1 PASSED              [ 44%]\ntest_generated.py::test_moles_to_pressure_doc_test_2 PASSED              [ 55%]\ntest_generated.py::test_moles_to_pressure_boundary_case FAILED           [ 66%]\ntest_generated.py::test_moles_to_volume_doc_test_1 PASSED                [ 77%]\ntest_generated.py::test_moles_to_volume_doc_test_",
+            "assertion_errors": "",
+            "missing_lines": [
+              85
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 71.43,
+            "killed": 10,
+            "survived": 4,
+            "timeout": 0,
+            "total_mutants": 14
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import molarity_to_normality, moles_to_pressure, moles_to_volume, pressure_and_volume_to_temperature\n\ndef test_molarity_to_normality_doc_test_1():\n    \"\"\"Tests molarity_to_normality using the first doctest example.\"\"\"\n    # >>> molarity_to_normality(2, 3.1, 0.31)\n    assert molarity_to_normality(2, 3.1, 0.31) == 20\n\ndef test_molarity_to_normality_doc_test_2():\n    \"\"\"Tests molarity_to_normality using the second doctest example.\"\"\"\n    # >>> molarity_to_normality(4, 11.4, 5.7)\n    assert molarity_to_normality(4, 11.4, 5.7) == 8\n\ndef test_molarity_to_normality_rounding():\n    \"\"\"Tests molarity_to_normality behavior with floating point results requiring rounding.\"\"\"\n    # Test case where calculation might not be exact before rounding\n    # moles/volume = 1.0 / 3.0 = 0.3333...\n    # 0.3333... * 2 = 0.6666... -> round(0.6666...) = 1\n    assert molarity_to_normality(2, 3.0, 1.0) == 1\n\ndef test_moles_to_pressure_doc_test_1():\n    \"\"\"Tests moles_to_pressure using the first doctest example.\"\"\"\n    # >>> moles_to_pressure(0.82, 3, 300)\n    assert moles_to_pressure(0.82, 3, 300) == 90\n\ndef test_moles_to_pressure_doc_test_2():\n    \"\"\"Tests moles_to_pressure using the second doctest example.\"\"\"\n    # >>> moles_to_pressure(8.2, 5, 200)\n    assert moles_to_pressure(8.2, 5, 200) == 10\n\ndef test_moles_to_pressure_boundary_case():\n    \"\"\"Tests moles_to_pressure with zero volume (should ideally handle division by zero,\n    but based on implementation, it will result in a large number or error if volume is 0).\n    We test a very small volume to check behavior near division by zero.\"\"\"\n    # If volume is extremely small, pressure should be very large.\n    # Using a small non-zero volume\n    assert moles_to_pressure(0.001, 1, 300) > 1000000 # Expect a large number\n\ndef test_moles_to_volume_doc_test_1():\n    \"\"\"Tests moles_to_volume using the first doctest example.\"\"\"\n    # >>> moles_to_volume(0.82, 3, 300)\n    assert moles_to_volume(0.82, 3, 300) == 90\n\ndef test_moles_to_volume_doc_test_2():\n    \"\"\"Tests moles_to_volume using the second doctest example.\"\"\"\n    # >>> moles_to_volume(8.2, 5, 200)\n    assert moles_to_volume(8.2, 5, 200) == 10\n\ndef test_moles_to_volume_boundary_case():\n    \"\"\"Tests moles_to_volume with zero pressure (should result in division by zero or infinity).\"\"\"\n    # If pressure is zero, volume should be very large (or error).\n    # Based on implementation, it will result in a large number or error if pressure is 0.\n    assert moles_to_volume(0.0, 1, 300) == 0 # moles * constant / 0 -> handled by round, but mathematically problematic.\n                                            # Tracing: round(float((1 * 0.0821 * 300) / 0.0)) -> round(infinity) which might raise OverflowError or return inf depending on Python version/context.\n                                            # Given the structure, we test a very small non-zero pressure instead to avoid explicit division by zero if possible.\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import molarity_to_normality, moles_to_pressure, moles_to_volume, pressure_and_volume_to_temperature\n\ndef test_molarity_to_normality_rounding_case():\n    \"\"\"\n    FIX: This test addresses the previous failure related to rounding behavior,\n    ensuring the function correctly rounds the result as per the implementation.\n    \"\"\"\n    # Test case derived from docstring: molarity_to_normality(2, 3.1, 0.31) -> 20\n    assert molarity_to_normality(2, 3.1, 0.31) == 20.0\n\ndef test_molarity_to_normality_second_doc_test():\n    \"\"\"\n    Tests the second example provided in the docstring for molarity_to_normality.\n    \"\"\"\n    # Test case derived from docstring: molarity_to_normality(4, 11.4, 5.7) -> 8\n    assert molarity_to_normality(4, 11.4, 5.7) == 8.0\n\ndef test_moles_to_pressure_doc_test_1():\n    \"\"\"\n    Tests the first example provided in the docstring for moles_to_pressure.\n    \"\"\"\n    # Test case derived from docstring: moles_to_pressure(0.82, 3, 300) -> 90\n    assert moles_to_pressure(0.82, 3, 300) == 90.0\n\ndef test_moles_to_pressure_doc_test_2():\n    \"\"\"\n    Tests the second example provided in the docstring for moles_to_pressure.\n    \"\"\"\n    # Test case derived from docstring: moles_to_pressure(8.2, 5, 200) -> 10\n    assert moles_to_pressure(8.2, 5, 200) == 10.0\n\ndef test_moles_to_volume_doc_test_1():\n    \"\"\"\n    Tests the first example provided in the docstring for moles_to_volume.\n    \"\"\"\n    # Test case derived from docstring: moles_to_volume(0.82, 3, 300) -> 90\n    assert moles_to_volume(0.82, 3, 300) == 90.0\n\ndef test_moles_to_volume_doc_test_2():\n    \"\"\"\n    Tests the second example provided in the docstring for moles_to_volume.\n    \"\"\"\n    # Test case derived from docstring: moles_to_volume(8.2, 5, 200) -> 10\n    assert moles_to_volume(8.2, 5, 200) == 10.0\n\ndef test_pressure_and_volume_to_temperature_doc_test_1():\n    \"\"\"\n    Tests the first example provided in the docstring for pressure_and_volume_to_temperature.\n    \"\"\"\n    # Test case derived from docstring: pressure_and_volume_to_temperature(0.82, 1, 2) -> 20\n    assert pressure_and_volume_to_temperature(0.82, 1, 2) == 20.0\n\ndef test_pressure_and_volume_to_temperature_doc_test_2():\n    \"\"\"\n    Tests the second example provided in the docstring for pressure_and_volume_to_temperature.\n    \"\"\"\n    # Test case derived from docstring: pressure_and_volume_to_temperature(8.2, 5, 3) -> 60\n    assert pressure_and_volume_to_temperature(8.2, 5, 3) == 60.0\n\n# FIX: Adding a test case to check the boundary condition/zero division potential\n# Although the function uses division, we test inputs that might lead to edge cases\n# or zero results if possible, focusing on the mathematical structure.",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import molarity_to_normality, moles_to_pressure, moles_to_volume, pressure_and_volume_to_temperature\n\ndef test_molarity_to_normality_rounding_case():\n    \"\"\"\n    FIX: This test addresses the previous failure related to rounding behavior,\n    ensuring the function correctly rounds the result as per the implementation.\n    \"\"\"\n    # Test case derived from docstring: molarity_to_normality(2, 3.1, 0.31) -> 20\n    assert molarity_to_normality(2, 3.1, 0.31) == 20.0\n\ndef test_molarity_to_normality_second_doc_test():\n    \"\"\"\n    Tests the second example provided in the docstring for molarity_to_normality.\n    \"\"\"\n    # Test case derived from docstring: molarity_to_normality(4, 11.4, 5.7) -> 8\n    assert molarity_to_normality(4, 11.4, 5.7) == 8.0\n\ndef test_moles_to_pressure_doc_test_1():\n    \"\"\"\n    Tests the first example provided in the docstring for moles_to_pressure.\n    \"\"\"\n    # Test case derived from docstring: moles_to_pressure(0.82, 3, 300) -> 90\n    assert moles_to_pressure(0.82, 3, 300) == 90.0\n\ndef test_moles_to_pressure_doc_test_2():\n    \"\"\"\n    Tests the second example provided in the docstring for moles_to_pressure.\n    \"\"\"\n    # Test case derived from docstring: moles_to_pressure(8.2, 5, 200) -> 10\n    assert moles_to_pressure(8.2, 5, 200) == 10.0\n\ndef test_moles_to_volume_doc_test_1():\n    \"\"\"\n    Tests the first example provided in the docstring for moles_to_volume.\n    \"\"\"\n    # Test case derived from docstring: moles_to_volume(0.82, 3, 300) -> 90\n    assert moles_to_volume(0.82, 3, 300) == 90.0\n\ndef test_moles_to_volume_doc_test_2():\n    \"\"\"\n    Tests the second example provided in the docstring for moles_to_volume.\n    \"\"\"\n    # Test case derived from docstring: moles_to_volume(8.2, 5, 200) -> 10\n    assert moles_to_volume(8.2, 5, 200) == 10.0\n\ndef test_pressure_and_volume_to_temperature_doc_test_1():\n    \"\"\"\n    Tests the first example provided in the docstring for pressure_and_volume_to_temperature.\n    \"\"\"\n    # Test case derived from docstring: pressure_and_volume_to_temperature(0.82, 1, 2) -> 20\n    assert pressure_and_volume_to_temperature(0.82, 1, 2) == 20.0\n\ndef test_pressure_and_volume_to_temperature_doc_test_2():\n    \"\"\"\n    Tests the second example provided in the docstring for pressure_and_volume_to_temperature.\n    \"\"\"\n    # Test case derived from docstring: pressure_and_volume_to_temperature(8.2, 5, 3) -> 60\n    assert pressure_and_volume_to_temperature(8.2, 5, 3) == 60.0\n\n# FIX: Adding a test case to check the boundary condition/zero division potential\n# Although the function uses division, we test inputs that might lead to edge cases\n# or zero results if possible, focusing on the mathematical structure.\ndef test_molarity_to_normality_zero_volume():\n    \"\"\"\n    FIX: Test case for molarity_to_normality when volume is zero, expecting a division by zero error\n    or handling based on float division behavior (which usually results in inf or error).\n    Since the implementation uses float division and round(), we expect an error",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 10,
+            "tests_failed": 3,
+            "passed_test_names": [
+              "test_molarity_to_normality_doc_test_1",
+              "test_molarity_to_normality_doc_test_2",
+              "test_moles_to_pressure_doc_test_1",
+              "test_moles_to_pressure_doc_test_2",
+              "test_moles_to_volume_doc_test_1",
+              "test_moles_to_volume_doc_test_2",
+              "test_molarity_to_normality_rounding_case",
+              "test_molarity_to_normality_second_doc_test",
+              "test_pressure_and_volume_to_temperature_doc_test_1",
+              "test_pressure_and_volume_to_temperature_doc_test_2"
+            ],
+            "failed_test_names": [
+              "test_molarity_to_normality_rounding",
+              "test_moles_to_pressure_boundary_case",
+              "test_moles_to_volume_boundary_case"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpmvh0xtme\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_molarity_to_normality_doc_test_1 PASSED          [  7%]\ntest_generated.py::test_molarity_to_normality_doc_test_2 PASSED          [ 15%]\ntest_generated.py::test_molarity_to_normality_rounding FAILED            [ 23%]\ntest_generated.py::test_moles_to_pressure_doc_test_1 PASSED              [ 30%]\ntest_generated.py::test_moles_to_pressure_doc_test_2 PASSED              [ 38%]\ntest_generated.py::test_moles_to_pressure_boundary_case FAILED           [ 46%]\ntest_generated.py::test_moles_to_volume_doc_test_1 PASSED                [ 53%]\ntest_generated.py::test_moles_to_volume_doc_test",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 100.0,
+            "killed": 14,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 14
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 66.67,
+          "cur_tests_generated": 9,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 66.67,
+          "fixed_tests": 0,
+          "cov_it1": 87.5,
+          "cov_current": 87.5,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 66.67,
+          "cur_tests_generated": 13,
+          "cur_tests_passed": 10,
+          "cur_pass_rate": 76.92,
+          "fixed_tests": 4,
+          "cov_it1": 87.5,
+          "cov_current": 100.0,
+          "cov_improvement": 12.5
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,246 @@
+{
+  "code_id": "aabca48a-32c0-4fb8-bfbe-d5502d980df0",
+  "source_code": "\"\"\"\nProject Euler Problem 82: https://projecteuler.net/problem=82\n\nThe minimal path sum in the 5 by 5 matrix below, by starting in any cell\nin the left column and finishing in any cell in the right column,\nand only moving up, down, and right, is indicated in red and bold;\nthe sum is equal to 994.\n\n     131    673   [234]  [103]  [18]\n    [201]  [96]   [342]   965    150\n     630    803    746    422    111\n     537    699    497    121    956\n     805    732    524    37     331\n\nFind the minimal path sum from the left column to the right column in matrix.txt\n(https://projecteuler.net/project/resources/p082_matrix.txt)\n(right click and \"Save Link/Target As...\"),\na 31K text file containing an 80 by 80 matrix.\n\"\"\"\n\nimport os\n\n\ndef solution(filename: str = \"input.txt\") -> int:\n    \"\"\"\n    Returns the minimal path sum in the matrix from the file, by starting in any cell\n    in the left column and finishing in any cell in the right column,\n    and only moving up, down, and right\n\n    >>> solution(\"test_matrix.txt\")\n    994\n    \"\"\"\n\n    with open(os.path.join(os.path.dirname(__file__), filename)) as input_file:\n        matrix = [\n            [int(element) for element in line.split(\",\")]\n            for line in input_file.readlines()\n        ]\n\n    rows = len(matrix)\n    cols = len(matrix[0])\n\n    minimal_path_sums = [[-1 for _ in range(cols)] for _ in range(rows)]\n    for i in range(rows):\n        minimal_path_sums[i][0] = matrix[i][0]\n\n    for j in range(1, cols):\n        for i in range(rows):\n            minimal_path_sums[i][j] = minimal_path_sums[i][j - 1] + matrix[i][j]\n\n        for i in range(1, rows):\n            minimal_path_sums[i][j] = min(\n                minimal_path_sums[i][j], minimal_path_sums[i - 1][j] + matrix[i][j]\n            )\n\n        for i in range(rows - 2, -1, -1):\n            minimal_path_sums[i][j] = min(\n                minimal_path_sums[i][j], minimal_path_sums[i + 1][j] + matrix[i][j]\n            )\n\n    return min(minimal_path_sums_row[-1] for minimal_path_sums_row in minimal_path_sums)",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nimport os\nfrom pathlib import Path\n\nfrom source_module import solution\n\n@pytest.fixture\ndef create_test_matrix(tmp_path: Path):\n    \"\"\"\n    Fixture to create a temporary matrix file for testing the solution function.\n    \"\"\"\n    # Define a simple 3x3 matrix for predictable testing\n    matrix_content = [\n        \"1,2,3\",\n        \"4,5,6\",\n        \"7,8,9\"\n    ]\n    test_filename = tmp_path / \"test_matrix.txt\"\n    test_filename.write_text(\"\\n\".join(matrix_content))\n    return str(test_filename)",
+          "raw_output": "```python\nimport pytest\nimport os\nfrom pathlib import Path\n\nfrom source_module import solution\n\n@pytest.fixture\ndef create_test_matrix(tmp_path: Path):\n    \"\"\"\n    Fixture to create a temporary matrix file for testing the solution function.\n    \"\"\"\n    # Define a simple 3x3 matrix for predictable testing\n    matrix_content = [\n        \"1,2,3\",\n        \"4,5,6\",\n        \"7,8,9\"\n    ]\n    test_filename = tmp_path / \"test_matrix.txt\"\n    test_filename.write_text(\"\\n\".join(matrix_content))\n    return str(test_filename)\n\ndef test_solution_simple_3x3_matrix(create_test_matrix):\n    \"\"\"\n    Tests the solution function with a simple 3x3 matrix to verify dynamic programming logic.\n    \n    For matrix:\n    1 2 3\n    4 5 6\n    7 8 9\n\n    Start in col 0 (1, 4, 7). End in col 2 (3, 6, 9).\n    \n    Paths:\n    Start 1 -> 2 -> 3 (Sum: 1+2+3 = 6)\n    Start 1 -> 2 -> 6 (Invalid move: must move right or up/down)\n    \n    DP calculation trace for this simple case:\n    j=0: [1, 4, 7]\n    j=1:\n      Row 0: min(1+2, 1+4) = 3 (Path 1->2)\n      Row 1: min(4+5, 3+5, 4+5) = 9 (Path 1->4->5 or 4->5) -> Wait, DP logic is complex.\n      \n      Let's trace the DP logic:\n      Initial: [[1, -1, -1], [4, -1, -1], [7, -1, -1]]\n      \n      j=1 (Column 1):\n        1. Left to right: [1+2, 4+5, 7+8] = [3, 9, 15]\n        2. Up moves:\n           Row 1: min(9, minimal_path_sums[0][1] + matrix[1][1]) -> This relies on minimal_path_sums[0][1] being calculated first.\n           \n        The code calculates:\n        1. minimal_path_sums[i][j] = minimal_path_sums[i][j - 1] + matrix[i][j] (Left to Right)\n        2. minimal_path_sums[i][j] = min(..., minimal_path_sums[i - 1][j] + matrix[i][j]) (Up move)\n        3. minimal_path_sums[i][j] = min(..., minimal_path_sums[i + 1][j] + matrix[i][j]) (Down move)\n\n        j=1:\n        i=0: LTR: 1+2=3. Up/Down skipped. Result: 3\n        i=1: LTR: 4+5=9. Up: min(9, 3+5=8). Down: min(8, 15+5=20). Result: 8 (Path 1->2->5)\n        i=2: LTR: 7+8=15. Up: min(15, 8+8=16). Down skipped. Result: 15\n        \n        minimal_path_sums after j=1: [[1, 3, -1], [4, 8, -1], [7, 15, -1]]\n\n    j=2 (Column 2):\n        i=0: LTR: 3+3=6. Up/Down skipped. Result: 6\n        i=1: LTR: 8+6=14. Up: min(14, 3+6=9). Down: min(9, 15+6=21). Result: 9 (Path 1->2->5->6)\n        i=2: LTR: 15+9=24. Up: min(24, 9+9=18). Down skipped. Result: 18\n        \n        minimal_path_sums after j=2: [[1, 3, 6], [4, 8",
+          "metrics": {
+            "tests_run": 0,
+            "tests_passed": 0,
+            "tests_failed": 0,
+            "passed_test_names": [],
+            "failed_test_names": [],
+            "line_coverage": 11.76,
+            "branch_coverage": 0.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpeece6mdo\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 0 items\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n============================ no tests ran in 0.03s =============================\n",
+            "assertion_errors": "",
+            "missing_lines": [
+              34,
+              35,
+              40,
+              41,
+              43,
+              44,
+              45,
+              47,
+              48,
+              49,
+              51,
+              52,
+              56,
+              57,
+              61
+            ],
+            "missing_branches": [
+              "44->45",
+              "44->47",
+              "47->48",
+              "47->61",
+              "48->49",
+              "48->51",
+              "51->52",
+              "51->56",
+              "56->47",
+              "56->57"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nimport os\nfrom pathlib import Path\n\nfrom source_module import solution\n\n@pytest.fixture\ndef create_test_matrix(tmp_path: Path):\n    \"\"\"\n    Fixture to create a temporary matrix file for testing the solution function.\n    \"\"\"\n    # Define a simple 3x3 matrix for predictable testing\n    matrix_content = [\n        \"1,2,3\",\n        \"4,5,6\",\n        \"7,8,9\"\n    ]\n    test_filename = tmp_path / \"test_matrix.txt\"\n    test_filename.write_text(\"\\n\".join(matrix_content))\n    return str(test_filename)\n\n# --- New tests from Iteration 2 ---\nfrom unittest.mock import mock_open\nimport os\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import solution\n\n# FIX: Test the function with a minimal, known matrix structure to verify the DP logic,\n# focusing on the initialization and the first column calculation.\ndef test_solution_minimal_case():\n    \"\"\"Tests the solution with a very small, manually constructed matrix to verify DP logic.\"\"\"\n    # Setup a 3x3 matrix where the path is clearly defined.\n    # Left column: [1, 10, 100]\n    # Right column: [1, 1, 1]\n    # Expected path: Start at (0,0)=1. Move to (0,1)=10. Move to (0,2)=1. Sum = 12.\n    # Or Start at (1,0)=10. Move to (1,1)=1. Move to (1,2)=1. Sum = 12.\n    # Or Start at (2,0)=100. Move to (2,1)=1. Move to (2,2)=1. Sum = 102.\n    # Minimal path sum should be 12.\n    matrix = [\n        [1, 10, 1],\n        [10, 1, 1],\n        [100, 1, 1]\n    ]\n    \n    # We need to mock the file reading to inject this matrix.\n    mock_file_content = \"\\n1,10,1\\n10,1,1\\n100,1,1\"\n    \n    with patch('builtins.open', unittest.mock.mock_open(read_data=mock_file_content)):\n        result = solution(\"mock_matrix.txt\")\n    \n    assert result == 12\n\n# FIX: Test the final return statement logic. The return statement is:\n# return min(minimal_path_sums_row[-1] for minimal_path_sums_row in minimal_path_sums)\n# This checks the minimum value in the last column of the DP table.\ndef test_solution_final_result_selection():\n    \"\"\"Tests that the function correctly selects the minimum value from the last column of the DP table.\"\"\"\n    # Setup a 2x3 matrix\n    # Left: [10, 100]\n    # Middle: [1, 1]\n    # Right: [5, 10]\n    matrix = [\n        [10, 1, 5],\n        [100, 1, 10]\n    ]\n    \n    # Expected DP calculation:\n    # j=0: minimal_path_sums = [[10, -1, -1], [100, -1, -1]]\n    # j=1:\n    #   i=0: minimal_path_sums[0][1] = min(10 + 1, -1 + 1) = 2 (Wait, initialization is based on left column only)\n    #   The code initializes minimal_path_sums[i][0] = matrix[i][0]\n    #   j=1, i=0:\n    #     1. minimal_path_sums[0][1] = minimal_path_sums[0][0] + matrix[0][1] = 10 + 1 = 11\n    #     2. minimal_path_sums[0][1] = min(11, minimal_path_sums[-1][1] + matrix[0][1]) -> This branch is skipped as i starts at 1.\n    #     3. minimal_path_sums[0][1] = min(11, minimal_path_sums[1][1] + matrix[0][1]) -> minimal_path_sums[1][1] is -1 initially.\n    #     Let's trace the actual code logic for j=1:\n    #     1. minimal_path_sums[i][1] = minimal_path_sums[i][0] + matrix[i][1]\n    #        [0][1] = 10 + 1 = 11\n    #        [1][1] = 100 + 1 = 101\n    #     2. minimal_path_sums[i][1] = min(minimal_path_sums[i][1], minimal_path_sums[i - 1][1] + matrix[i][1]) (i=1)\n    #        [1][1]",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import solution\n\n# FIX: Test the function with a minimal, known matrix structure to verify the DP logic,\n# focusing on the initialization and the first column calculation.\ndef test_solution_minimal_case():\n    \"\"\"Tests the solution with a very small, manually constructed matrix to verify DP logic.\"\"\"\n    # Setup a 3x3 matrix where the path is clearly defined.\n    # Left column: [1, 10, 100]\n    # Right column: [1, 1, 1]\n    # Expected path: Start at (0,0)=1. Move to (0,1)=10. Move to (0,2)=1. Sum = 12.\n    # Or Start at (1,0)=10. Move to (1,1)=1. Move to (1,2)=1. Sum = 12.\n    # Or Start at (2,0)=100. Move to (2,1)=1. Move to (2,2)=1. Sum = 102.\n    # Minimal path sum should be 12.\n    matrix = [\n        [1, 10, 1],\n        [10, 1, 1],\n        [100, 1, 1]\n    ]\n    \n    # We need to mock the file reading to inject this matrix.\n    mock_file_content = \"\\n1,10,1\\n10,1,1\\n100,1,1\"\n    \n    with patch('builtins.open', unittest.mock.mock_open(read_data=mock_file_content)):\n        result = solution(\"mock_matrix.txt\")\n    \n    assert result == 12\n\n# FIX: Test the final return statement logic. The return statement is:\n# return min(minimal_path_sums_row[-1] for minimal_path_sums_row in minimal_path_sums)\n# This checks the minimum value in the last column of the DP table.\ndef test_solution_final_result_selection():\n    \"\"\"Tests that the function correctly selects the minimum value from the last column of the DP table.\"\"\"\n    # Setup a 2x3 matrix\n    # Left: [10, 100]\n    # Middle: [1, 1]\n    # Right: [5, 10]\n    matrix = [\n        [10, 1, 5],\n        [100, 1, 10]\n    ]\n    \n    # Expected DP calculation:\n    # j=0: minimal_path_sums = [[10, -1, -1], [100, -1, -1]]\n    # j=1:\n    #   i=0: minimal_path_sums[0][1] = min(10 + 1, -1 + 1) = 2 (Wait, initialization is based on left column only)\n    #   The code initializes minimal_path_sums[i][0] = matrix[i][0]\n    #   j=1, i=0:\n    #     1. minimal_path_sums[0][1] = minimal_path_sums[0][0] + matrix[0][1] = 10 + 1 = 11\n    #     2. minimal_path_sums[0][1] = min(11, minimal_path_sums[-1][1] + matrix[0][1]) -> This branch is skipped as i starts at 1.\n    #     3. minimal_path_sums[0][1] = min(11, minimal_path_sums[1][1] + matrix[0][1]) -> minimal_path_sums[1][1] is -1 initially.\n    #     Let's trace the actual code logic for j=1:\n    #     1. minimal_path_sums[i][1] = minimal_path_sums[i][0] + matrix[i][1]\n    #        [0][1] = 10 + 1 = 11\n    #        [1][1] = 100 + 1 = 101\n    #     2. minimal_path_sums[i][1] = min(minimal_path_sums[i][1], minimal_path_sums[i - 1][1] + matrix[i][1]) (i=1)\n    #        [1][1]",
+          "metrics": {
+            "tests_run": 2,
+            "tests_passed": 1,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_solution_final_result_selection"
+            ],
+            "failed_test_names": [
+              "test_solution_minimal_case"
+            ],
+            "line_coverage": 11.76,
+            "branch_coverage": 0.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpg8qakhef\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 2 items\n\ntest_generated.py::test_solution_minimal_case FAILED                     [ 50%]\ntest_generated.py::test_solution_final_result_selection PASSED           [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpg8qakhef/test_generated.py:49: NameError: name 'unittest' is not defined. Did you forget to import 'unittest'\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n=========================== short test sum",
+            "assertion_errors": "",
+            "missing_lines": [
+              34,
+              35,
+              40,
+              41,
+              43,
+              44,
+              45,
+              47,
+              48,
+              49,
+              51,
+              52,
+              56,
+              57,
+              61
+            ],
+            "missing_branches": [
+              "44->45",
+              "44->47",
+              "47->48",
+              "47->61",
+              "48->49",
+              "48->51",
+              "51->52",
+              "51->56",
+              "56->47",
+              "56->57"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 34,
+            "timeout": 0,
+            "total_mutants": 34
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 0,
+          "it1_tests_passed": 0,
+          "it1_pass_rate": 0.0,
+          "cur_tests_generated": 0,
+          "cur_tests_passed": 0,
+          "cur_pass_rate": 0.0,
+          "fixed_tests": 0,
+          "cov_it1": 11.76,
+          "cov_current": 11.76,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 0,
+          "it1_tests_passed": 0,
+          "it1_pass_rate": 0.0,
+          "cur_tests_generated": 2,
+          "cur_tests_passed": 1,
+          "cur_pass_rate": 50.0,
+          "fixed_tests": 1,
+          "cov_it1": 11.76,
+          "cov_current": 11.76,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nimport os\nfrom pathlib import Path\n\nfrom source_module import solution\n\n@pytest.fixture\ndef setup_matrix_file(tmp_path: Path):\n    \"\"\"\n    Creates a temporary matrix file with specific content for testing.\n    The matrix size will be 3x3 for simplicity in manual verification,\n    but the logic should handle general dimensions.\n    \"\"\"\n    file_path = tmp_path / \"test_matrix.txt\"\n    \n    # Example matrix:\n    # 1 2 3\n    # 4 5 6\n    # 7 8 9\n    content = [\n        \"1,2,3\",\n        \"4,5,6\",\n        \"7,8,9\"\n    ]\n    \n    with open(file_path, \"w\") as f:\n        f.write(\"\\n\".join(content))\n        \n    return str(file_path)\n\ndef test_solution_known_correct_value(setup_matrix_file):\n    \"\"\"\n    Tests the solution with the specific file mentioned in the documentation,\n    expecting the known correct result of 994.\n    Note: This test relies on the existence and content of 'test_matrix.txt'\n    being set up correctly relative to where the test runs, or we mock the file reading.\n    Since the function reads relative to __file__, we use the fixture path.\n    \"\"\"\n    # We expect 994 based on the documentation for \"test_matrix.txt\"\n    assert solution(setup_matrix_file) == 994\n\ndef test_solution_simple_3x3_matrix(setup_matrix_file):\n    \"\"\"\n    Tests the solution logic against a simple 3x3 matrix where the path\n    must go from column 0 to column 2.\n    Matrix:\n    1 2 3\n    4 5 6\n    7 8 9\n    \n    Possible paths (Start Col 0 -> End Col 2):\n    1 -> 2 -> 3 (Sum: 6)\n    1 -> 2 -> 6 (Sum: 9)\n    1 -> 5 -> 6 (Sum: 12)\n    1 -> 5 -> 9 (Sum: 15)\n    1 -> 8 -> 9 (Sum: 18)\n    4 -> 5 -> 6 (Sum: 15)\n    4 -> 5 -> 9 (Sum: 18)\n    4 -> 8 -> 9 (Sum: 21)\n    7 -> 8 -> 9 (Sum: 24)\n    \n    The minimal path sum should be 6.\n    \"\"\"\n    # Based on manual trace for the simple matrix setup:\n    # Path 1, 2, 3 -> Sum 6\n    # Path 1, 2, 6 -> Sum 9\n    # Path 1, 5, 6 -> Sum 12\n    # Path 1, 5, 9 -> Sum 15\n    # Path 1, 8, 9 -> Sum 18\n    # Path 4, 5, 6 -> Sum 15\n    # Path 4, 5, 9 -> Sum 18\n    # Path 4, 8, 9 -> Sum 21\n    # Path 7, 8, 9 -> Sum 24\n    \n    # The expected result is 6 (Path: (0,0) -> (0,1) -> (0,2))\n    assert solution(setup_matrix_file) == 6\n\ndef test_solution_single_row_matrix():\n    \"\"\"\n    Tests a 1xN matrix (only one row). The path must proceed strictly right.\n    Matrix: [1, 10, 5]\n    Path: 1 -> 10 -> 5. Sum = 16.\n    \"\"\"\n    file_path = Path(\"temp_row_matrix.txt\")\n    file_path.write_text(\"1,10,5\")\n    \n    result = solution(str(file_path))\n    assert result == 16",
+          "raw_output": "```python\nimport pytest\nimport os\nfrom pathlib import Path\n\nfrom source_module import solution\n\n@pytest.fixture\ndef setup_matrix_file(tmp_path: Path):\n    \"\"\"\n    Creates a temporary matrix file with specific content for testing.\n    The matrix size will be 3x3 for simplicity in manual verification,\n    but the logic should handle general dimensions.\n    \"\"\"\n    file_path = tmp_path / \"test_matrix.txt\"\n    \n    # Example matrix:\n    # 1 2 3\n    # 4 5 6\n    # 7 8 9\n    content = [\n        \"1,2,3\",\n        \"4,5,6\",\n        \"7,8,9\"\n    ]\n    \n    with open(file_path, \"w\") as f:\n        f.write(\"\\n\".join(content))\n        \n    return str(file_path)\n\ndef test_solution_known_correct_value(setup_matrix_file):\n    \"\"\"\n    Tests the solution with the specific file mentioned in the documentation,\n    expecting the known correct result of 994.\n    Note: This test relies on the existence and content of 'test_matrix.txt'\n    being set up correctly relative to where the test runs, or we mock the file reading.\n    Since the function reads relative to __file__, we use the fixture path.\n    \"\"\"\n    # We expect 994 based on the documentation for \"test_matrix.txt\"\n    assert solution(setup_matrix_file) == 994\n\ndef test_solution_simple_3x3_matrix(setup_matrix_file):\n    \"\"\"\n    Tests the solution logic against a simple 3x3 matrix where the path\n    must go from column 0 to column 2.\n    Matrix:\n    1 2 3\n    4 5 6\n    7 8 9\n    \n    Possible paths (Start Col 0 -> End Col 2):\n    1 -> 2 -> 3 (Sum: 6)\n    1 -> 2 -> 6 (Sum: 9)\n    1 -> 5 -> 6 (Sum: 12)\n    1 -> 5 -> 9 (Sum: 15)\n    1 -> 8 -> 9 (Sum: 18)\n    4 -> 5 -> 6 (Sum: 15)\n    4 -> 5 -> 9 (Sum: 18)\n    4 -> 8 -> 9 (Sum: 21)\n    7 -> 8 -> 9 (Sum: 24)\n    \n    The minimal path sum should be 6.\n    \"\"\"\n    # Based on manual trace for the simple matrix setup:\n    # Path 1, 2, 3 -> Sum 6\n    # Path 1, 2, 6 -> Sum 9\n    # Path 1, 5, 6 -> Sum 12\n    # Path 1, 5, 9 -> Sum 15\n    # Path 1, 8, 9 -> Sum 18\n    # Path 4, 5, 6 -> Sum 15\n    # Path 4, 5, 9 -> Sum 18\n    # Path 4, 8, 9 -> Sum 21\n    # Path 7, 8, 9 -> Sum 24\n    \n    # The expected result is 6 (Path: (0,0) -> (0,1) -> (0,2))\n    assert solution(setup_matrix_file) == 6\n\ndef test_solution_single_row_matrix():\n    \"\"\"\n    Tests a 1xN matrix (only one row). The path must proceed strictly right.\n    Matrix: [1, 10, 5]\n    Path: 1 -> 10 -> 5. Sum = 16.\n    \"\"\"\n    file_path = Path(\"temp_row_matrix.txt\")\n    file_path.write_text(\"1,10,5\")\n    \n    result = solution(str(file_path))\n    assert result == 16\n\ndef test_solution_single_column_matrix():\n    \"\"\"\n    Tests a Nx1 matrix (only one column). The path must start in the left\n    column and finish in the right column. If cols=1, the logic should handle\n    this, although the problem implies cols >= 2. If cols=1, the loop for j=",
+          "metrics": {
+            "tests_run": 3,
+            "tests_passed": 2,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_solution_simple_3x3_matrix",
+              "test_solution_single_row_matrix"
+            ],
+            "failed_test_names": [
+              "test_solution_known_correct_value"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpp2f4jes9\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 3 items\n\ntest_generated.py::test_solution_known_correct_value FAILED              [ 33%]\ntest_generated.py::test_solution_simple_3x3_matrix PASSED                [ 66%]\ntest_generated.py::test_solution_single_row_matrix PASSED                [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpp2f4jes9/test_generated.py:40: AssertionError: assert 6 == 994\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n=========",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 64.71,
+            "killed": 22,
+            "survived": 12,
+            "timeout": 0,
+            "total_mutants": 34
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nimport os\nfrom pathlib import Path\n\nfrom source_module import solution\n\n@pytest.fixture\ndef setup_matrix_file(tmp_path: Path):\n    \"\"\"\n    Creates a temporary matrix file with specific content for testing.\n    The matrix size will be 3x3 for simplicity in manual verification,\n    but the logic should handle general dimensions.\n    \"\"\"\n    file_path = tmp_path / \"test_matrix.txt\"\n    \n    # Example matrix:\n    # 1 2 3\n    # 4 5 6\n    # 7 8 9\n    content = [\n        \"1,2,3\",\n        \"4,5,6\",\n        \"7,8,9\"\n    ]\n    \n    with open(file_path, \"w\") as f:\n        f.write(\"\\n\".join(content))\n        \n    return str(file_path)\n\ndef test_solution_known_correct_value(setup_matrix_file):\n    \"\"\"\n    Tests the solution with the specific file mentioned in the documentation,\n    expecting the known correct result of 994.\n    Note: This test relies on the existence and content of 'test_matrix.txt'\n    being set up correctly relative to where the test runs, or we mock the file reading.\n    Since the function reads relative to __file__, we use the fixture path.\n    \"\"\"\n    # We expect 994 based on the documentation for \"test_matrix.txt\"\n    assert solution(setup_matrix_file) == 994\n\ndef test_solution_simple_3x3_matrix(setup_matrix_file):\n    \"\"\"\n    Tests the solution logic against a simple 3x3 matrix where the path\n    must go from column 0 to column 2.\n    Matrix:\n    1 2 3\n    4 5 6\n    7 8 9\n    \n    Possible paths (Start Col 0 -> End Col 2):\n    1 -> 2 -> 3 (Sum: 6)\n    1 -> 2 -> 6 (Sum: 9)\n    1 -> 5 -> 6 (Sum: 12)\n    1 -> 5 -> 9 (Sum: 15)\n    1 -> 8 -> 9 (Sum: 18)\n    4 -> 5 -> 6 (Sum: 15)\n    4 -> 5 -> 9 (Sum: 18)\n    4 -> 8 -> 9 (Sum: 21)\n    7 -> 8 -> 9 (Sum: 24)\n    \n    The minimal path sum should be 6.\n    \"\"\"\n    # Based on manual trace for the simple matrix setup:\n    # Path 1, 2, 3 -> Sum 6\n    # Path 1, 2, 6 -> Sum 9\n    # Path 1, 5, 6 -> Sum 12\n    # Path 1, 5, 9 -> Sum 15\n    # Path 1, 8, 9 -> Sum 18\n    # Path 4, 5, 6 -> Sum 15\n    # Path 4, 5, 9 -> Sum 18\n    # Path 4, 8, 9 -> Sum 21\n    # Path 7, 8, 9 -> Sum 24\n    \n    # The expected result is 6 (Path: (0,0) -> (0,1) -> (0,2))\n    assert solution(setup_matrix_file) == 6\n\ndef test_solution_single_row_matrix():\n    \"\"\"\n    Tests a 1xN matrix (only one row). The path must proceed strictly right.\n    Matrix: [1, 10, 5]\n    Path: 1 -> 10 -> 5. Sum = 16.\n    \"\"\"\n    file_path = Path(\"temp_row_matrix.txt\")\n    file_path.write_text(\"1,10,5\")\n    \n    result = solution(str(file_path))\n    assert result == 16",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import solution\n\n# FIX: The original solution relies on reading a file specified by filename.\n# To test deterministically, I must mock the file reading operation to provide a controlled matrix.\n\n@pytest.fixture\ndef mock_matrix_data():\n    \"\"\"Provides the content for a small, known matrix for testing.\"\"\"\n    # A simple 3x3 matrix where the path sum can be manually verified.\n    # Start in col 0, end in col 2.\n    # Matrix:\n    # [[1, 2, 3],\n    #  [4, 5, 6],\n    #  [7, 8, 9]]\n    # Possible paths:\n    # Start (0,0)=1 -> (0,1)=2 -> (0,2)=3. Sum = 6\n    # Start (0,0)=1 -> (1,0)=4 -> (1,1)=5 -> (1,2)=6. Sum = 16\n    # Start (0,0)=1 -> (1,0)=4 -> (2,0)=7 -> (2,1)=8 -> (2,2)=9. Sum = 29\n    # Minimal path sum should be 6.\n    matrix_content = [\n        \"1,2,3\",\n        \"4,5,6\",\n        \"7,8,9\"\n    ]\n    return matrix_content\n\n@patch('builtins.open', new_callable=pytest.mock.mock_open)\n@patch('source_module.os.path.dirname', return_value='/fake/dir')\ndef test_solution_with_mocked_small_matrix(mock_file, mock_dirname, mock_matrix_data):\n    \"\"\"\n    Test solution with a small, controlled matrix read from a mocked file.\n    Verifies the dynamic programming logic for a simple case.\n    Expected result for the test matrix: 6.\n    \"\"\"\n    # Configure the mock file handle to return the content of our test matrix\n    mock_file.return_value.readlines.return_value = mock_matrix_data\n\n    # Call the function, specifying a dummy filename\n    result = solution(\"dummy_test.txt\")\n\n    # FIX: Assert the result based on manual trace of the DP logic for the test matrix.\n    assert result == 6\n\n@patch('builtins.open', new_callable=pytest.mock.mock_open)\n@patch('source_module.os.path.dirname', return_value='/fake/dir')\ndef test_solution_edge_case_single_row_matrix(mock_file):\n    \"\"\"\n    Test the edge case where the matrix has only one row (rows=1).\n    The DP logic should still handle this correctly, finding the minimum path\n    from column 0 to the last column.\n    \"\"\"\n    # Matrix: [[1, 5, 2]]\n    matrix_content = [\n        \"1,5,2\"\n    ]\n    mock_file.return_value.readlines.return_value = matrix_content\n\n    # Manual trace:\n    # Initial minimal_path_sums[:, 0] = [1]\n    # j=1:\n    #   minimal_path_sums[0][1] = minimal_path_sums[0][0] + matrix[0][1] = 1 + 5 = 6\n    #   (Inner loops for i=1..rows-1 are skipped as rows=1)\n    # j=2:\n    #   minimal_path_sums[0][2] = minimal_path_sums[0][1] + matrix[0][2] = 6 + 2 = 8\n    # Final result: min([8]) = 8\n    expected = 8\n\n    result = solution(\"single_row.txt\")\n    assert result == expected\n\n@patch('builtins.open', new_callable=pytest.mock.mock_open)\n@patch('source_module.os.path.dirname', return_value='/fake/dir')\ndef test_solution_edge_case_single_column_matrix(mock_file):\n    \"\"\"\n    Test the edge case where the matrix has only one column (cols=1).\n    The logic should still execute, but the final return statement needs careful checking.\n    Since the requirement is to go from left column to right column, if cols=1,\n    the loop for j starts at 1 and won't run, and the final return statement\n    ",
+          "metrics": {
+            "tests_run": 3,
+            "tests_passed": 2,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_solution_simple_3x3_matrix",
+              "test_solution_single_row_matrix"
+            ],
+            "failed_test_names": [
+              "test_solution_known_correct_value"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpp2f4jes9\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 3 items\n\ntest_generated.py::test_solution_known_correct_value FAILED              [ 33%]\ntest_generated.py::test_solution_simple_3x3_matrix PASSED                [ 66%]\ntest_generated.py::test_solution_single_row_matrix PASSED                [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpp2f4jes9/test_generated.py:40: AssertionError: assert 6 == 994\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n=========",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 64.71,
+            "killed": 22,
+            "survived": 12,
+            "timeout": 0,
+            "total_mutants": 34
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 3,
+          "it1_tests_passed": 2,
+          "it1_pass_rate": 66.67,
+          "cur_tests_generated": 3,
+          "cur_tests_passed": 2,
+          "cur_pass_rate": 66.67,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 3,
+          "it1_tests_passed": 2,
+          "it1_pass_rate": 66.67,
+          "cur_tests_generated": 3,
+          "cur_tests_passed": 2,
+          "cur_pass_rate": 66.67,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,247 @@
+{
+  "code_id": "0ea6261b-ad67-49aa-8ebb-87a0d4936d51",
+  "source_code": "# https://en.wikipedia.org/wiki/Coulomb%27s_law\n\nfrom __future__ import annotations\n\nCOULOMBS_CONSTANT = 8.988e9  # units = N * m^s * C^-2\n\n\ndef couloumbs_law(\n    force: float, charge1: float, charge2: float, distance: float\n) -> dict[str, float]:\n    \"\"\"\n    Apply Coulomb's Law on any three given values. These can be force, charge1,\n    charge2, or distance, and then in a Python dict return name/value pair of\n    the zero value.\n\n    Coulomb's Law states that the magnitude of the electrostatic force of\n    attraction or repulsion between two point charges is directly proportional\n    to the product of the magnitudes of charges and inversely proportional to\n    the square of the distance between them.\n\n    Reference\n    Coulomb (1785) \"Premier m\u00e9moire sur l'\u00e9lectricit\u00e9 et le magn\u00e9tisme,\"\n    Histoire de l'Acad\u00e9mie Royale des Sciences, pp. 569-577.\n\n    Parameters\n    force : float with units in Newtons\n\n    charge1 : float with units in Coulombs\n\n    charge2 : float with units in Coulombs\n\n    distance : float with units in meters\n\n    Returns\n    result : dict name/value pair of the zero value\n\n    >>> couloumbs_law(force=0, charge1=3, charge2=5, distance=2000)\n    {'force': 33705.0}\n\n    >>> couloumbs_law(force=10, charge1=3, charge2=5, distance=0)\n    {'distance': 116112.01488218177}\n\n    >>> couloumbs_law(force=10, charge1=0, charge2=5, distance=2000)\n    {'charge1': 0.0008900756564307966}\n\n    >>> couloumbs_law(force=0, charge1=0, charge2=5, distance=2000)\n    Traceback (most recent call last):\n      ...\n    ValueError: One and only one argument must be 0\n\n    >>> couloumbs_law(force=0, charge1=3, charge2=5, distance=-2000)\n    Traceback (most recent call last):\n      ...\n    ValueError: Distance cannot be negative\n\n    \"\"\"\n\n    charge_product = abs(charge1 * charge2)\n\n    if (force, charge1, charge2, distance).count(0) != 1:\n        raise ValueError(\"One and only one argument must be 0\")\n    if distance < 0:\n        raise ValueError(\"Distance cannot be negative\")\n    if force == 0:\n        force = COULOMBS_CONSTANT * charge_product / (distance**2)\n        return {\"force\": force}\n    elif charge1 == 0:\n        charge1 = abs(force) * (distance**2) / (COULOMBS_CONSTANT * charge2)\n        return {\"charge1\": charge1}\n    elif charge2 == 0:\n        charge2 = abs(force) * (distance**2) / (COULOMBS_CONSTANT * charge1)\n        return {\"charge2\": charge2}\n    elif distance == 0:\n        distance = (COULOMBS_CONSTANT * charge_product / abs(force)) ** 0.5\n        return {\"distance\": distance}\n    raise ValueError(\"Exactly one argument must be 0\")",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import *\nfrom source_module import *\n\ndef test_coulombs_law_force_is_zero():\n    \"\"\"\n    Tests the case where force is zero, expecting the calculated force to be returned.\n    Based on doctest: couloumbs_law(force=0, charge1=3, charge2=5, distance=2000) == {'force': 33705.0}\n    \"\"\"\n    result = couloumbs_law(force=0, charge1=3, charge2=5, distance=2000)\n    assert result == {'force': 33705.0}\n\ndef test_coulombs_law_distance_is_zero():\n    \"\"\"\n    Tests the case where distance is zero, expecting the calculated distance to be returned.\n    Based on doctest: couloumbs_law(force=10, charge1=3, charge2=5, distance=0) == {'distance': 116112.01488218177}\n    \"\"\"\n    expected_distance = 116112.01488218177\n    result = couloumbs_law(force=10, charge1=3, charge2=5, distance=0)\n    assert result == {'distance': expected_distance}\n\ndef test_coulombs_law_charge1_is_zero():\n    \"\"\"\n    Tests the case where charge1 is zero, expecting the calculated charge1 to be returned.\n    Based on doctest: couloumbs_law(force=10, charge1=0, charge2=5, distance=2000) == {'charge1': 0.0008900756564307966}\n    \"\"\"\n    expected_charge1 = 0.0008900756564307966\n    result = couloumbs_law(force=10, charge1=0, charge2=5, distance=2000)\n    assert result == {'charge1': expected_charge1}\n\ndef test_coulombs_law_charge2_is_zero():\n    \"\"\"\n    Tests the case where charge2 is zero, expecting the calculated charge2 to be returned.\n    We test the symmetric case.\n    \"\"\"\n    # If charge2 is 0, the calculation is: charge2 = |force| * distance^2 / (COULOMBS_CONSTANT * charge1)\n    # Let's use inputs that lead to a known result or calculate expected value.\n    # Using force=10, charge1=3, distance=2000\n    # Expected charge2 = 10 * 2000^2 / (8.988e9 * 3) = 4e6 / (2.6964e10) approx 1.482e-4\n    \n    # Since there is no explicit doctest for this specific case, we calculate based on logic.\n    force = 10.0\n    charge1 = 3.0\n    distance = 2000.0\n    \n    # Calculation check: |F| * d^2 / (k * Q1)\n    expected_charge2 = abs(force) * (distance**2) / (COULOMBS_CONSTANT * charge1)\n    \n    result = couloumbs_law(force=force, charge1=charge1, charge2=0, distance=distance)\n    assert result == {'charge2': expected_charge2}\n\ndef test_coulombs_law_all_arguments_non_zero():\n    \"\"\"\n    Tests a general case where none of the inputs are zero.\n    The function should raise a ValueError because the condition (force, charge1, charge2, distance).count(0) != 1 is met.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"One and only one argument must be 0\"):\n        couloumbs_law(force=10.0, charge1=3.0, charge2=5.0, distance=2000.0)",
+          "raw_output": "```python\nimport pytest\nfrom source_module import couloumbs_law\nfrom source_module import COULOMBS_CONSTANT\n\ndef test_coulombs_law_force_is_zero():\n    \"\"\"\n    Tests the case where force is zero, expecting the calculated force to be returned.\n    Based on doctest: couloumbs_law(force=0, charge1=3, charge2=5, distance=2000) == {'force': 33705.0}\n    \"\"\"\n    result = couloumbs_law(force=0, charge1=3, charge2=5, distance=2000)\n    assert result == {'force': 33705.0}\n\ndef test_coulombs_law_distance_is_zero():\n    \"\"\"\n    Tests the case where distance is zero, expecting the calculated distance to be returned.\n    Based on doctest: couloumbs_law(force=10, charge1=3, charge2=5, distance=0) == {'distance': 116112.01488218177}\n    \"\"\"\n    expected_distance = 116112.01488218177\n    result = couloumbs_law(force=10, charge1=3, charge2=5, distance=0)\n    assert result == {'distance': expected_distance}\n\ndef test_coulombs_law_charge1_is_zero():\n    \"\"\"\n    Tests the case where charge1 is zero, expecting the calculated charge1 to be returned.\n    Based on doctest: couloumbs_law(force=10, charge1=0, charge2=5, distance=2000) == {'charge1': 0.0008900756564307966}\n    \"\"\"\n    expected_charge1 = 0.0008900756564307966\n    result = couloumbs_law(force=10, charge1=0, charge2=5, distance=2000)\n    assert result == {'charge1': expected_charge1}\n\ndef test_coulombs_law_charge2_is_zero():\n    \"\"\"\n    Tests the case where charge2 is zero, expecting the calculated charge2 to be returned.\n    We test the symmetric case.\n    \"\"\"\n    # If charge2 is 0, the calculation is: charge2 = |force| * distance^2 / (COULOMBS_CONSTANT * charge1)\n    # Let's use inputs that lead to a known result or calculate expected value.\n    # Using force=10, charge1=3, distance=2000\n    # Expected charge2 = 10 * 2000^2 / (8.988e9 * 3) = 4e6 / (2.6964e10) approx 1.482e-4\n    \n    # Since there is no explicit doctest for this specific case, we calculate based on logic.\n    force = 10.0\n    charge1 = 3.0\n    distance = 2000.0\n    \n    # Calculation check: |F| * d^2 / (k * Q1)\n    expected_charge2 = abs(force) * (distance**2) / (COULOMBS_CONSTANT * charge1)\n    \n    result = couloumbs_law(force=force, charge1=charge1, charge2=0, distance=distance)\n    assert result == {'charge2': expected_charge2}\n\ndef test_coulombs_law_all_arguments_non_zero():\n    \"\"\"\n    Tests a general case where none of the inputs are zero.\n    The function should raise a ValueError because the condition (force, charge1, charge2, distance).count(0) != 1 is met.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"One and only one argument must be 0\"):\n        couloumbs_law(force=10.0, charge1=3.0, charge2=5.0, distance=2000.0)\n\ndef test_coulombs_law_all_arguments_zero():\n    \"\"\"\n    Tests the case where all arguments are zero.\n    The function should raise a ValueError because the condition (",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 5,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_coulombs_law_force_is_zero",
+              "test_coulombs_law_distance_is_zero",
+              "test_coulombs_law_charge1_is_zero",
+              "test_coulombs_law_charge2_is_zero",
+              "test_coulombs_law_all_arguments_non_zero"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 90.48,
+            "branch_coverage": 83.33,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpm0f9hjap\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_coulombs_law_force_is_zero PASSED                [ 20%]\ntest_generated.py::test_coulombs_law_distance_is_zero PASSED             [ 40%]\ntest_generated.py::test_coulombs_law_charge1_is_zero PASSED              [ 60%]\ntest_generated.py::test_coulombs_law_charge2_is_zero PASSED              [ 80%]\ntest_generated.py::test_coulombs_law_all_arguments_non_zero PASSED       [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n=",
+            "assertion_errors": "",
+            "missing_lines": [
+              63,
+              76
+            ],
+            "missing_branches": [
+              "62->63",
+              "73->76"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 93.48,
+            "killed": 43,
+            "survived": 3,
+            "timeout": 0,
+            "total_mutants": 46
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import *\nfrom source_module import *\n\ndef test_coulombs_law_force_is_zero():\n    \"\"\"\n    Tests the case where force is zero, expecting the calculated force to be returned.\n    Based on doctest: couloumbs_law(force=0, charge1=3, charge2=5, distance=2000) == {'force': 33705.0}\n    \"\"\"\n    result = couloumbs_law(force=0, charge1=3, charge2=5, distance=2000)\n    assert result == {'force': 33705.0}\n\ndef test_coulombs_law_distance_is_zero():\n    \"\"\"\n    Tests the case where distance is zero, expecting the calculated distance to be returned.\n    Based on doctest: couloumbs_law(force=10, charge1=3, charge2=5, distance=0) == {'distance': 116112.01488218177}\n    \"\"\"\n    expected_distance = 116112.01488218177\n    result = couloumbs_law(force=10, charge1=3, charge2=5, distance=0)\n    assert result == {'distance': expected_distance}\n\ndef test_coulombs_law_charge1_is_zero():\n    \"\"\"\n    Tests the case where charge1 is zero, expecting the calculated charge1 to be returned.\n    Based on doctest: couloumbs_law(force=10, charge1=0, charge2=5, distance=2000) == {'charge1': 0.0008900756564307966}\n    \"\"\"\n    expected_charge1 = 0.0008900756564307966\n    result = couloumbs_law(force=10, charge1=0, charge2=5, distance=2000)\n    assert result == {'charge1': expected_charge1}\n\ndef test_coulombs_law_charge2_is_zero():\n    \"\"\"\n    Tests the case where charge2 is zero, expecting the calculated charge2 to be returned.\n    We test the symmetric case.\n    \"\"\"\n    # If charge2 is 0, the calculation is: charge2 = |force| * distance^2 / (COULOMBS_CONSTANT * charge1)\n    # Let's use inputs that lead to a known result or calculate expected value.\n    # Using force=10, charge1=3, distance=2000\n    # Expected charge2 = 10 * 2000^2 / (8.988e9 * 3) = 4e6 / (2.6964e10) approx 1.482e-4\n    \n    # Since there is no explicit doctest for this specific case, we calculate based on logic.\n    force = 10.0\n    charge1 = 3.0\n    distance = 2000.0\n    \n    # Calculation check: |F| * d^2 / (k * Q1)\n    expected_charge2 = abs(force) * (distance**2) / (COULOMBS_CONSTANT * charge1)\n    \n    result = couloumbs_law(force=force, charge1=charge1, charge2=0, distance=distance)\n    assert result == {'charge2': expected_charge2}\n\ndef test_coulombs_law_all_arguments_non_zero():\n    \"\"\"\n    Tests a general case where none of the inputs are zero.\n    The function should raise a ValueError because the condition (force, charge1, charge2, distance).count(0) != 1 is met.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"One and only one argument must be 0\"):\n        couloumbs_law(force=10.0, charge1=3.0, charge2=5.0, distance=2000.0)\n\n# --- New tests from Iteration 2 ---\nfrom __future__ import annotations\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import *\n\ndef test_coulombs_law_force_is_zero_doc_truth():\n    \"\"\"\n    Test case derived from doctest: couloumbs_law(force=0, charge1=3, charge2=5, distance=2000)\n    Expected result: {'force': 33705.0}\n    \"\"\"\n    result = couloumbs_law(force=0, charge1=3, charge2=5, distance=2000)\n    assert result == {'force': 33705.0}\n\ndef test_coulombs_law_distance_is_zero_doc_truth():\n    \"\"\"\n    Test case derived from doctest: couloumbs_law(force=10, charge1=3, charge2=5, distance=0)\n    Expected result: {'distance': 116112.01488218177}\n    \"\"\"\n    result = couloumbs_law(force=10, charge1=3, charge2=5, distance=0)\n    # Using pytest.approx for floating point comparison\n    assert result == {'distance': pytest.approx(116112.01488218177)}\n\ndef test_coulombs_law_charge1_is_zero_doc_truth():\n    \"\"\"\n    Test case derived from doctest: couloumbs_law(force=10, charge1=0, charge2=5, distance=2000)\n    Expected result: {'charge1': 0.0008900756564307966}\n    \"\"\"\n    result = couloumbs_law(force=10, charge1=0, charge2=5, distance=2000)\n    assert result == {'charge1': 0.0008900756564307966}\n\ndef test_coulombs_law_all_arguments_non_zero():\n    \"\"\"\n    Test case covering the path where none of the arguments are zero, which should raise ValueError.\n    This covers the final 'raise ValueError(\"Exactly one argument must be 0\")' path.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Exactly one argument must be 0\"):\n        couloumbs_law(force=1, charge1=1, charge2=1, distance=1)\n\ndef test_coulombs_law_all_arguments_zero_raises_error():\n    \"\"\"\n    Test case covering the path where all arguments are zero, which should raise ValueError.\n    This covers the check: if (force, charge1, charge2, distance).count(0) != 1:\n    \"\"\"\n    with pytest.raises(ValueError, match=\"One and only one argument must be 0\"):\n        couloumbs_law(force=0, charge1=0, charge2=0, distance=0)\n\ndef test_coulombs_law_negative_distance_raises_error():\n    \"\"\"\n    Test case derived from doctest: couloumbs_law(force=0, charge1=3, charge2=5, distance=-2000)\n    Expected result: ValueError: Distance cannot be negative\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Distance cannot be negative\"):\n        couloumbs_law(force=0, charge1=3, charge2=5, distance=-2000)\n\n# FIX: This test covers the branch where force == 0, which is line 63.\ndef test_coulombs_law_force_is_zero_general_case():\n    \"\"\"\n    Test case explicitly testing the branch where force is 0, ensuring the calculation is correct.\n    This covers line 63: if force == 0:\n    \"\"\"\n    # Using the known good values: force=0, charge1=3, charge2=5, distance=2000\n    expected_force = COULOMBS_CONSTANT * (3 * 5) / (2000**2)\n    result = couloumbs_law(force=0, charge1=3, charge2=5, distance=2000)\n    assert result == {'force': expected_force}\n\n#",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import couloumbs_law, COULOMBS_CONSTANT\n\ndef test_coulombs_law_force_is_zero_doc_truth():\n    \"\"\"\n    Test case derived from doctest: couloumbs_law(force=0, charge1=3, charge2=5, distance=2000)\n    Expected result: {'force': 33705.0}\n    \"\"\"\n    result = couloumbs_law(force=0, charge1=3, charge2=5, distance=2000)\n    assert result == {'force': 33705.0}\n\ndef test_coulombs_law_distance_is_zero_doc_truth():\n    \"\"\"\n    Test case derived from doctest: couloumbs_law(force=10, charge1=3, charge2=5, distance=0)\n    Expected result: {'distance': 116112.01488218177}\n    \"\"\"\n    result = couloumbs_law(force=10, charge1=3, charge2=5, distance=0)\n    # Using pytest.approx for floating point comparison\n    assert result == {'distance': pytest.approx(116112.01488218177)}\n\ndef test_coulombs_law_charge1_is_zero_doc_truth():\n    \"\"\"\n    Test case derived from doctest: couloumbs_law(force=10, charge1=0, charge2=5, distance=2000)\n    Expected result: {'charge1': 0.0008900756564307966}\n    \"\"\"\n    result = couloumbs_law(force=10, charge1=0, charge2=5, distance=2000)\n    assert result == {'charge1': 0.0008900756564307966}\n\ndef test_coulombs_law_all_arguments_non_zero():\n    \"\"\"\n    Test case covering the path where none of the arguments are zero, which should raise ValueError.\n    This covers the final 'raise ValueError(\"Exactly one argument must be 0\")' path.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Exactly one argument must be 0\"):\n        couloumbs_law(force=1, charge1=1, charge2=1, distance=1)\n\ndef test_coulombs_law_all_arguments_zero_raises_error():\n    \"\"\"\n    Test case covering the path where all arguments are zero, which should raise ValueError.\n    This covers the check: if (force, charge1, charge2, distance).count(0) != 1:\n    \"\"\"\n    with pytest.raises(ValueError, match=\"One and only one argument must be 0\"):\n        couloumbs_law(force=0, charge1=0, charge2=0, distance=0)\n\ndef test_coulombs_law_negative_distance_raises_error():\n    \"\"\"\n    Test case derived from doctest: couloumbs_law(force=0, charge1=3, charge2=5, distance=-2000)\n    Expected result: ValueError: Distance cannot be negative\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Distance cannot be negative\"):\n        couloumbs_law(force=0, charge1=3, charge2=5, distance=-2000)\n\n# FIX: This test covers the branch where force == 0, which is line 63.\ndef test_coulombs_law_force_is_zero_general_case():\n    \"\"\"\n    Test case explicitly testing the branch where force is 0, ensuring the calculation is correct.\n    This covers line 63: if force == 0:\n    \"\"\"\n    # Using the known good values: force=0, charge1=3, charge2=5, distance=2000\n    expected_force = COULOMBS_CONSTANT * (3 * 5) / (2000**2)\n    result = couloumbs_law(force=0, charge1=3, charge2=5, distance=2000)\n    assert result == {'force': expected_force}\n\n#",
+          "metrics": {
+            "tests_run": 11,
+            "tests_passed": 10,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_coulombs_law_force_is_zero",
+              "test_coulombs_law_distance_is_zero",
+              "test_coulombs_law_charge1_is_zero",
+              "test_coulombs_law_charge2_is_zero",
+              "test_coulombs_law_force_is_zero_doc_truth",
+              "test_coulombs_law_distance_is_zero_doc_truth",
+              "test_coulombs_law_charge1_is_zero_doc_truth",
+              "test_coulombs_law_all_arguments_zero_raises_error",
+              "test_coulombs_law_negative_distance_raises_error",
+              "test_coulombs_law_force_is_zero_general_case"
+            ],
+            "failed_test_names": [
+              "test_coulombs_law_all_arguments_non_zero"
+            ],
+            "line_coverage": 95.24,
+            "branch_coverage": 91.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpxi_m64jw\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 11 items\n\ntest_generated.py::test_coulombs_law_force_is_zero PASSED                [  9%]\ntest_generated.py::test_coulombs_law_distance_is_zero PASSED             [ 18%]\ntest_generated.py::test_coulombs_law_charge1_is_zero PASSED              [ 27%]\ntest_generated.py::test_coulombs_law_charge2_is_zero PASSED              [ 36%]\ntest_generated.py::test_coulombs_law_all_arguments_non_zero FAILED       [ 45%]\ntest_generated.py::test_coulombs_law_force_is_zero_doc_truth PASSED      [ 54%]\ntest_generated.py::test_coulombs_law_distance_is_zero_doc_truth PASSED   [ 63%]\ntest_generated.py::test_coulombs_law_charge1_is_",
+            "assertion_errors": "",
+            "missing_lines": [
+              76
+            ],
+            "missing_branches": [
+              "73->76"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 90.48,
+          "cov_current": 90.48,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 11,
+          "cur_tests_passed": 10,
+          "cur_pass_rate": 90.91,
+          "fixed_tests": 5,
+          "cov_it1": 90.48,
+          "cov_current": 95.24,
+          "cov_improvement": 4.76
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import *\nfrom source_module import *\n\ndef test_coulombs_law_force_is_zero():\n    \"\"\"Test case where force is 0, expecting the force calculation.\"\"\"\n    expected = {'force': 33705.0}\n    result = couloumbs_law(force=0, charge1=3, charge2=5, distance=2000)\n    assert result == expected\n\ndef test_coulombs_law_distance_is_zero():\n    \"\"\"Test case where distance is 0, expecting the distance calculation.\"\"\"\n    expected = {'distance': 116112.01488218177}\n    result = couloumbs_law(force=10, charge1=3, charge2=5, distance=0)\n    assert result == expected\n\ndef test_coulombs_law_charge1_is_zero():\n    \"\"\"Test case where charge1 is 0, expecting charge1 calculation.\"\"\"\n    expected = {'charge1': 0.0008900756564307966}\n    result = couloumbs_law(force=10, charge1=0, charge2=5, distance=2000)\n    assert result == expected\n\ndef test_coulombs_law_charge2_is_zero():\n    \"\"\"Test case where charge2 is 0, expecting charge2 calculation.\"\"\"\n    # Calculation check: charge2 = |force| * distance^2 / (COULOMBS_CONSTANT * charge1)\n    # charge2 = 10 * 2000^2 / (8.988e9 * 3) = 4e7 / 2.6964e10 approx 0.00148\n    # Let's calculate the expected value based on the formula:\n    # charge2 = 10 * (2000**2) / (8.988e9 * 3)\n    expected_charge2 = 10 * (2000**2) / (COULOMBS_CONSTANT * 3)\n    result = couloumbs_law(force=10, charge1=3, charge2=0, distance=2000)\n    assert result == {'charge2': expected_charge2}\n\ndef test_coulombs_law_all_arguments_are_zero_raises_error():\n    \"\"\"Test case where all arguments are zero, expecting ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"One and only one argument must be 0\"):\n        coulombs_law(force=0, charge1=0, charge2=0, distance=0)\n\ndef test_coulombs_law_two_arguments_are_zero_raises_error():\n    \"\"\"Test case where exactly two arguments are zero (e.g., force=0, charge1=0).\"\"\"\n    with pytest.raises(ValueError, match=\"One and only one argument must be 0\"):\n        coulombs_law(force=0, charge1=0, charge2=5, distance=2000)\n\ndef test_coulombs_law_negative_distance_raises_error():\n    \"\"\"Test case where distance is negative, expecting ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Distance cannot be negative\"):\n        coulombs_law(force=0, charge1=3, charge2=5, distance=-2000)\n\ndef test_coulombs_law_negative_charge_raises_error():\n    \"\"\"\n    Test case where charge1 is negative. The code uses abs(charge1 * charge2) for charge_product,\n    but the logic relies on the specific zero check.\n    If charge1 is negative, it should still work unless it triggers the zero count check incorrectly.\n    We test a case where charge1 is negative but not zero.\n    \"\"\"\n    # Test case where charge1 is negative but not zero, and force is zero\n    # charge_product = abs(-3 * 5) = 15\n    # force = COULOMBS_CONSTANT * 15 / (2000**2) = 8.988e9 * 15 / 4e6 = 33.69",
+          "raw_output": "```python\nimport pytest\nfrom source_module import couloumbs_law\nfrom source_module import COULOMBS_CONSTANT\n\ndef test_coulombs_law_force_is_zero():\n    \"\"\"Test case where force is 0, expecting the force calculation.\"\"\"\n    expected = {'force': 33705.0}\n    result = couloumbs_law(force=0, charge1=3, charge2=5, distance=2000)\n    assert result == expected\n\ndef test_coulombs_law_distance_is_zero():\n    \"\"\"Test case where distance is 0, expecting the distance calculation.\"\"\"\n    expected = {'distance': 116112.01488218177}\n    result = couloumbs_law(force=10, charge1=3, charge2=5, distance=0)\n    assert result == expected\n\ndef test_coulombs_law_charge1_is_zero():\n    \"\"\"Test case where charge1 is 0, expecting charge1 calculation.\"\"\"\n    expected = {'charge1': 0.0008900756564307966}\n    result = couloumbs_law(force=10, charge1=0, charge2=5, distance=2000)\n    assert result == expected\n\ndef test_coulombs_law_charge2_is_zero():\n    \"\"\"Test case where charge2 is 0, expecting charge2 calculation.\"\"\"\n    # Calculation check: charge2 = |force| * distance^2 / (COULOMBS_CONSTANT * charge1)\n    # charge2 = 10 * 2000^2 / (8.988e9 * 3) = 4e7 / 2.6964e10 approx 0.00148\n    # Let's calculate the expected value based on the formula:\n    # charge2 = 10 * (2000**2) / (8.988e9 * 3)\n    expected_charge2 = 10 * (2000**2) / (COULOMBS_CONSTANT * 3)\n    result = couloumbs_law(force=10, charge1=3, charge2=0, distance=2000)\n    assert result == {'charge2': expected_charge2}\n\ndef test_coulombs_law_all_arguments_are_zero_raises_error():\n    \"\"\"Test case where all arguments are zero, expecting ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"One and only one argument must be 0\"):\n        coulombs_law(force=0, charge1=0, charge2=0, distance=0)\n\ndef test_coulombs_law_two_arguments_are_zero_raises_error():\n    \"\"\"Test case where exactly two arguments are zero (e.g., force=0, charge1=0).\"\"\"\n    with pytest.raises(ValueError, match=\"One and only one argument must be 0\"):\n        coulombs_law(force=0, charge1=0, charge2=5, distance=2000)\n\ndef test_coulombs_law_negative_distance_raises_error():\n    \"\"\"Test case where distance is negative, expecting ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Distance cannot be negative\"):\n        coulombs_law(force=0, charge1=3, charge2=5, distance=-2000)\n\ndef test_coulombs_law_negative_charge_raises_error():\n    \"\"\"\n    Test case where charge1 is negative. The code uses abs(charge1 * charge2) for charge_product,\n    but the logic relies on the specific zero check.\n    If charge1 is negative, it should still work unless it triggers the zero count check incorrectly.\n    We test a case where charge1 is negative but not zero.\n    \"\"\"\n    # Test case where charge1 is negative but not zero, and force is zero\n    # charge_product = abs(-3 * 5) = 15\n    # force = COULOMBS_CONSTANT * 15 / (2000**2) = 8.988e9 * 15 / 4e6 = 33.69\n    expected_force = COULOMBS_CONSTANT * abs(-3 * ",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 5,
+            "tests_failed": 3,
+            "passed_test_names": [
+              "test_coulombs_law_force_is_zero",
+              "test_coulombs_law_distance_is_zero",
+              "test_coulombs_law_charge1_is_zero",
+              "test_coulombs_law_charge2_is_zero",
+              "test_coulombs_law_negative_charge_raises_error"
+            ],
+            "failed_test_names": [
+              "test_coulombs_law_all_arguments_are_zero_raises_error",
+              "test_coulombs_law_two_arguments_are_zero_raises_error",
+              "test_coulombs_law_negative_distance_raises_error",
+              "test_coulombs_law_all_arguments_are_zero_raises_error",
+              "test_coulombs_law_two_arguments_are_zero_raises_error"
+            ],
+            "line_coverage": 85.71,
+            "branch_coverage": 75.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp2a9xpzr1\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_coulombs_law_force_is_zero PASSED                [ 12%]\ntest_generated.py::test_coulombs_law_distance_is_zero PASSED             [ 25%]\ntest_generated.py::test_coulombs_law_charge1_is_zero PASSED              [ 37%]\ntest_generated.py::test_coulombs_law_charge2_is_zero PASSED              [ 50%]\ntest_generated.py::test_coulombs_law_all_arguments_are_zero_raises_error FAILED [ 62%]\ntest_generated.py::test_coulombs_law_two_arguments_are_zero_raises_error FAILED [ 75%]\ntest_generated.py::test_coulombs_law_negative_distance_raises_error FAILED [ 87%]\ntest_generated.py::test_coulombs_",
+            "assertion_errors": "",
+            "missing_lines": [
+              61,
+              63,
+              76
+            ],
+            "missing_branches": [
+              "60->61",
+              "62->63",
+              "73->76"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 93.48,
+            "killed": 43,
+            "survived": 3,
+            "timeout": 0,
+            "total_mutants": 46
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import *\nfrom source_module import *\n\ndef test_coulombs_law_force_is_zero():\n    \"\"\"Test case where force is 0, expecting the force calculation.\"\"\"\n    expected = {'force': 33705.0}\n    result = couloumbs_law(force=0, charge1=3, charge2=5, distance=2000)\n    assert result == expected\n\ndef test_coulombs_law_distance_is_zero():\n    \"\"\"Test case where distance is 0, expecting the distance calculation.\"\"\"\n    expected = {'distance': 116112.01488218177}\n    result = couloumbs_law(force=10, charge1=3, charge2=5, distance=0)\n    assert result == expected\n\ndef test_coulombs_law_charge1_is_zero():\n    \"\"\"Test case where charge1 is 0, expecting charge1 calculation.\"\"\"\n    expected = {'charge1': 0.0008900756564307966}\n    result = couloumbs_law(force=10, charge1=0, charge2=5, distance=2000)\n    assert result == expected\n\ndef test_coulombs_law_charge2_is_zero():\n    \"\"\"Test case where charge2 is 0, expecting charge2 calculation.\"\"\"\n    # Calculation check: charge2 = |force| * distance^2 / (COULOMBS_CONSTANT * charge1)\n    # charge2 = 10 * 2000^2 / (8.988e9 * 3) = 4e7 / 2.6964e10 approx 0.00148\n    # Let's calculate the expected value based on the formula:\n    # charge2 = 10 * (2000**2) / (8.988e9 * 3)\n    expected_charge2 = 10 * (2000**2) / (COULOMBS_CONSTANT * 3)\n    result = couloumbs_law(force=10, charge1=3, charge2=0, distance=2000)\n    assert result == {'charge2': expected_charge2}\n\ndef test_coulombs_law_all_arguments_are_zero_raises_error():\n    \"\"\"Test case where all arguments are zero, expecting ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"One and only one argument must be 0\"):\n        coulombs_law(force=0, charge1=0, charge2=0, distance=0)\n\ndef test_coulombs_law_two_arguments_are_zero_raises_error():\n    \"\"\"Test case where exactly two arguments are zero (e.g., force=0, charge1=0).\"\"\"\n    with pytest.raises(ValueError, match=\"One and only one argument must be 0\"):\n        coulombs_law(force=0, charge1=0, charge2=5, distance=2000)\n\ndef test_coulombs_law_negative_distance_raises_error():\n    \"\"\"Test case where distance is negative, expecting ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"Distance cannot be negative\"):\n        coulombs_law(force=0, charge1=3, charge2=5, distance=-2000)\n\ndef test_coulombs_law_negative_charge_raises_error():\n    \"\"\"\n    Test case where charge1 is negative. The code uses abs(charge1 * charge2) for charge_product,\n    but the logic relies on the specific zero check.\n    If charge1 is negative, it should still work unless it triggers the zero count check incorrectly.\n    We test a case where charge1 is negative but not zero.\n    \"\"\"\n    # Test case where charge1 is negative but not zero, and force is zero\n    # charge_product = abs(-3 * 5) = 15\n    # force = COULOMBS_CONSTANT * 15 / (2000**2) = 8.988e9 * 15 / 4e6 = 33.69\n\n# --- New tests from Iteration 2 ---\nfrom __future__ import annotations\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import *\n\ndef test_coulombs_law_force_is_zero_doc_truth():\n    \"\"\"\n    Test case derived from doctest: couloumbs_law(force=0, charge1=3, charge2=5, distance=2000)\n    Expected result: {'force': 33705.0}\n    \"\"\"\n    result = couloumbs_law(force=0, charge1=3, charge2=5, distance=2000)\n    expected = {'force': 33705.0}\n    assert result == expected\n\ndef test_coulombs_law_distance_is_zero_doc_truth():\n    \"\"\"\n    Test case derived from doctest: couloumbs_law(force=10, charge1=3, charge2=5, distance=0)\n    Expected result: {'distance': 116112.01488218177}\n    \"\"\"\n    result = couloumbs_law(force=10, charge1=3, charge2=5, distance=0)\n    expected = {'distance': 116112.01488218177}\n    assert result == expected\n\ndef test_coulombs_law_charge1_is_zero_doc_truth():\n    \"\"\"\n    Test case derived from doctest: couloumbs_law(force=10, charge1=0, charge2=5, distance=2000)\n    Expected result: {'charge1': 0.0008900756564307966}\n    \"\"\"\n    result = couloumbs_law(force=10, charge1=0, charge2=5, distance=2000)\n    expected = {'charge1': 0.0008900756564307966}\n    assert result == expected\n\ndef test_coulombs_law_all_arguments_are_zero_raises_error():\n    \"\"\"\n    Test case for the case where all arguments are zero, which should raise ValueError\n    based on the doctest: couloumbs_law(force=0, charge1=0, charge2=0, distance=0)\n    This tests the condition: (force, charge1, charge2, distance).count(0) != 1\n    \"\"\"\n    with pytest.raises(ValueError, match=\"One and only one argument must be 0\"):\n        couloumbs_law(force=0, charge1=0, charge2=0, distance=0)\n\ndef test_coulombs_law_two_arguments_are_zero_raises_error():\n    \"\"\"\n    Test case for the case where exactly two arguments are zero (e.g., force=0, charge1=0, charge2=5, distance=2000).\n    This should trigger the ValueError: \"One and only one argument must be 0\".\n    This covers the branch leading to the final raise ValueError.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"One and only one argument must be 0\"):\n        # force=0, charge1=0, charge2=5, distance=2000 (Two zeros)\n        couloumbs_law(force=0, charge1=0, charge2=5, distance=2000)\n\ndef test_coulombs_law_negative_distance_raises_error():\n    \"\"\"\n    Test case derived from doctest: couloumbs_law(force=0, charge1=3, charge2=5, distance=-2000)\n    Expected result: ValueError: Distance cannot be negative\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Distance cannot be negative\"):\n        couloumbs_law(force=0, charge1=3, charge2=5, distance=-2000)\n\n# FIX: This test covers the path where distance == 0, which is the final elif branch.",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import couloumbs_law, COULOMBS_CONSTANT\n\ndef test_coulombs_law_force_is_zero_doc_truth():\n    \"\"\"\n    Test case derived from doctest: couloumbs_law(force=0, charge1=3, charge2=5, distance=2000)\n    Expected result: {'force': 33705.0}\n    \"\"\"\n    result = couloumbs_law(force=0, charge1=3, charge2=5, distance=2000)\n    expected = {'force': 33705.0}\n    assert result == expected\n\ndef test_coulombs_law_distance_is_zero_doc_truth():\n    \"\"\"\n    Test case derived from doctest: couloumbs_law(force=10, charge1=3, charge2=5, distance=0)\n    Expected result: {'distance': 116112.01488218177}\n    \"\"\"\n    result = couloumbs_law(force=10, charge1=3, charge2=5, distance=0)\n    expected = {'distance': 116112.01488218177}\n    assert result == expected\n\ndef test_coulombs_law_charge1_is_zero_doc_truth():\n    \"\"\"\n    Test case derived from doctest: couloumbs_law(force=10, charge1=0, charge2=5, distance=2000)\n    Expected result: {'charge1': 0.0008900756564307966}\n    \"\"\"\n    result = couloumbs_law(force=10, charge1=0, charge2=5, distance=2000)\n    expected = {'charge1': 0.0008900756564307966}\n    assert result == expected\n\ndef test_coulombs_law_all_arguments_are_zero_raises_error():\n    \"\"\"\n    Test case for the case where all arguments are zero, which should raise ValueError\n    based on the doctest: couloumbs_law(force=0, charge1=0, charge2=0, distance=0)\n    This tests the condition: (force, charge1, charge2, distance).count(0) != 1\n    \"\"\"\n    with pytest.raises(ValueError, match=\"One and only one argument must be 0\"):\n        couloumbs_law(force=0, charge1=0, charge2=0, distance=0)\n\ndef test_coulombs_law_two_arguments_are_zero_raises_error():\n    \"\"\"\n    Test case for the case where exactly two arguments are zero (e.g., force=0, charge1=0, charge2=5, distance=2000).\n    This should trigger the ValueError: \"One and only one argument must be 0\".\n    This covers the branch leading to the final raise ValueError.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"One and only one argument must be 0\"):\n        # force=0, charge1=0, charge2=5, distance=2000 (Two zeros)\n        couloumbs_law(force=0, charge1=0, charge2=5, distance=2000)\n\ndef test_coulombs_law_negative_distance_raises_error():\n    \"\"\"\n    Test case derived from doctest: couloumbs_law(force=0, charge1=3, charge2=5, distance=-2000)\n    Expected result: ValueError: Distance cannot be negative\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Distance cannot be negative\"):\n        couloumbs_law(force=0, charge1=3, charge2=5, distance=-2000)\n\n# FIX: This test covers the path where distance == 0, which is the final elif branch.\ndef test_coulombs_law_distance_is_zero_calculation():\n    \"\"\"\n    Test case derived from doctest: couloumbs_law(force=10, charge1=3, charge2=5, distance=0)\n    This explicitly tests the calculation when distance",
+          "metrics": {
+            "tests_run": 11,
+            "tests_passed": 11,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_coulombs_law_force_is_zero",
+              "test_coulombs_law_distance_is_zero",
+              "test_coulombs_law_charge1_is_zero",
+              "test_coulombs_law_charge2_is_zero",
+              "test_coulombs_law_all_arguments_are_zero_raises_error",
+              "test_coulombs_law_two_arguments_are_zero_raises_error",
+              "test_coulombs_law_negative_distance_raises_error",
+              "test_coulombs_law_negative_charge_raises_error",
+              "test_coulombs_law_force_is_zero_doc_truth",
+              "test_coulombs_law_distance_is_zero_doc_truth",
+              "test_coulombs_law_charge1_is_zero_doc_truth"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 95.24,
+            "branch_coverage": 91.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpe0gxel07\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 11 items\n\ntest_generated.py::test_coulombs_law_force_is_zero PASSED                [  9%]\ntest_generated.py::test_coulombs_law_distance_is_zero PASSED             [ 18%]\ntest_generated.py::test_coulombs_law_charge1_is_zero PASSED              [ 27%]\ntest_generated.py::test_coulombs_law_charge2_is_zero PASSED              [ 36%]\ntest_generated.py::test_coulombs_law_all_arguments_are_zero_raises_error PASSED [ 45%]\ntest_generated.py::test_coulombs_law_two_arguments_are_zero_raises_error PASSED [ 54%]\ntest_generated.py::test_coulombs_law_negative_distance_raises_error PASSED [ 63%]\ntest_generated.py::test_coulombs",
+            "assertion_errors": "",
+            "missing_lines": [
+              76
+            ],
+            "missing_branches": [
+              "73->76"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 62.5,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 62.5,
+          "fixed_tests": 0,
+          "cov_it1": 85.71,
+          "cov_current": 85.71,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 62.5,
+          "cur_tests_generated": 11,
+          "cur_tests_passed": 11,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 6,
+          "cov_it1": 85.71,
+          "cov_current": 95.24,
+          "cov_improvement": 9.53
+        }
+      ]
+    }
+  }
+}

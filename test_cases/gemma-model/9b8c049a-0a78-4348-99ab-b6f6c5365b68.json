@@ -1,0 +1,178 @@
+{
+  "code_id": "9b8c049a-0a78-4348-99ab-b6f6c5365b68",
+  "source_code": "from __future__ import annotations\n\nfrom collections import deque\nfrom dataclasses import dataclass, field\n\n\n@dataclass\nclass StackWithQueues:\n    \"\"\"\n    https://www.geeksforgeeks.org/implement-stack-using-queue/\n\n    >>> stack = StackWithQueues()\n    >>> stack.push(1)\n    >>> stack.push(2)\n    >>> stack.push(3)\n    >>> stack.peek()\n    3\n    >>> stack.pop()\n    3\n    >>> stack.peek()\n    2\n    >>> stack.pop()\n    2\n    >>> stack.pop()\n    1\n    >>> stack.peek() is None\n    True\n    >>> stack.pop()\n    Traceback (most recent call last):\n        ...\n    IndexError: pop from an empty deque\n    \"\"\"\n\n    main_queue: deque[int] = field(default_factory=deque)\n    temp_queue: deque[int] = field(default_factory=deque)\n\n    def push(self, item: int) -> None:\n        self.temp_queue.append(item)\n        while self.main_queue:\n            self.temp_queue.append(self.main_queue.popleft())\n        self.main_queue, self.temp_queue = self.temp_queue, self.main_queue\n\n    def pop(self) -> int:\n        return self.main_queue.popleft()\n\n    def peek(self) -> int | None:\n        return self.main_queue[0] if self.main_queue else None",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from dataclasses import dataclass, field\nfrom __future__ import annotations\nfrom collections import deque\nimport pytest\nfrom source_module import StackWithQueues\n\ndef test_initial_state():\n    \"\"\"Test that the stack starts empty.\"\"\"\n    stack = StackWithQueues()\n    assert stack.peek() is None\n\ndef test_push_single_element():\n    \"\"\"Test pushing a single element.\"\"\"\n    stack = StackWithQueues()\n    stack.push(1)\n    # After push(1): main_queue should be [1], temp_queue should be [] (due to swap)\n    assert stack.pop() == 1\n    assert stack.peek() is None\n\ndef test_push_multiple_elements_simple_case():\n    \"\"\"Test pushing multiple elements and verifying the order.\"\"\"\n    stack = StackWithQueues()\n    stack.push(1)\n    stack.push(2)\n    stack.push(3)\n    \n    # Based on doctest trace:\n    # push(1): main=[1], temp=[] -> swap -> main=[], temp=[1]\n    # push(2): temp=[2]. main is empty. main=[2], temp=[] -> swap -> main=[], temp=[2]\n    # push(3): temp=[3]. main is empty. main=[3], temp=[] -> swap -> main=[], temp=[3]\n    # Wait, the implementation logic is:\n    # push(1): temp=[1]. main=[1]. temp=[] -> swap: main=[1], temp=[] (Incorrect based on implementation)\n    # Let's trace the actual implementation:\n    # Initial: main=[], temp=[]\n    # push(1): temp=[1]. while main: (False). main, temp = temp, main => main=[1], temp=[]\n    # push(2): temp=[2]. while main: temp.append(1). temp=[2, 1]. main=[], temp=[2, 1] -> swap: main=[2, 1], temp=[]\n    # push(3): temp=[3]. while main: temp.append(2). temp=[3, 2]. main=[1]. temp=[3, 2, 1] -> swap: main=[3, 2, 1], temp=[]\n    \n    # Let's re-read the implementation logic carefully:\n    # def push(self, item: int) -> None:\n    #     self.temp_queue.append(item)\n    #     while self.main_queue:\n    #         self.temp_queue.append(self.main_queue.popleft())\n    #     self.main_queue, self.temp_queue = self.temp_queue, self.main_queue\n\n    # Trace with [1, 2, 3]:\n    # Start: main=[], temp=[]\n    # 1. push(1): temp=[1]. while main (False). main, temp = [1], []\n    # 2. push(2): temp=[2]. while main ([1]): temp.append(1). temp=[2, 1]. main=[]. temp=[2, 1] -> swap: main=[2, 1], temp=[]\n    # 3. push(3): temp=[3]. while main ([2, 1]): temp.append(2). temp=[3, 2]. main=[1]. temp=[3, 2, 1] -> swap: main=[3, 2, 1], temp=[]\n    \n    # Expected state after push(1), push(2), push(3): main_queue should be deque([3, 2, 1])\n    \n    assert stack.pop() == 3\n    assert stack.pop() == 2\n    assert stack.pop() == 1\n    assert stack.peek() is None\n\ndef test_doctest_sequence_verification():\n    \"\"\"Verify the sequence of operations described in the docstring.\"\"\"\n    stack = StackWithQueues()\n    \n    # stack.push(1)\n    stack.push(1)\n    assert stack.peek() == 1\n    \n    # stack.push(2)\n    stack.push(2)\n    # State should be [2, 1] (based on trace above)\n    assert stack.peek() == 2\n    \n    # stack.push(3)\n    stack.push(3)\n    # State should be [3, 2, 1]\n    assert stack.peek() == 3\n    \n    # stack.peek() -> 3\n    assert stack.peek() == 3\n    \n    # stack.pop() -> 3",
+          "raw_output": "```python\nimport pytest\nfrom source_module import StackWithQueues\n\ndef test_initial_state():\n    \"\"\"Test that the stack starts empty.\"\"\"\n    stack = StackWithQueues()\n    assert stack.peek() is None\n\ndef test_push_single_element():\n    \"\"\"Test pushing a single element.\"\"\"\n    stack = StackWithQueues()\n    stack.push(1)\n    # After push(1): main_queue should be [1], temp_queue should be [] (due to swap)\n    assert stack.pop() == 1\n    assert stack.peek() is None\n\ndef test_push_multiple_elements_simple_case():\n    \"\"\"Test pushing multiple elements and verifying the order.\"\"\"\n    stack = StackWithQueues()\n    stack.push(1)\n    stack.push(2)\n    stack.push(3)\n    \n    # Based on doctest trace:\n    # push(1): main=[1], temp=[] -> swap -> main=[], temp=[1]\n    # push(2): temp=[2]. main is empty. main=[2], temp=[] -> swap -> main=[], temp=[2]\n    # push(3): temp=[3]. main is empty. main=[3], temp=[] -> swap -> main=[], temp=[3]\n    # Wait, the implementation logic is:\n    # push(1): temp=[1]. main=[1]. temp=[] -> swap: main=[1], temp=[] (Incorrect based on implementation)\n    # Let's trace the actual implementation:\n    # Initial: main=[], temp=[]\n    # push(1): temp=[1]. while main: (False). main, temp = temp, main => main=[1], temp=[]\n    # push(2): temp=[2]. while main: temp.append(1). temp=[2, 1]. main=[], temp=[2, 1] -> swap: main=[2, 1], temp=[]\n    # push(3): temp=[3]. while main: temp.append(2). temp=[3, 2]. main=[1]. temp=[3, 2, 1] -> swap: main=[3, 2, 1], temp=[]\n    \n    # Let's re-read the implementation logic carefully:\n    # def push(self, item: int) -> None:\n    #     self.temp_queue.append(item)\n    #     while self.main_queue:\n    #         self.temp_queue.append(self.main_queue.popleft())\n    #     self.main_queue, self.temp_queue = self.temp_queue, self.main_queue\n\n    # Trace with [1, 2, 3]:\n    # Start: main=[], temp=[]\n    # 1. push(1): temp=[1]. while main (False). main, temp = [1], []\n    # 2. push(2): temp=[2]. while main ([1]): temp.append(1). temp=[2, 1]. main=[]. temp=[2, 1] -> swap: main=[2, 1], temp=[]\n    # 3. push(3): temp=[3]. while main ([2, 1]): temp.append(2). temp=[3, 2]. main=[1]. temp=[3, 2, 1] -> swap: main=[3, 2, 1], temp=[]\n    \n    # Expected state after push(1), push(2), push(3): main_queue should be deque([3, 2, 1])\n    \n    assert stack.pop() == 3\n    assert stack.pop() == 2\n    assert stack.pop() == 1\n    assert stack.peek() is None\n\ndef test_doctest_sequence_verification():\n    \"\"\"Verify the sequence of operations described in the docstring.\"\"\"\n    stack = StackWithQueues()\n    \n    # stack.push(1)\n    stack.push(1)\n    assert stack.peek() == 1\n    \n    # stack.push(2)\n    stack.push(2)\n    # State should be [2, 1] (based on trace above)\n    assert stack.peek() == 2\n    \n    # stack.push(3)\n    stack.push(3)\n    # State should be [3, 2, 1]\n    assert stack.peek() == 3\n    \n    # stack.peek() -> 3\n    assert stack.peek() == 3\n    \n    # stack.pop() -> 3\n    assert stack.",
+          "metrics": {
+            "tests_run": 4,
+            "tests_passed": 4,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_initial_state",
+              "test_push_single_element",
+              "test_push_multiple_elements_simple_case",
+              "test_doctest_sequence_verification"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp8wmbctbj\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 4 items\n\ntest_generated.py::test_initial_state PASSED                             [ 25%]\ntest_generated.py::test_push_single_element PASSED                       [ 50%]\ntest_generated.py::test_push_multiple_elements_simple_case PASSED        [ 75%]\ntest_generated.py::test_doctest_sequence_verification PASSED             [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n============================== 4 passed in 0.05s ===============================\n",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_early_stop_pad",
+          "generated_tests": "from dataclasses import dataclass, field\nfrom __future__ import annotations\nfrom collections import deque\nimport pytest\nfrom source_module import StackWithQueues\n\ndef test_initial_state():\n    \"\"\"Test that the stack starts empty.\"\"\"\n    stack = StackWithQueues()\n    assert stack.peek() is None\n\ndef test_push_single_element():\n    \"\"\"Test pushing a single element.\"\"\"\n    stack = StackWithQueues()\n    stack.push(1)\n    # After push(1): main_queue should be [1], temp_queue should be [] (due to swap)\n    assert stack.pop() == 1\n    assert stack.peek() is None\n\ndef test_push_multiple_elements_simple_case():\n    \"\"\"Test pushing multiple elements and verifying the order.\"\"\"\n    stack = StackWithQueues()\n    stack.push(1)\n    stack.push(2)\n    stack.push(3)\n    \n    # Based on doctest trace:\n    # push(1): main=[1], temp=[] -> swap -> main=[], temp=[1]\n    # push(2): temp=[2]. main is empty. main=[2], temp=[] -> swap -> main=[], temp=[2]\n    # push(3): temp=[3]. main is empty. main=[3], temp=[] -> swap -> main=[], temp=[3]\n    # Wait, the implementation logic is:\n    # push(1): temp=[1]. main=[1]. temp=[] -> swap: main=[1], temp=[] (Incorrect based on implementation)\n    # Let's trace the actual implementation:\n    # Initial: main=[], temp=[]\n    # push(1): temp=[1]. while main: (False). main, temp = temp, main => main=[1], temp=[]\n    # push(2): temp=[2]. while main: temp.append(1). temp=[2, 1]. main=[], temp=[2, 1] -> swap: main=[2, 1], temp=[]\n    # push(3): temp=[3]. while main: temp.append(2). temp=[3, 2]. main=[1]. temp=[3, 2, 1] -> swap: main=[3, 2, 1], temp=[]\n    \n    # Let's re-read the implementation logic carefully:\n    # def push(self, item: int) -> None:\n    #     self.temp_queue.append(item)\n    #     while self.main_queue:\n    #         self.temp_queue.append(self.main_queue.popleft())\n    #     self.main_queue, self.temp_queue = self.temp_queue, self.main_queue\n\n    # Trace with [1, 2, 3]:\n    # Start: main=[], temp=[]\n    # 1. push(1): temp=[1]. while main (False). main, temp = [1], []\n    # 2. push(2): temp=[2]. while main ([1]): temp.append(1). temp=[2, 1]. main=[]. temp=[2, 1] -> swap: main=[2, 1], temp=[]\n    # 3. push(3): temp=[3]. while main ([2, 1]): temp.append(2). temp=[3, 2]. main=[1]. temp=[3, 2, 1] -> swap: main=[3, 2, 1], temp=[]\n    \n    # Expected state after push(1), push(2), push(3): main_queue should be deque([3, 2, 1])\n    \n    assert stack.pop() == 3\n    assert stack.pop() == 2\n    assert stack.pop() == 1\n    assert stack.peek() is None\n\ndef test_doctest_sequence_verification():\n    \"\"\"Verify the sequence of operations described in the docstring.\"\"\"\n    stack = StackWithQueues()\n    \n    # stack.push(1)\n    stack.push(1)\n    assert stack.peek() == 1\n    \n    # stack.push(2)\n    stack.push(2)\n    # State should be [2, 1] (based on trace above)\n    assert stack.peek() == 2\n    \n    # stack.push(3)\n    stack.push(3)\n    # State should be [3, 2, 1]\n    assert stack.peek() == 3\n    \n    # stack.peek() -> 3\n    assert stack.peek() == 3\n    \n    # stack.pop() -> 3",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 4,
+            "tests_passed": 4,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_initial_state",
+              "test_push_single_element",
+              "test_push_multiple_elements_simple_case",
+              "test_doctest_sequence_verification"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp8wmbctbj\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 4 items\n\ntest_generated.py::test_initial_state PASSED                             [ 25%]\ntest_generated.py::test_push_single_element PASSED                       [ 50%]\ntest_generated.py::test_push_multiple_elements_simple_case PASSED        [ 75%]\ntest_generated.py::test_doctest_sequence_verification PASSED             [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n============================== 4 passed in 0.05s ===============================\n",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 4,
+          "it1_tests_passed": 4,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 4,
+          "cur_tests_passed": 4,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from dataclasses import dataclass, field\nfrom __future__ import annotations\nfrom collections import deque\nimport pytest\nfrom source_module import StackWithQueues\n\ndef test_stack_initial_state():\n    \"\"\"Test that the stack starts empty (peek returns None).\"\"\"\n    stack = StackWithQueues()\n    assert stack.peek() is None\n\ndef test_push_and_peek_sequence():\n    \"\"\"Test pushing elements and checking the peek behavior.\"\"\"\n    stack = StackWithQueues()\n    stack.push(1)\n    assert stack.peek() == 1\n\n    stack.push(2)\n    assert stack.peek() == 2\n\n    stack.push(3)\n    assert stack.peek() == 3\n\ndef test_pop_behavior_order():\n    \"\"\"Test the pop operation retrieves elements in LIFO order.\"\"\"\n    stack = StackWithQueues()\n    stack.push(1)\n    stack.push(2)\n    stack.push(3)\n\n    # pop() should return 3 first\n    assert stack.pop() == 3\n\n    # peek() should now show 2\n    assert stack.peek() == 2\n\n    # pop() should return 2\n    assert stack.pop() == 2\n\n    # peek() should now show 1\n    assert stack.peek() == 1\n\n    # pop() should return 1\n    assert stack.pop() == 1\n\n    # After all elements are popped, peek should be None\n    assert stack.peek() is None\n\ndef test_pop_on_empty_stack_raises_error():\n    \"\"\"Test that popping from an empty stack raises an IndexError.\"\"\"\n    stack = StackWithQueues()\n    with pytest.raises(IndexError):\n        stack.pop()\n\ndef test_push_single_element():\n    \"\"\"Test pushing a single element and verifying pop/peek.\"\"\"\n    stack = StackWithQueues()\n    stack.push(42)\n    assert stack.peek() == 42\n    assert stack.pop() == 42\n    assert stack.peek() is None",
+          "raw_output": "```python\nimport pytest\nfrom source_module import StackWithQueues\n\ndef test_stack_initial_state():\n    \"\"\"Test that the stack starts empty (peek returns None).\"\"\"\n    stack = StackWithQueues()\n    assert stack.peek() is None\n\ndef test_push_and_peek_sequence():\n    \"\"\"Test pushing elements and checking the peek behavior.\"\"\"\n    stack = StackWithQueues()\n    stack.push(1)\n    assert stack.peek() == 1\n\n    stack.push(2)\n    assert stack.peek() == 2\n\n    stack.push(3)\n    assert stack.peek() == 3\n\ndef test_pop_behavior_order():\n    \"\"\"Test the pop operation retrieves elements in LIFO order.\"\"\"\n    stack = StackWithQueues()\n    stack.push(1)\n    stack.push(2)\n    stack.push(3)\n\n    # pop() should return 3 first\n    assert stack.pop() == 3\n\n    # peek() should now show 2\n    assert stack.peek() == 2\n\n    # pop() should return 2\n    assert stack.pop() == 2\n\n    # peek() should now show 1\n    assert stack.peek() == 1\n\n    # pop() should return 1\n    assert stack.pop() == 1\n\n    # After all elements are popped, peek should be None\n    assert stack.peek() is None\n\ndef test_pop_on_empty_stack_raises_error():\n    \"\"\"Test that popping from an empty stack raises an IndexError.\"\"\"\n    stack = StackWithQueues()\n    with pytest.raises(IndexError):\n        stack.pop()\n\ndef test_push_single_element():\n    \"\"\"Test pushing a single element and verifying pop/peek.\"\"\"\n    stack = StackWithQueues()\n    stack.push(42)\n    assert stack.peek() == 42\n    assert stack.pop() == 42\n    assert stack.peek() is None\n```",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 5,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_stack_initial_state",
+              "test_push_and_peek_sequence",
+              "test_pop_behavior_order",
+              "test_pop_on_empty_stack_raises_error",
+              "test_push_single_element"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpjw5w7h8c\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_stack_initial_state PASSED                       [ 20%]\ntest_generated.py::test_push_and_peek_sequence PASSED                    [ 40%]\ntest_generated.py::test_pop_behavior_order PASSED                        [ 60%]\ntest_generated.py::test_pop_on_empty_stack_raises_error PASSED           [ 80%]\ntest_generated.py::test_push_single_element PASSED                       [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n=",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_early_stop_pad",
+          "generated_tests": "from dataclasses import dataclass, field\nfrom __future__ import annotations\nfrom collections import deque\nimport pytest\nfrom source_module import StackWithQueues\n\ndef test_stack_initial_state():\n    \"\"\"Test that the stack starts empty (peek returns None).\"\"\"\n    stack = StackWithQueues()\n    assert stack.peek() is None\n\ndef test_push_and_peek_sequence():\n    \"\"\"Test pushing elements and checking the peek behavior.\"\"\"\n    stack = StackWithQueues()\n    stack.push(1)\n    assert stack.peek() == 1\n\n    stack.push(2)\n    assert stack.peek() == 2\n\n    stack.push(3)\n    assert stack.peek() == 3\n\ndef test_pop_behavior_order():\n    \"\"\"Test the pop operation retrieves elements in LIFO order.\"\"\"\n    stack = StackWithQueues()\n    stack.push(1)\n    stack.push(2)\n    stack.push(3)\n\n    # pop() should return 3 first\n    assert stack.pop() == 3\n\n    # peek() should now show 2\n    assert stack.peek() == 2\n\n    # pop() should return 2\n    assert stack.pop() == 2\n\n    # peek() should now show 1\n    assert stack.peek() == 1\n\n    # pop() should return 1\n    assert stack.pop() == 1\n\n    # After all elements are popped, peek should be None\n    assert stack.peek() is None\n\ndef test_pop_on_empty_stack_raises_error():\n    \"\"\"Test that popping from an empty stack raises an IndexError.\"\"\"\n    stack = StackWithQueues()\n    with pytest.raises(IndexError):\n        stack.pop()\n\ndef test_push_single_element():\n    \"\"\"Test pushing a single element and verifying pop/peek.\"\"\"\n    stack = StackWithQueues()\n    stack.push(42)\n    assert stack.peek() == 42\n    assert stack.pop() == 42\n    assert stack.peek() is None",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 5,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_stack_initial_state",
+              "test_push_and_peek_sequence",
+              "test_pop_behavior_order",
+              "test_pop_on_empty_stack_raises_error",
+              "test_push_single_element"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpjw5w7h8c\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_stack_initial_state PASSED                       [ 20%]\ntest_generated.py::test_push_and_peek_sequence PASSED                    [ 40%]\ntest_generated.py::test_pop_behavior_order PASSED                        [ 60%]\ntest_generated.py::test_pop_on_empty_stack_raises_error PASSED           [ 80%]\ntest_generated.py::test_push_single_element PASSED                       [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n=",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

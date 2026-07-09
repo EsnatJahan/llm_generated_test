@@ -1,0 +1,203 @@
+{
+  "code_id": "524412f5-b447-4296-bb82-08749bce4ae7",
+  "source_code": "\"\"\"\nk-Nearest Neighbours (kNN) is a simple non-parametric supervised learning\nalgorithm used for classification. Given some labelled training data, a given\npoint is classified using its k nearest neighbours according to some distance\nmetric. The most commonly occurring label among the neighbours becomes the label\nof the given point. In effect, the label of the given point is decided by a\nmajority vote.\n\nThis implementation uses the commonly used Euclidean distance metric, but other\ndistance metrics can also be used.\n\nReference: https://en.wikipedia.org/wiki/K-nearest_neighbors_algorithm\n\"\"\"\n\nfrom collections import Counter\nfrom heapq import nsmallest\n\nimport numpy as np\nfrom sklearn import datasets\nfrom sklearn.model_selection import train_test_split\n\n\nclass KNN:\n    def __init__(\n        self,\n        train_data: np.ndarray[float],\n        train_target: np.ndarray[int],\n        class_labels: list[str],\n    ) -> None:\n        \"\"\"\n        Create a kNN classifier using the given training data and class labels\n        \"\"\"\n        self.data = zip(train_data, train_target)\n        self.labels = class_labels\n\n    @staticmethod\n    def _euclidean_distance(a: np.ndarray[float], b: np.ndarray[float]) -> float:\n        \"\"\"\n        Calculate the Euclidean distance between two points\n        >>> KNN._euclidean_distance(np.array([0, 0]), np.array([3, 4]))\n        5.0\n        >>> KNN._euclidean_distance(np.array([1, 2, 3]), np.array([1, 8, 11]))\n        10.0\n        \"\"\"\n        return float(np.linalg.norm(a - b))\n\n    def classify(self, pred_point: np.ndarray[float], k: int = 5) -> str:\n        \"\"\"\n        Classify a given point using the kNN algorithm\n        >>> train_X = np.array(\n        ...     [[0, 0], [1, 0], [0, 1], [0.5, 0.5], [3, 3], [2, 3], [3, 2]]\n        ... )\n        >>> train_y = np.array([0, 0, 0, 0, 1, 1, 1])\n        >>> classes = ['A', 'B']\n        >>> knn = KNN(train_X, train_y, classes)\n        >>> point = np.array([1.2, 1.2])\n        >>> knn.classify(point)\n        'A'\n        \"\"\"\n        # Distances of all points from the point to be classified\n        distances = (\n            (self._euclidean_distance(data_point[0], pred_point), data_point[1])\n            for data_point in self.data\n        )\n\n        # Choosing k points with the shortest distances\n        votes = (i[1] for i in nsmallest(k, distances))\n\n        # Most commonly occurring class is the one into which the point is classified\n        result = Counter(votes).most_common(1)[0][0]\n        return self.labels[result]",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from sklearn.model_selection import train_test_split\nfrom heapq import nsmallest\nfrom sklearn import datasets\nfrom collections import Counter\nimport pytest\nimport numpy as np\nfrom source_module import KNN\n\nclass TestKNN:\n    \"\"\"Tests for the KNN class.\"\"\"\n\n    def test_euclidean_distance_basic_case(self):\n        \"\"\"Test Euclidean distance calculation for a simple case.\"\"\"\n        a = np.array([0, 0])\n        b = np.array([3, 4])\n        expected_distance = 5.0\n        result = KNN._euclidean_distance(a, b)\n        assert result == expected_distance\n\n    def test_euclidean_distance_3d_case(self):\n        \"\"\"Test Euclidean distance calculation for a 3D case.\"\"\"\n        a = np.array([1, 2, 3])\n        b = np.array([1, 8, 11])\n        expected_distance = 10.0\n        result = KNN._euclidean_distance(a, b)\n        assert result == expected_distance\n\n    def test_euclidean_distance_zero_distance(self):\n        \"\"\"Test Euclidean distance when points are identical (distance should be 0).\"\"\"\n        a = np.array([5.0, -2.0])\n        b = np.array([5.0, -2.0])\n        expected_distance = 0.0\n        result = KNN._euclidean_distance(a, b)\n        assert result == expected_distance\n\n    def test_euclidean_distance_negative_coordinates(self):\n        \"\"\"Test Euclidean distance calculation with negative coordinates.\"\"\"\n        a = np.array([-1, -1])\n        b = np.array([2, 3])\n        # Distance = sqrt((2 - (-1))^2 + (3 - (-1))^2) = sqrt(3^2 + 4^2) = sqrt(9 + 16) = 5.0\n        expected_distance = 5.0\n        result = KNN._euclidean_distance(a, b)\n        assert result == expected_distance\n\n    def test_knn_initialization(self):\n        \"\"\"Test the initialization of the KNN class.\"\"\"\n        train_X = np.array([[1.0, 1.0], [2.0, 2.0]])\n        train_y = np.array([0, 1])\n        classes = ['Cat', 'Dog']\n        knn = KNN(train_X, train_y, classes)\n\n        # Check if internal data structure is set up (implicitly checked by subsequent calls)\n        assert knn.data is not None\n        assert knn.labels == classes\n\n    def test_classify_known_doctest_case(self):\n        \"\"\"Test the classification method using the example provided in the docstring.\"\"\"\n        train_X = np.array(\n            [[0, 0], [1, 0], [0, 1], [0.5, 0.5], [3, 3], [2, 3], [3, 2]]\n        )\n        train_y = np.array([0, 0, 0, 0, 1, 1, 1])\n        classes = ['A', 'B']\n        knn = KNN(train_X, train_y, classes)\n        point = np.array([1.2, 1.2])\n        expected_result = 'A'\n        \n        result = knn.classify(point)\n        assert result == expected_result\n\n    def test_classify_simple_majority_vote(self):\n        \"\"\"Test classification where the majority vote is clear.\"\"\"\n        # Data: (0,0)->0, (10,10)->1. Point near (0,0) should be 0.\n        train_X = np.array([[0.0, 0.0], [10.0, 10.0]])\n        train_y = np.array([0, 1])\n        classes = ['Class0', 'Class1']\n        knn = KNN(train_X, train_y, classes)\n        \n        # Point very close to (0,0)\n        point_near_0 = np.array([0.1, 0.1])\n        result_near_0 = knn.classify(point_near_0)\n        assert result_near_0 == 'Class0'\n\n        # Point very close to (10,10)\n        point_near_1 = np.array([9.9, 10.1])",
+          "raw_output": "```python\nimport pytest\nimport numpy as np\nfrom source_module import KNN\n\nclass TestKNN:\n    \"\"\"Tests for the KNN class.\"\"\"\n\n    def test_euclidean_distance_basic_case(self):\n        \"\"\"Test Euclidean distance calculation for a simple case.\"\"\"\n        a = np.array([0, 0])\n        b = np.array([3, 4])\n        expected_distance = 5.0\n        result = KNN._euclidean_distance(a, b)\n        assert result == expected_distance\n\n    def test_euclidean_distance_3d_case(self):\n        \"\"\"Test Euclidean distance calculation for a 3D case.\"\"\"\n        a = np.array([1, 2, 3])\n        b = np.array([1, 8, 11])\n        expected_distance = 10.0\n        result = KNN._euclidean_distance(a, b)\n        assert result == expected_distance\n\n    def test_euclidean_distance_zero_distance(self):\n        \"\"\"Test Euclidean distance when points are identical (distance should be 0).\"\"\"\n        a = np.array([5.0, -2.0])\n        b = np.array([5.0, -2.0])\n        expected_distance = 0.0\n        result = KNN._euclidean_distance(a, b)\n        assert result == expected_distance\n\n    def test_euclidean_distance_negative_coordinates(self):\n        \"\"\"Test Euclidean distance calculation with negative coordinates.\"\"\"\n        a = np.array([-1, -1])\n        b = np.array([2, 3])\n        # Distance = sqrt((2 - (-1))^2 + (3 - (-1))^2) = sqrt(3^2 + 4^2) = sqrt(9 + 16) = 5.0\n        expected_distance = 5.0\n        result = KNN._euclidean_distance(a, b)\n        assert result == expected_distance\n\n    def test_knn_initialization(self):\n        \"\"\"Test the initialization of the KNN class.\"\"\"\n        train_X = np.array([[1.0, 1.0], [2.0, 2.0]])\n        train_y = np.array([0, 1])\n        classes = ['Cat', 'Dog']\n        knn = KNN(train_X, train_y, classes)\n\n        # Check if internal data structure is set up (implicitly checked by subsequent calls)\n        assert knn.data is not None\n        assert knn.labels == classes\n\n    def test_classify_known_doctest_case(self):\n        \"\"\"Test the classification method using the example provided in the docstring.\"\"\"\n        train_X = np.array(\n            [[0, 0], [1, 0], [0, 1], [0.5, 0.5], [3, 3], [2, 3], [3, 2]]\n        )\n        train_y = np.array([0, 0, 0, 0, 1, 1, 1])\n        classes = ['A', 'B']\n        knn = KNN(train_X, train_y, classes)\n        point = np.array([1.2, 1.2])\n        expected_result = 'A'\n        \n        result = knn.classify(point)\n        assert result == expected_result\n\n    def test_classify_simple_majority_vote(self):\n        \"\"\"Test classification where the majority vote is clear.\"\"\"\n        # Data: (0,0)->0, (10,10)->1. Point near (0,0) should be 0.\n        train_X = np.array([[0.0, 0.0], [10.0, 10.0]])\n        train_y = np.array([0, 1])\n        classes = ['Class0', 'Class1']\n        knn = KNN(train_X, train_y, classes)\n        \n        # Point very close to (0,0)\n        point_near_0 = np.array([0.1, 0.1])\n        result_near_0 = knn.classify(point_near_0)\n        assert result_near_0 == 'Class0'\n\n        # Point very close to (10,10)\n        point_near_1 = np.array([9.9, 10.1])\n        result_near_1 = knn.classify(point",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 7,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "TestKNN::test_euclidean_distance_basic_case",
+              "TestKNN::test_euclidean_distance_3d_case",
+              "TestKNN::test_euclidean_distance_zero_distance",
+              "TestKNN::test_euclidean_distance_negative_coordinates",
+              "TestKNN::test_knn_initialization",
+              "TestKNN::test_classify_known_doctest_case",
+              "TestKNN::test_classify_simple_majority_vote"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpan1xbtb0\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::TestKNN::test_euclidean_distance_basic_case PASSED    [ 14%]\ntest_generated.py::TestKNN::test_euclidean_distance_3d_case PASSED       [ 28%]\ntest_generated.py::TestKNN::test_euclidean_distance_zero_distance PASSED [ 42%]\ntest_generated.py::TestKNN::test_euclidean_distance_negative_coordinates PASSED [ 57%]\ntest_generated.py::TestKNN::test_knn_initialization PASSED               [ 71%]\ntest_generated.py::TestKNN::test_classify_known_doctest_case PASSED      [ 85%]\ntest_generated.py::TestKNN::test_classify_simple_majority_vote PASSED    [100%]\n\n================================ tests co",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 85.71,
+            "killed": 12,
+            "survived": 2,
+            "timeout": 0,
+            "total_mutants": 14
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_early_stop_pad",
+          "generated_tests": "from sklearn.model_selection import train_test_split\nfrom heapq import nsmallest\nfrom sklearn import datasets\nfrom collections import Counter\nimport pytest\nimport numpy as np\nfrom source_module import KNN\n\nclass TestKNN:\n    \"\"\"Tests for the KNN class.\"\"\"\n\n    def test_euclidean_distance_basic_case(self):\n        \"\"\"Test Euclidean distance calculation for a simple case.\"\"\"\n        a = np.array([0, 0])\n        b = np.array([3, 4])\n        expected_distance = 5.0\n        result = KNN._euclidean_distance(a, b)\n        assert result == expected_distance\n\n    def test_euclidean_distance_3d_case(self):\n        \"\"\"Test Euclidean distance calculation for a 3D case.\"\"\"\n        a = np.array([1, 2, 3])\n        b = np.array([1, 8, 11])\n        expected_distance = 10.0\n        result = KNN._euclidean_distance(a, b)\n        assert result == expected_distance\n\n    def test_euclidean_distance_zero_distance(self):\n        \"\"\"Test Euclidean distance when points are identical (distance should be 0).\"\"\"\n        a = np.array([5.0, -2.0])\n        b = np.array([5.0, -2.0])\n        expected_distance = 0.0\n        result = KNN._euclidean_distance(a, b)\n        assert result == expected_distance\n\n    def test_euclidean_distance_negative_coordinates(self):\n        \"\"\"Test Euclidean distance calculation with negative coordinates.\"\"\"\n        a = np.array([-1, -1])\n        b = np.array([2, 3])\n        # Distance = sqrt((2 - (-1))^2 + (3 - (-1))^2) = sqrt(3^2 + 4^2) = sqrt(9 + 16) = 5.0\n        expected_distance = 5.0\n        result = KNN._euclidean_distance(a, b)\n        assert result == expected_distance\n\n    def test_knn_initialization(self):\n        \"\"\"Test the initialization of the KNN class.\"\"\"\n        train_X = np.array([[1.0, 1.0], [2.0, 2.0]])\n        train_y = np.array([0, 1])\n        classes = ['Cat', 'Dog']\n        knn = KNN(train_X, train_y, classes)\n\n        # Check if internal data structure is set up (implicitly checked by subsequent calls)\n        assert knn.data is not None\n        assert knn.labels == classes\n\n    def test_classify_known_doctest_case(self):\n        \"\"\"Test the classification method using the example provided in the docstring.\"\"\"\n        train_X = np.array(\n            [[0, 0], [1, 0], [0, 1], [0.5, 0.5], [3, 3], [2, 3], [3, 2]]\n        )\n        train_y = np.array([0, 0, 0, 0, 1, 1, 1])\n        classes = ['A', 'B']\n        knn = KNN(train_X, train_y, classes)\n        point = np.array([1.2, 1.2])\n        expected_result = 'A'\n        \n        result = knn.classify(point)\n        assert result == expected_result\n\n    def test_classify_simple_majority_vote(self):\n        \"\"\"Test classification where the majority vote is clear.\"\"\"\n        # Data: (0,0)->0, (10,10)->1. Point near (0,0) should be 0.\n        train_X = np.array([[0.0, 0.0], [10.0, 10.0]])\n        train_y = np.array([0, 1])\n        classes = ['Class0', 'Class1']\n        knn = KNN(train_X, train_y, classes)\n        \n        # Point very close to (0,0)\n        point_near_0 = np.array([0.1, 0.1])\n        result_near_0 = knn.classify(point_near_0)\n        assert result_near_0 == 'Class0'\n\n        # Point very close to (10,10)\n        point_near_1 = np.array([9.9, 10.1])",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 7,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "TestKNN::test_euclidean_distance_basic_case",
+              "TestKNN::test_euclidean_distance_3d_case",
+              "TestKNN::test_euclidean_distance_zero_distance",
+              "TestKNN::test_euclidean_distance_negative_coordinates",
+              "TestKNN::test_knn_initialization",
+              "TestKNN::test_classify_known_doctest_case",
+              "TestKNN::test_classify_simple_majority_vote"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpan1xbtb0\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::TestKNN::test_euclidean_distance_basic_case PASSED    [ 14%]\ntest_generated.py::TestKNN::test_euclidean_distance_3d_case PASSED       [ 28%]\ntest_generated.py::TestKNN::test_euclidean_distance_zero_distance PASSED [ 42%]\ntest_generated.py::TestKNN::test_euclidean_distance_negative_coordinates PASSED [ 57%]\ntest_generated.py::TestKNN::test_knn_initialization PASSED               [ 71%]\ntest_generated.py::TestKNN::test_classify_known_doctest_case PASSED      [ 85%]\ntest_generated.py::TestKNN::test_classify_simple_majority_vote PASSED    [100%]\n\n================================ tests co",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 85.71,
+            "killed": 12,
+            "survived": 2,
+            "timeout": 0,
+            "total_mutants": 14
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 7,
+          "cur_tests_passed": 7,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from sklearn.model_selection import train_test_split\nfrom heapq import nsmallest\nfrom sklearn import datasets\nfrom collections import Counter\nimport pytest\nimport numpy as np\nfrom source_module import KNN\n\n@pytest.fixture\ndef sample_train_data():\n    \"\"\"Fixture providing sample training data and labels for KNN initialization.\"\"\"\n    train_X = np.array([\n        [0, 0], [1, 0], [0, 1], [0.5, 0.5], [3, 3], [2, 3], [3, 2]\n    ])\n    train_y = np.array([0, 0, 0, 0, 1, 1, 1])\n    classes = ['A', 'B']\n    return train_X, train_y, classes\n\ndef test_euclidean_distance_known_case_1():\n    \"\"\"Test Euclidean distance calculation based on known documentation value 1.\"\"\"\n    a = np.array([0, 0])\n    b = np.array([3, 4])\n    expected_distance = 5.0\n    assert KNN._euclidean_distance(a, b) == expected_distance\n\ndef test_euclidean_distance_known_case_2():\n    \"\"\"Test Euclidean distance calculation based on known documentation value 2.\"\"\"\n    a = np.array([1, 2, 3])\n    b = np.array([1, 8, 11])\n    expected_distance = 10.0\n    assert KNN._euclidean_distance(a, b) == expected_distance\n\ndef test_euclidean_distance_general_case():\n    \"\"\"Test Euclidean distance calculation for a general case.\"\"\"\n    a = np.array([1.0, 1.0])\n    b = np.array([4.0, 5.0])\n    # sqrt((4-1)^2 + (5-1)^2) = sqrt(3^2 + 4^2) = sqrt(9 + 16) = sqrt(25) = 5.0\n    expected_distance = 5.0\n    assert KNN._euclidean_distance(a, b) == expected_distance\n\ndef test_euclidean_distance_zero_distance():\n    \"\"\"Test that the distance between a point and itself is zero.\"\"\"\n    point = np.array([5.0, -2.0])\n    assert KNN._euclidean_distance(point, point) == 0.0\n\ndef test_knn_initialization():\n    \"\"\"Test the __init__ method correctly stores training data and labels.\"\"\"\n    train_X = np.array([[1.0, 1.0], [2.0, 2.0]])\n    train_y = np.array([0, 1])\n    classes = ['X', 'Y']\n    knn = KNN(train_X, train_y, classes)\n\n    # Check if data is stored (checking internal structure via zip)\n    assert len(knn.data) == 2\n    # Check if labels are stored\n    assert knn.labels == classes\n\ndef test_classify_known_doctest_case():\n    \"\"\"Test classify method using the exact example provided in the docstring.\"\"\"\n    train_X = np.array(\n        [[0, 0], [1, 0], [0, 1], [0.5, 0.5], [3, 3], [2, 3], [3, 2]]\n    )\n    train_y = np.array([0, 0, 0, 0, 1, 1, 1])\n    classes = ['A', 'B']\n    knn = KNN(train_X, train_y, classes)\n    point = np.array([1.2, 1.2])\n    expected_result = 'A'\n    \n    result = knn.classify(point)\n    assert result == expected_result\n\ndef test_classify_k_value_effect():\n    \"\"\"Test that changing k affects the classification result (if possible).\"\"\"\n    train_X = np.array([\n        [0, 0], [10, 10],  # Class 0\n        [1, 1], [2, 2]     # Class 1\n    ])\n    train_y = np.array([0, 0, 1, 1])\n    classes = ['C0', 'C1']\n    knn = KNN(train_X, train_y, classes)\n\n    # Test with k=1 (should pick the nearest neighbor)",
+          "raw_output": "```python\nimport pytest\nimport numpy as np\nfrom source_module import KNN\n\n@pytest.fixture\ndef sample_train_data():\n    \"\"\"Fixture providing sample training data and labels for KNN initialization.\"\"\"\n    train_X = np.array([\n        [0, 0], [1, 0], [0, 1], [0.5, 0.5], [3, 3], [2, 3], [3, 2]\n    ])\n    train_y = np.array([0, 0, 0, 0, 1, 1, 1])\n    classes = ['A', 'B']\n    return train_X, train_y, classes\n\ndef test_euclidean_distance_known_case_1():\n    \"\"\"Test Euclidean distance calculation based on known documentation value 1.\"\"\"\n    a = np.array([0, 0])\n    b = np.array([3, 4])\n    expected_distance = 5.0\n    assert KNN._euclidean_distance(a, b) == expected_distance\n\ndef test_euclidean_distance_known_case_2():\n    \"\"\"Test Euclidean distance calculation based on known documentation value 2.\"\"\"\n    a = np.array([1, 2, 3])\n    b = np.array([1, 8, 11])\n    expected_distance = 10.0\n    assert KNN._euclidean_distance(a, b) == expected_distance\n\ndef test_euclidean_distance_general_case():\n    \"\"\"Test Euclidean distance calculation for a general case.\"\"\"\n    a = np.array([1.0, 1.0])\n    b = np.array([4.0, 5.0])\n    # sqrt((4-1)^2 + (5-1)^2) = sqrt(3^2 + 4^2) = sqrt(9 + 16) = sqrt(25) = 5.0\n    expected_distance = 5.0\n    assert KNN._euclidean_distance(a, b) == expected_distance\n\ndef test_euclidean_distance_zero_distance():\n    \"\"\"Test that the distance between a point and itself is zero.\"\"\"\n    point = np.array([5.0, -2.0])\n    assert KNN._euclidean_distance(point, point) == 0.0\n\ndef test_knn_initialization():\n    \"\"\"Test the __init__ method correctly stores training data and labels.\"\"\"\n    train_X = np.array([[1.0, 1.0], [2.0, 2.0]])\n    train_y = np.array([0, 1])\n    classes = ['X', 'Y']\n    knn = KNN(train_X, train_y, classes)\n\n    # Check if data is stored (checking internal structure via zip)\n    assert len(knn.data) == 2\n    # Check if labels are stored\n    assert knn.labels == classes\n\ndef test_classify_known_doctest_case():\n    \"\"\"Test classify method using the exact example provided in the docstring.\"\"\"\n    train_X = np.array(\n        [[0, 0], [1, 0], [0, 1], [0.5, 0.5], [3, 3], [2, 3], [3, 2]]\n    )\n    train_y = np.array([0, 0, 0, 0, 1, 1, 1])\n    classes = ['A', 'B']\n    knn = KNN(train_X, train_y, classes)\n    point = np.array([1.2, 1.2])\n    expected_result = 'A'\n    \n    result = knn.classify(point)\n    assert result == expected_result\n\ndef test_classify_k_value_effect():\n    \"\"\"Test that changing k affects the classification result (if possible).\"\"\"\n    train_X = np.array([\n        [0, 0], [10, 10],  # Class 0\n        [1, 1], [2, 2]     # Class 1\n    ])\n    train_y = np.array([0, 0, 1, 1])\n    classes = ['C0', 'C1']\n    knn = KNN(train_X, train_y, classes)\n\n    # Test with k=1 (should pick the nearest neighbor)\n    point_near_0 = np.array([0.",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 6,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_euclidean_distance_known_case_1",
+              "test_euclidean_distance_known_case_2",
+              "test_euclidean_distance_general_case",
+              "test_euclidean_distance_zero_distance",
+              "test_classify_known_doctest_case",
+              "test_classify_k_value_effect"
+            ],
+            "failed_test_names": [
+              "test_knn_initialization"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpikjil2ee\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_euclidean_distance_known_case_1 PASSED           [ 14%]\ntest_generated.py::test_euclidean_distance_known_case_2 PASSED           [ 28%]\ntest_generated.py::test_euclidean_distance_general_case PASSED           [ 42%]\ntest_generated.py::test_euclidean_distance_zero_distance PASSED          [ 57%]\ntest_generated.py::test_knn_initialization FAILED                        [ 71%]\ntest_generated.py::test_classify_known_doctest_case PASSED               [ 85%]\ntest_generated.py::test_classify_k_value_effect PASSED                   [100%]\n\n=================================== FAILURES ===",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 85.71,
+            "killed": 12,
+            "survived": 2,
+            "timeout": 0,
+            "total_mutants": 14
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from sklearn.model_selection import train_test_split\nfrom heapq import nsmallest\nfrom sklearn import datasets\nfrom collections import Counter\nimport pytest\nimport numpy as np\nfrom source_module import KNN\n\n@pytest.fixture\ndef sample_train_data():\n    \"\"\"Fixture providing sample training data and labels for KNN initialization.\"\"\"\n    train_X = np.array([\n        [0, 0], [1, 0], [0, 1], [0.5, 0.5], [3, 3], [2, 3], [3, 2]\n    ])\n    train_y = np.array([0, 0, 0, 0, 1, 1, 1])\n    classes = ['A', 'B']\n    return train_X, train_y, classes\n\ndef test_euclidean_distance_known_case_1():\n    \"\"\"Test Euclidean distance calculation based on known documentation value 1.\"\"\"\n    a = np.array([0, 0])\n    b = np.array([3, 4])\n    expected_distance = 5.0\n    assert KNN._euclidean_distance(a, b) == expected_distance\n\ndef test_euclidean_distance_known_case_2():\n    \"\"\"Test Euclidean distance calculation based on known documentation value 2.\"\"\"\n    a = np.array([1, 2, 3])\n    b = np.array([1, 8, 11])\n    expected_distance = 10.0\n    assert KNN._euclidean_distance(a, b) == expected_distance\n\ndef test_euclidean_distance_general_case():\n    \"\"\"Test Euclidean distance calculation for a general case.\"\"\"\n    a = np.array([1.0, 1.0])\n    b = np.array([4.0, 5.0])\n    # sqrt((4-1)^2 + (5-1)^2) = sqrt(3^2 + 4^2) = sqrt(9 + 16) = sqrt(25) = 5.0\n    expected_distance = 5.0\n    assert KNN._euclidean_distance(a, b) == expected_distance\n\ndef test_euclidean_distance_zero_distance():\n    \"\"\"Test that the distance between a point and itself is zero.\"\"\"\n    point = np.array([5.0, -2.0])\n    assert KNN._euclidean_distance(point, point) == 0.0\n\ndef test_knn_initialization():\n    \"\"\"Test the __init__ method correctly stores training data and labels.\"\"\"\n    train_X = np.array([[1.0, 1.0], [2.0, 2.0]])\n    train_y = np.array([0, 1])\n    classes = ['X', 'Y']\n    knn = KNN(train_X, train_y, classes)\n\n    # Check if data is stored (checking internal structure via zip)\n    assert len(knn.data) == 2\n    # Check if labels are stored\n    assert knn.labels == classes\n\ndef test_classify_known_doctest_case():\n    \"\"\"Test classify method using the exact example provided in the docstring.\"\"\"\n    train_X = np.array(\n        [[0, 0], [1, 0], [0, 1], [0.5, 0.5], [3, 3], [2, 3], [3, 2]]\n    )\n    train_y = np.array([0, 0, 0, 0, 1, 1, 1])\n    classes = ['A', 'B']\n    knn = KNN(train_X, train_y, classes)\n    point = np.array([1.2, 1.2])\n    expected_result = 'A'\n    \n    result = knn.classify(point)\n    assert result == expected_result\n\ndef test_classify_k_value_effect():\n    \"\"\"Test that changing k affects the classification result (if possible).\"\"\"\n    train_X = np.array([\n        [0, 0], [10, 10],  # Class 0\n        [1, 1], [2, 2]     # Class 1\n    ])\n    train_y = np.array([0, 0, 1, 1])\n    classes = ['C0', 'C1']\n    knn = KNN(train_X, train_y, classes)\n\n    # Test with k=1 (should pick the nearest neighbor)",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nimport numpy as np\nfrom source_module import KNN\n\n@pytest.fixture\ndef sample_train_data():\n    \"\"\"Fixture providing the training data and labels used in the doctest.\"\"\"\n    train_X = np.array([[0, 0], [1, 0], [0, 1], [0.5, 0.5], [3, 3], [2, 3], [3, 2]])\n    train_y = np.array([0, 0, 0, 0, 1, 1, 1])\n    classes = ['A', 'B']\n    return train_X, train_y, classes\n\ndef test_euclidean_distance_known_case_1():\n    \"\"\"Test Euclidean distance calculation for the first known case.\"\"\"\n    # FIX: This test is kept as it passed previously, ensuring known values are verified.\n    a = np.array([0, 0])\n    b = np.array([3, 4])\n    assert KNN._euclidean_distance(a, b) == 5.0\n\ndef test_euclidean_distance_known_case_2():\n    \"\"\"Test Euclidean distance calculation for the second known case.\"\"\"\n    # FIX: This test is kept as it passed previously, ensuring known values are verified.\n    a = np.array([1, 2, 3])\n    b = np.array([1, 8, 11])\n    assert KNN._euclidean_distance(a, b) == 10.0\n\ndef test_euclidean_distance_general_case():\n    \"\"\"Test Euclidean distance calculation with general float values.\"\"\"\n    # FIX: This test is kept as it passed previously, ensuring general functionality.\n    a = np.array([1.0, 1.0])\n    b = np.array([4.0, 5.0])\n    # Expected distance: sqrt((4-1)^2 + (5-1)^2) = sqrt(9 + 16) = sqrt(25) = 5.0\n    assert KNN._euclidean_distance(a, b) == 5.0\n\ndef test_euclidean_distance_zero_distance():\n    \"\"\"Test Euclidean distance when points are identical (distance should be 0).\"\"\"\n    # FIX: This test is kept as it passed previously, ensuring zero distance is handled.\n    a = np.array([5.5, -2.1])\n    b = np.array([5.5, -2.1])\n    assert KNN._euclidean_distance(a, b) == 0.0\n\ndef test_knn_initialization_failure_case():\n    \"\"\"\n    Test initialization with potentially mismatched input shapes or types,\n    though the current implementation relies on numpy arrays.\n    FIX: The previous test failed, likely due to an issue in how self.data is stored\n    or how it interacts with the generator in classify. We test initialization structure.\n    \"\"\"\n    # FIX: Test initialization with minimal valid data.\n    train_X = np.array([[1.0, 1.0]])\n    train_y = np.array([0])\n    classes = ['X']\n    knn = KNN(train_X, train_y, classes)\n    \n    # Check if internal state is set up correctly (self.data should be a zip object)\n    assert isinstance(knn.data, zip)\n    assert len(knn.data) == 1\n\ndef test_classify_known_doctest_case(sample_train_data):\n    \"\"\"\n    Test the classification logic against the specific example provided in the doctest.\n    FIX: This test is kept as it passed previously, ensuring the core logic matches the docstring.\n    \"\"\"\n    train_X, train_y, classes = sample_train_data\n    knn = KNN(train_X, train_y, classes)\n    point = np.array([1.2, 1.2])\n    \n    # Expected result from doctest: 'A'\n    result = knn.classify(point)\n    assert result == 'A'\n\ndef test_classify_k_value_effect():\n    \"\"\"\n    Test how changing k affects the classification result, ensuring the selection of k nearest neighbors works.\n    FIX: This test is kept as it passed previously, ensuring k parameter functionality is correct.\n    \"\"\"\n    train_X = np.array([[0, 0], [1, 0], [0, 1], [0.5, ",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 6,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_euclidean_distance_known_case_1",
+              "test_euclidean_distance_known_case_2",
+              "test_euclidean_distance_general_case",
+              "test_euclidean_distance_zero_distance",
+              "test_classify_known_doctest_case",
+              "test_classify_k_value_effect"
+            ],
+            "failed_test_names": [
+              "test_knn_initialization"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpikjil2ee\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_euclidean_distance_known_case_1 PASSED           [ 14%]\ntest_generated.py::test_euclidean_distance_known_case_2 PASSED           [ 28%]\ntest_generated.py::test_euclidean_distance_general_case PASSED           [ 42%]\ntest_generated.py::test_euclidean_distance_zero_distance PASSED          [ 57%]\ntest_generated.py::test_knn_initialization FAILED                        [ 71%]\ntest_generated.py::test_classify_known_doctest_case PASSED               [ 85%]\ntest_generated.py::test_classify_k_value_effect PASSED                   [100%]\n\n=================================== FAILURES ===",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 85.71,
+            "killed": 12,
+            "survived": 2,
+            "timeout": 0,
+            "total_mutants": 14
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 85.71,
+          "cur_tests_generated": 7,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 85.71,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 85.71,
+          "cur_tests_generated": 7,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 85.71,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

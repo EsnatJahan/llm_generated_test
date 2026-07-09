@@ -1,0 +1,194 @@
+{
+  "code_id": "3006e81e-0217-4eb7-94b9-aae4fcdb4415",
+  "source_code": "\"\"\"A recursive implementation of 0-N Knapsack Problem\nhttps://en.wikipedia.org/wiki/Knapsack_problem\n\"\"\"\n\nfrom __future__ import annotations\n\nfrom functools import lru_cache\n\n\ndef knapsack(\n    capacity: int,\n    weights: list[int],\n    values: list[int],\n    counter: int,\n    allow_repetition=False,\n) -> int:\n    \"\"\"\n    Returns the maximum value that can be put in a knapsack of a capacity cap,\n    whereby each weight w has a specific value val\n    with option to allow repetitive selection of items\n\n    >>> cap = 50\n    >>> val = [60, 100, 120]\n    >>> w = [10, 20, 30]\n    >>> c = len(val)\n    >>> knapsack(cap, w, val, c)\n    220\n\n    Given the repetition is NOT allowed,\n    the result is 220 cause the values of 100 and 120 got the weight of 50\n    which is the limit of the capacity.\n    >>> knapsack(cap, w, val, c, True)\n    300\n\n    Given the repetition is allowed,\n    the result is 300 cause the values of 60*5 (pick 5 times)\n    got the weight of 10*5 which is the limit of the capacity.\n    \"\"\"\n\n    @lru_cache\n    def knapsack_recur(capacity: int, counter: int) -> int:\n        # Base Case\n        if counter == 0 or capacity == 0:\n            return 0\n\n        # If weight of the nth item is more than Knapsack of capacity,\n        #   then this item cannot be included in the optimal solution,\n        # else return the maximum of two cases:\n        #   (1) nth item included only once (0-1), if allow_repetition is False\n        #       nth item included one or more times (0-N), if allow_repetition is True\n        #   (2) not included\n        if weights[counter - 1] > capacity:\n            return knapsack_recur(capacity, counter - 1)\n        else:\n            left_capacity = capacity - weights[counter - 1]\n            new_value_included = values[counter - 1] + knapsack_recur(\n                left_capacity, counter - 1 if not allow_repetition else counter\n            )\n            without_new_value = knapsack_recur(capacity, counter - 1)\n            return max(new_value_included, without_new_value)\n\n    return knapsack_recur(capacity, counter)",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from __future__ import annotations\nfrom functools import lru_cache\nimport pytest\nfrom source_module import knapsack\n\ndef test_knapsack_no_repetition_standard_case():\n    \"\"\"\n    Tests the standard 0-1 Knapsack case where repetition is not allowed,\n    matching the first doctest example.\n    \"\"\"\n    cap = 50\n    val = [60, 100, 120]\n    w = [10, 20, 30]\n    c = len(val)\n    expected_value = 220\n    result = knapsack(cap, w, val, c)\n    assert result == expected_value\n\ndef test_knapsack_no_repetition_with_repetition_flag_true():\n    \"\"\"\n    Tests the 0-N Knapsack case where repetition is allowed,\n    matching the second doctest example.\n    \"\"\"\n    cap = 50\n    val = [60, 100, 120]\n    w = [10, 20, 30]\n    c = len(val)\n    expected_value = 300\n    result = knapsack(cap, w, val, c, True)\n    assert result == expected_value\n\ndef test_knapsack_edge_case_zero_capacity():\n    \"\"\"\n    Tests the scenario where the knapsack capacity is zero.\n    Should return 0 regardless of items.\n    \"\"\"\n    cap = 0\n    val = [10, 20, 30]\n    w = [10, 20, 30]\n    c = len(val)\n    expected_value = 0\n    result = knapsack(cap, w, val, c)\n    assert result == expected_value\n\ndef test_knapsack_edge_case_no_items():\n    \"\"\"\n    Tests the scenario where the item lists are empty.\n    Should return 0.\n    \"\"\"\n    cap = 100\n    val = []\n    w = []\n    c = len(val)\n    expected_value = 0\n    result = knapsack(cap, w, val, c)\n    assert result == expected_value\n\ndef test_knapsack_item_too_heavy():\n    \"\"\"\n    Tests a case where all items are heavier than the capacity,\n    so no items can be taken.\n    \"\"\"\n    cap = 5\n    val = [10, 20, 30]\n    w = [10, 20, 30]\n    c = len(val)\n    # Since weights[0] (10) > cap (5), the recursion should skip it and eventually return 0.\n    expected_value = 0\n    result = knapsack(cap, w, val, c)\n    assert result == expected_value\n\ndef test_knapsack_single_item_fits():\n    \"\"\"\n    Tests a simple case with a single item that fits.\n    \"\"\"\n    cap = 20\n    val = [100]\n    w = [10]\n    c = 1\n    expected_value = 100\n    result = knapsack(cap, w, val, c)\n    assert result == expected_value\n\ndef test_knapsack_single_item_too_heavy():\n    \"\"\"\n    Tests a simple case with a single item that is too heavy.\n    \"\"\"\n    cap = 5\n    val = [100]\n    w = [10]\n    c = 1\n    expected_value = 0\n    result = knapsack(cap, w, val, c)\n    assert result == expected_value\n\ndef test_knapsack_repetition_allowed_multiple_small_items():\n    \"\"\"\n    Tests the repetition allowed case with multiple small items that fit many times.\n    (Based on doctest logic: 60*5 for weight 10*5 = 50)\n    \"\"\"\n    cap = 50\n    val = [60, 100]\n    w = [10, 20]\n    c = len(val)\n    # Item 0 (w=10, v=60). Max repetitions: 50 // 10 = 5. Value: 60 * 5 = 300.\n    # Item 1 (w=20, v=100). Max repetitions: 50 // 20 = 2. Value: 10",
+          "raw_output": "```python\nimport pytest\nfrom source_module import knapsack\n\ndef test_knapsack_no_repetition_standard_case():\n    \"\"\"\n    Tests the standard 0-1 Knapsack case where repetition is not allowed,\n    matching the first doctest example.\n    \"\"\"\n    cap = 50\n    val = [60, 100, 120]\n    w = [10, 20, 30]\n    c = len(val)\n    expected_value = 220\n    result = knapsack(cap, w, val, c)\n    assert result == expected_value\n\ndef test_knapsack_no_repetition_with_repetition_flag_true():\n    \"\"\"\n    Tests the 0-N Knapsack case where repetition is allowed,\n    matching the second doctest example.\n    \"\"\"\n    cap = 50\n    val = [60, 100, 120]\n    w = [10, 20, 30]\n    c = len(val)\n    expected_value = 300\n    result = knapsack(cap, w, val, c, True)\n    assert result == expected_value\n\ndef test_knapsack_edge_case_zero_capacity():\n    \"\"\"\n    Tests the scenario where the knapsack capacity is zero.\n    Should return 0 regardless of items.\n    \"\"\"\n    cap = 0\n    val = [10, 20, 30]\n    w = [10, 20, 30]\n    c = len(val)\n    expected_value = 0\n    result = knapsack(cap, w, val, c)\n    assert result == expected_value\n\ndef test_knapsack_edge_case_no_items():\n    \"\"\"\n    Tests the scenario where the item lists are empty.\n    Should return 0.\n    \"\"\"\n    cap = 100\n    val = []\n    w = []\n    c = len(val)\n    expected_value = 0\n    result = knapsack(cap, w, val, c)\n    assert result == expected_value\n\ndef test_knapsack_item_too_heavy():\n    \"\"\"\n    Tests a case where all items are heavier than the capacity,\n    so no items can be taken.\n    \"\"\"\n    cap = 5\n    val = [10, 20, 30]\n    w = [10, 20, 30]\n    c = len(val)\n    # Since weights[0] (10) > cap (5), the recursion should skip it and eventually return 0.\n    expected_value = 0\n    result = knapsack(cap, w, val, c)\n    assert result == expected_value\n\ndef test_knapsack_single_item_fits():\n    \"\"\"\n    Tests a simple case with a single item that fits.\n    \"\"\"\n    cap = 20\n    val = [100]\n    w = [10]\n    c = 1\n    expected_value = 100\n    result = knapsack(cap, w, val, c)\n    assert result == expected_value\n\ndef test_knapsack_single_item_too_heavy():\n    \"\"\"\n    Tests a simple case with a single item that is too heavy.\n    \"\"\"\n    cap = 5\n    val = [100]\n    w = [10]\n    c = 1\n    expected_value = 0\n    result = knapsack(cap, w, val, c)\n    assert result == expected_value\n\ndef test_knapsack_repetition_allowed_multiple_small_items():\n    \"\"\"\n    Tests the repetition allowed case with multiple small items that fit many times.\n    (Based on doctest logic: 60*5 for weight 10*5 = 50)\n    \"\"\"\n    cap = 50\n    val = [60, 100]\n    w = [10, 20]\n    c = len(val)\n    # Item 0 (w=10, v=60). Max repetitions: 50 // 10 = 5. Value: 60 * 5 = 300.\n    # Item 1 (w=20, v=100). Max repetitions: 50 // 20 = 2. Value: 10",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 8,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_knapsack_no_repetition_standard_case",
+              "test_knapsack_no_repetition_with_repetition_flag_true",
+              "test_knapsack_edge_case_zero_capacity",
+              "test_knapsack_edge_case_no_items",
+              "test_knapsack_item_too_heavy",
+              "test_knapsack_single_item_fits",
+              "test_knapsack_single_item_too_heavy",
+              "test_knapsack_repetition_allowed_multiple_small_items"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpbe8rqj56\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_knapsack_no_repetition_standard_case PASSED      [ 12%]\ntest_generated.py::test_knapsack_no_repetition_with_repetition_flag_true PASSED [ 25%]\ntest_generated.py::test_knapsack_edge_case_zero_capacity PASSED          [ 37%]\ntest_generated.py::test_knapsack_edge_case_no_items PASSED               [ 50%]\ntest_generated.py::test_knapsack_item_too_heavy PASSED                   [ 62%]\ntest_generated.py::test_knapsack_single_item_fits PASSED                 [ 75%]\ntest_generated.py::test_knapsack_single_item_too_heavy PASSED            [ 87%]\ntest_generated.py::test_knapsack_repetitio",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 88.89,
+            "killed": 24,
+            "survived": 3,
+            "timeout": 0,
+            "total_mutants": 27
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_early_stop_pad",
+          "generated_tests": "from __future__ import annotations\nfrom functools import lru_cache\nimport pytest\nfrom source_module import knapsack\n\ndef test_knapsack_no_repetition_standard_case():\n    \"\"\"\n    Tests the standard 0-1 Knapsack case where repetition is not allowed,\n    matching the first doctest example.\n    \"\"\"\n    cap = 50\n    val = [60, 100, 120]\n    w = [10, 20, 30]\n    c = len(val)\n    expected_value = 220\n    result = knapsack(cap, w, val, c)\n    assert result == expected_value\n\ndef test_knapsack_no_repetition_with_repetition_flag_true():\n    \"\"\"\n    Tests the 0-N Knapsack case where repetition is allowed,\n    matching the second doctest example.\n    \"\"\"\n    cap = 50\n    val = [60, 100, 120]\n    w = [10, 20, 30]\n    c = len(val)\n    expected_value = 300\n    result = knapsack(cap, w, val, c, True)\n    assert result == expected_value\n\ndef test_knapsack_edge_case_zero_capacity():\n    \"\"\"\n    Tests the scenario where the knapsack capacity is zero.\n    Should return 0 regardless of items.\n    \"\"\"\n    cap = 0\n    val = [10, 20, 30]\n    w = [10, 20, 30]\n    c = len(val)\n    expected_value = 0\n    result = knapsack(cap, w, val, c)\n    assert result == expected_value\n\ndef test_knapsack_edge_case_no_items():\n    \"\"\"\n    Tests the scenario where the item lists are empty.\n    Should return 0.\n    \"\"\"\n    cap = 100\n    val = []\n    w = []\n    c = len(val)\n    expected_value = 0\n    result = knapsack(cap, w, val, c)\n    assert result == expected_value\n\ndef test_knapsack_item_too_heavy():\n    \"\"\"\n    Tests a case where all items are heavier than the capacity,\n    so no items can be taken.\n    \"\"\"\n    cap = 5\n    val = [10, 20, 30]\n    w = [10, 20, 30]\n    c = len(val)\n    # Since weights[0] (10) > cap (5), the recursion should skip it and eventually return 0.\n    expected_value = 0\n    result = knapsack(cap, w, val, c)\n    assert result == expected_value\n\ndef test_knapsack_single_item_fits():\n    \"\"\"\n    Tests a simple case with a single item that fits.\n    \"\"\"\n    cap = 20\n    val = [100]\n    w = [10]\n    c = 1\n    expected_value = 100\n    result = knapsack(cap, w, val, c)\n    assert result == expected_value\n\ndef test_knapsack_single_item_too_heavy():\n    \"\"\"\n    Tests a simple case with a single item that is too heavy.\n    \"\"\"\n    cap = 5\n    val = [100]\n    w = [10]\n    c = 1\n    expected_value = 0\n    result = knapsack(cap, w, val, c)\n    assert result == expected_value\n\ndef test_knapsack_repetition_allowed_multiple_small_items():\n    \"\"\"\n    Tests the repetition allowed case with multiple small items that fit many times.\n    (Based on doctest logic: 60*5 for weight 10*5 = 50)\n    \"\"\"\n    cap = 50\n    val = [60, 100]\n    w = [10, 20]\n    c = len(val)\n    # Item 0 (w=10, v=60). Max repetitions: 50 // 10 = 5. Value: 60 * 5 = 300.\n    # Item 1 (w=20, v=100). Max repetitions: 50 // 20 = 2. Value: 10",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 8,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_knapsack_no_repetition_standard_case",
+              "test_knapsack_no_repetition_with_repetition_flag_true",
+              "test_knapsack_edge_case_zero_capacity",
+              "test_knapsack_edge_case_no_items",
+              "test_knapsack_item_too_heavy",
+              "test_knapsack_single_item_fits",
+              "test_knapsack_single_item_too_heavy",
+              "test_knapsack_repetition_allowed_multiple_small_items"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpbe8rqj56\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_knapsack_no_repetition_standard_case PASSED      [ 12%]\ntest_generated.py::test_knapsack_no_repetition_with_repetition_flag_true PASSED [ 25%]\ntest_generated.py::test_knapsack_edge_case_zero_capacity PASSED          [ 37%]\ntest_generated.py::test_knapsack_edge_case_no_items PASSED               [ 50%]\ntest_generated.py::test_knapsack_item_too_heavy PASSED                   [ 62%]\ntest_generated.py::test_knapsack_single_item_fits PASSED                 [ 75%]\ntest_generated.py::test_knapsack_single_item_too_heavy PASSED            [ 87%]\ntest_generated.py::test_knapsack_repetitio",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 88.89,
+            "killed": 24,
+            "survived": 3,
+            "timeout": 0,
+            "total_mutants": 27
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 8,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 8,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from __future__ import annotations\nfrom functools import lru_cache\nimport pytest\nfrom source_module import knapsack\n\ndef test_knapsack_no_repetition_standard_case():\n    \"\"\"Tests the knapsack function with no repetition allowed, matching the doctest example.\"\"\"\n    capacity = 50\n    values = [60, 100, 120]\n    weights = [10, 20, 30]\n    counter = len(values)\n    expected_value = 220\n    result = knapsack(capacity, weights, values, counter, allow_repetition=False)\n    assert result == expected_value\n\ndef test_knapsack_with_repetition_standard_case():\n    \"\"\"Tests the knapsack function with repetition allowed, matching the doctest example.\"\"\"\n    capacity = 50\n    values = [60, 100, 120]\n    weights = [10, 20, 30]\n    counter = len(values)\n    expected_value = 300\n    result = knapsack(capacity, weights, values, counter, allow_repetition=True)\n    assert result == expected_value\n\ndef test_knapsack_capacity_zero():\n    \"\"\"Tests the knapsack function when capacity is zero, expecting zero value.\"\"\"\n    capacity = 0\n    values = [10, 20, 30]\n    weights = [1, 2, 3]\n    counter = len(values)\n    expected_value = 0\n    result = knapsack(capacity, weights, values, counter, allow_repetition=False)\n    assert result == expected_value\n\ndef test_knapsack_no_items():\n    \"\"\"Tests the knapsack function when there are no items, expecting zero value.\"\"\"\n    capacity = 100\n    values = []\n    weights = []\n    counter = 0\n    expected_value = 0\n    result = knapsack(capacity, weights, values, counter, allow_repetition=False)\n    assert result == expected_value\n\ndef test_knapsack_item_too_heavy():\n    \"\"\"Tests a case where all items are heavier than the capacity, expecting zero value.\"\"\"\n    capacity = 5\n    values = [10, 20, 30]\n    weights = [6, 7, 8]\n    counter = len(values)\n    expected_value = 0\n    result = knapsack(capacity, weights, values, counter, allow_repetition=False)\n    assert result == expected_value\n\ndef test_knapsack_single_item_fits():\n    \"\"\"Tests a case with a single item that fits within capacity.\"\"\"\n    capacity = 20\n    values = [100]\n    weights = [15]\n    counter = 1\n    expected_value = 100\n    result = knapsack(capacity, weights, values, counter, allow_repetition=False)\n    assert result == expected_value\n\ndef test_knapsack_single_item_too_heavy():\n    \"\"\"Tests a case with a single item that is too heavy for capacity.\"\"\"\n    capacity = 10\n    values = [100]\n    weights = [11]\n    counter = 1\n    expected_value = 0\n    result = knapsack(capacity, weights, values, counter, allow_repetition=False)\n    assert result == expected_value\n\ndef test_knapsack_repetition_only_item_fits():\n    \"\"\"Tests repetition allowed where only one item fits multiple times.\"\"\"\n    capacity = 30\n    values = [10]\n    weights = [10]\n    counter = 1\n    # Capacity 30 / Weight 10 = 3 times. Value = 10 * 3 = 30\n    expected_value = 30\n    result = knapsack(capacity, weights, values, counter, allow_repetition=True)\n    assert result == expected_value\n\ndef test_knapsack_repetition_multiple_items_allowed():\n    \"\"\"Tests repetition allowed with multiple items, ensuring optimal selection.\"\"\"\n    capacity = 50\n    values = [60, 100, 120]\n    weights = [10, 20, 30]\n    counter = len(values)\n    # Optimal: 60*5 (weight 50) = 300. (Matches doctest)\n    expected_value = 300",
+          "raw_output": "```python\nimport pytest\nfrom source_module import knapsack\n\ndef test_knapsack_no_repetition_standard_case():\n    \"\"\"Tests the knapsack function with no repetition allowed, matching the doctest example.\"\"\"\n    capacity = 50\n    values = [60, 100, 120]\n    weights = [10, 20, 30]\n    counter = len(values)\n    expected_value = 220\n    result = knapsack(capacity, weights, values, counter, allow_repetition=False)\n    assert result == expected_value\n\ndef test_knapsack_with_repetition_standard_case():\n    \"\"\"Tests the knapsack function with repetition allowed, matching the doctest example.\"\"\"\n    capacity = 50\n    values = [60, 100, 120]\n    weights = [10, 20, 30]\n    counter = len(values)\n    expected_value = 300\n    result = knapsack(capacity, weights, values, counter, allow_repetition=True)\n    assert result == expected_value\n\ndef test_knapsack_capacity_zero():\n    \"\"\"Tests the knapsack function when capacity is zero, expecting zero value.\"\"\"\n    capacity = 0\n    values = [10, 20, 30]\n    weights = [1, 2, 3]\n    counter = len(values)\n    expected_value = 0\n    result = knapsack(capacity, weights, values, counter, allow_repetition=False)\n    assert result == expected_value\n\ndef test_knapsack_no_items():\n    \"\"\"Tests the knapsack function when there are no items, expecting zero value.\"\"\"\n    capacity = 100\n    values = []\n    weights = []\n    counter = 0\n    expected_value = 0\n    result = knapsack(capacity, weights, values, counter, allow_repetition=False)\n    assert result == expected_value\n\ndef test_knapsack_item_too_heavy():\n    \"\"\"Tests a case where all items are heavier than the capacity, expecting zero value.\"\"\"\n    capacity = 5\n    values = [10, 20, 30]\n    weights = [6, 7, 8]\n    counter = len(values)\n    expected_value = 0\n    result = knapsack(capacity, weights, values, counter, allow_repetition=False)\n    assert result == expected_value\n\ndef test_knapsack_single_item_fits():\n    \"\"\"Tests a case with a single item that fits within capacity.\"\"\"\n    capacity = 20\n    values = [100]\n    weights = [15]\n    counter = 1\n    expected_value = 100\n    result = knapsack(capacity, weights, values, counter, allow_repetition=False)\n    assert result == expected_value\n\ndef test_knapsack_single_item_too_heavy():\n    \"\"\"Tests a case with a single item that is too heavy for capacity.\"\"\"\n    capacity = 10\n    values = [100]\n    weights = [11]\n    counter = 1\n    expected_value = 0\n    result = knapsack(capacity, weights, values, counter, allow_repetition=False)\n    assert result == expected_value\n\ndef test_knapsack_repetition_only_item_fits():\n    \"\"\"Tests repetition allowed where only one item fits multiple times.\"\"\"\n    capacity = 30\n    values = [10]\n    weights = [10]\n    counter = 1\n    # Capacity 30 / Weight 10 = 3 times. Value = 10 * 3 = 30\n    expected_value = 30\n    result = knapsack(capacity, weights, values, counter, allow_repetition=True)\n    assert result == expected_value\n\ndef test_knapsack_repetition_multiple_items_allowed():\n    \"\"\"Tests repetition allowed with multiple items, ensuring optimal selection.\"\"\"\n    capacity = 50\n    values = [60, 100, 120]\n    weights = [10, 20, 30]\n    counter = len(values)\n    # Optimal: 60*5 (weight 50) = 300. (Matches doctest)\n    expected_value = 300\n    result = knapsack(capacity, weights",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 9,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_knapsack_no_repetition_standard_case",
+              "test_knapsack_with_repetition_standard_case",
+              "test_knapsack_capacity_zero",
+              "test_knapsack_no_items",
+              "test_knapsack_item_too_heavy",
+              "test_knapsack_single_item_fits",
+              "test_knapsack_single_item_too_heavy",
+              "test_knapsack_repetition_only_item_fits",
+              "test_knapsack_repetition_multiple_items_allowed"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpp672ozo0\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_knapsack_no_repetition_standard_case PASSED      [ 11%]\ntest_generated.py::test_knapsack_with_repetition_standard_case PASSED    [ 22%]\ntest_generated.py::test_knapsack_capacity_zero PASSED                    [ 33%]\ntest_generated.py::test_knapsack_no_items PASSED                         [ 44%]\ntest_generated.py::test_knapsack_item_too_heavy PASSED                   [ 55%]\ntest_generated.py::test_knapsack_single_item_fits PASSED                 [ 66%]\ntest_generated.py::test_knapsack_single_item_too_heavy PASSED            [ 77%]\ntest_generated.py::test_knapsack_repetition_only_",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 85.19,
+            "killed": 23,
+            "survived": 4,
+            "timeout": 0,
+            "total_mutants": 27
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_early_stop_pad",
+          "generated_tests": "from __future__ import annotations\nfrom functools import lru_cache\nimport pytest\nfrom source_module import knapsack\n\ndef test_knapsack_no_repetition_standard_case():\n    \"\"\"Tests the knapsack function with no repetition allowed, matching the doctest example.\"\"\"\n    capacity = 50\n    values = [60, 100, 120]\n    weights = [10, 20, 30]\n    counter = len(values)\n    expected_value = 220\n    result = knapsack(capacity, weights, values, counter, allow_repetition=False)\n    assert result == expected_value\n\ndef test_knapsack_with_repetition_standard_case():\n    \"\"\"Tests the knapsack function with repetition allowed, matching the doctest example.\"\"\"\n    capacity = 50\n    values = [60, 100, 120]\n    weights = [10, 20, 30]\n    counter = len(values)\n    expected_value = 300\n    result = knapsack(capacity, weights, values, counter, allow_repetition=True)\n    assert result == expected_value\n\ndef test_knapsack_capacity_zero():\n    \"\"\"Tests the knapsack function when capacity is zero, expecting zero value.\"\"\"\n    capacity = 0\n    values = [10, 20, 30]\n    weights = [1, 2, 3]\n    counter = len(values)\n    expected_value = 0\n    result = knapsack(capacity, weights, values, counter, allow_repetition=False)\n    assert result == expected_value\n\ndef test_knapsack_no_items():\n    \"\"\"Tests the knapsack function when there are no items, expecting zero value.\"\"\"\n    capacity = 100\n    values = []\n    weights = []\n    counter = 0\n    expected_value = 0\n    result = knapsack(capacity, weights, values, counter, allow_repetition=False)\n    assert result == expected_value\n\ndef test_knapsack_item_too_heavy():\n    \"\"\"Tests a case where all items are heavier than the capacity, expecting zero value.\"\"\"\n    capacity = 5\n    values = [10, 20, 30]\n    weights = [6, 7, 8]\n    counter = len(values)\n    expected_value = 0\n    result = knapsack(capacity, weights, values, counter, allow_repetition=False)\n    assert result == expected_value\n\ndef test_knapsack_single_item_fits():\n    \"\"\"Tests a case with a single item that fits within capacity.\"\"\"\n    capacity = 20\n    values = [100]\n    weights = [15]\n    counter = 1\n    expected_value = 100\n    result = knapsack(capacity, weights, values, counter, allow_repetition=False)\n    assert result == expected_value\n\ndef test_knapsack_single_item_too_heavy():\n    \"\"\"Tests a case with a single item that is too heavy for capacity.\"\"\"\n    capacity = 10\n    values = [100]\n    weights = [11]\n    counter = 1\n    expected_value = 0\n    result = knapsack(capacity, weights, values, counter, allow_repetition=False)\n    assert result == expected_value\n\ndef test_knapsack_repetition_only_item_fits():\n    \"\"\"Tests repetition allowed where only one item fits multiple times.\"\"\"\n    capacity = 30\n    values = [10]\n    weights = [10]\n    counter = 1\n    # Capacity 30 / Weight 10 = 3 times. Value = 10 * 3 = 30\n    expected_value = 30\n    result = knapsack(capacity, weights, values, counter, allow_repetition=True)\n    assert result == expected_value\n\ndef test_knapsack_repetition_multiple_items_allowed():\n    \"\"\"Tests repetition allowed with multiple items, ensuring optimal selection.\"\"\"\n    capacity = 50\n    values = [60, 100, 120]\n    weights = [10, 20, 30]\n    counter = len(values)\n    # Optimal: 60*5 (weight 50) = 300. (Matches doctest)\n    expected_value = 300",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 9,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_knapsack_no_repetition_standard_case",
+              "test_knapsack_with_repetition_standard_case",
+              "test_knapsack_capacity_zero",
+              "test_knapsack_no_items",
+              "test_knapsack_item_too_heavy",
+              "test_knapsack_single_item_fits",
+              "test_knapsack_single_item_too_heavy",
+              "test_knapsack_repetition_only_item_fits",
+              "test_knapsack_repetition_multiple_items_allowed"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpp672ozo0\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_knapsack_no_repetition_standard_case PASSED      [ 11%]\ntest_generated.py::test_knapsack_with_repetition_standard_case PASSED    [ 22%]\ntest_generated.py::test_knapsack_capacity_zero PASSED                    [ 33%]\ntest_generated.py::test_knapsack_no_items PASSED                         [ 44%]\ntest_generated.py::test_knapsack_item_too_heavy PASSED                   [ 55%]\ntest_generated.py::test_knapsack_single_item_fits PASSED                 [ 66%]\ntest_generated.py::test_knapsack_single_item_too_heavy PASSED            [ 77%]\ntest_generated.py::test_knapsack_repetition_only_",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 85.19,
+            "killed": 23,
+            "survived": 4,
+            "timeout": 0,
+            "total_mutants": 27
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 9,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 9,
+          "cur_tests_passed": 9,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

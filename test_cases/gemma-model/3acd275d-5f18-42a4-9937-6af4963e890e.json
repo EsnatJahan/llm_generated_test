@@ -1,0 +1,225 @@
+{
+  "code_id": "3acd275d-5f18-42a4-9937-6af4963e890e",
+  "source_code": "\"\"\"\nTask:\nThere are n gas stations along a circular route, where the amount of gas\nat the ith station is gas_quantities[i].\n\nYou have a car with an unlimited gas tank and it costs costs[i] of gas\nto travel from the ith station to its next (i + 1)th station.\nYou begin the journey with an empty tank at one of the gas stations.\n\nGiven two integer arrays gas_quantities and costs, return the starting\ngas station's index if you can travel around the circuit once\nin the clockwise direction otherwise, return -1.\nIf there exists a solution, it is guaranteed to be unique\n\nReference: https://leetcode.com/problems/gas-station/description\n\nImplementation notes:\nFirst, check whether the total gas is enough to complete the journey. If not, return -1.\nHowever, if there is enough gas, it is guaranteed that there is a valid\nstarting index to reach the end of the journey.\nGreedily calculate the net gain (gas_quantity - cost) at each station.\nIf the net gain ever goes below 0 while iterating through the stations,\nstart checking from the next station.\n\n\"\"\"\n\nfrom dataclasses import dataclass\n\n\n@dataclass\nclass GasStation:\n    gas_quantity: int\n    cost: int\n\n\ndef get_gas_stations(\n    gas_quantities: list[int], costs: list[int]\n) -> tuple[GasStation, ...]:\n    \"\"\"\n    This function returns a tuple of gas stations.\n\n    Args:\n        gas_quantities: Amount of gas available at each station\n        costs: The cost of gas required to move from one station to the next\n\n    Returns:\n        A tuple of gas stations\n\n    >>> gas_stations = get_gas_stations([1, 2, 3, 4, 5], [3, 4, 5, 1, 2])\n    >>> len(gas_stations)\n    5\n    >>> gas_stations[0]\n    GasStation(gas_quantity=1, cost=3)\n    >>> gas_stations[-1]\n    GasStation(gas_quantity=5, cost=2)\n    \"\"\"\n    return tuple(\n        GasStation(quantity, cost) for quantity, cost in zip(gas_quantities, costs)\n    )\n\n\ndef can_complete_journey(gas_stations: tuple[GasStation, ...]) -> int:\n    \"\"\"\n    This function returns the index from which to start the journey\n    in order to reach the end.\n\n    Args:\n        gas_quantities [list]: Amount of gas available at each station\n        cost [list]: The cost of gas required to move from one station to the next\n\n    Returns:\n        start [int]: start index needed to complete the journey\n\n    Examples:\n    >>> can_complete_journey(get_gas_stations([1, 2, 3, 4, 5], [3, 4, 5, 1, 2]))\n    3\n    >>> can_complete_journey(get_gas_stations([2, 3, 4], [3, 4, 3]))\n    \"\"\"\n    total_gas = sum(gas_station.gas_quantity for gas_station in gas_stations)\n    total_cost = sum(gas_station.cost for gas_station in gas_stations)\n    if total_gas < total_cost:\n        return -1\n\n    start = 0\n    net = 0\n    for i, gas_station in enumerate(gas_stations):\n        net += gas_station.gas_quantity - gas_station.cost\n        if net < 0:\n            start = i + 1\n            net = 0\n    return start",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from dataclasses import dataclass\nimport pytest\nfrom source_module import GasStation, get_gas_stations, can_complete_journey\n\ndef test_get_gas_stations_basic():\n    \"\"\"Tests get_gas_stations with a standard input list.\"\"\"\n    gas_quantities = [1, 2, 3, 4, 5]\n    costs = [3, 4, 5, 1, 2]\n    expected = (\n        GasStation(gas_quantity=1, cost=3),\n        GasStation(gas_quantity=2, cost=4),\n        GasStation(gas_quantity=3, cost=5),\n        GasStation(gas_quantity=4, cost=1),\n        GasStation(gas_quantity=5, cost=2)\n    )\n    result = get_gas_stations(gas_quantities, costs)\n    assert isinstance(result, tuple)\n    assert len(result) == 5\n    assert result == expected\n\ndef test_get_gas_stations_empty():\n    \"\"\"Tests get_gas_stations with empty input lists.\"\"\"\n    gas_quantities = []\n    costs = []\n    expected = tuple()\n    result = get_gas_stations(gas_quantities, costs)\n    assert result == expected\n\ndef test_can_complete_journey_example_1():\n    \"\"\"Tests can_complete_journey with the example provided in the docstring.\"\"\"\n    gas_quantities = [1, 2, 3, 4, 5]\n    costs = [3, 4, 5, 1, 2]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    # Expected result from doctest: 3\n    expected_start_index = 3\n    result = can_complete_journey(gas_stations)\n    assert result == expected_start_index\n\ndef test_can_complete_journey_example_2():\n    \"\"\"Tests can_complete_journey with the second example provided in the docstring.\"\"\"\n    gas_quantities = [2, 3, 4]\n    costs = [3, 4, 3]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    # Based on manual trace:\n    # Station 0: net = 2 - 3 = -1. start = 1, net = 0\n    # Station 1: net = 0 + (3 - 4) = -1. start = 2, net = 0\n    # Station 2: net = 0 + (4 - 3) = 1.\n    # Returns start = 2\n    expected_start_index = 2\n    result = can_complete_journey(gas_stations)\n    assert result == expected_start_index\n\ndef test_can_complete_journey_total_gas_less_than_total_cost():\n    \"\"\"Tests the case where total gas is insufficient to cover total cost.\"\"\"\n    # Total gas = 1 + 1 = 2. Total cost = 5 + 5 = 10.\n    gas_quantities = [1, 1]\n    costs = [5, 5]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    # Total gas (2) < Total cost (10), should return -1\n    result = can_complete_journey(gas_stations)\n    assert result == -1\n\ndef test_can_complete_journey_starting_at_zero():\n    \"\"\"Tests a case where starting at index 0 is the correct solution.\"\"\"\n    # Gas: [5, 1, 2], Cost: [2, 3, 1]\n    # Net: [3, -2, 1]. Total net = 2 (>= 0).\n    # Start 0: net=3.\n    # Start 1: net=0.\n    # Start 2: net=1.\n    gas_quantities = [5, 1, 2]\n    costs = [2, 3, 1]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    # Expected result: 0\n    result = can_complete_journey(gas_stations)\n    assert result == 0\n\ndef test_can_complete_journey_starting_at_one():\n    \"\"\"Tests a case where starting at index 1 is the correct solution.\"\"\"\n    # Gas: [1, 5, 2], Cost: [",
+          "raw_output": "```python\nimport pytest\nfrom source_module import GasStation, get_gas_stations, can_complete_journey\n\ndef test_get_gas_stations_basic():\n    \"\"\"Tests get_gas_stations with a standard input list.\"\"\"\n    gas_quantities = [1, 2, 3, 4, 5]\n    costs = [3, 4, 5, 1, 2]\n    expected = (\n        GasStation(gas_quantity=1, cost=3),\n        GasStation(gas_quantity=2, cost=4),\n        GasStation(gas_quantity=3, cost=5),\n        GasStation(gas_quantity=4, cost=1),\n        GasStation(gas_quantity=5, cost=2)\n    )\n    result = get_gas_stations(gas_quantities, costs)\n    assert isinstance(result, tuple)\n    assert len(result) == 5\n    assert result == expected\n\ndef test_get_gas_stations_empty():\n    \"\"\"Tests get_gas_stations with empty input lists.\"\"\"\n    gas_quantities = []\n    costs = []\n    expected = tuple()\n    result = get_gas_stations(gas_quantities, costs)\n    assert result == expected\n\ndef test_can_complete_journey_example_1():\n    \"\"\"Tests can_complete_journey with the example provided in the docstring.\"\"\"\n    gas_quantities = [1, 2, 3, 4, 5]\n    costs = [3, 4, 5, 1, 2]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    # Expected result from doctest: 3\n    expected_start_index = 3\n    result = can_complete_journey(gas_stations)\n    assert result == expected_start_index\n\ndef test_can_complete_journey_example_2():\n    \"\"\"Tests can_complete_journey with the second example provided in the docstring.\"\"\"\n    gas_quantities = [2, 3, 4]\n    costs = [3, 4, 3]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    # Based on manual trace:\n    # Station 0: net = 2 - 3 = -1. start = 1, net = 0\n    # Station 1: net = 0 + (3 - 4) = -1. start = 2, net = 0\n    # Station 2: net = 0 + (4 - 3) = 1.\n    # Returns start = 2\n    expected_start_index = 2\n    result = can_complete_journey(gas_stations)\n    assert result == expected_start_index\n\ndef test_can_complete_journey_total_gas_less_than_total_cost():\n    \"\"\"Tests the case where total gas is insufficient to cover total cost.\"\"\"\n    # Total gas = 1 + 1 = 2. Total cost = 5 + 5 = 10.\n    gas_quantities = [1, 1]\n    costs = [5, 5]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    # Total gas (2) < Total cost (10), should return -1\n    result = can_complete_journey(gas_stations)\n    assert result == -1\n\ndef test_can_complete_journey_starting_at_zero():\n    \"\"\"Tests a case where starting at index 0 is the correct solution.\"\"\"\n    # Gas: [5, 1, 2], Cost: [2, 3, 1]\n    # Net: [3, -2, 1]. Total net = 2 (>= 0).\n    # Start 0: net=3.\n    # Start 1: net=0.\n    # Start 2: net=1.\n    gas_quantities = [5, 1, 2]\n    costs = [2, 3, 1]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    # Expected result: 0\n    result = can_complete_journey(gas_stations)\n    assert result == 0\n\ndef test_can_complete_journey_starting_at_one():\n    \"\"\"Tests a case where starting at index 1 is the correct solution.\"\"\"\n    # Gas: [1, 5, 2], Cost: [",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 6,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_get_gas_stations_basic",
+              "test_get_gas_stations_empty",
+              "test_can_complete_journey_example_1",
+              "test_can_complete_journey_total_gas_less_than_total_cost",
+              "test_can_complete_journey_starting_at_zero",
+              "test_can_complete_journey_starting_at_one"
+            ],
+            "failed_test_names": [
+              "test_can_complete_journey_example_2"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp36uh21c4\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_get_gas_stations_basic PASSED                    [ 14%]\ntest_generated.py::test_get_gas_stations_empty PASSED                    [ 28%]\ntest_generated.py::test_can_complete_journey_example_1 PASSED            [ 42%]\ntest_generated.py::test_can_complete_journey_example_2 FAILED            [ 57%]\ntest_generated.py::test_can_complete_journey_total_gas_less_than_total_cost PASSED [ 71%]\ntest_generated.py::test_can_complete_journey_starting_at_zero PASSED     [ 85%]\ntest_generated.py::test_can_complete_journey_starting_at_one PASSED      [100%]\n\n=================================== FA",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 80.0,
+            "killed": 16,
+            "survived": 4,
+            "timeout": 0,
+            "total_mutants": 20
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from dataclasses import dataclass\nimport pytest\nfrom source_module import GasStation, get_gas_stations, can_complete_journey\n\ndef test_get_gas_stations_basic():\n    \"\"\"Tests get_gas_stations with a standard input list.\"\"\"\n    gas_quantities = [1, 2, 3, 4, 5]\n    costs = [3, 4, 5, 1, 2]\n    expected = (\n        GasStation(gas_quantity=1, cost=3),\n        GasStation(gas_quantity=2, cost=4),\n        GasStation(gas_quantity=3, cost=5),\n        GasStation(gas_quantity=4, cost=1),\n        GasStation(gas_quantity=5, cost=2)\n    )\n    result = get_gas_stations(gas_quantities, costs)\n    assert isinstance(result, tuple)\n    assert len(result) == 5\n    assert result == expected\n\ndef test_get_gas_stations_empty():\n    \"\"\"Tests get_gas_stations with empty input lists.\"\"\"\n    gas_quantities = []\n    costs = []\n    expected = tuple()\n    result = get_gas_stations(gas_quantities, costs)\n    assert result == expected\n\ndef test_can_complete_journey_example_1():\n    \"\"\"Tests can_complete_journey with the example provided in the docstring.\"\"\"\n    gas_quantities = [1, 2, 3, 4, 5]\n    costs = [3, 4, 5, 1, 2]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    # Expected result from doctest: 3\n    expected_start_index = 3\n    result = can_complete_journey(gas_stations)\n    assert result == expected_start_index\n\ndef test_can_complete_journey_example_2():\n    \"\"\"Tests can_complete_journey with the second example provided in the docstring.\"\"\"\n    gas_quantities = [2, 3, 4]\n    costs = [3, 4, 3]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    # Based on manual trace:\n    # Station 0: net = 2 - 3 = -1. start = 1, net = 0\n    # Station 1: net = 0 + (3 - 4) = -1. start = 2, net = 0\n    # Station 2: net = 0 + (4 - 3) = 1.\n    # Returns start = 2\n    expected_start_index = 2\n    result = can_complete_journey(gas_stations)\n    assert result == expected_start_index\n\ndef test_can_complete_journey_total_gas_less_than_total_cost():\n    \"\"\"Tests the case where total gas is insufficient to cover total cost.\"\"\"\n    # Total gas = 1 + 1 = 2. Total cost = 5 + 5 = 10.\n    gas_quantities = [1, 1]\n    costs = [5, 5]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    # Total gas (2) < Total cost (10), should return -1\n    result = can_complete_journey(gas_stations)\n    assert result == -1\n\ndef test_can_complete_journey_starting_at_zero():\n    \"\"\"Tests a case where starting at index 0 is the correct solution.\"\"\"\n    # Gas: [5, 1, 2], Cost: [2, 3, 1]\n    # Net: [3, -2, 1]. Total net = 2 (>= 0).\n    # Start 0: net=3.\n    # Start 1: net=0.\n    # Start 2: net=1.\n    gas_quantities = [5, 1, 2]\n    costs = [2, 3, 1]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    # Expected result: 0\n    result = can_complete_journey(gas_stations)\n    assert result == 0\n\ndef test_can_complete_journey_starting_at_one():\n    \"\"\"Tests a case where starting at index 1 is the correct solution.\"\"\"\n    # Gas: [1, 5, 2], Cost: [\n\n# --- New tests from Iteration 2 ---\nfrom dataclasses import dataclass\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import get_gas_stations, can_complete_journey, GasStation\n\ndef test_can_complete_journey_example_1_doc_truth():\n    \"\"\"\n    FIX: Testing the primary example provided in the docstring for can_complete_journey.\n    Expected result based on docstring: 3.\n    Input: gas_quantities=[1, 2, 3, 4, 5], costs=[3, 4, 5, 1, 2]\n    Gas Stations: [GS(1, 3), GS(2, 4), GS(3, 5), GS(4, 1), GS(5, 2)]\n    Net gains: -2, -2, -2, 3, 3. Total net = 0.\n    Start at 0: net=-2. start=1, net=0. i=1: net=-2. start=2, net=0. i=2: net=-2. start=3, net=0. i=3: net=3. i=4: net=6. Returns 3.\n    \"\"\"\n    gas_quantities = [1, 2, 3, 4, 5]\n    costs = [3, 4, 5, 1, 2]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    expected_start = 3\n    assert can_complete_journey(gas_stations) == expected_start\n\ndef test_can_complete_journey_example_2_doc_truth():\n    \"\"\"\n    FIX: Testing the second example provided in the docstring for can_complete_journey.\n    Input: gas_quantities=[2, 3, 4], costs=[3, 4, 3]\n    Gas Stations: [GS(2, 3), GS(3, 4), GS(4, 3)]\n    Total gas = 2+3+4 = 9. Total cost = 3+4+3 = 10.\n    Since total_gas < total_cost (9 < 10), the function should return -1 based on the initial check.\n    However, the docstring implies a result is expected, which suggests the initial check might be bypassed or the logic handles it differently if the guarantee holds.\n    Let's trace the code:\n    i=0: net = 2 - 3 = -1. net < 0. start = 1, net = 0.\n    i=1: net = 0 + (3 - 4) = -1. net < 0. start = 2, net = 0.\n    i=2: net = 0 + (4 - 3) = 1.\n    Returns start = 2.\n    \"\"\"\n    gas_quantities = [2, 3, 4]\n    costs = [3, 4, 3]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    expected_start = 2\n    assert can_complete_journey(gas_stations) == expected_start\n\ndef test_can_complete_journey_total_gas_less_than_total_cost():\n    \"\"\"\n    Testing the case where total gas is less than total cost, which should return -1 immediately.\n    This covers the initial check in can_complete_journey.\n    \"\"\"\n    gas_quantities = [1, 1]\n    costs = [3, 3]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    assert can_complete_journey(gas_stations) == -1\n\ndef test_can_complete_journey_starting_at_zero_success():\n    \"\"\"\n    Testing a case where starting at index 0 is the correct solution.\n    Input: gas_quantities=[5, 1, 1], costs=[2, 2, 2]\n    Net gains: 3, -1, -1. Total net = 1.\n    Start at 0: net=3. i=1: net=3-1=2. i=2: net=2-1=1. Returns 0.\n    \"\"\"\n    gas_quantities = [5, 1, 1]\n    costs = [2, 2, 2]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    expected_start = 0\n    assert can",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import get_gas_stations, can_complete_journey, GasStation\n\ndef test_can_complete_journey_example_1_doc_truth():\n    \"\"\"\n    FIX: Testing the primary example provided in the docstring for can_complete_journey.\n    Expected result based on docstring: 3.\n    Input: gas_quantities=[1, 2, 3, 4, 5], costs=[3, 4, 5, 1, 2]\n    Gas Stations: [GS(1, 3), GS(2, 4), GS(3, 5), GS(4, 1), GS(5, 2)]\n    Net gains: -2, -2, -2, 3, 3. Total net = 0.\n    Start at 0: net=-2. start=1, net=0. i=1: net=-2. start=2, net=0. i=2: net=-2. start=3, net=0. i=3: net=3. i=4: net=6. Returns 3.\n    \"\"\"\n    gas_quantities = [1, 2, 3, 4, 5]\n    costs = [3, 4, 5, 1, 2]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    expected_start = 3\n    assert can_complete_journey(gas_stations) == expected_start\n\ndef test_can_complete_journey_example_2_doc_truth():\n    \"\"\"\n    FIX: Testing the second example provided in the docstring for can_complete_journey.\n    Input: gas_quantities=[2, 3, 4], costs=[3, 4, 3]\n    Gas Stations: [GS(2, 3), GS(3, 4), GS(4, 3)]\n    Total gas = 2+3+4 = 9. Total cost = 3+4+3 = 10.\n    Since total_gas < total_cost (9 < 10), the function should return -1 based on the initial check.\n    However, the docstring implies a result is expected, which suggests the initial check might be bypassed or the logic handles it differently if the guarantee holds.\n    Let's trace the code:\n    i=0: net = 2 - 3 = -1. net < 0. start = 1, net = 0.\n    i=1: net = 0 + (3 - 4) = -1. net < 0. start = 2, net = 0.\n    i=2: net = 0 + (4 - 3) = 1.\n    Returns start = 2.\n    \"\"\"\n    gas_quantities = [2, 3, 4]\n    costs = [3, 4, 3]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    expected_start = 2\n    assert can_complete_journey(gas_stations) == expected_start\n\ndef test_can_complete_journey_total_gas_less_than_total_cost():\n    \"\"\"\n    Testing the case where total gas is less than total cost, which should return -1 immediately.\n    This covers the initial check in can_complete_journey.\n    \"\"\"\n    gas_quantities = [1, 1]\n    costs = [3, 3]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    assert can_complete_journey(gas_stations) == -1\n\ndef test_can_complete_journey_starting_at_zero_success():\n    \"\"\"\n    Testing a case where starting at index 0 is the correct solution.\n    Input: gas_quantities=[5, 1, 1], costs=[2, 2, 2]\n    Net gains: 3, -1, -1. Total net = 1.\n    Start at 0: net=3. i=1: net=3-1=2. i=2: net=2-1=1. Returns 0.\n    \"\"\"\n    gas_quantities = [5, 1, 1]\n    costs = [2, 2, 2]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    expected_start = 0\n    assert can",
+          "metrics": {
+            "tests_run": 10,
+            "tests_passed": 7,
+            "tests_failed": 3,
+            "passed_test_names": [
+              "test_get_gas_stations_basic",
+              "test_get_gas_stations_empty",
+              "test_can_complete_journey_example_1",
+              "test_can_complete_journey_total_gas_less_than_total_cost",
+              "test_can_complete_journey_starting_at_zero",
+              "test_can_complete_journey_starting_at_one",
+              "test_can_complete_journey_example_1_doc_truth"
+            ],
+            "failed_test_names": [
+              "test_can_complete_journey_example_2",
+              "test_can_complete_journey_example_2_doc_truth",
+              "test_can_complete_journey_starting_at_zero_success"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpxiehz1gn\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 10 items\n\ntest_generated.py::test_get_gas_stations_basic PASSED                    [ 10%]\ntest_generated.py::test_get_gas_stations_empty PASSED                    [ 20%]\ntest_generated.py::test_can_complete_journey_example_1 PASSED            [ 30%]\ntest_generated.py::test_can_complete_journey_example_2 FAILED            [ 40%]\ntest_generated.py::test_can_complete_journey_total_gas_less_than_total_cost PASSED [ 50%]\ntest_generated.py::test_can_complete_journey_starting_at_zero PASSED     [ 60%]\ntest_generated.py::test_can_complete_journey_starting_at_one PASSED      [ 70%]\ntest_generated.py::test_can_complete_j",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 80.0,
+            "killed": 16,
+            "survived": 4,
+            "timeout": 0,
+            "total_mutants": 20
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 85.71,
+          "cur_tests_generated": 7,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 85.71,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 85.71,
+          "cur_tests_generated": 10,
+          "cur_tests_passed": 7,
+          "cur_pass_rate": 70.0,
+          "fixed_tests": 1,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from dataclasses import dataclass\nimport pytest\nfrom source_module import get_gas_stations, can_complete_journey, GasStation\n\ndef test_get_gas_stations_basic_case():\n    \"\"\"Tests get_gas_stations with a standard input list.\"\"\"\n    gas_quantities = [1, 2, 3, 4, 5]\n    costs = [3, 4, 5, 1, 2]\n    expected = (\n        GasStation(gas_quantity=1, cost=3),\n        GasStation(gas_quantity=2, cost=4),\n        GasStation(gas_quantity=3, cost=5),\n        GasStation(gas_quantity=4, cost=1),\n        GasStation(gas_quantity=5, cost=2)\n    )\n    result = get_gas_stations(gas_quantities, costs)\n    assert result == expected\n\ndef test_get_gas_stations_empty_input():\n    \"\"\"Tests get_gas_stations with empty input lists.\"\"\"\n    gas_quantities = []\n    costs = []\n    expected = tuple()\n    result = get_gas_stations(gas_quantities, costs)\n    assert result == expected\n\ndef test_get_gas_stations_single_station():\n    \"\"\"Tests get_gas_stations with only one station.\"\"\"\n    gas_quantities = [10]\n    costs = [5]\n    expected = (GasStation(gas_quantity=10, cost=5),)\n    result = get_gas_stations(gas_quantities, costs)\n    assert result == expected\n\ndef test_can_complete_journey_example_1():\n    \"\"\"Tests can_complete_journey using the first example from documentation.\"\"\"\n    gas_quantities = [1, 2, 3, 4, 5]\n    costs = [3, 4, 5, 1, 2]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    # Expected result is 3 based on documentation\n    assert can_complete_journey(gas_stations) == 3\n\ndef test_can_complete_journey_example_2():\n    \"\"\"Tests can_complete_journey using the second example from documentation.\"\"\"\n    gas_quantities = [2, 3, 4]\n    costs = [3, 4, 3]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    # We need to manually trace or trust the expected result if not provided in docstring\n    # Based on the logic:\n    # Station 0: net = 2 - 3 = -1. start = 1, net = 0\n    # Station 1: net = 3 - 4 = -1. start = 2, net = 0\n    # Station 2: net = 4 - 3 = 1.\n    # Returns start = 2.\n    assert can_complete_journey(gas_stations) == 2\n\ndef test_can_complete_journey_total_gas_less_than_total_cost():\n    \"\"\"Tests the case where total gas is less than total cost, expecting -1.\"\"\"\n    gas_quantities = [1, 1]\n    costs = [3, 3]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    # Total gas = 2, Total cost = 6. Should return -1.\n    assert can_complete_journey(gas_stations) == -1\n\ndef test_can_complete_journey_exact_balance():\n    \"\"\"Tests the case where total gas equals total cost (should have a solution).\"\"\"\n    gas_quantities = [3, 1, 2]\n    costs = [1, 2, 3]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    # Total gas = 6, Total cost = 6. A solution must exist.\n    # Station 0: net = 3 - 1 = 2\n    # Station 1: net = 2 + (1 - 2) = 1\n    # Station 2: net = 1 + (2 - 3) = 0\n    # Returns start = 0\n    assert can_complete_journey(gas_stations) == 0\n\ndef test_can_complete_journey_starting_at_zero():\n    \"\"\"Tests a case where the starting station is index 0.\"\"\"",
+          "raw_output": "```python\nimport pytest\nfrom source_module import get_gas_stations, can_complete_journey, GasStation\n\ndef test_get_gas_stations_basic_case():\n    \"\"\"Tests get_gas_stations with a standard input list.\"\"\"\n    gas_quantities = [1, 2, 3, 4, 5]\n    costs = [3, 4, 5, 1, 2]\n    expected = (\n        GasStation(gas_quantity=1, cost=3),\n        GasStation(gas_quantity=2, cost=4),\n        GasStation(gas_quantity=3, cost=5),\n        GasStation(gas_quantity=4, cost=1),\n        GasStation(gas_quantity=5, cost=2)\n    )\n    result = get_gas_stations(gas_quantities, costs)\n    assert result == expected\n\ndef test_get_gas_stations_empty_input():\n    \"\"\"Tests get_gas_stations with empty input lists.\"\"\"\n    gas_quantities = []\n    costs = []\n    expected = tuple()\n    result = get_gas_stations(gas_quantities, costs)\n    assert result == expected\n\ndef test_get_gas_stations_single_station():\n    \"\"\"Tests get_gas_stations with only one station.\"\"\"\n    gas_quantities = [10]\n    costs = [5]\n    expected = (GasStation(gas_quantity=10, cost=5),)\n    result = get_gas_stations(gas_quantities, costs)\n    assert result == expected\n\ndef test_can_complete_journey_example_1():\n    \"\"\"Tests can_complete_journey using the first example from documentation.\"\"\"\n    gas_quantities = [1, 2, 3, 4, 5]\n    costs = [3, 4, 5, 1, 2]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    # Expected result is 3 based on documentation\n    assert can_complete_journey(gas_stations) == 3\n\ndef test_can_complete_journey_example_2():\n    \"\"\"Tests can_complete_journey using the second example from documentation.\"\"\"\n    gas_quantities = [2, 3, 4]\n    costs = [3, 4, 3]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    # We need to manually trace or trust the expected result if not provided in docstring\n    # Based on the logic:\n    # Station 0: net = 2 - 3 = -1. start = 1, net = 0\n    # Station 1: net = 3 - 4 = -1. start = 2, net = 0\n    # Station 2: net = 4 - 3 = 1.\n    # Returns start = 2.\n    assert can_complete_journey(gas_stations) == 2\n\ndef test_can_complete_journey_total_gas_less_than_total_cost():\n    \"\"\"Tests the case where total gas is less than total cost, expecting -1.\"\"\"\n    gas_quantities = [1, 1]\n    costs = [3, 3]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    # Total gas = 2, Total cost = 6. Should return -1.\n    assert can_complete_journey(gas_stations) == -1\n\ndef test_can_complete_journey_exact_balance():\n    \"\"\"Tests the case where total gas equals total cost (should have a solution).\"\"\"\n    gas_quantities = [3, 1, 2]\n    costs = [1, 2, 3]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    # Total gas = 6, Total cost = 6. A solution must exist.\n    # Station 0: net = 3 - 1 = 2\n    # Station 1: net = 2 + (1 - 2) = 1\n    # Station 2: net = 1 + (2 - 3) = 0\n    # Returns start = 0\n    assert can_complete_journey(gas_stations) == 0\n\ndef test_can_complete_journey_starting_at_zero():\n    \"\"\"Tests a case where the starting station is index 0.\"\"\"\n    gas_quantities = [5, ",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 7,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_get_gas_stations_basic_case",
+              "test_get_gas_stations_empty_input",
+              "test_get_gas_stations_single_station",
+              "test_can_complete_journey_example_1",
+              "test_can_complete_journey_total_gas_less_than_total_cost",
+              "test_can_complete_journey_exact_balance",
+              "test_can_complete_journey_starting_at_zero"
+            ],
+            "failed_test_names": [
+              "test_can_complete_journey_example_2"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmprv0zf6zi\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_get_gas_stations_basic_case PASSED               [ 12%]\ntest_generated.py::test_get_gas_stations_empty_input PASSED              [ 25%]\ntest_generated.py::test_get_gas_stations_single_station PASSED           [ 37%]\ntest_generated.py::test_can_complete_journey_example_1 PASSED            [ 50%]\ntest_generated.py::test_can_complete_journey_example_2 FAILED            [ 62%]\ntest_generated.py::test_can_complete_journey_total_gas_less_than_total_cost PASSED [ 75%]\ntest_generated.py::test_can_complete_journey_exact_balance PASSED        [ 87%]\ntest_generated.py::test_can_complete_jo",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 90.0,
+            "killed": 18,
+            "survived": 2,
+            "timeout": 0,
+            "total_mutants": 20
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from dataclasses import dataclass\nimport pytest\nfrom source_module import get_gas_stations, can_complete_journey, GasStation\n\ndef test_get_gas_stations_basic_case():\n    \"\"\"Tests get_gas_stations with a standard input list.\"\"\"\n    gas_quantities = [1, 2, 3, 4, 5]\n    costs = [3, 4, 5, 1, 2]\n    expected = (\n        GasStation(gas_quantity=1, cost=3),\n        GasStation(gas_quantity=2, cost=4),\n        GasStation(gas_quantity=3, cost=5),\n        GasStation(gas_quantity=4, cost=1),\n        GasStation(gas_quantity=5, cost=2)\n    )\n    result = get_gas_stations(gas_quantities, costs)\n    assert result == expected\n\ndef test_get_gas_stations_empty_input():\n    \"\"\"Tests get_gas_stations with empty input lists.\"\"\"\n    gas_quantities = []\n    costs = []\n    expected = tuple()\n    result = get_gas_stations(gas_quantities, costs)\n    assert result == expected\n\ndef test_get_gas_stations_single_station():\n    \"\"\"Tests get_gas_stations with only one station.\"\"\"\n    gas_quantities = [10]\n    costs = [5]\n    expected = (GasStation(gas_quantity=10, cost=5),)\n    result = get_gas_stations(gas_quantities, costs)\n    assert result == expected\n\ndef test_can_complete_journey_example_1():\n    \"\"\"Tests can_complete_journey using the first example from documentation.\"\"\"\n    gas_quantities = [1, 2, 3, 4, 5]\n    costs = [3, 4, 5, 1, 2]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    # Expected result is 3 based on documentation\n    assert can_complete_journey(gas_stations) == 3\n\ndef test_can_complete_journey_example_2():\n    \"\"\"Tests can_complete_journey using the second example from documentation.\"\"\"\n    gas_quantities = [2, 3, 4]\n    costs = [3, 4, 3]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    # We need to manually trace or trust the expected result if not provided in docstring\n    # Based on the logic:\n    # Station 0: net = 2 - 3 = -1. start = 1, net = 0\n    # Station 1: net = 3 - 4 = -1. start = 2, net = 0\n    # Station 2: net = 4 - 3 = 1.\n    # Returns start = 2.\n    assert can_complete_journey(gas_stations) == 2\n\ndef test_can_complete_journey_total_gas_less_than_total_cost():\n    \"\"\"Tests the case where total gas is less than total cost, expecting -1.\"\"\"\n    gas_quantities = [1, 1]\n    costs = [3, 3]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    # Total gas = 2, Total cost = 6. Should return -1.\n    assert can_complete_journey(gas_stations) == -1\n\ndef test_can_complete_journey_exact_balance():\n    \"\"\"Tests the case where total gas equals total cost (should have a solution).\"\"\"\n    gas_quantities = [3, 1, 2]\n    costs = [1, 2, 3]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    # Total gas = 6, Total cost = 6. A solution must exist.\n    # Station 0: net = 3 - 1 = 2\n    # Station 1: net = 2 + (1 - 2) = 1\n    # Station 2: net = 1 + (2 - 3) = 0\n    # Returns start = 0\n    assert can_complete_journey(gas_stations) == 0\n\ndef test_can_complete_journey_starting_at_zero():\n    \"\"\"Tests a case where the starting station is index 0.\"\"\"\n\n# --- New tests from Iteration 2 ---\nfrom dataclasses import dataclass\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import get_gas_stations, can_complete_journey, GasStation\n\ndef test_can_complete_journey_example_1_doc_truth():\n    \"\"\"\n    FIX: This test verifies the behavior specified in the docstring for the first example.\n    gas_quantities=[1, 2, 3, 4, 5], costs=[3, 4, 5, 1, 2]\n    Gas stations: [(1, 3), (2, 4), (3, 5), (4, 1), (5, 2)]\n    Net gains: -2, -2, -2, 3, 3. Total net = 0.\n    Start at 0: net=-2. start=1, net=0. i=1: net=-2. start=2, net=0. i=2: net=-2. start=3, net=0. i=3: net=3. i=4: net=6. Returns 3.\n    \"\"\"\n    gas_quantities = [1, 2, 3, 4, 5]\n    costs = [3, 4, 5, 1, 2]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    expected_start = 3\n    assert can_complete_journey(gas_stations) == expected_start\n\ndef test_can_complete_journey_example_2_doc_truth():\n    \"\"\"\n    FIX: This test verifies the behavior specified in the docstring for the second example.\n    gas_quantities=[2, 3, 4], costs=[3, 4, 3]\n    Gas stations: [(2, 3), (3, 4), (4, 3)]\n    Total gas = 9, Total cost = 10. Since total_gas < total_cost, it should return -1 based on the initial check.\n    Wait, the docstring implies a result, let's trace the logic:\n    i=0: net = 2 - 3 = -1. net < 0, start = 1, net = 0.\n    i=1: net = 0 + (3 - 4) = -1. net < 0, start = 2, net = 0.\n    i=2: net = 0 + (4 - 3) = 1.\n    Returns start = 2.\n    \"\"\"\n    gas_quantities = [2, 3, 4]\n    costs = [3, 4, 3]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    expected_start = 2\n    assert can_complete_journey(gas_stations) == expected_start\n\ndef test_can_complete_journey_total_gas_less_than_total_cost():\n    \"\"\"\n    FIX: This test verifies the case where total gas is insufficient, which should return -1.\n    gas_quantities=[1, 1], costs=[3, 3]. Total gas=2, Total cost=6.\n    \"\"\"\n    gas_quantities = [1, 1]\n    costs = [3, 3]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    assert can_complete_journey(gas_stations) == -1\n\ndef test_can_complete_journey_exact_balance():\n    \"\"\"\n    FIX: This test verifies the case where total gas equals total cost (net sum is 0).\n    gas_quantities=[3, 3], costs=[3, 3]. Total gas=6, Total cost=6.\n    i=0: net = 3 - 3 = 0.\n    i=1: net = 0 + (3 - 3) = 0.\n    Returns start = 0.\n    \"\"\"\n    gas_quantities = [3, 3]\n    costs = [3, 3]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    expected_start = 0\n    assert can_complete_journey(gas_stations) == expected_start",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import get_gas_stations, can_complete_journey, GasStation\n\ndef test_can_complete_journey_example_1_doc_truth():\n    \"\"\"\n    FIX: This test verifies the behavior specified in the docstring for the first example.\n    gas_quantities=[1, 2, 3, 4, 5], costs=[3, 4, 5, 1, 2]\n    Gas stations: [(1, 3), (2, 4), (3, 5), (4, 1), (5, 2)]\n    Net gains: -2, -2, -2, 3, 3. Total net = 0.\n    Start at 0: net=-2. start=1, net=0. i=1: net=-2. start=2, net=0. i=2: net=-2. start=3, net=0. i=3: net=3. i=4: net=6. Returns 3.\n    \"\"\"\n    gas_quantities = [1, 2, 3, 4, 5]\n    costs = [3, 4, 5, 1, 2]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    expected_start = 3\n    assert can_complete_journey(gas_stations) == expected_start\n\ndef test_can_complete_journey_example_2_doc_truth():\n    \"\"\"\n    FIX: This test verifies the behavior specified in the docstring for the second example.\n    gas_quantities=[2, 3, 4], costs=[3, 4, 3]\n    Gas stations: [(2, 3), (3, 4), (4, 3)]\n    Total gas = 9, Total cost = 10. Since total_gas < total_cost, it should return -1 based on the initial check.\n    Wait, the docstring implies a result, let's trace the logic:\n    i=0: net = 2 - 3 = -1. net < 0, start = 1, net = 0.\n    i=1: net = 0 + (3 - 4) = -1. net < 0, start = 2, net = 0.\n    i=2: net = 0 + (4 - 3) = 1.\n    Returns start = 2.\n    \"\"\"\n    gas_quantities = [2, 3, 4]\n    costs = [3, 4, 3]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    expected_start = 2\n    assert can_complete_journey(gas_stations) == expected_start\n\ndef test_can_complete_journey_total_gas_less_than_total_cost():\n    \"\"\"\n    FIX: This test verifies the case where total gas is insufficient, which should return -1.\n    gas_quantities=[1, 1], costs=[3, 3]. Total gas=2, Total cost=6.\n    \"\"\"\n    gas_quantities = [1, 1]\n    costs = [3, 3]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    assert can_complete_journey(gas_stations) == -1\n\ndef test_can_complete_journey_exact_balance():\n    \"\"\"\n    FIX: This test verifies the case where total gas equals total cost (net sum is 0).\n    gas_quantities=[3, 3], costs=[3, 3]. Total gas=6, Total cost=6.\n    i=0: net = 3 - 3 = 0.\n    i=1: net = 0 + (3 - 3) = 0.\n    Returns start = 0.\n    \"\"\"\n    gas_quantities = [3, 3]\n    costs = [3, 3]\n    gas_stations = get_gas_stations(gas_quantities, costs)\n    expected_start = 0\n    assert can_complete_journey(gas_stations) == expected_start\n\ndef test_can_complete_journey_starting_at_zero():\n    \"\"\"\n    FIX: Test case where starting at index 0 is the correct answer.\n    gas_quantities=[5, 1, 1], costs=[2, 3, 2].",
+          "metrics": {
+            "tests_run": 10,
+            "tests_passed": 8,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_get_gas_stations_basic_case",
+              "test_get_gas_stations_empty_input",
+              "test_get_gas_stations_single_station",
+              "test_can_complete_journey_example_1",
+              "test_can_complete_journey_total_gas_less_than_total_cost",
+              "test_can_complete_journey_exact_balance",
+              "test_can_complete_journey_starting_at_zero",
+              "test_can_complete_journey_example_1_doc_truth"
+            ],
+            "failed_test_names": [
+              "test_can_complete_journey_example_2",
+              "test_can_complete_journey_example_2_doc_truth"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpi4vhwvb8\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 10 items\n\ntest_generated.py::test_get_gas_stations_basic_case PASSED               [ 10%]\ntest_generated.py::test_get_gas_stations_empty_input PASSED              [ 20%]\ntest_generated.py::test_get_gas_stations_single_station PASSED           [ 30%]\ntest_generated.py::test_can_complete_journey_example_1 PASSED            [ 40%]\ntest_generated.py::test_can_complete_journey_example_2 FAILED            [ 50%]\ntest_generated.py::test_can_complete_journey_total_gas_less_than_total_cost PASSED [ 60%]\ntest_generated.py::test_can_complete_journey_exact_balance PASSED        [ 70%]\ntest_generated.py::test_can_complete_j",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 85.0,
+            "killed": 17,
+            "survived": 3,
+            "timeout": 0,
+            "total_mutants": 20
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 87.5,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 7,
+          "cur_pass_rate": 87.5,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 87.5,
+          "cur_tests_generated": 10,
+          "cur_tests_passed": 8,
+          "cur_pass_rate": 80.0,
+          "fixed_tests": 1,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,299 @@
+{
+  "code_id": "192c8e95-822c-4489-b2de-99acf771aa4c",
+  "source_code": "\"\"\"\nAuthor  : Turfa Auliarachman\nDate    : October 12, 2016\n\nThis is a pure Python implementation of Dynamic Programming solution to the edit\ndistance problem.\n\nThe problem is :\nGiven two strings A and B. Find the minimum number of operations to string B such that\nA = B. The permitted operations are removal,  insertion, and substitution.\n\"\"\"\n\n\nclass EditDistance:\n    \"\"\"\n    Use :\n    solver              = EditDistance()\n    editDistanceResult  = solver.solve(firstString, secondString)\n    \"\"\"\n\n    def __init__(self):\n        self.word1 = \"\"\n        self.word2 = \"\"\n        self.dp = []\n\n    def __min_dist_top_down_dp(self, m: int, n: int) -> int:\n        if m == -1:\n            return n + 1\n        elif n == -1:\n            return m + 1\n        elif self.dp[m][n] > -1:\n            return self.dp[m][n]\n        else:\n            if self.word1[m] == self.word2[n]:\n                self.dp[m][n] = self.__min_dist_top_down_dp(m - 1, n - 1)\n            else:\n                insert = self.__min_dist_top_down_dp(m, n - 1)\n                delete = self.__min_dist_top_down_dp(m - 1, n)\n                replace = self.__min_dist_top_down_dp(m - 1, n - 1)\n                self.dp[m][n] = 1 + min(insert, delete, replace)\n\n            return self.dp[m][n]\n\n    def min_dist_top_down(self, word1: str, word2: str) -> int:\n        \"\"\"\n        >>> EditDistance().min_dist_top_down(\"intention\", \"execution\")\n        5\n        >>> EditDistance().min_dist_top_down(\"intention\", \"\")\n        9\n        >>> EditDistance().min_dist_top_down(\"\", \"\")\n        0\n        \"\"\"\n        self.word1 = word1\n        self.word2 = word2\n        self.dp = [[-1 for _ in range(len(word2))] for _ in range(len(word1))]\n\n        return self.__min_dist_top_down_dp(len(word1) - 1, len(word2) - 1)\n\n    def min_dist_bottom_up(self, word1: str, word2: str) -> int:\n        \"\"\"\n        >>> EditDistance().min_dist_bottom_up(\"intention\", \"execution\")\n        5\n        >>> EditDistance().min_dist_bottom_up(\"intention\", \"\")\n        9\n        >>> EditDistance().min_dist_bottom_up(\"\", \"\")\n        0\n        \"\"\"\n        self.word1 = word1\n        self.word2 = word2\n        m = len(word1)\n        n = len(word2)\n        self.dp = [[0 for _ in range(n + 1)] for _ in range(m + 1)]\n\n        for i in range(m + 1):\n            for j in range(n + 1):\n                if i == 0:  # first string is empty\n                    self.dp[i][j] = j\n                elif j == 0:  # second string is empty\n                    self.dp[i][j] = i\n                elif word1[i - 1] == word2[j - 1]:  # last characters are equal\n                    self.dp[i][j] = self.dp[i - 1][j - 1]\n                else:\n                    insert = self.dp[i][j - 1]\n                    delete = self.dp[i - 1][j]\n                    replace = self.dp[i - 1][j - 1]\n                    self.dp[i][j] = 1 + min(insert, delete, replace)\n        return self.dp[m][n]",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from unittest.mock import call\nimport pytest\nfrom source_module import EditDistance\n\ndef test_editdistance_init():\n    \"\"\"Test that the EditDistance object initializes correctly.\"\"\"\n    solver = EditDistance()\n    assert solver.word1 == \"\"\n    assert solver.word2 == \"\"\n    assert solver.dp == []\n\ndef test_min_dist_top_down_dp_base_cases():\n    \"\"\"Test the base cases for __min_dist_top_down_dp when indices are -1.\"\"\"\n    solver = EditDistance()\n    # m = -1, n = 5 -> returns n + 1 = 6\n    assert solver._EditDistance__min_dist_top_down_dp(-1, 5) == 6\n    # m = 5, n = -1 -> returns m + 1 = 6\n    assert solver._EditDistance__min_dist_top_down_dp(5, -1) == 6\n\ndef test_min_dist_top_down_dp_match_case():\n    \"\"\"Test __min_dist_top_down_dp when characters match.\"\"\"\n    solver = EditDistance()\n    solver.word1 = \"a\"\n    solver.word2 = \"a\"\n    solver.dp = [[-1]] # Initialize DP table structure for testing\n    \n    # Call with m=1, n=1 (corresponding to word1[0] vs word2[0])\n    # Since the implementation uses m and n as indices into word1 and word2 (length-1), \n    # we test the logic based on the provided implementation structure.\n    # For word1=\"a\", word2=\"a\", len(word1)=1, len(word2)=1. Call should be (0, 0) if we follow the logic flow.\n    \n    # Based on the implementation: min_dist_top_down calls with len(word1)-1, len(word2)-1\n    # If word1=\"a\", word2=\"a\", call is (0, 0)\n    assert solver._EditDistance__min_dist_top_down_dp(0, 0) == 0\n    \n    solver.word1 = \"ab\"\n    solver.word2 = \"ac\"\n    solver.dp = [[-1, -1], [-1, -1]]\n    \n    # Test match: word1[1] ('b') != word2[1] ('c') -> should hit else branch\n    # Test match: word1[0] ('a') == word2[0] ('a') -> should hit match branch\n    # We need to simulate the state where the recursive call hits a match.\n    \n    # Simulating a match path: word1=\"a\", word2=\"a\". Call (0, 0)\n    solver.word1 = \"a\"\n    solver.word2 = \"a\"\n    solver.dp = [[-1]]\n    assert solver._EditDistance__min_dist_top_down_dp(0, 0) == 0\n\n\ndef test_min_dist_top_down_dp_mismatch_case():\n    \"\"\"Test __min_dist_top_down_dp when characters mismatch.\"\"\"\n    solver = EditDistance()\n    solver.word1 = \"a\"\n    solver.word2 = \"b\"\n    solver.dp = [[-1]]\n    \n    # Call with m=0, n=0\n    # word1[0] ('a') != word2[0] ('b')\n    # insert = dp(0, -1) -> returns -1 + 1 = 0\n    # delete = dp(-1, 0) -> returns -1 + 1 = 0\n    # replace = dp(-1, -1) -> returns -1 + 1 = 0\n    # dp[0][0] = 1 + min(0, 0, 0) = 1\n    assert solver._EditDistance__min_dist_top_down_dp(0, 0) == 1\n\ndef test_min_dist_top_down_dp_complex_case():\n    \"\"\"Test __min_dist_top_down_dp with a slightly longer sequence.\"\"\"\n    solver = EditDistance()\n    solver.word1 = \"ab\"\n    solver.word2 = \"ac\"\n    # Initialize DP table large enough for m=1, n=1\n    solver.dp = [[-1, -1], [-1, -1]] \n    \n    # Call with m=1, n=1\n    #",
+          "raw_output": "```python\nimport pytest\nfrom source_module import EditDistance\n\ndef test_editdistance_init():\n    \"\"\"Test that the EditDistance object initializes correctly.\"\"\"\n    solver = EditDistance()\n    assert solver.word1 == \"\"\n    assert solver.word2 == \"\"\n    assert solver.dp == []\n\ndef test_min_dist_top_down_dp_base_cases():\n    \"\"\"Test the base cases for __min_dist_top_down_dp when indices are -1.\"\"\"\n    solver = EditDistance()\n    # m = -1, n = 5 -> returns n + 1 = 6\n    assert solver._EditDistance__min_dist_top_down_dp(-1, 5) == 6\n    # m = 5, n = -1 -> returns m + 1 = 6\n    assert solver._EditDistance__min_dist_top_down_dp(5, -1) == 6\n\ndef test_min_dist_top_down_dp_match_case():\n    \"\"\"Test __min_dist_top_down_dp when characters match.\"\"\"\n    solver = EditDistance()\n    solver.word1 = \"a\"\n    solver.word2 = \"a\"\n    solver.dp = [[-1]] # Initialize DP table structure for testing\n    \n    # Call with m=1, n=1 (corresponding to word1[0] vs word2[0])\n    # Since the implementation uses m and n as indices into word1 and word2 (length-1), \n    # we test the logic based on the provided implementation structure.\n    # For word1=\"a\", word2=\"a\", len(word1)=1, len(word2)=1. Call should be (0, 0) if we follow the logic flow.\n    \n    # Based on the implementation: min_dist_top_down calls with len(word1)-1, len(word2)-1\n    # If word1=\"a\", word2=\"a\", call is (0, 0)\n    assert solver._EditDistance__min_dist_top_down_dp(0, 0) == 0\n    \n    solver.word1 = \"ab\"\n    solver.word2 = \"ac\"\n    solver.dp = [[-1, -1], [-1, -1]]\n    \n    # Test match: word1[1] ('b') != word2[1] ('c') -> should hit else branch\n    # Test match: word1[0] ('a') == word2[0] ('a') -> should hit match branch\n    # We need to simulate the state where the recursive call hits a match.\n    \n    # Simulating a match path: word1=\"a\", word2=\"a\". Call (0, 0)\n    solver.word1 = \"a\"\n    solver.word2 = \"a\"\n    solver.dp = [[-1]]\n    assert solver._EditDistance__min_dist_top_down_dp(0, 0) == 0\n\n\ndef test_min_dist_top_down_dp_mismatch_case():\n    \"\"\"Test __min_dist_top_down_dp when characters mismatch.\"\"\"\n    solver = EditDistance()\n    solver.word1 = \"a\"\n    solver.word2 = \"b\"\n    solver.dp = [[-1]]\n    \n    # Call with m=0, n=0\n    # word1[0] ('a') != word2[0] ('b')\n    # insert = dp(0, -1) -> returns -1 + 1 = 0\n    # delete = dp(-1, 0) -> returns -1 + 1 = 0\n    # replace = dp(-1, -1) -> returns -1 + 1 = 0\n    # dp[0][0] = 1 + min(0, 0, 0) = 1\n    assert solver._EditDistance__min_dist_top_down_dp(0, 0) == 1\n\ndef test_min_dist_top_down_dp_complex_case():\n    \"\"\"Test __min_dist_top_down_dp with a slightly longer sequence.\"\"\"\n    solver = EditDistance()\n    solver.word1 = \"ab\"\n    solver.word2 = \"ac\"\n    # Initialize DP table large enough for m=1, n=1\n    solver.dp = [[-1, -1], [-1, -1]] \n    \n    # Call with m=1, n=1\n    #",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 5,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_editdistance_init",
+              "test_min_dist_top_down_dp_base_cases",
+              "test_min_dist_top_down_dp_match_case",
+              "test_min_dist_top_down_dp_mismatch_case",
+              "test_min_dist_top_down_dp_complex_case"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 46.51,
+            "branch_coverage": 38.89,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp9pubvyc_\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_editdistance_init PASSED                         [ 20%]\ntest_generated.py::test_min_dist_top_down_dp_base_cases PASSED           [ 40%]\ntest_generated.py::test_min_dist_top_down_dp_match_case PASSED           [ 60%]\ntest_generated.py::test_min_dist_top_down_dp_mismatch_case PASSED        [ 80%]\ntest_generated.py::test_min_dist_top_down_dp_complex_case PASSED         [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n=",
+            "assertion_errors": "",
+            "missing_lines": [
+              32,
+              53,
+              54,
+              55,
+              57,
+              68,
+              69,
+              70,
+              71,
+              72,
+              74,
+              75,
+              76,
+              77,
+              78,
+              79,
+              80,
+              81,
+              83,
+              84,
+              85,
+              86,
+              87
+            ],
+            "missing_branches": [
+              "31->32",
+              "74->75",
+              "74->87",
+              "75->74",
+              "75->76",
+              "76->77",
+              "76->78",
+              "78->79",
+              "78->80",
+              "80->81",
+              "80->83"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 39.56,
+            "killed": 36,
+            "survived": 55,
+            "timeout": 0,
+            "total_mutants": 91
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from unittest.mock import call\nimport pytest\nfrom source_module import EditDistance\n\ndef test_editdistance_init():\n    \"\"\"Test that the EditDistance object initializes correctly.\"\"\"\n    solver = EditDistance()\n    assert solver.word1 == \"\"\n    assert solver.word2 == \"\"\n    assert solver.dp == []\n\ndef test_min_dist_top_down_dp_base_cases():\n    \"\"\"Test the base cases for __min_dist_top_down_dp when indices are -1.\"\"\"\n    solver = EditDistance()\n    # m = -1, n = 5 -> returns n + 1 = 6\n    assert solver._EditDistance__min_dist_top_down_dp(-1, 5) == 6\n    # m = 5, n = -1 -> returns m + 1 = 6\n    assert solver._EditDistance__min_dist_top_down_dp(5, -1) == 6\n\ndef test_min_dist_top_down_dp_match_case():\n    \"\"\"Test __min_dist_top_down_dp when characters match.\"\"\"\n    solver = EditDistance()\n    solver.word1 = \"a\"\n    solver.word2 = \"a\"\n    solver.dp = [[-1]] # Initialize DP table structure for testing\n    \n    # Call with m=1, n=1 (corresponding to word1[0] vs word2[0])\n    # Since the implementation uses m and n as indices into word1 and word2 (length-1), \n    # we test the logic based on the provided implementation structure.\n    # For word1=\"a\", word2=\"a\", len(word1)=1, len(word2)=1. Call should be (0, 0) if we follow the logic flow.\n    \n    # Based on the implementation: min_dist_top_down calls with len(word1)-1, len(word2)-1\n    # If word1=\"a\", word2=\"a\", call is (0, 0)\n    assert solver._EditDistance__min_dist_top_down_dp(0, 0) == 0\n    \n    solver.word1 = \"ab\"\n    solver.word2 = \"ac\"\n    solver.dp = [[-1, -1], [-1, -1]]\n    \n    # Test match: word1[1] ('b') != word2[1] ('c') -> should hit else branch\n    # Test match: word1[0] ('a') == word2[0] ('a') -> should hit match branch\n    # We need to simulate the state where the recursive call hits a match.\n    \n    # Simulating a match path: word1=\"a\", word2=\"a\". Call (0, 0)\n    solver.word1 = \"a\"\n    solver.word2 = \"a\"\n    solver.dp = [[-1]]\n    assert solver._EditDistance__min_dist_top_down_dp(0, 0) == 0\n\n\ndef test_min_dist_top_down_dp_mismatch_case():\n    \"\"\"Test __min_dist_top_down_dp when characters mismatch.\"\"\"\n    solver = EditDistance()\n    solver.word1 = \"a\"\n    solver.word2 = \"b\"\n    solver.dp = [[-1]]\n    \n    # Call with m=0, n=0\n    # word1[0] ('a') != word2[0] ('b')\n    # insert = dp(0, -1) -> returns -1 + 1 = 0\n    # delete = dp(-1, 0) -> returns -1 + 1 = 0\n    # replace = dp(-1, -1) -> returns -1 + 1 = 0\n    # dp[0][0] = 1 + min(0, 0, 0) = 1\n    assert solver._EditDistance__min_dist_top_down_dp(0, 0) == 1\n\ndef test_min_dist_top_down_dp_complex_case():\n    \"\"\"Test __min_dist_top_down_dp with a slightly longer sequence.\"\"\"\n    solver = EditDistance()\n    solver.word1 = \"ab\"\n    solver.word2 = \"ac\"\n    # Initialize DP table large enough for m=1, n=1\n    solver.dp = [[-1, -1], [-1, -1]] \n    \n    # Call with m=1, n=1\n    #\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import EditDistance\n\ndef test_min_dist_top_down_base_case_empty_strings():\n    \"\"\"\n    Test the base case where both strings are empty, expecting 0 distance.\n    This covers the initial state where len(word1) - 1 = -1 and len(word2) - 1 = -1.\n    \"\"\"\n    solver = EditDistance()\n    result = solver.min_dist_top_down(\"\", \"\")\n    assert result == 0\n\ndef test_min_dist_top_down_empty_second_string():\n    \"\"\"\n    Test the case where the second string is empty, expecting the length of the first string.\n    This covers the doctest: EditDistance().min_dist_top_down(\"intention\", \"\") == 9.\n    \"\"\"\n    solver = EditDistance()\n    result = solver.min_dist_top_down(\"intention\", \"\")\n    assert result == 9\n\ndef test_min_dist_top_down_mismatch_and_recursion_path():\n    \"\"\"\n    Test a case that forces the recursive path where characters mismatch,\n    ensuring the 1 + min(insert, delete, replace) logic is correctly applied.\n    We use a short string where mismatch occurs.\n    \"\"\"\n    solver = EditDistance()\n    # \"a\" vs \"b\". Expected: 1 (replace)\n    result = solver.min_dist_top_down(\"a\", \"b\")\n    assert result == 1\n\ndef test_min_dist_top_down_complex_case_from_docs():\n    \"\"\"\n    Test the primary example provided in the doctests.\n    EditDistance().min_dist_top_down(\"intention\", \"execution\") == 5.\n    \"\"\"\n    solver = EditDistance()\n    result = solver.min_dist_top_down(\"intention\", \"execution\")\n    assert result == 5\n\ndef test_min_dist_bottom_up_base_case_empty_strings():\n    \"\"\"\n    Test the base case where both strings are empty, expecting 0 distance.\n    This covers the doctest: EditDistance().min_dist_bottom_up(\"\", \"\") == 0.\n    \"\"\"\n    solver = EditDistance()\n    result = solver.min_dist_bottom_up(\"\", \"\")\n    assert result == 0\n\ndef test_min_dist_bottom_up_empty_second_string():\n    \"\"\"\n    Test the case where the second string is empty, expecting the length of the first string.\n    This covers the doctest: EditDistance().min_dist_bottom_up(\"intention\", \"\") == 9.\n    \"\"\"\n    solver = EditDistance()\n    result = solver.min_dist_bottom_up(\"intention\", \"\")\n    assert result == 9\n\ndef test_min_dist_bottom_up_complex_case_from_docs():\n    \"\"\"\n    Test the primary example provided in the doctests.\n    EditDistance().min_dist_bottom_up(\"intention\", \"execution\") == 5.\n    \"\"\"\n    solver = EditDistance()\n    result = solver.min_dist_bottom_up(\"intention\", \"execution\")\n    assert result == 5\n\ndef test_min_dist_bottom_up_mismatch_and_dp_path():\n    \"\"\"\n    Test a case that forces the bottom-up DP path where characters mismatch,\n    ensuring the 1 + min(insert, delete, replace) logic is correctly applied.\n    We use a short string where mismatch occurs.\n    \"\"\"\n    solver = EditDistance()\n    # \"a\" vs \"b\". Expected: 1 (replace)\n    result = solver.min_dist_bottom_up(\"a\", \"b\")\n    assert result == 1\n\ndef test_min_dist_top_down_mismatch_edge_case():\n    \"\"\"\n    Test a case where the first string is longer than the second, forcing boundary checks\n    in the top-down recursion (m > n).\n    \"\"\"\n    solver = EditDistance()\n    # \"abc\" vs \"a\". Expected: 2 (delete 'b', delete 'c')\n    result = solver.min_dist_top_down(\"abc\", \"a\")\n    assert result == 2",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import EditDistance\n\ndef test_min_dist_top_down_base_case_empty_strings():\n    \"\"\"\n    Test the base case where both strings are empty, expecting 0 distance.\n    This covers the initial state where len(word1) - 1 = -1 and len(word2) - 1 = -1.\n    \"\"\"\n    solver = EditDistance()\n    result = solver.min_dist_top_down(\"\", \"\")\n    assert result == 0\n\ndef test_min_dist_top_down_empty_second_string():\n    \"\"\"\n    Test the case where the second string is empty, expecting the length of the first string.\n    This covers the doctest: EditDistance().min_dist_top_down(\"intention\", \"\") == 9.\n    \"\"\"\n    solver = EditDistance()\n    result = solver.min_dist_top_down(\"intention\", \"\")\n    assert result == 9\n\ndef test_min_dist_top_down_mismatch_and_recursion_path():\n    \"\"\"\n    Test a case that forces the recursive path where characters mismatch,\n    ensuring the 1 + min(insert, delete, replace) logic is correctly applied.\n    We use a short string where mismatch occurs.\n    \"\"\"\n    solver = EditDistance()\n    # \"a\" vs \"b\". Expected: 1 (replace)\n    result = solver.min_dist_top_down(\"a\", \"b\")\n    assert result == 1\n\ndef test_min_dist_top_down_complex_case_from_docs():\n    \"\"\"\n    Test the primary example provided in the doctests.\n    EditDistance().min_dist_top_down(\"intention\", \"execution\") == 5.\n    \"\"\"\n    solver = EditDistance()\n    result = solver.min_dist_top_down(\"intention\", \"execution\")\n    assert result == 5\n\ndef test_min_dist_bottom_up_base_case_empty_strings():\n    \"\"\"\n    Test the base case where both strings are empty, expecting 0 distance.\n    This covers the doctest: EditDistance().min_dist_bottom_up(\"\", \"\") == 0.\n    \"\"\"\n    solver = EditDistance()\n    result = solver.min_dist_bottom_up(\"\", \"\")\n    assert result == 0\n\ndef test_min_dist_bottom_up_empty_second_string():\n    \"\"\"\n    Test the case where the second string is empty, expecting the length of the first string.\n    This covers the doctest: EditDistance().min_dist_bottom_up(\"intention\", \"\") == 9.\n    \"\"\"\n    solver = EditDistance()\n    result = solver.min_dist_bottom_up(\"intention\", \"\")\n    assert result == 9\n\ndef test_min_dist_bottom_up_complex_case_from_docs():\n    \"\"\"\n    Test the primary example provided in the doctests.\n    EditDistance().min_dist_bottom_up(\"intention\", \"execution\") == 5.\n    \"\"\"\n    solver = EditDistance()\n    result = solver.min_dist_bottom_up(\"intention\", \"execution\")\n    assert result == 5\n\ndef test_min_dist_bottom_up_mismatch_and_dp_path():\n    \"\"\"\n    Test a case that forces the bottom-up DP path where characters mismatch,\n    ensuring the 1 + min(insert, delete, replace) logic is correctly applied.\n    We use a short string where mismatch occurs.\n    \"\"\"\n    solver = EditDistance()\n    # \"a\" vs \"b\". Expected: 1 (replace)\n    result = solver.min_dist_bottom_up(\"a\", \"b\")\n    assert result == 1\n\ndef test_min_dist_top_down_mismatch_edge_case():\n    \"\"\"\n    Test a case where the first string is longer than the second, forcing boundary checks\n    in the top-down recursion (m > n).\n    \"\"\"\n    solver = EditDistance()\n    # \"abc\" vs \"a\". Expected: 2 (delete 'b', delete 'c')\n    result = solver.min_dist_top_down(\"abc\", \"a\")\n    assert result == 2\n\ndef test_min_dist_top_down_mismatch_edge_case_longer_second():\n    \"\"\"\n    Test a case where the second string is longer than the first, forcing boundary checks\n    in the top-down recursion (n >",
+          "metrics": {
+            "tests_run": 14,
+            "tests_passed": 14,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_editdistance_init",
+              "test_min_dist_top_down_dp_base_cases",
+              "test_min_dist_top_down_dp_match_case",
+              "test_min_dist_top_down_dp_mismatch_case",
+              "test_min_dist_top_down_dp_complex_case",
+              "test_min_dist_top_down_base_case_empty_strings",
+              "test_min_dist_top_down_empty_second_string",
+              "test_min_dist_top_down_mismatch_and_recursion_path",
+              "test_min_dist_top_down_complex_case_from_docs",
+              "test_min_dist_bottom_up_base_case_empty_strings",
+              "test_min_dist_bottom_up_empty_second_string",
+              "test_min_dist_bottom_up_complex_case_from_docs",
+              "test_min_dist_bottom_up_mismatch_and_dp_path",
+              "test_min_dist_top_down_mismatch_edge_case"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpvyihnql5\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 14 items\n\ntest_generated.py::test_editdistance_init PASSED                         [  7%]\ntest_generated.py::test_min_dist_top_down_dp_base_cases PASSED           [ 14%]\ntest_generated.py::test_min_dist_top_down_dp_match_case PASSED           [ 21%]\ntest_generated.py::test_min_dist_top_down_dp_mismatch_case PASSED        [ 28%]\ntest_generated.py::test_min_dist_top_down_dp_complex_case PASSED         [ 35%]\ntest_generated.py::test_min_dist_top_down_base_case_empty_strings PASSED [ 42%]\ntest_generated.py::test_min_dist_top_down_empty_second_string PASSED     [ 50%]\ntest_generated.py::test_min_dist_top_down_mismat",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 92.31,
+            "killed": 84,
+            "survived": 7,
+            "timeout": 0,
+            "total_mutants": 91
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 46.51,
+          "cov_current": 46.51,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 14,
+          "cur_tests_passed": 14,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 9,
+          "cov_it1": 46.51,
+          "cov_current": 100.0,
+          "cov_improvement": 53.49
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from unittest.mock import call\nimport pytest\nfrom source_module import EditDistance\n\ndef test_editdistance_init():\n    \"\"\"Test that the EditDistance object initializes correctly.\"\"\"\n    solver = EditDistance()\n    assert solver.word1 == \"\"\n    assert solver.word2 == \"\"\n    assert solver.dp == []\n\ndef test_min_dist_top_down_dp_base_cases():\n    \"\"\"Test the base cases for __min_dist_top_down_dp.\"\"\"\n    solver = EditDistance()\n    # m = -1 (word1 exhausted), n = 3 (word2 remaining) -> should be n + 1 = 4\n    assert solver._EditDistance__min_dist_top_down_dp(-1, 3) == 4\n    # m = 3 (word1 remaining), n = -1 (word2 exhausted) -> should be m + 1 = 4\n    assert solver._EditDistance__min_dist_top_down_dp(3, -1) == 4\n\ndef test_min_dist_top_down_dp_match_case():\n    \"\"\"Test __min_dist_top_down_dp when characters match.\"\"\"\n    solver = EditDistance()\n    # Setup for a simple match: word1=\"a\", word2=\"a\"\n    solver.word1 = \"a\"\n    solver.word2 = \"a\"\n    solver.dp = [[-1] for _ in range(1)]\n    \n    # Call for m=0, n=0 (last characters match)\n    # Since the implementation uses m and n as indices into word1 and word2 respectively, \n    # we test the logic path where word1[m] == word2[n]\n    # If we call with m=0, n=0, it should look at dp[-1][-1] which is handled by base cases if we trace carefully.\n    # However, the recursive call structure implies m and n are 0-indexed lengths or indices.\n    # Given the implementation uses len(word1) - 1 and len(word2) - 1 initially, \n    # let's test a scenario where the recursion hits a match.\n    \n    # Test case where m=0, n=0 (if we assume the initial call setup leads here)\n    # If word1[0] == word2[0], it should return the result from (m-1, n-1)\n    solver.word1 = \"a\"\n    solver.word2 = \"a\"\n    solver.dp = [[-1, -1]] # Initialize dp structure for size 1x1\n    \n    # We need to simulate the call that leads to a match.\n    # Since the public method handles setup, we test the internal logic path based on the provided structure.\n    # Let's test a known path: m=1, n=1 where word1[0] == word2[0]\n    solver.word1 = \"ab\"\n    solver.word2 = \"ac\"\n    solver.dp = [[-1, -1], [-1, -1]]\n    \n    # Manually setting up state for a match at the end:\n    # If we call __min_dist_top_down_dp(1, 1) where word1[1] == word2[1] (assuming 1-based indexing for m, n in recursion)\n    # The provided code uses m and n as indices into word1 and word2, and checks word1[m] == word2[n].\n    # If word1=\"ab\", word2=\"ac\". m=1, n=1. word1[1]='b', word2[1]='c'. They don't match.\n    \n    # Let's test a case where they DO match: word1=\"a\", word2=\"a\". Call (0, 0)\n    solver.word1 = \"a\"\n    solver.word2 = \"a\"\n    solver.dp = [[-1]]\n    result = solver._EditDistance__min_dist_top_down_dp(0, 0)\n    assert result == 0\n    assert solver.dp[0][0] == 0\n\n\ndef test_min_dist_top_down_standard_case_1():\n    \"\"\"Test min_dist_top_down with known example 1: intention vs execution.\"\"\"\n    solver = EditDistance()\n    result = solver.min_dist_top_down(\"intention\", \"execution\")\n    assert result == 5",
+          "raw_output": "```python\nimport pytest\nfrom source_module import EditDistance\n\ndef test_editdistance_init():\n    \"\"\"Test that the EditDistance object initializes correctly.\"\"\"\n    solver = EditDistance()\n    assert solver.word1 == \"\"\n    assert solver.word2 == \"\"\n    assert solver.dp == []\n\ndef test_min_dist_top_down_dp_base_cases():\n    \"\"\"Test the base cases for __min_dist_top_down_dp.\"\"\"\n    solver = EditDistance()\n    # m = -1 (word1 exhausted), n = 3 (word2 remaining) -> should be n + 1 = 4\n    assert solver._EditDistance__min_dist_top_down_dp(-1, 3) == 4\n    # m = 3 (word1 remaining), n = -1 (word2 exhausted) -> should be m + 1 = 4\n    assert solver._EditDistance__min_dist_top_down_dp(3, -1) == 4\n\ndef test_min_dist_top_down_dp_match_case():\n    \"\"\"Test __min_dist_top_down_dp when characters match.\"\"\"\n    solver = EditDistance()\n    # Setup for a simple match: word1=\"a\", word2=\"a\"\n    solver.word1 = \"a\"\n    solver.word2 = \"a\"\n    solver.dp = [[-1] for _ in range(1)]\n    \n    # Call for m=0, n=0 (last characters match)\n    # Since the implementation uses m and n as indices into word1 and word2 respectively, \n    # we test the logic path where word1[m] == word2[n]\n    # If we call with m=0, n=0, it should look at dp[-1][-1] which is handled by base cases if we trace carefully.\n    # However, the recursive call structure implies m and n are 0-indexed lengths or indices.\n    # Given the implementation uses len(word1) - 1 and len(word2) - 1 initially, \n    # let's test a scenario where the recursion hits a match.\n    \n    # Test case where m=0, n=0 (if we assume the initial call setup leads here)\n    # If word1[0] == word2[0], it should return the result from (m-1, n-1)\n    solver.word1 = \"a\"\n    solver.word2 = \"a\"\n    solver.dp = [[-1, -1]] # Initialize dp structure for size 1x1\n    \n    # We need to simulate the call that leads to a match.\n    # Since the public method handles setup, we test the internal logic path based on the provided structure.\n    # Let's test a known path: m=1, n=1 where word1[0] == word2[0]\n    solver.word1 = \"ab\"\n    solver.word2 = \"ac\"\n    solver.dp = [[-1, -1], [-1, -1]]\n    \n    # Manually setting up state for a match at the end:\n    # If we call __min_dist_top_down_dp(1, 1) where word1[1] == word2[1] (assuming 1-based indexing for m, n in recursion)\n    # The provided code uses m and n as indices into word1 and word2, and checks word1[m] == word2[n].\n    # If word1=\"ab\", word2=\"ac\". m=1, n=1. word1[1]='b', word2[1]='c'. They don't match.\n    \n    # Let's test a case where they DO match: word1=\"a\", word2=\"a\". Call (0, 0)\n    solver.word1 = \"a\"\n    solver.word2 = \"a\"\n    solver.dp = [[-1]]\n    result = solver._EditDistance__min_dist_top_down_dp(0, 0)\n    assert result == 0\n    assert solver.dp[0][0] == 0\n\n\ndef test_min_dist_top_down_standard_case_1():\n    \"\"\"Test min_dist_top_down with known example 1: intention vs execution.\"\"\"\n    solver = EditDistance()\n    result = solver.min_dist_top_down(\"intention\", \"execution\")\n    assert result == 5\n\ndef test_min_dist_top_down_standard",
+          "metrics": {
+            "tests_run": 4,
+            "tests_passed": 4,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_editdistance_init",
+              "test_min_dist_top_down_dp_base_cases",
+              "test_min_dist_top_down_dp_match_case",
+              "test_min_dist_top_down_standard_case_1"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 58.14,
+            "branch_coverage": 44.44,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpa8lba3fv\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 4 items\n\ntest_generated.py::test_editdistance_init PASSED                         [ 25%]\ntest_generated.py::test_min_dist_top_down_dp_base_cases PASSED           [ 50%]\ntest_generated.py::test_min_dist_top_down_dp_match_case PASSED           [ 75%]\ntest_generated.py::test_min_dist_top_down_standard_case_1 PASSED         [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n============================== 4 passed in 0.06s ===============================\n",
+            "assertion_errors": "",
+            "missing_lines": [
+              68,
+              69,
+              70,
+              71,
+              72,
+              74,
+              75,
+              76,
+              77,
+              78,
+              79,
+              80,
+              81,
+              83,
+              84,
+              85,
+              86,
+              87
+            ],
+            "missing_branches": [
+              "74->75",
+              "74->87",
+              "75->74",
+              "75->76",
+              "76->77",
+              "76->78",
+              "78->79",
+              "78->80",
+              "80->81",
+              "80->83"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 49.45,
+            "killed": 45,
+            "survived": 46,
+            "timeout": 0,
+            "total_mutants": 91
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from unittest.mock import call\nimport pytest\nfrom source_module import EditDistance\n\ndef test_editdistance_init():\n    \"\"\"Test that the EditDistance object initializes correctly.\"\"\"\n    solver = EditDistance()\n    assert solver.word1 == \"\"\n    assert solver.word2 == \"\"\n    assert solver.dp == []\n\ndef test_min_dist_top_down_dp_base_cases():\n    \"\"\"Test the base cases for __min_dist_top_down_dp.\"\"\"\n    solver = EditDistance()\n    # m = -1 (word1 exhausted), n = 3 (word2 remaining) -> should be n + 1 = 4\n    assert solver._EditDistance__min_dist_top_down_dp(-1, 3) == 4\n    # m = 3 (word1 remaining), n = -1 (word2 exhausted) -> should be m + 1 = 4\n    assert solver._EditDistance__min_dist_top_down_dp(3, -1) == 4\n\ndef test_min_dist_top_down_dp_match_case():\n    \"\"\"Test __min_dist_top_down_dp when characters match.\"\"\"\n    solver = EditDistance()\n    # Setup for a simple match: word1=\"a\", word2=\"a\"\n    solver.word1 = \"a\"\n    solver.word2 = \"a\"\n    solver.dp = [[-1] for _ in range(1)]\n    \n    # Call for m=0, n=0 (last characters match)\n    # Since the implementation uses m and n as indices into word1 and word2 respectively, \n    # we test the logic path where word1[m] == word2[n]\n    # If we call with m=0, n=0, it should look at dp[-1][-1] which is handled by base cases if we trace carefully.\n    # However, the recursive call structure implies m and n are 0-indexed lengths or indices.\n    # Given the implementation uses len(word1) - 1 and len(word2) - 1 initially, \n    # let's test a scenario where the recursion hits a match.\n    \n    # Test case where m=0, n=0 (if we assume the initial call setup leads here)\n    # If word1[0] == word2[0], it should return the result from (m-1, n-1)\n    solver.word1 = \"a\"\n    solver.word2 = \"a\"\n    solver.dp = [[-1, -1]] # Initialize dp structure for size 1x1\n    \n    # We need to simulate the call that leads to a match.\n    # Since the public method handles setup, we test the internal logic path based on the provided structure.\n    # Let's test a known path: m=1, n=1 where word1[0] == word2[0]\n    solver.word1 = \"ab\"\n    solver.word2 = \"ac\"\n    solver.dp = [[-1, -1], [-1, -1]]\n    \n    # Manually setting up state for a match at the end:\n    # If we call __min_dist_top_down_dp(1, 1) where word1[1] == word2[1] (assuming 1-based indexing for m, n in recursion)\n    # The provided code uses m and n as indices into word1 and word2, and checks word1[m] == word2[n].\n    # If word1=\"ab\", word2=\"ac\". m=1, n=1. word1[1]='b', word2[1]='c'. They don't match.\n    \n    # Let's test a case where they DO match: word1=\"a\", word2=\"a\". Call (0, 0)\n    solver.word1 = \"a\"\n    solver.word2 = \"a\"\n    solver.dp = [[-1]]\n    result = solver._EditDistance__min_dist_top_down_dp(0, 0)\n    assert result == 0\n    assert solver.dp[0][0] == 0\n\n\ndef test_min_dist_top_down_standard_case_1():\n    \"\"\"Test min_dist_top_down with known example 1: intention vs execution.\"\"\"\n    solver = EditDistance()\n    result = solver.min_dist_top_down(\"intention\", \"execution\")\n    assert result == 5\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import EditDistance\n\ndef test_min_dist_top_down_base_cases_empty():\n    \"\"\"\n    Test the base case where both strings are empty, expecting 0 distance.\n    This covers the initial state where word1=\"\" and word2=\"\".\n    \"\"\"\n    solver = EditDistance()\n    result = solver.min_dist_top_down(\"\", \"\")\n    assert result == 0\n\ndef test_min_dist_top_down_word1_empty():\n    \"\"\"\n    Test the case where the first string (word1) is empty, expecting len(word2) insertions.\n    This covers the doctest: EditDistance().min_dist_top_down(\"intention\", \"\") -> 9\n    \"\"\"\n    solver = EditDistance()\n    word2 = \"execution\"  # Length 9\n    result = solver.min_dist_top_down(\"\", word2)\n    assert result == 9\n\ndef test_min_dist_top_down_word2_empty():\n    \"\"\"\n    Test the case where the second string (word2) is empty, expecting len(word1) deletions.\n    This covers the doctest: EditDistance().min_dist_top_down(\"intention\", \"\") -> 9\n    \"\"\"\n    solver = EditDistance()\n    word1 = \"intention\"  # Length 9\n    result = solver.min_dist_top_down(word1, \"\")\n    assert result == 9\n\ndef test_min_dist_top_down_standard_case():\n    \"\"\"\n    Test the standard case provided in the doctest: \"intention\" vs \"execution\" should yield 5.\n    This ensures the recursive logic handles mismatches and matches correctly.\n    \"\"\"\n    solver = EditDistance()\n    word1 = \"intention\"\n    word2 = \"execution\"\n    result = solver.min_dist_top_down(word1, word2)\n    assert result == 5\n\ndef test_min_dist_top_down_mismatch_and_operations():\n    \"\"\"\n    Test a simple case to ensure the recursive step (1 + min(insert, delete, replace)) is correctly calculated.\n    Test: \"a\" vs \"b\" (Expected: 1 replacement)\n    \"\"\"\n    solver = EditDistance()\n    word1 = \"a\"\n    word2 = \"b\"\n    result = solver.min_dist_top_down(word1, word2)\n    assert result == 1\n\ndef test_min_dist_top_down_single_char_difference():\n    \"\"\"\n    Test a case where only one operation (insertion/deletion) is optimal.\n    Test: \"a\" vs \"ab\" (Expected: 1 insertion)\n    \"\"\"\n    solver = EditDistance()\n    word1 = \"a\"\n    word2 = \"ab\"\n    result = solver.min_dist_top_down(word1, word2)\n    assert result == 1\n\ndef test_min_dist_bottom_up_base_cases_empty():\n    \"\"\"\n    Test the base case where both strings are empty, expecting 0 distance.\n    This covers the initial state where m=0, n=0 in the bottom-up DP table.\n    \"\"\"\n    solver = EditDistance()\n    result = solver.min_dist_bottom_up(\"\", \"\")\n    assert result == 0\n\ndef test_min_dist_bottom_up_word1_empty():\n    \"\"\"\n    Test the case where the first string (word1) is empty, expecting len(word2) insertions.\n    This covers the doctest: EditDistance().min_dist_bottom_up(\"intention\", \"\") -> 9\n    \"\"\"\n    solver = EditDistance()\n    word2 = \"execution\"  # Length 9\n    result = solver.min_dist_bottom_up(\"\", word2)\n    assert result == 9\n\ndef test_min_dist_bottom_up_word2_empty():\n    \"\"\"\n    Test the case where the second string (word2) is empty, expecting len(word1) deletions.\n    This covers the doctest: EditDistance().min_dist_bottom_up(\"intention\", \"\") -> 9\n    \"\"\"\n    solver = EditDistance()\n    word1 = \"intention\"  # Length 9\n    result = solver.min_dist_bottom_up(word1, \"\")\n    assert result == 9",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import EditDistance\n\ndef test_min_dist_top_down_base_cases_empty():\n    \"\"\"\n    Test the base case where both strings are empty, expecting 0 distance.\n    This covers the initial state where word1=\"\" and word2=\"\".\n    \"\"\"\n    solver = EditDistance()\n    result = solver.min_dist_top_down(\"\", \"\")\n    assert result == 0\n\ndef test_min_dist_top_down_word1_empty():\n    \"\"\"\n    Test the case where the first string (word1) is empty, expecting len(word2) insertions.\n    This covers the doctest: EditDistance().min_dist_top_down(\"intention\", \"\") -> 9\n    \"\"\"\n    solver = EditDistance()\n    word2 = \"execution\"  # Length 9\n    result = solver.min_dist_top_down(\"\", word2)\n    assert result == 9\n\ndef test_min_dist_top_down_word2_empty():\n    \"\"\"\n    Test the case where the second string (word2) is empty, expecting len(word1) deletions.\n    This covers the doctest: EditDistance().min_dist_top_down(\"intention\", \"\") -> 9\n    \"\"\"\n    solver = EditDistance()\n    word1 = \"intention\"  # Length 9\n    result = solver.min_dist_top_down(word1, \"\")\n    assert result == 9\n\ndef test_min_dist_top_down_standard_case():\n    \"\"\"\n    Test the standard case provided in the doctest: \"intention\" vs \"execution\" should yield 5.\n    This ensures the recursive logic handles mismatches and matches correctly.\n    \"\"\"\n    solver = EditDistance()\n    word1 = \"intention\"\n    word2 = \"execution\"\n    result = solver.min_dist_top_down(word1, word2)\n    assert result == 5\n\ndef test_min_dist_top_down_mismatch_and_operations():\n    \"\"\"\n    Test a simple case to ensure the recursive step (1 + min(insert, delete, replace)) is correctly calculated.\n    Test: \"a\" vs \"b\" (Expected: 1 replacement)\n    \"\"\"\n    solver = EditDistance()\n    word1 = \"a\"\n    word2 = \"b\"\n    result = solver.min_dist_top_down(word1, word2)\n    assert result == 1\n\ndef test_min_dist_top_down_single_char_difference():\n    \"\"\"\n    Test a case where only one operation (insertion/deletion) is optimal.\n    Test: \"a\" vs \"ab\" (Expected: 1 insertion)\n    \"\"\"\n    solver = EditDistance()\n    word1 = \"a\"\n    word2 = \"ab\"\n    result = solver.min_dist_top_down(word1, word2)\n    assert result == 1\n\ndef test_min_dist_bottom_up_base_cases_empty():\n    \"\"\"\n    Test the base case where both strings are empty, expecting 0 distance.\n    This covers the initial state where m=0, n=0 in the bottom-up DP table.\n    \"\"\"\n    solver = EditDistance()\n    result = solver.min_dist_bottom_up(\"\", \"\")\n    assert result == 0\n\ndef test_min_dist_bottom_up_word1_empty():\n    \"\"\"\n    Test the case where the first string (word1) is empty, expecting len(word2) insertions.\n    This covers the doctest: EditDistance().min_dist_bottom_up(\"intention\", \"\") -> 9\n    \"\"\"\n    solver = EditDistance()\n    word2 = \"execution\"  # Length 9\n    result = solver.min_dist_bottom_up(\"\", word2)\n    assert result == 9\n\ndef test_min_dist_bottom_up_word2_empty():\n    \"\"\"\n    Test the case where the second string (word2) is empty, expecting len(word1) deletions.\n    This covers the doctest: EditDistance().min_dist_bottom_up(\"intention\", \"\") -> 9\n    \"\"\"\n    solver = EditDistance()\n    word1 = \"intention\"  # Length 9\n    result = solver.min_dist_bottom_up(word1, \"\")\n    assert result == 9\n\ndef test_min_dist_bottom_up_standard_case():\n    \"\"\"\n    ",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 13,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_editdistance_init",
+              "test_min_dist_top_down_dp_base_cases",
+              "test_min_dist_top_down_dp_match_case",
+              "test_min_dist_top_down_standard_case_1",
+              "test_min_dist_top_down_base_cases_empty",
+              "test_min_dist_top_down_word1_empty",
+              "test_min_dist_top_down_word2_empty",
+              "test_min_dist_top_down_standard_case",
+              "test_min_dist_top_down_mismatch_and_operations",
+              "test_min_dist_top_down_single_char_difference",
+              "test_min_dist_bottom_up_base_cases_empty",
+              "test_min_dist_bottom_up_word1_empty",
+              "test_min_dist_bottom_up_word2_empty"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 86.05,
+            "branch_coverage": 83.33,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpi2uq_rev\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_editdistance_init PASSED                         [  7%]\ntest_generated.py::test_min_dist_top_down_dp_base_cases PASSED           [ 15%]\ntest_generated.py::test_min_dist_top_down_dp_match_case PASSED           [ 23%]\ntest_generated.py::test_min_dist_top_down_standard_case_1 PASSED         [ 30%]\ntest_generated.py::test_min_dist_top_down_base_cases_empty PASSED        [ 38%]\ntest_generated.py::test_min_dist_top_down_word1_empty PASSED             [ 46%]\ntest_generated.py::test_min_dist_top_down_word2_empty PASSED             [ 53%]\ntest_generated.py::test_min_dist_top_down_standa",
+            "assertion_errors": "",
+            "missing_lines": [
+              80,
+              81,
+              83,
+              84,
+              85,
+              86
+            ],
+            "missing_branches": [
+              "78->80",
+              "80->81",
+              "80->83"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 65.93,
+            "killed": 60,
+            "survived": 31,
+            "timeout": 0,
+            "total_mutants": 91
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 4,
+          "it1_tests_passed": 4,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 4,
+          "cur_tests_passed": 4,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 58.14,
+          "cov_current": 58.14,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 4,
+          "it1_tests_passed": 4,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 13,
+          "cur_tests_passed": 13,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 9,
+          "cov_it1": 58.14,
+          "cov_current": 86.05,
+          "cov_improvement": 27.91
+        }
+      ]
+    }
+  }
+}

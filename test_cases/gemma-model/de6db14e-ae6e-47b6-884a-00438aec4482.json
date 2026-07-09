@@ -1,0 +1,210 @@
+{
+  "code_id": "de6db14e-ae6e-47b6-884a-00438aec4482",
+  "source_code": "\"\"\"\nProject Euler Problem 75: https://projecteuler.net/problem=75\n\nIt turns out that 12 cm is the smallest length of wire that can be bent to form an\ninteger sided right angle triangle in exactly one way, but there are many more examples.\n\n12 cm: (3,4,5)\n24 cm: (6,8,10)\n30 cm: (5,12,13)\n36 cm: (9,12,15)\n40 cm: (8,15,17)\n48 cm: (12,16,20)\n\nIn contrast, some lengths of wire, like 20 cm, cannot be bent to form an integer sided\nright angle triangle, and other lengths allow more than one solution to be found; for\nexample, using 120 cm it is possible to form exactly three different integer sided\nright angle triangles.\n\n120 cm: (30,40,50), (20,48,52), (24,45,51)\n\nGiven that L is the length of the wire, for how many values of L \u2264 1,500,000 can\nexactly one integer sided right angle triangle be formed?\n\nSolution: we generate all pythagorean triples using Euclid's formula and\nkeep track of the frequencies of the perimeters.\n\nReference: https://en.wikipedia.org/wiki/Pythagorean_triple#Generating_a_triple\n\"\"\"\n\nfrom collections import defaultdict\nfrom math import gcd\n\n\ndef solution(limit: int = 1500000) -> int:\n    \"\"\"\n    Return the number of values of L <= limit such that a wire of length L can be\n    formmed into an integer sided right angle triangle in exactly one way.\n    >>> solution(50)\n    6\n    >>> solution(1000)\n    112\n    >>> solution(50000)\n    5502\n    \"\"\"\n    frequencies: defaultdict = defaultdict(int)\n    euclid_m = 2\n    while 2 * euclid_m * (euclid_m + 1) <= limit:\n        for euclid_n in range((euclid_m % 2) + 1, euclid_m, 2):\n            if gcd(euclid_m, euclid_n) > 1:\n                continue\n            primitive_perimeter = 2 * euclid_m * (euclid_m + euclid_n)\n            for perimeter in range(primitive_perimeter, limit + 1, primitive_perimeter):\n                frequencies[perimeter] += 1\n        euclid_m += 1\n    return sum(1 for frequency in frequencies.values() if frequency == 1)",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom collections import defaultdict\nfrom math import gcd\nfrom source_module import solution\n\ndef test_solution_small_limit_50():\n    \"\"\"Test the solution for a small limit (50) based on doctest.\"\"\"\n    assert solution(50) == 6\n\ndef test_solution_medium_limit_1000():\n    \"\"\"Test the solution for a medium limit (1000) based on doctest.\"\"\"\n    assert solution(1000) == 112\n\ndef test_solution_large_limit_50000():\n    \"\"\"Test the solution for a larger limit (50000) based on doctest.\"\"\"\n    assert solution(50000) == 5502\n\ndef test_solution_boundary_limit_1():\n    \"\"\"Test the solution for the smallest possible limit (1).\"\"\"\n    # For L=1, no triangles can be formed, so the count should be 0.\n    assert solution(1) == 0\n\ndef test_solution_limit_just_below_first_perimeter():\n    \"\"\"\n    Test a limit that is smaller than the smallest possible primitive perimeter.\n    The smallest primitive perimeter comes from m=2, n=1 (if we allowed n=1, but the loop starts at (2%2)+1 = 1, but gcd(2,1)=1, perimeter = 2*2*(2+1) = 12).\n    The smallest perimeter generated is 12.\n    \"\"\"\n    assert solution(11) == 0\n\ndef test_solution_limit_at_first_perimeter():\n    \"\"\"Test a limit exactly equal to the smallest primitive perimeter (12).\"\"\"\n    # L=12 forms exactly one triangle (3, 4, 5).\n    assert solution(12) == 1\n\ndef test_solution_limit_just_above_first_perimeter():\n    \"\"\"Test a limit just above the smallest primitive perimeter (13).\"\"\"\n    # L=13 forms no triangles.\n    assert solution(13) == 1\n\ndef test_solution_limit_testing_multiple_occurrences():\n    \"\"\"\n    Test a limit where multiple primitive triples might contribute, ensuring the frequency counting works.\n    We expect the result to be based on the known behavior for smaller limits.\n    \"\"\"\n    # Based on solution(50) == 6, we test a value near 50.\n    assert solution(50) == 6\n\ndef test_solution_limit_testing_larger_boundary():\n    \"\"\"Test a limit that is significantly larger than the known test cases.\"\"\"\n    # Since the function is deterministic, we rely on the implementation logic for larger numbers.\n    # We test a value between 1000 and 50000.\n    assert solution(2000) > 112\n    assert solution(2000) < 5502",
+          "raw_output": "```python\nimport pytest\nfrom collections import defaultdict\nfrom math import gcd\nfrom source_module import solution\n\ndef test_solution_small_limit_50():\n    \"\"\"Test the solution for a small limit (50) based on doctest.\"\"\"\n    assert solution(50) == 6\n\ndef test_solution_medium_limit_1000():\n    \"\"\"Test the solution for a medium limit (1000) based on doctest.\"\"\"\n    assert solution(1000) == 112\n\ndef test_solution_large_limit_50000():\n    \"\"\"Test the solution for a larger limit (50000) based on doctest.\"\"\"\n    assert solution(50000) == 5502\n\ndef test_solution_boundary_limit_1():\n    \"\"\"Test the solution for the smallest possible limit (1).\"\"\"\n    # For L=1, no triangles can be formed, so the count should be 0.\n    assert solution(1) == 0\n\ndef test_solution_limit_just_below_first_perimeter():\n    \"\"\"\n    Test a limit that is smaller than the smallest possible primitive perimeter.\n    The smallest primitive perimeter comes from m=2, n=1 (if we allowed n=1, but the loop starts at (2%2)+1 = 1, but gcd(2,1)=1, perimeter = 2*2*(2+1) = 12).\n    The smallest perimeter generated is 12.\n    \"\"\"\n    assert solution(11) == 0\n\ndef test_solution_limit_at_first_perimeter():\n    \"\"\"Test a limit exactly equal to the smallest primitive perimeter (12).\"\"\"\n    # L=12 forms exactly one triangle (3, 4, 5).\n    assert solution(12) == 1\n\ndef test_solution_limit_just_above_first_perimeter():\n    \"\"\"Test a limit just above the smallest primitive perimeter (13).\"\"\"\n    # L=13 forms no triangles.\n    assert solution(13) == 1\n\ndef test_solution_limit_testing_multiple_occurrences():\n    \"\"\"\n    Test a limit where multiple primitive triples might contribute, ensuring the frequency counting works.\n    We expect the result to be based on the known behavior for smaller limits.\n    \"\"\"\n    # Based on solution(50) == 6, we test a value near 50.\n    assert solution(50) == 6\n\ndef test_solution_limit_testing_larger_boundary():\n    \"\"\"Test a limit that is significantly larger than the known test cases.\"\"\"\n    # Since the function is deterministic, we rely on the implementation logic for larger numbers.\n    # We test a value between 1000 and 50000.\n    assert solution(2000) > 112\n    assert solution(2000) < 5502\n```",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 9,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_solution_small_limit_50",
+              "test_solution_medium_limit_1000",
+              "test_solution_large_limit_50000",
+              "test_solution_boundary_limit_1",
+              "test_solution_limit_just_below_first_perimeter",
+              "test_solution_limit_at_first_perimeter",
+              "test_solution_limit_just_above_first_perimeter",
+              "test_solution_limit_testing_multiple_occurrences",
+              "test_solution_limit_testing_larger_boundary"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpppxzksg0\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_solution_small_limit_50 PASSED                   [ 11%]\ntest_generated.py::test_solution_medium_limit_1000 PASSED                [ 22%]\ntest_generated.py::test_solution_large_limit_50000 PASSED                [ 33%]\ntest_generated.py::test_solution_boundary_limit_1 PASSED                 [ 44%]\ntest_generated.py::test_solution_limit_just_below_first_perimeter PASSED [ 55%]\ntest_generated.py::test_solution_limit_at_first_perimeter PASSED         [ 66%]\ntest_generated.py::test_solution_limit_just_above_first_perimeter PASSED [ 77%]\ntest_generated.py::test_solution_limit_testing_mu",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 79.41,
+            "killed": 27,
+            "survived": 4,
+            "timeout": 3,
+            "total_mutants": 34
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_early_stop_pad",
+          "generated_tests": "import pytest\nfrom collections import defaultdict\nfrom math import gcd\nfrom source_module import solution\n\ndef test_solution_small_limit_50():\n    \"\"\"Test the solution for a small limit (50) based on doctest.\"\"\"\n    assert solution(50) == 6\n\ndef test_solution_medium_limit_1000():\n    \"\"\"Test the solution for a medium limit (1000) based on doctest.\"\"\"\n    assert solution(1000) == 112\n\ndef test_solution_large_limit_50000():\n    \"\"\"Test the solution for a larger limit (50000) based on doctest.\"\"\"\n    assert solution(50000) == 5502\n\ndef test_solution_boundary_limit_1():\n    \"\"\"Test the solution for the smallest possible limit (1).\"\"\"\n    # For L=1, no triangles can be formed, so the count should be 0.\n    assert solution(1) == 0\n\ndef test_solution_limit_just_below_first_perimeter():\n    \"\"\"\n    Test a limit that is smaller than the smallest possible primitive perimeter.\n    The smallest primitive perimeter comes from m=2, n=1 (if we allowed n=1, but the loop starts at (2%2)+1 = 1, but gcd(2,1)=1, perimeter = 2*2*(2+1) = 12).\n    The smallest perimeter generated is 12.\n    \"\"\"\n    assert solution(11) == 0\n\ndef test_solution_limit_at_first_perimeter():\n    \"\"\"Test a limit exactly equal to the smallest primitive perimeter (12).\"\"\"\n    # L=12 forms exactly one triangle (3, 4, 5).\n    assert solution(12) == 1\n\ndef test_solution_limit_just_above_first_perimeter():\n    \"\"\"Test a limit just above the smallest primitive perimeter (13).\"\"\"\n    # L=13 forms no triangles.\n    assert solution(13) == 1\n\ndef test_solution_limit_testing_multiple_occurrences():\n    \"\"\"\n    Test a limit where multiple primitive triples might contribute, ensuring the frequency counting works.\n    We expect the result to be based on the known behavior for smaller limits.\n    \"\"\"\n    # Based on solution(50) == 6, we test a value near 50.\n    assert solution(50) == 6\n\ndef test_solution_limit_testing_larger_boundary():\n    \"\"\"Test a limit that is significantly larger than the known test cases.\"\"\"\n    # Since the function is deterministic, we rely on the implementation logic for larger numbers.\n    # We test a value between 1000 and 50000.\n    assert solution(2000) > 112\n    assert solution(2000) < 5502",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 9,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_solution_small_limit_50",
+              "test_solution_medium_limit_1000",
+              "test_solution_large_limit_50000",
+              "test_solution_boundary_limit_1",
+              "test_solution_limit_just_below_first_perimeter",
+              "test_solution_limit_at_first_perimeter",
+              "test_solution_limit_just_above_first_perimeter",
+              "test_solution_limit_testing_multiple_occurrences",
+              "test_solution_limit_testing_larger_boundary"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpppxzksg0\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_solution_small_limit_50 PASSED                   [ 11%]\ntest_generated.py::test_solution_medium_limit_1000 PASSED                [ 22%]\ntest_generated.py::test_solution_large_limit_50000 PASSED                [ 33%]\ntest_generated.py::test_solution_boundary_limit_1 PASSED                 [ 44%]\ntest_generated.py::test_solution_limit_just_below_first_perimeter PASSED [ 55%]\ntest_generated.py::test_solution_limit_at_first_perimeter PASSED         [ 66%]\ntest_generated.py::test_solution_limit_just_above_first_perimeter PASSED [ 77%]\ntest_generated.py::test_solution_limit_testing_mu",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 79.41,
+            "killed": 27,
+            "survived": 4,
+            "timeout": 3,
+            "total_mutants": 34
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 9,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 9,
+          "cur_tests_passed": 9,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from math import gcd\nfrom collections import defaultdict\nimport pytest\nfrom source_module import solution\n\ndef test_solution_doc_test_small_limit():\n    \"\"\"Test solution with a small limit based on doctest.\"\"\"\n    assert solution(50) == 6\n\ndef test_solution_doc_test_medium_limit():\n    \"\"\"Test solution with a medium limit based on doctest.\"\"\"\n    assert solution(1000) == 112\n\ndef test_solution_doc_test_large_limit():\n    \"\"\"Test solution with a larger limit based on doctest.\"\"\"\n    assert solution(50000) == 5502\n\ndef test_solution_limit_boundary_condition_zero():\n    \"\"\"Test solution with limit of 0, expecting 0.\"\"\"\n    assert solution(0) == 0\n\ndef test_solution_limit_boundary_condition_one():\n    \"\"\"Test solution with limit of 1, expecting 0 (no triangles possible).\"\"\"\n    assert solution(1) == 0\n\ndef test_solution_limit_just_below_first_primitive():\n    \"\"\"\n    Test a limit just below the smallest possible primitive perimeter.\n    The smallest primitive perimeter comes from m=2, n=1 (but gcd(2,1)=1, but n must be odd, so n=1 is skipped).\n    The smallest valid pair is m=2, n=3 (gcd(2,3)=1). Perimeter = 2*2*(2+3) = 20.\n    If limit < 20, the result should be 0.\n    \"\"\"\n    assert solution(19) == 0\n\ndef test_solution_limit_just_above_first_primitive():\n    \"\"\"\n    Test a limit just above the smallest possible primitive perimeter (20).\n    The perimeter 20 corresponds to the (3, 4, 5) triangle scaled by 4 (or primitive (3,4,5) scaled by 4).\n    The perimeter 20 is generated when euclid_m=2, euclid_n=3.\n    \"\"\"\n    # Based on the logic, L=20 should have frequency 1 initially.\n    # The loop starts checking perimeters from primitive_perimeter.\n    assert solution(20) == 1\n\ndef test_solution_limit_testing_multiple_occurrences():\n    \"\"\"\n    Test a limit where multiple perimeters might occur, ensuring only those with frequency 1 are counted.\n    We rely on the known value for 50 to confirm the logic handles frequency counting correctly.\n    \"\"\"\n    assert solution(50) == 6",
+          "raw_output": "```python\nimport pytest\nfrom source_module import solution\n\ndef test_solution_doc_test_small_limit():\n    \"\"\"Test solution with a small limit based on doctest.\"\"\"\n    assert solution(50) == 6\n\ndef test_solution_doc_test_medium_limit():\n    \"\"\"Test solution with a medium limit based on doctest.\"\"\"\n    assert solution(1000) == 112\n\ndef test_solution_doc_test_large_limit():\n    \"\"\"Test solution with a larger limit based on doctest.\"\"\"\n    assert solution(50000) == 5502\n\ndef test_solution_limit_boundary_condition_zero():\n    \"\"\"Test solution with limit of 0, expecting 0.\"\"\"\n    assert solution(0) == 0\n\ndef test_solution_limit_boundary_condition_one():\n    \"\"\"Test solution with limit of 1, expecting 0 (no triangles possible).\"\"\"\n    assert solution(1) == 0\n\ndef test_solution_limit_just_below_first_primitive():\n    \"\"\"\n    Test a limit just below the smallest possible primitive perimeter.\n    The smallest primitive perimeter comes from m=2, n=1 (but gcd(2,1)=1, but n must be odd, so n=1 is skipped).\n    The smallest valid pair is m=2, n=3 (gcd(2,3)=1). Perimeter = 2*2*(2+3) = 20.\n    If limit < 20, the result should be 0.\n    \"\"\"\n    assert solution(19) == 0\n\ndef test_solution_limit_just_above_first_primitive():\n    \"\"\"\n    Test a limit just above the smallest possible primitive perimeter (20).\n    The perimeter 20 corresponds to the (3, 4, 5) triangle scaled by 4 (or primitive (3,4,5) scaled by 4).\n    The perimeter 20 is generated when euclid_m=2, euclid_n=3.\n    \"\"\"\n    # Based on the logic, L=20 should have frequency 1 initially.\n    # The loop starts checking perimeters from primitive_perimeter.\n    assert solution(20) == 1\n\ndef test_solution_limit_testing_multiple_occurrences():\n    \"\"\"\n    Test a limit where multiple perimeters might occur, ensuring only those with frequency 1 are counted.\n    We rely on the known value for 50 to confirm the logic handles frequency counting correctly.\n    \"\"\"\n    assert solution(50) == 6\n```",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 7,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_solution_doc_test_small_limit",
+              "test_solution_doc_test_medium_limit",
+              "test_solution_doc_test_large_limit",
+              "test_solution_limit_boundary_condition_zero",
+              "test_solution_limit_boundary_condition_one",
+              "test_solution_limit_just_above_first_primitive",
+              "test_solution_limit_testing_multiple_occurrences"
+            ],
+            "failed_test_names": [
+              "test_solution_limit_just_below_first_primitive"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpam5qy6nj\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_solution_doc_test_small_limit PASSED             [ 12%]\ntest_generated.py::test_solution_doc_test_medium_limit PASSED            [ 25%]\ntest_generated.py::test_solution_doc_test_large_limit PASSED             [ 37%]\ntest_generated.py::test_solution_limit_boundary_condition_zero PASSED    [ 50%]\ntest_generated.py::test_solution_limit_boundary_condition_one PASSED     [ 62%]\ntest_generated.py::test_solution_limit_just_below_first_primitive FAILED [ 75%]\ntest_generated.py::test_solution_limit_just_above_first_primitive PASSED [ 87%]\ntest_generated.py::test_solution_limit_testing_mu",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 73.53,
+            "killed": 25,
+            "survived": 6,
+            "timeout": 3,
+            "total_mutants": 34
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from math import gcd\nfrom collections import defaultdict\nimport pytest\nfrom source_module import solution\n\ndef test_solution_doc_test_small_limit():\n    \"\"\"Test solution with a small limit based on doctest.\"\"\"\n    assert solution(50) == 6\n\ndef test_solution_doc_test_medium_limit():\n    \"\"\"Test solution with a medium limit based on doctest.\"\"\"\n    assert solution(1000) == 112\n\ndef test_solution_doc_test_large_limit():\n    \"\"\"Test solution with a larger limit based on doctest.\"\"\"\n    assert solution(50000) == 5502\n\ndef test_solution_limit_boundary_condition_zero():\n    \"\"\"Test solution with limit of 0, expecting 0.\"\"\"\n    assert solution(0) == 0\n\ndef test_solution_limit_boundary_condition_one():\n    \"\"\"Test solution with limit of 1, expecting 0 (no triangles possible).\"\"\"\n    assert solution(1) == 0\n\ndef test_solution_limit_just_below_first_primitive():\n    \"\"\"\n    Test a limit just below the smallest possible primitive perimeter.\n    The smallest primitive perimeter comes from m=2, n=1 (but gcd(2,1)=1, but n must be odd, so n=1 is skipped).\n    The smallest valid pair is m=2, n=3 (gcd(2,3)=1). Perimeter = 2*2*(2+3) = 20.\n    If limit < 20, the result should be 0.\n    \"\"\"\n    assert solution(19) == 0\n\ndef test_solution_limit_just_above_first_primitive():\n    \"\"\"\n    Test a limit just above the smallest possible primitive perimeter (20).\n    The perimeter 20 corresponds to the (3, 4, 5) triangle scaled by 4 (or primitive (3,4,5) scaled by 4).\n    The perimeter 20 is generated when euclid_m=2, euclid_n=3.\n    \"\"\"\n    # Based on the logic, L=20 should have frequency 1 initially.\n    # The loop starts checking perimeters from primitive_perimeter.\n    assert solution(20) == 1\n\ndef test_solution_limit_testing_multiple_occurrences():\n    \"\"\"\n    Test a limit where multiple perimeters might occur, ensuring only those with frequency 1 are counted.\n    We rely on the known value for 50 to confirm the logic handles frequency counting correctly.\n    \"\"\"\n    assert solution(50) == 6\n\n# --- New tests from Iteration 2 ---\nfrom math import gcd\nfrom collections import defaultdict\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import solution\n\ndef test_solution_doc_test_small_limit():\n    \"\"\"Test solution with a small limit, verifying against doctest.\"\"\"\n    # FIX: This test verifies the documented behavior for a small input.\n    assert solution(50) == 6\n\ndef test_solution_doc_test_medium_limit():\n    \"\"\"Test solution with a medium limit, verifying against doctest.\"\"\"\n    # FIX: This test verifies the documented behavior for a medium input.\n    assert solution(1000) == 112\n\ndef test_solution_doc_test_large_limit():\n    \"\"\"Test solution with a large limit, verifying against doctest.\"\"\"\n    # FIX: This test verifies the documented behavior for a large input.\n    assert solution(50000) == 5502\n\ndef test_solution_limit_boundary_condition_zero():\n    \"\"\"Test the boundary condition where the limit is 0.\"\"\"\n    # FIX: Test the absolute minimum limit (0). The loop condition 2 * euclid_m * (euclid_m + 1) <= 0 will fail immediately.\n    assert solution(0) == 0\n\ndef test_solution_limit_boundary_condition_one():\n    \"\"\"Test the boundary condition where the limit is 1.\"\"\"\n    # FIX: Test the limit 1. No primitive perimeter (smallest is 2*2*(2+1)=12) will be generated.\n    assert solution(1) == 0\n\ndef test_solution_limit_just_below_first_primitive():\n    \"\"\"Test a limit just below the smallest possible perimeter (12).\"\"\"\n    # FIX: This test targets the failure point mentioned in the previous run.\n    # Since the smallest perimeter is 12, any limit < 12 should yield 0.\n    assert solution(11) == 0\n\ndef test_solution_limit_just_above_first_primitive():\n    \"\"\"Test a limit just above the smallest possible perimeter (12).\"\"\"\n    # FIX: Test the smallest valid case where one triangle (perimeter 12) should be counted.\n    # Perimeter 12 comes from (m=2, n=1). 2*2*(2+1) = 12.\n    # Since 12 is the first perimeter, and it's generated once, the count should be 1.\n    assert solution(12) == 1\n\ndef test_solution_limit_exact_primitive_perimeter():\n    \"\"\"Test a limit exactly equal to a primitive perimeter (12).\"\"\"\n    # FIX: Ensure that if L equals a primitive perimeter, it is counted exactly once.\n    assert solution(12) == 1\n\ndef test_solution_limit_multiple_primitive_perimeters():\n    \"\"\"Test a limit that encompasses multiple primitive perimeters.\"\"\"\n    # FIX: Test a limit large enough to capture several perimeters, ensuring correct counting of frequency=1.\n    # We need to find the next few perimeters.\n    # m=2, n=1 -> P=12\n    # m=2, n=3 -> gcd(2,3)=1. P=2*2*(2+3) = 20.\n    # m=3, n=2 -> gcd(3,2)=1. P=2*3*(3+2) = 30.\n    # m=4, n=1 -> gcd(4,1)=1. P=2*4*(4+1) = 40.\n    # m=4, n=3 -> gcd(4,3)=1. P=2*4*(4+3) = 56.\n    # m=5, n=2 -> gcd(5,2)=1. P=2*5*(5+2) = 70.\n    # m=5, n=4 -> gcd(5,4)=1. P=2*5*(5+4) = 90.\n    # m=6, n=1 -> gcd(6,1)=1. P=2*6*(6+1) = 84. (Wait, m=6, n=1 is skipped because n starts at (6%2)+1 = 1, but the loop is range((6%2)+1, 6, 2) -> range(1, 6, 2) -> n=1, 3, 5. gcd(6,1)=1, gcd(6,3)=3 (skip), gcd(6,5",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import solution\n\ndef test_solution_doc_test_small_limit():\n    \"\"\"Test solution with a small limit, verifying against doctest.\"\"\"\n    # FIX: This test verifies the documented behavior for a small input.\n    assert solution(50) == 6\n\ndef test_solution_doc_test_medium_limit():\n    \"\"\"Test solution with a medium limit, verifying against doctest.\"\"\"\n    # FIX: This test verifies the documented behavior for a medium input.\n    assert solution(1000) == 112\n\ndef test_solution_doc_test_large_limit():\n    \"\"\"Test solution with a large limit, verifying against doctest.\"\"\"\n    # FIX: This test verifies the documented behavior for a large input.\n    assert solution(50000) == 5502\n\ndef test_solution_limit_boundary_condition_zero():\n    \"\"\"Test the boundary condition where the limit is 0.\"\"\"\n    # FIX: Test the absolute minimum limit (0). The loop condition 2 * euclid_m * (euclid_m + 1) <= 0 will fail immediately.\n    assert solution(0) == 0\n\ndef test_solution_limit_boundary_condition_one():\n    \"\"\"Test the boundary condition where the limit is 1.\"\"\"\n    # FIX: Test the limit 1. No primitive perimeter (smallest is 2*2*(2+1)=12) will be generated.\n    assert solution(1) == 0\n\ndef test_solution_limit_just_below_first_primitive():\n    \"\"\"Test a limit just below the smallest possible perimeter (12).\"\"\"\n    # FIX: This test targets the failure point mentioned in the previous run.\n    # Since the smallest perimeter is 12, any limit < 12 should yield 0.\n    assert solution(11) == 0\n\ndef test_solution_limit_just_above_first_primitive():\n    \"\"\"Test a limit just above the smallest possible perimeter (12).\"\"\"\n    # FIX: Test the smallest valid case where one triangle (perimeter 12) should be counted.\n    # Perimeter 12 comes from (m=2, n=1). 2*2*(2+1) = 12.\n    # Since 12 is the first perimeter, and it's generated once, the count should be 1.\n    assert solution(12) == 1\n\ndef test_solution_limit_exact_primitive_perimeter():\n    \"\"\"Test a limit exactly equal to a primitive perimeter (12).\"\"\"\n    # FIX: Ensure that if L equals a primitive perimeter, it is counted exactly once.\n    assert solution(12) == 1\n\ndef test_solution_limit_multiple_primitive_perimeters():\n    \"\"\"Test a limit that encompasses multiple primitive perimeters.\"\"\"\n    # FIX: Test a limit large enough to capture several perimeters, ensuring correct counting of frequency=1.\n    # We need to find the next few perimeters.\n    # m=2, n=1 -> P=12\n    # m=2, n=3 -> gcd(2,3)=1. P=2*2*(2+3) = 20.\n    # m=3, n=2 -> gcd(3,2)=1. P=2*3*(3+2) = 30.\n    # m=4, n=1 -> gcd(4,1)=1. P=2*4*(4+1) = 40.\n    # m=4, n=3 -> gcd(4,3)=1. P=2*4*(4+3) = 56.\n    # m=5, n=2 -> gcd(5,2)=1. P=2*5*(5+2) = 70.\n    # m=5, n=4 -> gcd(5,4)=1. P=2*5*(5+4) = 90.\n    # m=6, n=1 -> gcd(6,1)=1. P=2*6*(6+1) = 84. (Wait, m=6, n=1 is skipped because n starts at (6%2)+1 = 1, but the loop is range((6%2)+1, 6, 2) -> range(1, 6, 2) -> n=1, 3, 5. gcd(6,1)=1, gcd(6,3)=3 (skip), gcd(6,5",
+          "metrics": {
+            "tests_run": 10,
+            "tests_passed": 10,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_solution_doc_test_small_limit",
+              "test_solution_doc_test_medium_limit",
+              "test_solution_doc_test_large_limit",
+              "test_solution_limit_boundary_condition_zero",
+              "test_solution_limit_boundary_condition_one",
+              "test_solution_limit_just_below_first_primitive",
+              "test_solution_limit_just_above_first_primitive",
+              "test_solution_limit_testing_multiple_occurrences",
+              "test_solution_limit_exact_primitive_perimeter",
+              "test_solution_limit_multiple_primitive_perimeters"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpsr7686km\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 10 items\n\ntest_generated.py::test_solution_doc_test_small_limit PASSED             [ 10%]\ntest_generated.py::test_solution_doc_test_medium_limit PASSED            [ 20%]\ntest_generated.py::test_solution_doc_test_large_limit PASSED             [ 30%]\ntest_generated.py::test_solution_limit_boundary_condition_zero PASSED    [ 40%]\ntest_generated.py::test_solution_limit_boundary_condition_one PASSED     [ 50%]\ntest_generated.py::test_solution_limit_just_below_first_primitive PASSED [ 60%]\ntest_generated.py::test_solution_limit_just_above_first_primitive PASSED [ 70%]\ntest_generated.py::test_solution_limit_testing_m",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 79.41,
+            "killed": 27,
+            "survived": 4,
+            "timeout": 3,
+            "total_mutants": 34
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 87.5,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 7,
+          "cur_pass_rate": 87.5,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 87.5,
+          "cur_tests_generated": 10,
+          "cur_tests_passed": 10,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 3,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

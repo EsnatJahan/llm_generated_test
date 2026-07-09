@@ -1,0 +1,166 @@
+{
+  "code_id": "15f11758-be9c-4193-b6a8-42edfed04eb1",
+  "source_code": "# from __future__ import annotations\n\nfrom fractions import Fraction\nfrom typing import Dict, Union, Set, Iterable\nfrom numbers import Rational\nfrom functools import reduce\n\n\nclass Monomial:\n    \"\"\"\n    A simple Monomial class to\n    record the details of all variables\n    that a typical monomial is composed of.\n    \"\"\"\n    def __init__(self, variables: Dict[int, int], coeff: Union[int, float, Fraction, None]= None) -> None:\n        '''\n        Create a monomial in the given variables:\n        Examples:\n\n            Monomial({1:1}) = (a_1)^1\n\n            Monomial({\n                1:3,\n                2:2,\n                4:1,\n                5:0\n            }, 12) = 12(a_1)^3(a_2)^2(a_4)\n\n            Monomial({}) = 0\n\n            Monomial({2:3, 3:-1}, 1.5) = (3/2)(a_2)^3(a_3)^(-1)\n\n        '''\n        self.variables = dict()\n\n        if coeff is None:\n            if len(variables) == 0:\n                coeff = Fraction(0, 1)\n            else:\n                coeff = Fraction(1, 1)\n        elif coeff == 0:\n            self.coeff = Fraction(0, 1)\n            return\n\n        if len(variables) == 0:\n            self.coeff = Monomial._rationalize_if_possible(coeff)\n            return\n\n        for i in variables:\n            if variables[i] != 0:\n                self.variables[i] = variables[i]\n        self.coeff = Monomial._rationalize_if_possible(coeff)\n\n    @staticmethod\n    def _rationalize_if_possible(num):\n        '''\n        A helper for converting numbers\n        to Fraction only when possible.\n        '''\n        if isinstance(num, Rational):\n            res = Fraction(num, 1)\n            return Fraction(res.numerator, res.denominator)\n        else:\n            return num\n\n    # def equal_upto_scalar(self, other: Monomial) -> bool:\n    def equal_upto_scalar(self, other) -> bool:\n        \"\"\"\n        Return True if other is a monomial\n        and is equivalent to self up to a scalar\n        multiple.\n        \"\"\"\n        if not isinstance(other, Monomial):\n            raise ValueError('Can only compare monomials.')\n        return other.variables == self.variables\n\n    # def __add__(self, other: Union[int, float, Fraction, Monomial]):\n    def __add__(self, other: Union[int, float, Fraction]):\n        \"\"\"\n        Define the addition of two\n        monomials or the addition of\n        a monomial with an int, float, or a Fraction.\n        \"\"\"\n        if isinstance(other, int) or isinstance(other, float) or isinstance(other, Fraction):\n            return self.__add__(Monomial({}, Monomial._rationalize_if_possible(other)))\n\n        if not isinstance(other, Monomial):\n            raise ValueError('Can only add monomials, ints, floats, or Fractions.')\n\n        if self.variables == other.variables:\n            mono = {i: self.variables[i] for i in self.variables}\n            return Monomial(mono, Monomial._rationalize_if_possible(self.coeff + other.coeff)).clean()\n        \n        # If they don't share same variables then by the definition,\n        # if they are added, the result becomes a polynomial and not a monomial.\n        # Thus, raise ValueError in that case.\n\n        raise ValueError(f'Cannot add {str(other)} to {self.__str__()} because they don't have same variables.')\\n\\n# def __eq__(self, other: Monomial) -> bool:\\ndef __eq__(self, other) -> bool:\\n\"\"\"\\nReturn True if two monomials\\nare equal upto a scalar multiple.\\n\"\"\"\\nreturn self.equal_upto_scalar(other) and self.coeff == other.coeff\\n\\n# def __mul__(self, other: Union[int, float, Fraction, Monomial]) -> Monomial:\\ndef __mul__(self, other: Union[int, float, Fraction]):\\n\"\"\"\\nMultiply two monomials and merge the variables\\nin both of them.\\n\n        Examples:\n\n            Monomial({1:1}) * Monomial({1: -3, 2: 1}) = (a_1)^(-2)(a_2)\n            Monomial({3:2}) * 2.5 = (5/2)(a_3)^2\n\n        \"\"\"\n        if isinstance(other, float) or isinstance(other, int) or isinstance(other, Fraction):\n            mono = {i: self.variables[i] for i in self.variables}\n            return Monomial(mono, Monomial._rationalize_if_possible(self.coeff * other)).clean()\n\n        if not isinstance(other, Monomial):\n            raise ValueError('Can only multiply monomials, ints, floats, or Fractions.')\n        else:\n            mono = {i: self.variables[i] for i in self.variables}\n            for i in other.variables:\n                if i in mono:\n                    mono[i] += other.variables[i]\n                else:\n                    mono[i] = other.variables[i]\n\n            temp = dict()\n            for k in mono:\n                if mono[k] != 0:\n                    temp[k] = mono[k]\n\n            return Monomial(temp, Monomial._rationalize_if_possible(self.coeff * other.coeff)).clean()\n\n    # def inverse(self) -> Monomial:\n    def inverse(self):\n        \"\"\"\n        Compute the inverse of a monomial.\n\n        Examples:\n\n            Monomial({1:1, 2:-1, 3:2}, 2.5).inverse() = Monomial({1:-1, 2:1, 3:-2} ,2/5)\n\n\n        \"\"\"\n        mono = {i: self.variables[i] for i in self.variables if self.variables[i] != 0}\n        for i in mono:\n            mono[i] *= -1\n        if self.coeff == 0:\n            raise ValueError(\"Coefficient must not be 0.\")\n        return Monomial(mono, Monomial._rationalize_if_possible(1/self.coeff)).clean()\n\n    # def __truediv__(self, other: Union[int, float, Fraction, Monomial]) -> Monomial:\n    def __truediv__(self, other: Union[int, float, Fraction]):\n        \"\"\"\n        Compute the division between two monomials\n        or a monomial and some other datatype\n        like int/float/Fraction.\n        \"\"\"\n        if isinstance(other, int) or isinstance(other, float) or isinstance(other, Fraction):\n            mono = {i: self.variables[i] for i in self.variables}\n            if other == 0:\n                raise ValueError('Cannot divide by 0.')\n            return Monomial(mono, Monomial._rationalize_if_possible(self.coeff / other)).clean()\n\n        o = other.inverse()\n        return self.__mul__(o)\n\n    # def __floordiv__(self, other: Union[int, float, Fraction, Monomial]) -> Monomial:\n    def __floordiv__(self, other: Union[int, float, Fraction]):\n        \"\"\"\n        For monomials,\n        floor div is the same as true div.\n        \"\"\"\n        return self.__truediv__(other)\n\n    # def clone(self) -> Monomial:\n    def clone(self):\n        \"\"\"\n        Clone the monomial.\n        \"\"\"\n        temp_variables = {i: self.variables[i] for i in self.variables}\n        return Monomial(temp_variables, Monomial._rationalize_if_possible(self.coeff)).clean()\n\n    # def clean(self) -> Monomial:\n    def clean(self):\n        \"\"\"\n        Clean the monomial by dropping any variables that have power 0.\n        \"\"\"\n        temp_variables = {i: self.variables[i] for i in self.variables if self.variables[i] != 0}\n        return Monomial(temp_variables, Monomial._rationalize_if_possible(self.coeff))\n\n    # def __sub__(self, other: Union[int, float, Fraction, Monomial]) -> Monomial:\n    def __sub__(self, other: Union[int, float, Fraction]):\n        \"\"\"\n        Compute the subtraction\n        of a monomial and a datatype\n        such as int, float, Fraction, or Monomial.\n        \"\"\"\n        if isinstance(other, int) or isinstance(other, float) or isinstance(other, Fraction):\n            mono = {i: self.variables[i] for i in self.variables if self.variables[i] != 0}\n            if len(mono) != 0:\n                raise ValueError('Can only subtract like monomials.')\n            other_term = Monomial(mono, Monomial._rationalize_if_possible(other))\n            return self.__sub__(other_term)\n        if not isinstance(other, Monomial):\n            raise ValueError('Can only subtract monomials')\n        return self.__add__(other.__mul__(Fraction(-1, 1)))\n\n    def __hash__(self) -> int:\n        \"\"\"\n        Define the hash of a monomial\n        by the underlying variables.\n\n        If hashing is implemented in O(v*log(v))\n        where v represents the number of\n        variables in the monomial,\n        then search queries for the\n        purposes of simplification of a\n        polynomial can be performed in\n        O(v*log(v)) as well; much better than\n        the length of the polynomial.\n        \"\"\"\n        arr = []\n        for i in sorted(self.variables):\n            if self.variables[i] > 0:\n                for _ in range(self.variables[i]):\n                    arr.append(i)\n        return hash(tuple(arr))\n\n    def all_variables(self) -> Set:\n        \"\"\"\n        Get the set of all variables\n        present in the monomial.\n        \"\"\"\n        return set(sorted(self.variables.keys()))\n\n    def substitute(self, substitutions: Union[int, float, Fraction, Dict[int, Union[int, float, Fraction]]]) -> Fraction:\n        \"\"\"\n        Substitute the variables in the\n        monomial for values defined by\n        the substitutions dictionary.\n        \"\"\"\n        if isinstance(substitutions, int) or isinstance(substitutions, float) or isinstance(substitutions, Fraction):\n            substitutions = {v: Monomial._rationalize_if_possible(substitutions) for v in self.all_variables()}\n        else:\n            if not self.all_variables().issubset(set(substitutions.keys())):\n                raise ValueError('Some variables didn't receive their values.')\n        if self.coeff == 0:\n            return Fraction(0, 1)\n        ans = Monomial._rationalize_if_possible(self.coeff)\n        for k in self.variables:\n            ans *= Monomial._rationalize_if_possible(substitutions[k]**self.variables[k])\n        return Monomial._rationalize_if_possible(ans)\n\n    def __str__(self) -> str:\n        \"\"\"\n        Get a string representation of\n        the monomial.\n        \"\"\"\n        if len(self.variables) == 0:\n            return str(self.coeff)\n\n        result = str(self.coeff)\n        result += '('\n        for i in self.variables:\n            temp = 'a_{}'.format(str(i))\n            if self.variables[i] > 1:\n                temp = '(' + temp + ')**{}'.format(self.variables[i])\n            elif self.variables[i] < 0:\n                temp = '(' + temp + ')**(-{})'.format(-self.variables[i])\n            elif self.variables[i] == 0:\n                continue\n            else:\n                temp = '(' + temp + ')'\n            result += temp\n        return result + ')'\n\n\nclass Polynomial:\n    \"\"\"\n    A simple implementation\n    of a polynomial class that\n    records the details about two polynomials\n    that are potentially comprised of multiple\n    variables.\n    \"\"\"\n    def __init__(self, monomials: Iterable[Union[int, float, Fraction, Monomial]]) -> None:\n        '''\n        Create a polynomial in the given variables:\n        Examples:\n\n            Polynomial([\n                Monomial({1:1}, 2),\n                Monomial({2:3, 1:-1}, -1),\n                math.pi,\n                Fraction(-1, 2)\n            ]) = (a_1)^2 + (-1)(a_2)^3(a_1)^(-1) + 2.6415926536\n\n            Polynomial([]) = 0\n\n        '''\n        self.monomials = set()\n        for m in monomials:\n            if any(map(lambda x: isinstance(m, x), [int, float, Fraction])):\n                self.monomials |= {Monomial({}, m)}\n            elif isinstance(m, Monomial):\n                self.monomials |= {m}\n            else:\n                raise ValueError('Iterable should have monomials, int, float, or Fraction.')\n        self.monomials -= {Monomial({}, 0)}\n\n    @staticmethod\n    def _rationalize_if_possible(num):\n        '''\n        A helper for converting numbers\n        to Fraction only when possible.\n        '''\n        if isinstance(num, Rational):\n            res = Fraction(num, 1)\n            return Fraction(res.numerator, res.denominator)\n        else:\n            return num\n\n\n    # def __add__(self, other: Union[int, float, Fraction, Monomial, Polynomial]) -> Polynomial:\n    def __add__(self, other: Union[int, float, Fraction, Monomial]):\n        \"\"\"\n        Add a given poylnomial to a copy of self.\n\n        \"\"\"\n        if isinstance(other, int) or isinstance(other, float) or isinstance(other, Fraction):\n            return self.__add__(Monomial({}, Polynomial._rationalize_if_possible(other)))\n        elif isinstance(other, Monomial):\n            monos = {m.clone() for m in self.monomials}\n\n            for _own_monos in monos:\n                if _own_monos.equal_upto_scalar(other):\n                    scalar = _own_monos.coeff\n                    monos -= {_own_monos}\n                    temp_variables = {i: other.variables[i] for i in other.variables}\n                    monos |= {Monomial(temp_variables, Polynomial._rationalize_if_possible(scalar + other.coeff))}\n                    return Polynomial([z for z in monos])\n\n            monos |= {other.clone()}\n            return Polynomial([z for z in monos])\n        elif isinstance(other, Polynomial):\n            temp = list(z for z in {m.clone() for m in self.all_monomials()})\n\n            p = Polynomial(temp)\n            for o in other.all_monomials():\n                p = p.__add__(o.clone())\n            return p\n        else:\n            raise ValueError('Can only add int, float, Fraction, Monomials, or Polynomials to Polynomials.')\n\n    # def __sub__(self, other: Union[int, float, Fraction, Monomial, Polynomial]) -> Polynomial:\n    def __sub__(self, other: Union[int, float, Fraction, Monomial]):\n        \"\"\"\n        Subtract the given polynomial\n        from a copy of self.\n\n        \"\"\"\n        if isinstance(other, int) or isinstance(other, float) or isinstance(other, Fraction):\n            return self.__sub__(Monomial({}, Polynomial._rationalize_if_possible(other)))\n        elif isinstance(other, Monomial):\n            monos = {m.clone() for m in self.all_monomials()}\n            for _own_monos in monos:\n                if _own_monos.equal_upto_scalar(other):\n                    scalar = _own_monos.coeff\n                    monos -= {_own_monos}\n                    temp_variables = {i: other.variables[i] for i in other.variables}\n                    monos |= {Monomial(temp_variables, Polynomial._rationalize_if_possible(scalar - other.coeff))}\n                    return Polynomial([z for z in monos])\n\n            to_insert = other.clone()\n            to_insert.coeff *= -1\n\n            monos |= {to_insert}\n            return Polynomial([z for z in monos])\n\n        elif isinstance(other, Polynomial):\n            p = Polynomial(list(z for z in {m.clone() for m in self.all_monomials()}))\n            for o in other.all_monomials():\n                p = p.__sub__(o.clone())\n            return p\n\n        else:\n            raise ValueError('Can only subtract int, float, Fraction, Monomials, or Polynomials from Polynomials.')\n            return\n\n    # def __mul__(self, other: Union[int, float, Fraction, Monomial, Polynomial]) -> Polynomial:\n    def __mul__(self, other: Union[int, float, Fraction, Monomial]):\n        \"\"\"\n        Multiply a given polynomial\n        to a copy of self.\n        \"\"\"\n        if isinstance(other, int) or isinstance(other, float) or isinstance(other, Fraction):\n            result = Polynomial([])\n            monos = {m.clone() for m in self.all_monomials()}\n            for m in monos:\n                result = result.__add__(m.clone()*other)\n            return result\n        elif isinstance(other, Monomial):\n            result = Polynomial([])\n            monos = {m.clone() for m in self.all_monomials()}\n            for m in monos:\n                result = result.__add__(m.clone() * other)\n            return result\n        elif isinstance(other, Polynomial):\n            temp_self = {m.clone() for m in self.all_monomials()}\n            temp_other = {m.clone() for m in other.all_monomials()}\n\n            result = Polynomial([])\n\n            for i in temp_self:\n                for j in temp_other:\n                    result = result.__add__(i * j)\n\n            return result\n        else:\n            raise ValueError('Can only multiple int, float, Fraction, Monomials, or Polynomials with Polynomials.')\n\n    # def __floordiv__(self, other: Union[int, float, Fraction, Monomial, Polynomial]) -> Polynomial:\n    def __floordiv__(self, other: Union[int, float, Fraction, Monomial]):\n        \"\"\"\n        For Polynomials, floordiv is the same\n        as truediv.\n        \"\"\"\n        return self.__truediv__(other)\n\n    # def __truediv__(self, other: Union[int, float, Fraction, Monomial, Polynomial]) -> Polynomial:\n    def __truediv__(self, other: Union[int, float, Fraction, Monomial]):\n        \"\"\"\n        For Polynomial division, no remainder is provided. Must use poly_long_division() to capture remainder\n        \"\"\"\n        if isinstance(other, int) or isinstance(other, float) or isinstance(other, Fraction):\n            return self.__truediv__( Monomial({}, other) )\n        elif isinstance(other, Monomial):\n            poly_temp = reduce(lambda acc, val: acc + val, map(lambda x: x / other, [z for z in self.all_monomials()]), Polynomial([Monomial({}, 0)]))\n            return poly_temp\n        elif isinstance(other, Polynomial):\n            # Call long division\n            quotient, remainder = self.poly_long_division(other)\n            return quotient  # Return just the quotient, remainder is ignored here\n\n        raise ValueError('Can only divide a polynomial by an int, float, Fraction, Monomial, or Polynomial.')\n\n        return\n\n    # def clone(self) -> Polynomial:\n    def clone(self):\n        \"\"\"\n        Clone the polynomial.\n        \"\"\"\n        return Polynomial(list({m.clone() for m in self.all_monomials()}))\n\n    def variables(self) -> Set:\n        \"\"\"\n        Get all the variables present\n        in this polynomials.\n        \"\"\"\n        res = set()\n        for i in self.all_monomials():\n            res |= {j for j in i.variables}\n        res = list(res)\n        # res.sort()\n        return set(res)\n\n    def all_monomials(self) -> Iterable[Monomial]:\n        \"\"\"\n        Get the monomials of this polynomial.\n        \"\"\"\n        return {m for m in self.monomials if m != Monomial({}, 0)}\n\n\n    def __eq__(self, other) -> bool:\n        \"\"\"\n        Return True if the other polynomial is the same as\n        this.\n        \"\"\"\n        if isinstance(other, int) or isinstance(other, float) or isinstance(other, Fraction):\n            other_poly = Polynomial([Monomial({}, other)])\n            return self.__eq__(other_poly)\n        elif isinstance(other, Monomial):\n            return self.__eq__(Polynomial([other]))\n        elif isinstance(other, Polynomial):\n            return self.all_monomials() == other.all_monomials()\n        else:\n            raise ValueError('Can only compare a polynomial with an int, float, Fraction, Monomial, or another Polynomial.')\n\n\n    def subs(self, substitutions: Union[int, float, Fraction, Dict[int, Union[int, float, Fraction]]]) -> Union[int, float, Fraction]:\n        \"\"\"\n        Get the value after substituting\n        certain values for the variables\n        defined in substitutions.\n        \"\"\"\n        if isinstance(substitutions, int) or isinstance(substitutions, float) or isinstance(substitutions, Fraction):\n            substitutions = {i: Polynomial._rationalize_if_possible(substitutions) for i in set(self.variables())}\n            return self.subs(substitutions)\n        elif not isinstance(substitutions, dict):\n            raise ValueError('The substitutions should be a dictionary.')\n        if not self.variables().issubset(set(substitutions.keys())):\n            raise ValueError('Some variables didn't receive their values.')\n\n        ans = 0\n        for m in self.all_monomials():\n            ans += Polynomial._rationalize_if_possible(m.substitute(substitutions))\n        return Polynomial._rationalize_if_possible(ans)\n\n    def __str__(self) -> str:\n        \"\"\"\n        Get a properly formatted string representation of the polynomial.\n        \"\"\"\n        sorted_monos = sorted(self.all_monomials(), key=lambda m: sorted(m.variables.items(), reverse=True),\n                              reverse=True)\n        return ' + '.join(str(m) for m in sorted_monos if m.coeff != Fraction(0, 1))\n\n    def poly_long_division(self, other: 'Polynomial') -> tuple['Polynomial', 'Polynomial']:\n        \"\"\"\n        Perform polynomial long division\n        Returns (quotient, remainder)\n        \"\"\"\n        if not isinstance(other, Polynomial):\n            raise ValueError(\"Can only divide by another Polynomial.\")\n\n        if len(other.all_monomials()) == 0:\n            raise ValueError(\"Cannot divide by zero polynomial.\")\n\n        quotient = Polynomial([])\n        remainder = self.clone()\n\n        divisor_monos = sorted(other.all_monomials(), key=lambda m: sorted(m.variables.items(), reverse=True),\n                               reverse=True)\n        divisor_lead = divisor_monos[0]\n\n        while remainder.all_monomials() and max(remainder.variables(), default=-1) >= max(other.variables(),\n                                                                                          default=-1):\n            remainder_monos = sorted(remainder.all_monomials(), key=lambda m: sorted(m.variables.items(), reverse=True),\n                                     reverse=True)\n            remainder_lead = remainder_monos[0]\n\n            if not all(remainder_lead.variables.get(var, 0) >= divisor_lead.variables.get(var, 0) for var in\n                       divisor_lead.variables):\n                break\n\n            lead_quotient = remainder_lead / divisor_lead\n            quotient = quotient + Polynomial([lead_quotient])  # Convert Monomial to Polynomial\n\n            remainder = remainder - (\n                        Polynomial([lead_quotient]) * other)  # Convert Monomial to Polynomial before multiplication\n\n        return quotient, remainder\n\ndividend = Polynomial([\n    Monomial({1: 3}, 4),   # 4(a_1)^3\n    Monomial({1: 2}, 3),   # 3(a_1)^2\n    Monomial({1: 1}, -2),  # -2(a_1)\n    Monomial({}, 5)        # +5\n])\n\ndivisor = Polynomial([\n    Monomial({1: 1}, 2),   # 2(a_1)\n    Monomial({}, -1)       # -1\n])\n\nquotient = dividend / divisor\nprint(\"Quotient:\", quotient)",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "# no tests generated",
+          "raw_output": "",
+          "metrics": {
+            "tests_run": 0,
+            "tests_passed": 0,
+            "tests_failed": 0,
+            "passed_test_names": [],
+            "failed_test_names": [],
+            "line_coverage": 0.0,
+            "branch_coverage": 0.0,
+            "errors": "/usr/local/lib/python3.12/dist-packages/coverage/inorout.py:561: CoverageWarning: Module source_module was never imported. (module-not-imported); see https://coverage.readthedocs.io/en/7.13.4/messages.html#warning-module-not-imported\n  self.warn(f\"Module {pkg} was never imported.\", slug=\"module-not-imported\")\n/usr/local/lib/python3.12/dist-packages/coverage/control.py:958: CoverageWarning: No data was collected. (no-data-collected); see https://coverage.readthedocs.io/en/7.13.4/messages.html#war",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpr4zmeot5\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 0 items\n\nWARNING: Failed to generate report: No data to report.\n\n\n============================ no tests ran in 0.02s =============================\n",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "# no tests generated",
+          "raw_output": "",
+          "metrics": {
+            "tests_run": 0,
+            "tests_passed": 0,
+            "tests_failed": 0,
+            "passed_test_names": [],
+            "failed_test_names": [],
+            "line_coverage": 0.0,
+            "branch_coverage": 0.0,
+            "errors": "/usr/local/lib/python3.12/dist-packages/coverage/inorout.py:561: CoverageWarning: Module source_module was never imported. (module-not-imported); see https://coverage.readthedocs.io/en/7.13.4/messages.html#warning-module-not-imported\n  self.warn(f\"Module {pkg} was never imported.\", slug=\"module-not-imported\")\n/usr/local/lib/python3.12/dist-packages/coverage/control.py:958: CoverageWarning: No data was collected. (no-data-collected); see https://coverage.readthedocs.io/en/7.13.4/messages.html#war",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpr4zmeot5\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 0 items\n\nWARNING: Failed to generate report: No data to report.\n\n\n============================ no tests ran in 0.02s =============================\n",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 0,
+          "it1_tests_passed": 0,
+          "it1_pass_rate": 0.0,
+          "cur_tests_generated": 0,
+          "cur_tests_passed": 0,
+          "cur_pass_rate": 0.0,
+          "fixed_tests": 0,
+          "cov_it1": 0.0,
+          "cov_current": 0.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 0,
+          "it1_tests_passed": 0,
+          "it1_pass_rate": 0.0,
+          "cur_tests_generated": 0,
+          "cur_tests_passed": 0,
+          "cur_pass_rate": 0.0,
+          "fixed_tests": 0,
+          "cov_it1": 0.0,
+          "cov_current": 0.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "# no tests generated",
+          "raw_output": "",
+          "metrics": {
+            "tests_run": 0,
+            "tests_passed": 0,
+            "tests_failed": 0,
+            "passed_test_names": [],
+            "failed_test_names": [],
+            "line_coverage": 0.0,
+            "branch_coverage": 0.0,
+            "errors": "/usr/local/lib/python3.12/dist-packages/coverage/inorout.py:561: CoverageWarning: Module source_module was never imported. (module-not-imported); see https://coverage.readthedocs.io/en/7.13.4/messages.html#warning-module-not-imported\n  self.warn(f\"Module {pkg} was never imported.\", slug=\"module-not-imported\")\n/usr/local/lib/python3.12/dist-packages/coverage/control.py:958: CoverageWarning: No data was collected. (no-data-collected); see https://coverage.readthedocs.io/en/7.13.4/messages.html#war",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp5q7lrzh6\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 0 items\n\nWARNING: Failed to generate report: No data to report.\n\n\n============================ no tests ran in 0.02s =============================\n",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "# no tests generated",
+          "raw_output": "",
+          "metrics": {
+            "tests_run": 0,
+            "tests_passed": 0,
+            "tests_failed": 0,
+            "passed_test_names": [],
+            "failed_test_names": [],
+            "line_coverage": 0.0,
+            "branch_coverage": 0.0,
+            "errors": "/usr/local/lib/python3.12/dist-packages/coverage/inorout.py:561: CoverageWarning: Module source_module was never imported. (module-not-imported); see https://coverage.readthedocs.io/en/7.13.4/messages.html#warning-module-not-imported\n  self.warn(f\"Module {pkg} was never imported.\", slug=\"module-not-imported\")\n/usr/local/lib/python3.12/dist-packages/coverage/control.py:958: CoverageWarning: No data was collected. (no-data-collected); see https://coverage.readthedocs.io/en/7.13.4/messages.html#war",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp5q7lrzh6\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 0 items\n\nWARNING: Failed to generate report: No data to report.\n\n\n============================ no tests ran in 0.02s =============================\n",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 0,
+          "it1_tests_passed": 0,
+          "it1_pass_rate": 0.0,
+          "cur_tests_generated": 0,
+          "cur_tests_passed": 0,
+          "cur_pass_rate": 0.0,
+          "fixed_tests": 0,
+          "cov_it1": 0.0,
+          "cov_current": 0.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 0,
+          "it1_tests_passed": 0,
+          "it1_pass_rate": 0.0,
+          "cur_tests_generated": 0,
+          "cur_tests_passed": 0,
+          "cur_pass_rate": 0.0,
+          "fixed_tests": 0,
+          "cov_it1": 0.0,
+          "cov_current": 0.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

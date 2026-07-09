@@ -1,0 +1,227 @@
+{
+  "code_id": "2d70967f-249d-49ea-876a-40e6abe32caf",
+  "source_code": "\"\"\"\nGiven the root of a binary tree and an integer target,\nfind the number of paths where the sum of the values\nalong the path equals target.\n\n\nLeetcode reference: https://leetcode.com/problems/path-sum-iii/\n\"\"\"\n\nfrom __future__ import annotations\n\n\nclass Node:\n    \"\"\"\n    A Node has value variable and pointers to Nodes to its left and right.\n    \"\"\"\n\n    def __init__(self, value: int) -> None:\n        self.value = value\n        self.left: Node | None = None\n        self.right: Node | None = None\n\n\nclass BinaryTreePathSum:\n    r\"\"\"\n    The below tree looks like this\n          10\n        5   -3\n      3   2    11\n    3  -2   1\n\n\n    >>> tree = Node(10)\n    >>> tree.left = Node(5)\n    >>> tree.right = Node(-3)\n    >>> tree.left.left = Node(3)\n    >>> tree.left.right = Node(2)\n    >>> tree.right.right = Node(11)\n    >>> tree.left.left.left = Node(3)\n    >>> tree.left.left.right = Node(-2)\n    >>> tree.left.right.right = Node(1)\n\n    >>> BinaryTreePathSum().path_sum(tree, 8)\n    3\n    >>> BinaryTreePathSum().path_sum(tree, 7)\n    2\n    >>> tree.right.right = Node(10)\n    >>> BinaryTreePathSum().path_sum(tree, 8)\n    2\n    >>> BinaryTreePathSum().path_sum(None, 0)\n    0\n    >>> BinaryTreePathSum().path_sum(tree, 0)\n    0\n\n    The second tree looks like this\n          0\n        5   5\n\n    >>> tree2 = Node(0)\n    >>> tree2.left = Node(5)\n    >>> tree2.right = Node(5)\n\n    >>> BinaryTreePathSum().path_sum(tree2, 5)\n    4\n    >>> BinaryTreePathSum().path_sum(tree2, -1)\n    0\n    >>> BinaryTreePathSum().path_sum(tree2, 0)\n    1\n    \"\"\"\n\n    target: int\n\n    def __init__(self) -> None:\n        self.paths = 0\n\n    def depth_first_search(self, node: Node | None, path_sum: int) -> None:\n        if node is None:\n            return\n\n        if path_sum == self.target:\n            self.paths += 1\n\n        if node.left:\n            self.depth_first_search(node.left, path_sum + node.left.value)\n        if node.right:\n            self.depth_first_search(node.right, path_sum + node.right.value)\n\n    def path_sum(self, node: Node | None, target: int | None = None) -> int:\n        if node is None:\n            return 0\n        if target is not None:\n            self.target = target\n\n        self.depth_first_search(node, node.value)\n        self.path_sum(node.left)\n        self.path_sum(node.right)\n\n        return self.paths",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import Node, BinaryTreePathSum\n\nclass TestNode:\n    \"\"\"Tests for the Node class.\"\"\"\n    def test_node_initialization(self):\n        \"\"\"Test that a Node is initialized correctly with a value and None children.\"\"\"\n        node = Node(10)\n        assert node.value == 10\n        assert node.left is None\n        assert node.right is None\n\nclass TestBinaryTreePathSum:\n    \"\"\"Tests for the BinaryTreePathSum class.\"\"\"\n\n    def test_initialization(self):\n        \"\"\"Test that BinaryTreePathSum initializes paths to 0.\"\"\"\n        solver = BinaryTreePathSum()\n        assert solver.paths == 0\n\n    def test_path_sum_empty_tree(self):\n        \"\"\"Test path_sum on a None node returns 0.\"\"\"\n        solver = BinaryTreePathSum()\n        assert solver.path_sum(None, 0) == 0\n\n    def test_path_sum_target_none_on_none_node(self):\n        \"\"\"Test path_sum on None node when target is None returns 0.\"\"\"\n        solver = BinaryTreePathSum()\n        assert solver.path_sum(None) == 0\n\n    def test_path_sum_target_none_on_non_none_node(self):\n        \"\"\"Test path_sum on a non-None node when target is None (should behave like no target set).\"\"\"\n        tree = Node(5)\n        solver = BinaryTreePathSum()\n        # Since target is None, self.target remains unset (or whatever default state it has, but path_sum logic relies on it being set if target is provided)\n        # Based on implementation: if target is None, self.target is NOT set inside path_sum.\n        # depth_first_search will run, but path_sum logic seems flawed if target is None and we expect 0 paths unless the path sum equals the implicit target (which is undefined).\n        # Let's trace: path_sum(Node(5), None) -> self.target is not set. DFS runs. path_sum(None) returns 0.\n        # The implementation relies on self.target being set if target is provided. If target is None, it proceeds without setting self.target.\n        # Since self.paths starts at 0, and no path sum will equal None (which is impossible), it should return 0 unless the path sum logic is flawed.\n        # Given the structure, if target is None, it seems to count paths that sum to None, which is impossible.\n        assert solver.path_sum(tree, target=None) == 0\n\n    def test_path_sum_with_target_zero_on_empty_tree(self):\n        \"\"\"Test path_sum on None node with target 0 returns 0.\"\"\"\n        solver = BinaryTreePathSum()\n        assert solver.path_sum(None, 0) == 0\n\n    def test_path_sum_tree2_target_5(self):\n        \"\"\"Test the second tree with target 5.\"\"\"\n        tree2 = Node(0)\n        tree2.left = Node(5)\n        tree2.right = Node(5)\n        solver = BinaryTreePathSum()\n        # Expected: 4 paths (5, 5, 5, 5)\n        assert solver.path_sum(tree2, 5) == 4\n\n    def test_path_sum_tree2_target_negative_one(self):\n        \"\"\"Test the second tree with target -1.\"\"\"\n        tree2 = Node(0)\n        tree2.left = Node(5)\n        tree2.right = Node(5)\n        solver = BinaryTreePathSum()\n        # Expected: 0\n        assert solver.path_sum(tree2, -1) == 0\n\n    def test_path_sum_tree2_target_zero(self):\n        \"\"\"Test the second tree with target 0.\"\"\"\n        tree2 = Node(0)\n        tree2.left = Node(5)\n        tree2.right = Node(5)\n        solver = BinaryTreePathSum()\n        # Expected: 1 path (the root node 0 itself)\n        assert solver.path_sum(tree2, 0) == 1\n\n    def test_path_sum_example_tree_target_8(self):\n        \"\"\"Test the complex example tree with target 8.\"\"\"\n        # Tree structure:\n        #       10\n        #     /    \\\n        #    5",
+          "raw_output": "```python\nimport pytest\nfrom source_module import Node, BinaryTreePathSum\n\nclass TestNode:\n    \"\"\"Tests for the Node class.\"\"\"\n    def test_node_initialization(self):\n        \"\"\"Test that a Node is initialized correctly with a value and None children.\"\"\"\n        node = Node(10)\n        assert node.value == 10\n        assert node.left is None\n        assert node.right is None\n\nclass TestBinaryTreePathSum:\n    \"\"\"Tests for the BinaryTreePathSum class.\"\"\"\n\n    def test_initialization(self):\n        \"\"\"Test that BinaryTreePathSum initializes paths to 0.\"\"\"\n        solver = BinaryTreePathSum()\n        assert solver.paths == 0\n\n    def test_path_sum_empty_tree(self):\n        \"\"\"Test path_sum on a None node returns 0.\"\"\"\n        solver = BinaryTreePathSum()\n        assert solver.path_sum(None, 0) == 0\n\n    def test_path_sum_target_none_on_none_node(self):\n        \"\"\"Test path_sum on None node when target is None returns 0.\"\"\"\n        solver = BinaryTreePathSum()\n        assert solver.path_sum(None) == 0\n\n    def test_path_sum_target_none_on_non_none_node(self):\n        \"\"\"Test path_sum on a non-None node when target is None (should behave like no target set).\"\"\"\n        tree = Node(5)\n        solver = BinaryTreePathSum()\n        # Since target is None, self.target remains unset (or whatever default state it has, but path_sum logic relies on it being set if target is provided)\n        # Based on implementation: if target is None, self.target is NOT set inside path_sum.\n        # depth_first_search will run, but path_sum logic seems flawed if target is None and we expect 0 paths unless the path sum equals the implicit target (which is undefined).\n        # Let's trace: path_sum(Node(5), None) -> self.target is not set. DFS runs. path_sum(None) returns 0.\n        # The implementation relies on self.target being set if target is provided. If target is None, it proceeds without setting self.target.\n        # Since self.paths starts at 0, and no path sum will equal None (which is impossible), it should return 0 unless the path sum logic is flawed.\n        # Given the structure, if target is None, it seems to count paths that sum to None, which is impossible.\n        assert solver.path_sum(tree, target=None) == 0\n\n    def test_path_sum_with_target_zero_on_empty_tree(self):\n        \"\"\"Test path_sum on None node with target 0 returns 0.\"\"\"\n        solver = BinaryTreePathSum()\n        assert solver.path_sum(None, 0) == 0\n\n    def test_path_sum_tree2_target_5(self):\n        \"\"\"Test the second tree with target 5.\"\"\"\n        tree2 = Node(0)\n        tree2.left = Node(5)\n        tree2.right = Node(5)\n        solver = BinaryTreePathSum()\n        # Expected: 4 paths (5, 5, 5, 5)\n        assert solver.path_sum(tree2, 5) == 4\n\n    def test_path_sum_tree2_target_negative_one(self):\n        \"\"\"Test the second tree with target -1.\"\"\"\n        tree2 = Node(0)\n        tree2.left = Node(5)\n        tree2.right = Node(5)\n        solver = BinaryTreePathSum()\n        # Expected: 0\n        assert solver.path_sum(tree2, -1) == 0\n\n    def test_path_sum_tree2_target_zero(self):\n        \"\"\"Test the second tree with target 0.\"\"\"\n        tree2 = Node(0)\n        tree2.left = Node(5)\n        tree2.right = Node(5)\n        solver = BinaryTreePathSum()\n        # Expected: 1 path (the root node 0 itself)\n        assert solver.path_sum(tree2, 0) == 1\n\n    def test_path_sum_example_tree_target_8(self):\n        \"\"\"Test the complex example tree with target 8.\"\"\"\n        # Tree structure:\n        #       10\n        #     /    \\\n        #    5",
+          "metrics": {
+            "tests_run": 10,
+            "tests_passed": 9,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "TestNode::test_node_initialization",
+              "TestBinaryTreePathSum::test_initialization",
+              "TestBinaryTreePathSum::test_path_sum_empty_tree",
+              "TestBinaryTreePathSum::test_path_sum_target_none_on_none_node",
+              "TestBinaryTreePathSum::test_path_sum_with_target_zero_on_empty_tree",
+              "TestBinaryTreePathSum::test_path_sum_tree2_target_5",
+              "TestBinaryTreePathSum::test_path_sum_tree2_target_negative_one",
+              "TestBinaryTreePathSum::test_path_sum_tree2_target_zero",
+              "TestBinaryTreePathSum::test_path_sum_example_tree_target_8"
+            ],
+            "failed_test_names": [
+              "TestBinaryTreePathSum::test_path_sum_target_none_on_non_none_node"
+            ],
+            "line_coverage": 96.43,
+            "branch_coverage": 91.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpkhub1dpl\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 10 items\n\ntest_generated.py::TestNode::test_node_initialization PASSED             [ 10%]\ntest_generated.py::TestBinaryTreePathSum::test_initialization PASSED     [ 20%]\ntest_generated.py::TestBinaryTreePathSum::test_path_sum_empty_tree PASSED [ 30%]\ntest_generated.py::TestBinaryTreePathSum::test_path_sum_target_none_on_none_node PASSED [ 40%]\ntest_generated.py::TestBinaryTreePathSum::test_path_sum_target_none_on_non_none_node FAILED [ 50%]\ntest_generated.py::TestBinaryTreePathSum::test_path_sum_with_target_zero_on_empty_tree PASSED [ 60%]\ntest_generated.py::TestBinaryTreePathSum::test_path_sum_tree2_target_5 P",
+            "assertion_errors": "",
+            "missing_lines": [
+              78
+            ],
+            "missing_branches": [
+              "77->78"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import Node, BinaryTreePathSum\n\nclass TestNode:\n    \"\"\"Tests for the Node class.\"\"\"\n    def test_node_initialization(self):\n        \"\"\"Test that a Node is initialized correctly with a value and None children.\"\"\"\n        node = Node(10)\n        assert node.value == 10\n        assert node.left is None\n        assert node.right is None\n\nclass TestBinaryTreePathSum:\n    \"\"\"Tests for the BinaryTreePathSum class.\"\"\"\n\n    def test_initialization(self):\n        \"\"\"Test that BinaryTreePathSum initializes paths to 0.\"\"\"\n        solver = BinaryTreePathSum()\n        assert solver.paths == 0\n\n    def test_path_sum_empty_tree(self):\n        \"\"\"Test path_sum on a None node returns 0.\"\"\"\n        solver = BinaryTreePathSum()\n        assert solver.path_sum(None, 0) == 0\n\n    def test_path_sum_target_none_on_none_node(self):\n        \"\"\"Test path_sum on None node when target is None returns 0.\"\"\"\n        solver = BinaryTreePathSum()\n        assert solver.path_sum(None) == 0\n\n    def test_path_sum_target_none_on_non_none_node(self):\n        \"\"\"Test path_sum on a non-None node when target is None (should behave like no target set).\"\"\"\n        tree = Node(5)\n        solver = BinaryTreePathSum()\n        # Since target is None, self.target remains unset (or whatever default state it has, but path_sum logic relies on it being set if target is provided)\n        # Based on implementation: if target is None, self.target is NOT set inside path_sum.\n        # depth_first_search will run, but path_sum logic seems flawed if target is None and we expect 0 paths unless the path sum equals the implicit target (which is undefined).\n        # Let's trace: path_sum(Node(5), None) -> self.target is not set. DFS runs. path_sum(None) returns 0.\n        # The implementation relies on self.target being set if target is provided. If target is None, it proceeds without setting self.target.\n        # Since self.paths starts at 0, and no path sum will equal None (which is impossible), it should return 0 unless the path sum logic is flawed.\n        # Given the structure, if target is None, it seems to count paths that sum to None, which is impossible.\n        assert solver.path_sum(tree, target=None) == 0\n\n    def test_path_sum_with_target_zero_on_empty_tree(self):\n        \"\"\"Test path_sum on None node with target 0 returns 0.\"\"\"\n        solver = BinaryTreePathSum()\n        assert solver.path_sum(None, 0) == 0\n\n    def test_path_sum_tree2_target_5(self):\n        \"\"\"Test the second tree with target 5.\"\"\"\n        tree2 = Node(0)\n        tree2.left = Node(5)\n        tree2.right = Node(5)\n        solver = BinaryTreePathSum()\n        # Expected: 4 paths (5, 5, 5, 5)\n        assert solver.path_sum(tree2, 5) == 4\n\n    def test_path_sum_tree2_target_negative_one(self):\n        \"\"\"Test the second tree with target -1.\"\"\"\n        tree2 = Node(0)\n        tree2.left = Node(5)\n        tree2.right = Node(5)\n        solver = BinaryTreePathSum()\n        # Expected: 0\n        assert solver.path_sum(tree2, -1) == 0\n\n    def test_path_sum_tree2_target_zero(self):\n        \"\"\"Test the second tree with target 0.\"\"\"\n        tree2 = Node(0)\n        tree2.left = Node(5)\n        tree2.right = Node(5)\n        solver = BinaryTreePathSum()\n        # Expected: 1 path (the root node 0 itself)\n        assert solver.path_sum(tree2, 0) == 1\n\n    def test_path_sum_example_tree_target_8(self):\n        \"\"\"Test the complex example tree with target 8.\"\"\"\n        # Tree structure:\n        #       10\n        #     /    \\\n        #    5",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import MagicMock\nfrom source_module import Node, BinaryTreePathSum\n\nclass TestNode:\n    \"\"\"Tests for the Node class.\"\"\"\n\n    def test_node_initialization(self):\n        \"\"\"Test that a Node is initialized correctly with a value and None children.\"\"\"\n        node = Node(10)\n        assert node.value == 10\n        assert node.left is None\n        assert node.right is None\n\nclass TestBinaryTreePathSum:\n    \"\"\"Tests for the BinaryTreePathSum class.\"\"\"\n\n    def test_initialization(self):\n        \"\"\"Test that BinaryTreePathSum initializes paths to 0.\"\"\"\n        bpts = BinaryTreePathSum()\n        assert bpts.paths == 0\n\n    def test_path_sum_empty_tree(self):\n        \"\"\"Test case for path_sum when the root is None, expecting 0.\"\"\"\n        # FIX: This test covers the base case where the input node is None, which should return 0.\n        bpts = BinaryTreePathSum()\n        assert bpts.path_sum(None, 0) == 0\n\n    def test_path_sum_target_none_on_none_node(self):\n        \"\"\"Test case for path_sum when node is None and target is None, expecting 0.\"\"\"\n        # FIX: This test covers the case where node is None and target is None, which is explicitly handled to return 0.\n        bpts = BinaryTreePathSum()\n        assert bpts.path_sum(None, None) == 0\n\n    def test_path_sum_target_none_on_non_none_node(self):\n        \"\"\"Test case for path_sum when node is not None but target is None. Should return 0.\"\"\"\n        # FIX: This test covers the scenario where node is present but target is None.\n        # Based on the implementation: if target is None, it calls DFS starting with node.value,\n        # but the recursive calls to path_sum(node.left) and path_sum(node.right) will also\n        # proceed without setting a target, leading to complex behavior if not handled carefully.\n        # However, tracing the code:\n        # 1. path_sum(node, None) sets self.target = None (no change).\n        # 2. depth_first_search(node, node.value) runs.\n        # 3. self.path_sum(node.left) runs.\n        # 4. self.path_sum(node.right) runs.\n        # The DFS only increments self.paths if path_sum == self.target. If target is None,\n        # this condition (path_sum == None) will likely fail unless path_sum is also None,\n        # which it isn't (it starts as node.value).\n        # The expected behavior for path_sum(tree, None) should be 0 if target is None.\n        tree = Node(10)\n        bpts = BinaryTreePathSum()\n        assert bpts.path_sum(tree, None) == 0\n\n    def test_path_sum_with_target_zero_on_empty_tree(self):\n        \"\"\"Test case for path_sum with target 0 on an empty tree, expecting 0.\"\"\"\n        # FIX: This test verifies the behavior when target is 0 and the tree is empty (None).\n        bpts = BinaryTreePathSum()\n        assert bpts.path_sum(None, 0) == 0\n\n    def test_path_sum_tree2_target_5(self):\n        \"\"\"Test case derived from doctest: tree2 = [0, 5, 5], target = 5. Expected result is 4.\"\"\"\n        # FIX: This test verifies the doctest case for tree2 with target 5.\n        tree2 = Node(0)\n        tree2.left = Node(5)\n        tree2.right = Node(5)\n        bpts = BinaryTreePathSum()\n        result = bpts.path_sum(tree2, 5)\n        # Paths summing to 5: [5] (left), [5] (right), [5, 0] (left->root), [5, 0] (right->root) -> Wait, the doctest says 4.\n        # Let's trace the expected paths for target 5:\n        # Root 0: path_sum starts at 0.\n        # DFS(0, 0): path_sum != 5.\n        ",
+          "metrics": {
+            "tests_run": 10,
+            "tests_passed": 9,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "TestNode::test_node_initialization",
+              "TestBinaryTreePathSum::test_initialization",
+              "TestBinaryTreePathSum::test_path_sum_empty_tree",
+              "TestBinaryTreePathSum::test_path_sum_target_none_on_none_node",
+              "TestBinaryTreePathSum::test_path_sum_with_target_zero_on_empty_tree",
+              "TestBinaryTreePathSum::test_path_sum_tree2_target_5",
+              "TestBinaryTreePathSum::test_path_sum_tree2_target_negative_one",
+              "TestBinaryTreePathSum::test_path_sum_tree2_target_zero",
+              "TestBinaryTreePathSum::test_path_sum_example_tree_target_8"
+            ],
+            "failed_test_names": [
+              "TestBinaryTreePathSum::test_path_sum_target_none_on_non_none_node"
+            ],
+            "line_coverage": 96.43,
+            "branch_coverage": 91.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpkhub1dpl\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 10 items\n\ntest_generated.py::TestNode::test_node_initialization PASSED             [ 10%]\ntest_generated.py::TestBinaryTreePathSum::test_initialization PASSED     [ 20%]\ntest_generated.py::TestBinaryTreePathSum::test_path_sum_empty_tree PASSED [ 30%]\ntest_generated.py::TestBinaryTreePathSum::test_path_sum_target_none_on_none_node PASSED [ 40%]\ntest_generated.py::TestBinaryTreePathSum::test_path_sum_target_none_on_non_none_node FAILED [ 50%]\ntest_generated.py::TestBinaryTreePathSum::test_path_sum_with_target_zero_on_empty_tree PASSED [ 60%]\ntest_generated.py::TestBinaryTreePathSum::test_path_sum_tree2_target_5 P",
+            "assertion_errors": "",
+            "missing_lines": [
+              78
+            ],
+            "missing_branches": [
+              "77->78"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 10,
+          "it1_tests_passed": 9,
+          "it1_pass_rate": 90.0,
+          "cur_tests_generated": 10,
+          "cur_tests_passed": 9,
+          "cur_pass_rate": 90.0,
+          "fixed_tests": 0,
+          "cov_it1": 96.43,
+          "cov_current": 96.43,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 10,
+          "it1_tests_passed": 9,
+          "it1_pass_rate": 90.0,
+          "cur_tests_generated": 10,
+          "cur_tests_passed": 9,
+          "cur_pass_rate": 90.0,
+          "fixed_tests": 0,
+          "cov_it1": 96.43,
+          "cov_current": 96.43,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import BinaryTreePathSum, Node\n\nclass TestBinaryTreePathSum:\n    \"\"\"Tests for the BinaryTreePathSum class.\"\"\"\n\n    def test_path_sum_empty_tree_target_zero(self):\n        \"\"\"Tests path_sum on a None node with target 0, expecting 0.\"\"\"\n        solver = BinaryTreePathSum()\n        result = solver.path_sum(None, 0)\n        assert result == 0\n\n    def test_path_sum_none_node_any_target(self):\n        \"\"\"Tests path_sum on a None node with a non-zero target, expecting 0.\"\"\"\n        solver = BinaryTreePathSum()\n        result = solver.path_sum(None, 5)\n        assert result == 0\n\n    def test_path_sum_tree_target_zero(self):\n        \"\"\"Tests path_sum on a tree where target is 0, expecting 0 based on documentation.\"\"\"\n        tree = Node(10)\n        tree.left = Node(5)\n        tree.right = Node(-3)\n        tree.left.left = Node(3)\n        tree.left.right = Node(2)\n        tree.right.right = Node(11)\n        tree.left.left.left = Node(3)\n        tree.left.left.right = Node(-2)\n        tree.left.right.right = Node(1)\n        \n        solver = BinaryTreePathSum()\n        result = solver.path_sum(tree, 0)\n        assert result == 0\n\n    def test_path_sum_tree_target_eight(self):\n        \"\"\"Tests path_sum on the main example tree with target 8, expecting 3.\"\"\"\n        tree = Node(10)\n        tree.left = Node(5)\n        tree.right = Node(-3)\n        tree.left.left = Node(3)\n        tree.left.right = Node(2)\n        tree.right.right = Node(11)\n        tree.left.left.left = Node(3)\n        tree.left.left.right = Node(-2)\n        tree.left.right.right = Node(1)\n        \n        solver = BinaryTreePathSum()\n        result = solver.path_sum(tree, 8)\n        assert result == 3\n\n    def test_path_sum_tree_target_seven(self):\n        \"\"\"Tests path_sum on the main example tree with target 7, expecting 2.\"\"\"\n        tree = Node(10)\n        tree.left = Node(5)\n        tree.right = Node(-3)\n        tree.left.left = Node(3)\n        tree.left.right = Node(2)\n        tree.right.right = Node(11)\n        tree.left.left.left = Node(3)\n        tree.left.left.right = Node(-2)\n        tree.left.right.right = Node(1)\n        \n        solver = BinaryTreePathSum()\n        result = solver.path_sum(tree, 7)\n        assert result == 2\n\n    def test_path_sum_tree_with_duplicate_values_target_five(self):\n        \"\"\"Tests path_sum on a tree with duplicate values (tree2) with target 5, expecting 4.\"\"\"\n        tree2 = Node(0)\n        tree2.left = Node(5)\n        tree2.right = Node(5)\n        \n        solver = BinaryTreePathSum()\n        result = solver.path_sum(tree2, 5)\n        assert result == 4\n\n    def test_path_sum_tree_with_negative_target(self):\n        \"\"\"Tests path_sum on tree2 with a negative target, expecting 0.\"\"\"\n        tree2 = Node(0)\n        tree2.left = Node(5)\n        tree2.right = Node(5)\n        \n        solver = BinaryTreePathSum()\n        result = solver.path_sum(tree2, -1)\n        assert result == 0\n\n    def test_path_sum_tree_with_zero_target_tree2(self):\n        \"\"\"Tests path_sum on tree2 with target 0, expecting 1.\"\"\"\n        tree2 = Node(0)\n        tree2.left = Node(5)\n        tree2.right = Node(5)\n        \n        solver = BinaryTreePathSum()",
+          "raw_output": "```python\nimport pytest\nfrom source_module import BinaryTreePathSum, Node\n\nclass TestBinaryTreePathSum:\n    \"\"\"Tests for the BinaryTreePathSum class.\"\"\"\n\n    def test_path_sum_empty_tree_target_zero(self):\n        \"\"\"Tests path_sum on a None node with target 0, expecting 0.\"\"\"\n        solver = BinaryTreePathSum()\n        result = solver.path_sum(None, 0)\n        assert result == 0\n\n    def test_path_sum_none_node_any_target(self):\n        \"\"\"Tests path_sum on a None node with a non-zero target, expecting 0.\"\"\"\n        solver = BinaryTreePathSum()\n        result = solver.path_sum(None, 5)\n        assert result == 0\n\n    def test_path_sum_tree_target_zero(self):\n        \"\"\"Tests path_sum on a tree where target is 0, expecting 0 based on documentation.\"\"\"\n        tree = Node(10)\n        tree.left = Node(5)\n        tree.right = Node(-3)\n        tree.left.left = Node(3)\n        tree.left.right = Node(2)\n        tree.right.right = Node(11)\n        tree.left.left.left = Node(3)\n        tree.left.left.right = Node(-2)\n        tree.left.right.right = Node(1)\n        \n        solver = BinaryTreePathSum()\n        result = solver.path_sum(tree, 0)\n        assert result == 0\n\n    def test_path_sum_tree_target_eight(self):\n        \"\"\"Tests path_sum on the main example tree with target 8, expecting 3.\"\"\"\n        tree = Node(10)\n        tree.left = Node(5)\n        tree.right = Node(-3)\n        tree.left.left = Node(3)\n        tree.left.right = Node(2)\n        tree.right.right = Node(11)\n        tree.left.left.left = Node(3)\n        tree.left.left.right = Node(-2)\n        tree.left.right.right = Node(1)\n        \n        solver = BinaryTreePathSum()\n        result = solver.path_sum(tree, 8)\n        assert result == 3\n\n    def test_path_sum_tree_target_seven(self):\n        \"\"\"Tests path_sum on the main example tree with target 7, expecting 2.\"\"\"\n        tree = Node(10)\n        tree.left = Node(5)\n        tree.right = Node(-3)\n        tree.left.left = Node(3)\n        tree.left.right = Node(2)\n        tree.right.right = Node(11)\n        tree.left.left.left = Node(3)\n        tree.left.left.right = Node(-2)\n        tree.left.right.right = Node(1)\n        \n        solver = BinaryTreePathSum()\n        result = solver.path_sum(tree, 7)\n        assert result == 2\n\n    def test_path_sum_tree_with_duplicate_values_target_five(self):\n        \"\"\"Tests path_sum on a tree with duplicate values (tree2) with target 5, expecting 4.\"\"\"\n        tree2 = Node(0)\n        tree2.left = Node(5)\n        tree2.right = Node(5)\n        \n        solver = BinaryTreePathSum()\n        result = solver.path_sum(tree2, 5)\n        assert result == 4\n\n    def test_path_sum_tree_with_negative_target(self):\n        \"\"\"Tests path_sum on tree2 with a negative target, expecting 0.\"\"\"\n        tree2 = Node(0)\n        tree2.left = Node(5)\n        tree2.right = Node(5)\n        \n        solver = BinaryTreePathSum()\n        result = solver.path_sum(tree2, -1)\n        assert result == 0\n\n    def test_path_sum_tree_with_zero_target_tree2(self):\n        \"\"\"Tests path_sum on tree2 with target 0, expecting 1.\"\"\"\n        tree2 = Node(0)\n        tree2.left = Node(5)\n        tree2.right = Node(5)\n        \n        solver = BinaryTreePathSum()\n        result = solver.",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 8,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "TestBinaryTreePathSum::test_path_sum_empty_tree_target_zero",
+              "TestBinaryTreePathSum::test_path_sum_none_node_any_target",
+              "TestBinaryTreePathSum::test_path_sum_tree_target_zero",
+              "TestBinaryTreePathSum::test_path_sum_tree_target_eight",
+              "TestBinaryTreePathSum::test_path_sum_tree_target_seven",
+              "TestBinaryTreePathSum::test_path_sum_tree_with_duplicate_values_target_five",
+              "TestBinaryTreePathSum::test_path_sum_tree_with_negative_target",
+              "TestBinaryTreePathSum::test_path_sum_tree_with_zero_target_tree2"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 96.43,
+            "branch_coverage": 91.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpqd87c0hq\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::TestBinaryTreePathSum::test_path_sum_empty_tree_target_zero PASSED [ 12%]\ntest_generated.py::TestBinaryTreePathSum::test_path_sum_none_node_any_target PASSED [ 25%]\ntest_generated.py::TestBinaryTreePathSum::test_path_sum_tree_target_zero PASSED [ 37%]\ntest_generated.py::TestBinaryTreePathSum::test_path_sum_tree_target_eight PASSED [ 50%]\ntest_generated.py::TestBinaryTreePathSum::test_path_sum_tree_target_seven PASSED [ 62%]\ntest_generated.py::TestBinaryTreePathSum::test_path_sum_tree_with_duplicate_values_target_five PASSED [ 75%]\ntest_generated.py::TestBinaryTreePathSum::test_path_s",
+            "assertion_errors": "",
+            "missing_lines": [
+              78
+            ],
+            "missing_branches": [
+              "77->78"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 88.89,
+            "killed": 16,
+            "survived": 2,
+            "timeout": 0,
+            "total_mutants": 18
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_early_stop_pad",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import BinaryTreePathSum, Node\n\nclass TestBinaryTreePathSum:\n    \"\"\"Tests for the BinaryTreePathSum class.\"\"\"\n\n    def test_path_sum_empty_tree_target_zero(self):\n        \"\"\"Tests path_sum on a None node with target 0, expecting 0.\"\"\"\n        solver = BinaryTreePathSum()\n        result = solver.path_sum(None, 0)\n        assert result == 0\n\n    def test_path_sum_none_node_any_target(self):\n        \"\"\"Tests path_sum on a None node with a non-zero target, expecting 0.\"\"\"\n        solver = BinaryTreePathSum()\n        result = solver.path_sum(None, 5)\n        assert result == 0\n\n    def test_path_sum_tree_target_zero(self):\n        \"\"\"Tests path_sum on a tree where target is 0, expecting 0 based on documentation.\"\"\"\n        tree = Node(10)\n        tree.left = Node(5)\n        tree.right = Node(-3)\n        tree.left.left = Node(3)\n        tree.left.right = Node(2)\n        tree.right.right = Node(11)\n        tree.left.left.left = Node(3)\n        tree.left.left.right = Node(-2)\n        tree.left.right.right = Node(1)\n        \n        solver = BinaryTreePathSum()\n        result = solver.path_sum(tree, 0)\n        assert result == 0\n\n    def test_path_sum_tree_target_eight(self):\n        \"\"\"Tests path_sum on the main example tree with target 8, expecting 3.\"\"\"\n        tree = Node(10)\n        tree.left = Node(5)\n        tree.right = Node(-3)\n        tree.left.left = Node(3)\n        tree.left.right = Node(2)\n        tree.right.right = Node(11)\n        tree.left.left.left = Node(3)\n        tree.left.left.right = Node(-2)\n        tree.left.right.right = Node(1)\n        \n        solver = BinaryTreePathSum()\n        result = solver.path_sum(tree, 8)\n        assert result == 3\n\n    def test_path_sum_tree_target_seven(self):\n        \"\"\"Tests path_sum on the main example tree with target 7, expecting 2.\"\"\"\n        tree = Node(10)\n        tree.left = Node(5)\n        tree.right = Node(-3)\n        tree.left.left = Node(3)\n        tree.left.right = Node(2)\n        tree.right.right = Node(11)\n        tree.left.left.left = Node(3)\n        tree.left.left.right = Node(-2)\n        tree.left.right.right = Node(1)\n        \n        solver = BinaryTreePathSum()\n        result = solver.path_sum(tree, 7)\n        assert result == 2\n\n    def test_path_sum_tree_with_duplicate_values_target_five(self):\n        \"\"\"Tests path_sum on a tree with duplicate values (tree2) with target 5, expecting 4.\"\"\"\n        tree2 = Node(0)\n        tree2.left = Node(5)\n        tree2.right = Node(5)\n        \n        solver = BinaryTreePathSum()\n        result = solver.path_sum(tree2, 5)\n        assert result == 4\n\n    def test_path_sum_tree_with_negative_target(self):\n        \"\"\"Tests path_sum on tree2 with a negative target, expecting 0.\"\"\"\n        tree2 = Node(0)\n        tree2.left = Node(5)\n        tree2.right = Node(5)\n        \n        solver = BinaryTreePathSum()\n        result = solver.path_sum(tree2, -1)\n        assert result == 0\n\n    def test_path_sum_tree_with_zero_target_tree2(self):\n        \"\"\"Tests path_sum on tree2 with target 0, expecting 1.\"\"\"\n        tree2 = Node(0)\n        tree2.left = Node(5)\n        tree2.right = Node(5)\n        \n        solver = BinaryTreePathSum()",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 8,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "TestBinaryTreePathSum::test_path_sum_empty_tree_target_zero",
+              "TestBinaryTreePathSum::test_path_sum_none_node_any_target",
+              "TestBinaryTreePathSum::test_path_sum_tree_target_zero",
+              "TestBinaryTreePathSum::test_path_sum_tree_target_eight",
+              "TestBinaryTreePathSum::test_path_sum_tree_target_seven",
+              "TestBinaryTreePathSum::test_path_sum_tree_with_duplicate_values_target_five",
+              "TestBinaryTreePathSum::test_path_sum_tree_with_negative_target",
+              "TestBinaryTreePathSum::test_path_sum_tree_with_zero_target_tree2"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 96.43,
+            "branch_coverage": 91.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpqd87c0hq\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::TestBinaryTreePathSum::test_path_sum_empty_tree_target_zero PASSED [ 12%]\ntest_generated.py::TestBinaryTreePathSum::test_path_sum_none_node_any_target PASSED [ 25%]\ntest_generated.py::TestBinaryTreePathSum::test_path_sum_tree_target_zero PASSED [ 37%]\ntest_generated.py::TestBinaryTreePathSum::test_path_sum_tree_target_eight PASSED [ 50%]\ntest_generated.py::TestBinaryTreePathSum::test_path_sum_tree_target_seven PASSED [ 62%]\ntest_generated.py::TestBinaryTreePathSum::test_path_sum_tree_with_duplicate_values_target_five PASSED [ 75%]\ntest_generated.py::TestBinaryTreePathSum::test_path_s",
+            "assertion_errors": "",
+            "missing_lines": [
+              78
+            ],
+            "missing_branches": [
+              "77->78"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 88.89,
+            "killed": 16,
+            "survived": 2,
+            "timeout": 0,
+            "total_mutants": 18
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 8,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 8,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 96.43,
+          "cov_current": 96.43,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,278 @@
+{
+  "code_id": "1eb19609-84eb-4061-9bb2-6098b1ef0011",
+  "source_code": "\"\"\"\nAlgorithm for calculating the most cost-efficient sequence for converting one string\ninto another.\nThe only allowed operations are\n--- Cost to copy a character is copy_cost\n--- Cost to replace a character is replace_cost\n--- Cost to delete a character is delete_cost\n--- Cost to insert a character is insert_cost\n\"\"\"\n\n\ndef compute_transform_tables(\n    source_string: str,\n    destination_string: str,\n    copy_cost: int,\n    replace_cost: int,\n    delete_cost: int,\n    insert_cost: int,\n) -> tuple[list[list[int]], list[list[str]]]:\n    \"\"\"\n    Finds the most cost efficient sequence\n    for converting one string into another.\n\n    >>> costs, operations = compute_transform_tables(\"cat\", \"cut\", 1, 2, 3, 3)\n    >>> costs[0][:4]\n    [0, 3, 6, 9]\n    >>> costs[2][:4]\n    [6, 4, 3, 6]\n    >>> operations[0][:4]\n    ['0', 'Ic', 'Iu', 'It']\n    >>> operations[3][:4]\n    ['Dt', 'Dt', 'Rtu', 'Ct']\n\n    >>> compute_transform_tables(\"\", \"\", 1, 2, 3, 3)\n    ([[0]], [['0']])\n    \"\"\"\n    source_seq = list(source_string)\n    destination_seq = list(destination_string)\n    len_source_seq = len(source_seq)\n    len_destination_seq = len(destination_seq)\n    costs = [\n        [0 for _ in range(len_destination_seq + 1)] for _ in range(len_source_seq + 1)\n    ]\n    ops = [\n        [\"0\" for _ in range(len_destination_seq + 1)] for _ in range(len_source_seq + 1)\n    ]\n\n    for i in range(1, len_source_seq + 1):\n        costs[i][0] = i * delete_cost\n        ops[i][0] = f\"D{source_seq[i - 1]}\"\n\n    for i in range(1, len_destination_seq + 1):\n        costs[0][i] = i * insert_cost\n        ops[0][i] = f\"I{destination_seq[i - 1]}\"\n\n    for i in range(1, len_source_seq + 1):\n        for j in range(1, len_destination_seq + 1):\n            if source_seq[i - 1] == destination_seq[j - 1]:\n                costs[i][j] = costs[i - 1][j - 1] + copy_cost\n                ops[i][j] = f\"C{source_seq[i - 1]}\"\n            else:\n                costs[i][j] = costs[i - 1][j - 1] + replace_cost\n                ops[i][j] = f\"R{source_seq[i - 1]}\" + str(destination_seq[j - 1])\n\n            if costs[i - 1][j] + delete_cost < costs[i][j]:\n                costs[i][j] = costs[i - 1][j] + delete_cost\n                ops[i][j] = f\"D{source_seq[i - 1]}\"\n\n            if costs[i][j - 1] + insert_cost < costs[i][j]:\n                costs[i][j] = costs[i][j - 1] + insert_cost\n                ops[i][j] = f\"I{destination_seq[j - 1]}\"\n\n    return costs, ops\n\n\ndef assemble_transformation(ops: list[list[str]], i: int, j: int) -> list[str]:\n    \"\"\"\n    Assembles the transformations based on the ops table.\n\n    >>> ops = [['0', 'Ic', 'Iu', 'It'],\n    ...        ['Dc', 'Cc', 'Iu', 'It'],\n    ...        ['Da', 'Da', 'Rau', 'Rat'],\n    ...        ['Dt', 'Dt', 'Rtu', 'Ct']]\n    >>> x = len(ops) - 1\n    >>> y = len(ops[0]) - 1\n    >>> assemble_transformation(ops, x, y)\n    ['Cc', 'Rau', 'Ct']\n\n    >>> ops1 = [['0']]\n    >>> x1 = len(ops1) - 1\n    >>> y1 = len(ops1[0]) - 1\n    >>> assemble_transformation(ops1, x1, y1)\n    []\n\n    >>> ops2 = [['0', 'I1', 'I2', 'I3'],\n    ...         ['D1', 'C1', 'I2', 'I3'],\n    ...         ['D2', 'D2', 'R23', 'R23']]\n    >>> x2 = len(ops2) - 1\n    >>> y2 = len(ops2[0]) - 1\n    >>> assemble_transformation(ops2, x2, y2)\n    ['C1', 'I2', 'R23']\n    \"\"\"\n    if i == 0 and j == 0:\n        return []\n    elif ops[i][j][0] in {\"C\", \"R\"}:\n        seq = assemble_transformation(ops, i - 1, j - 1)\n        seq.append(ops[i][j])\n        return seq\n    elif ops[i][j][0] == \"D\":\n        seq = assemble_transformation(ops, i - 1, j)\n        seq.append(ops[i][j])\n        return seq\n    else:\n        seq = assemble_transformation(ops, i, j - 1)\n        seq.append(ops[i][j])\n        return seq",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import compute_transform_tables, assemble_transformation\n\ndef test_compute_transform_tables_example_cat_to_cut():\n    \"\"\"Tests compute_transform_tables with the example from the docstring ('cat' to 'cut').\"\"\"\n    costs, operations = compute_transform_tables(\"cat\", \"cut\", 1, 2, 3, 3)\n\n    # Verify costs[0][:4]\n    assert costs[0][:4] == [0, 3, 6, 9]\n    # Verify costs[2][:4]\n    assert costs[2][:4] == [6, 4, 3, 6]\n    # Verify operations[0][:4]\n    assert operations[0][:4] == ['0', 'Ic', 'Iu', 'It']\n    # Verify operations[3][:4]\n    assert operations[3][:4] == ['Dt', 'Dt', 'Rtu', 'Ct']\n\ndef test_compute_transform_tables_empty_strings():\n    \"\"\"Tests compute_transform_tables with empty source and destination strings.\"\"\"\n    costs, operations = compute_transform_tables(\"\", \"\", 1, 2, 3, 3)\n    # Expected: ([[0]], [['0']])\n    assert costs == [[ [0] ]]\n    assert operations == [ [ ['0'] ] ]\n\ndef test_compute_transform_tables_identical_strings():\n    \"\"\"Tests compute_transform_tables when source and destination strings are identical.\"\"\"\n    # If source == destination, the cost should only involve copy operations.\n    source = \"abc\"\n    dest = \"abc\"\n    copy_cost = 1\n    replace_cost = 10\n    delete_cost = 10\n    insert_cost = 10\n    \n    costs, operations = compute_transform_tables(source, dest, copy_cost, replace_cost, delete_cost, insert_cost)\n    \n    # For \"abc\" to \"abc\", we expect 3 copy operations.\n    # The cost matrix size will be 4x4.\n    # costs[3][3] should reflect the cost of copying 'c' from 'c'\n    \n    # Check the final cell cost (should be 3 * copy_cost)\n    assert costs[3][3] == 3 * copy_cost\n    # Check the operation at the final cell (should be 'Cc')\n    assert operations[3][3] == 'Cc'\n\ndef test_compute_transform_tables_only_deletions():\n    \"\"\"Tests a case where only deletions are optimal (e.g., source longer than destination).\"\"\"\n    source = \"abcd\"\n    dest = \"ac\"\n    copy_cost = 1\n    replace_cost = 10\n    delete_cost = 1\n    insert_cost = 10\n    \n    costs, operations = compute_transform_tables(source, dest, copy_cost, replace_cost, delete_cost, insert_cost)\n    \n    # Expected path: Delete 'b', Delete 'd'\n    # Cost should be 2 * delete_cost = 2\n    # We check the cost to transform \"abcd\" to \"ac\" (costs[4][2])\n    assert costs[4][2] == 2\n    # The operation sequence should involve deletions.\n    # We check the operation at the final cell (4, 2)\n    assert operations[4][2] == 'Dt' # Assuming 'd' is deleted last, or based on implementation logic\n\ndef test_compute_transform_tables_only_insertions():\n    \"\"\"Tests a case where only insertions are optimal (e.g., destination longer than source).\"\"\"\n    source = \"a\"\n    dest = \"abc\"\n    copy_cost = 1\n    replace_cost = 10\n    delete_cost = 10\n    insert_cost = 1\n    \n    costs, operations = compute_transform_tables(source, dest, copy_cost, replace_cost, delete_cost, insert_cost)\n    \n    # Expected path: Copy 'a', Insert 'b', Insert 'c'\n    # Cost should be 1 (copy) + 2 (insertions) = 3\n    # We check the cost to transform \"a\" to \"abc\" (costs[1][3])\n    assert costs[1][3] == 3\n    # Check the operation at the final cell (1, 3)\n    assert operations[1][3] == 'I'",
+          "raw_output": "```python\nimport pytest\nfrom source_module import compute_transform_tables, assemble_transformation\n\ndef test_compute_transform_tables_example_cat_to_cut():\n    \"\"\"Tests compute_transform_tables with the example from the docstring ('cat' to 'cut').\"\"\"\n    costs, operations = compute_transform_tables(\"cat\", \"cut\", 1, 2, 3, 3)\n\n    # Verify costs[0][:4]\n    assert costs[0][:4] == [0, 3, 6, 9]\n    # Verify costs[2][:4]\n    assert costs[2][:4] == [6, 4, 3, 6]\n    # Verify operations[0][:4]\n    assert operations[0][:4] == ['0', 'Ic', 'Iu', 'It']\n    # Verify operations[3][:4]\n    assert operations[3][:4] == ['Dt', 'Dt', 'Rtu', 'Ct']\n\ndef test_compute_transform_tables_empty_strings():\n    \"\"\"Tests compute_transform_tables with empty source and destination strings.\"\"\"\n    costs, operations = compute_transform_tables(\"\", \"\", 1, 2, 3, 3)\n    # Expected: ([[0]], [['0']])\n    assert costs == [[ [0] ]]\n    assert operations == [ [ ['0'] ] ]\n\ndef test_compute_transform_tables_identical_strings():\n    \"\"\"Tests compute_transform_tables when source and destination strings are identical.\"\"\"\n    # If source == destination, the cost should only involve copy operations.\n    source = \"abc\"\n    dest = \"abc\"\n    copy_cost = 1\n    replace_cost = 10\n    delete_cost = 10\n    insert_cost = 10\n    \n    costs, operations = compute_transform_tables(source, dest, copy_cost, replace_cost, delete_cost, insert_cost)\n    \n    # For \"abc\" to \"abc\", we expect 3 copy operations.\n    # The cost matrix size will be 4x4.\n    # costs[3][3] should reflect the cost of copying 'c' from 'c'\n    \n    # Check the final cell cost (should be 3 * copy_cost)\n    assert costs[3][3] == 3 * copy_cost\n    # Check the operation at the final cell (should be 'Cc')\n    assert operations[3][3] == 'Cc'\n\ndef test_compute_transform_tables_only_deletions():\n    \"\"\"Tests a case where only deletions are optimal (e.g., source longer than destination).\"\"\"\n    source = \"abcd\"\n    dest = \"ac\"\n    copy_cost = 1\n    replace_cost = 10\n    delete_cost = 1\n    insert_cost = 10\n    \n    costs, operations = compute_transform_tables(source, dest, copy_cost, replace_cost, delete_cost, insert_cost)\n    \n    # Expected path: Delete 'b', Delete 'd'\n    # Cost should be 2 * delete_cost = 2\n    # We check the cost to transform \"abcd\" to \"ac\" (costs[4][2])\n    assert costs[4][2] == 2\n    # The operation sequence should involve deletions.\n    # We check the operation at the final cell (4, 2)\n    assert operations[4][2] == 'Dt' # Assuming 'd' is deleted last, or based on implementation logic\n\ndef test_compute_transform_tables_only_insertions():\n    \"\"\"Tests a case where only insertions are optimal (e.g., destination longer than source).\"\"\"\n    source = \"a\"\n    dest = \"abc\"\n    copy_cost = 1\n    replace_cost = 10\n    delete_cost = 10\n    insert_cost = 1\n    \n    costs, operations = compute_transform_tables(source, dest, copy_cost, replace_cost, delete_cost, insert_cost)\n    \n    # Expected path: Copy 'a', Insert 'b', Insert 'c'\n    # Cost should be 1 (copy) + 2 (insertions) = 3\n    # We check the cost to transform \"a\" to \"abc\" (costs[1][3])\n    assert costs[1][3] == 3\n    # Check the operation at the final cell (1, 3)\n    assert operations[1][3] == 'I'",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 2,
+            "tests_failed": 3,
+            "passed_test_names": [
+              "test_compute_transform_tables_example_cat_to_cut",
+              "test_compute_transform_tables_identical_strings"
+            ],
+            "failed_test_names": [
+              "test_compute_transform_tables_empty_strings",
+              "test_compute_transform_tables_only_deletions",
+              "test_compute_transform_tables_only_insertions"
+            ],
+            "line_coverage": 68.29,
+            "branch_coverage": 70.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpms1fm086\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_compute_transform_tables_example_cat_to_cut PASSED [ 20%]\ntest_generated.py::test_compute_transform_tables_empty_strings FAILED    [ 40%]\ntest_generated.py::test_compute_transform_tables_identical_strings PASSED [ 60%]\ntest_generated.py::test_compute_transform_tables_only_deletions FAILED   [ 80%]\ntest_generated.py::test_compute_transform_tables_only_insertions FAILED  [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpms1fm086/test_generated.py:21: AssertionError: assert [[0]] == [[[0]]]\n/tmp/tmpms1fm086/test_generated.py:59: assert",
+            "assertion_errors": "",
+            "missing_lines": [
+              103,
+              104,
+              105,
+              106,
+              107,
+              108,
+              109,
+              110,
+              111,
+              112,
+              114,
+              115,
+              116
+            ],
+            "missing_branches": [
+              "103->104",
+              "103->105",
+              "105->106",
+              "105->109",
+              "109->110",
+              "109->114"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 73.95,
+            "killed": 88,
+            "survived": 31,
+            "timeout": 0,
+            "total_mutants": 119
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import compute_transform_tables, assemble_transformation\n\ndef test_compute_transform_tables_example_cat_to_cut():\n    \"\"\"Tests compute_transform_tables with the example from the docstring ('cat' to 'cut').\"\"\"\n    costs, operations = compute_transform_tables(\"cat\", \"cut\", 1, 2, 3, 3)\n\n    # Verify costs[0][:4]\n    assert costs[0][:4] == [0, 3, 6, 9]\n    # Verify costs[2][:4]\n    assert costs[2][:4] == [6, 4, 3, 6]\n    # Verify operations[0][:4]\n    assert operations[0][:4] == ['0', 'Ic', 'Iu', 'It']\n    # Verify operations[3][:4]\n    assert operations[3][:4] == ['Dt', 'Dt', 'Rtu', 'Ct']\n\ndef test_compute_transform_tables_empty_strings():\n    \"\"\"Tests compute_transform_tables with empty source and destination strings.\"\"\"\n    costs, operations = compute_transform_tables(\"\", \"\", 1, 2, 3, 3)\n    # Expected: ([[0]], [['0']])\n    assert costs == [[ [0] ]]\n    assert operations == [ [ ['0'] ] ]\n\ndef test_compute_transform_tables_identical_strings():\n    \"\"\"Tests compute_transform_tables when source and destination strings are identical.\"\"\"\n    # If source == destination, the cost should only involve copy operations.\n    source = \"abc\"\n    dest = \"abc\"\n    copy_cost = 1\n    replace_cost = 10\n    delete_cost = 10\n    insert_cost = 10\n    \n    costs, operations = compute_transform_tables(source, dest, copy_cost, replace_cost, delete_cost, insert_cost)\n    \n    # For \"abc\" to \"abc\", we expect 3 copy operations.\n    # The cost matrix size will be 4x4.\n    # costs[3][3] should reflect the cost of copying 'c' from 'c'\n    \n    # Check the final cell cost (should be 3 * copy_cost)\n    assert costs[3][3] == 3 * copy_cost\n    # Check the operation at the final cell (should be 'Cc')\n    assert operations[3][3] == 'Cc'\n\ndef test_compute_transform_tables_only_deletions():\n    \"\"\"Tests a case where only deletions are optimal (e.g., source longer than destination).\"\"\"\n    source = \"abcd\"\n    dest = \"ac\"\n    copy_cost = 1\n    replace_cost = 10\n    delete_cost = 1\n    insert_cost = 10\n    \n    costs, operations = compute_transform_tables(source, dest, copy_cost, replace_cost, delete_cost, insert_cost)\n    \n    # Expected path: Delete 'b', Delete 'd'\n    # Cost should be 2 * delete_cost = 2\n    # We check the cost to transform \"abcd\" to \"ac\" (costs[4][2])\n    assert costs[4][2] == 2\n    # The operation sequence should involve deletions.\n    # We check the operation at the final cell (4, 2)\n    assert operations[4][2] == 'Dt' # Assuming 'd' is deleted last, or based on implementation logic\n\ndef test_compute_transform_tables_only_insertions():\n    \"\"\"Tests a case where only insertions are optimal (e.g., destination longer than source).\"\"\"\n    source = \"a\"\n    dest = \"abc\"\n    copy_cost = 1\n    replace_cost = 10\n    delete_cost = 10\n    insert_cost = 1\n    \n    costs, operations = compute_transform_tables(source, dest, copy_cost, replace_cost, delete_cost, insert_cost)\n    \n    # Expected path: Copy 'a', Insert 'b', Insert 'c'\n    # Cost should be 1 (copy) + 2 (insertions) = 3\n    # We check the cost to transform \"a\" to \"abc\" (costs[1][3])\n    assert costs[1][3] == 3\n    # Check the operation at the final cell (1, 3)\n    assert operations[1][3] == 'I'\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import compute_transform_tables, assemble_transformation\n\ndef test_compute_transform_tables_empty_strings_coverage():\n    \"\"\"\n    FIX: The previous test failed because the expected output format was incorrect.\n    The docstring specifies compute_transform_tables(\"\", \"\", 1, 2, 3, 3) -> ([[0]], [['0']]).\n    The failure indicated an issue with the structure of the expected output.\n    \"\"\"\n    costs, operations = compute_transform_tables(\"\", \"\", 1, 2, 3, 3)\n    # Tracing the code for empty strings: len_source_seq=0, len_destination_seq=0\n    # costs = [[0]] (size 1x1)\n    # ops = [['0']] (size 1x1)\n    assert costs == [[0]]\n    assert operations == [['0']]\n\ndef test_compute_transform_tables_cat_to_cut_details():\n    \"\"\"\n    Tests the specific values derived from the doctests for \"cat\" to \"cut\".\n    This ensures the core logic for cost and operation calculation is correct.\n    \"\"\"\n    costs, operations = compute_transform_tables(\"cat\", \"cut\", 1, 2, 3, 3)\n\n    # Based on doctests: costs[0][:4] == [0, 3, 6, 9]\n    assert costs[0][:4] == [0, 3, 6, 9]\n    # Based on doctests: costs[2][:4] == [6, 4, 3, 6]\n    assert costs[2][:4] == [6, 4, 3, 6]\n    # Based on doctests: operations[0][:4] == ['0', 'Ic', 'Iu', 'It']\n    assert operations[0][:4] == ['0', 'Ic', 'Iu', 'It']\n    # Based on doctests: operations[3][:4] == ['Dt', 'Dt', 'Rtu', 'Ct']\n    assert operations[3][:4] == ['Dt', 'Dt', 'Rtu', 'Ct']\n\ndef test_compute_transform_tables_identical_strings():\n    \"\"\"\n    Tests the case where source and destination strings are identical,\n    which should result in only copy operations (cost = copy_cost).\n    \"\"\"\n    costs, operations = compute_transform_tables(\"abc\", \"abc\", copy_cost=5, replace_cost=10, delete_cost=10, insert_cost=10)\n\n    # Expected costs: Diagonal elements should be copy_cost\n    # costs[i][i] should be i * copy_cost if calculated purely by copy path,\n    # but the DP ensures the minimum path. For identical strings, it should be i * copy_cost if we only copy.\n    # Since the DP allows deletion/insertion, the minimum cost path for identical strings is usually just copying.\n    # For \"abc\" -> \"abc\", costs[3][3] should be 3 * copy_cost if only copy is used.\n    # However, the DP structure calculates costs based on the minimum path.\n    # For identical strings, the minimum cost is achieved by copying everything.\n    # cost(i, i) = cost(i-1, i-1) + copy_cost. So cost[n][n] = n * copy_cost.\n    assert costs[3][3] == 3 * 5\n\n    # Expected operations: Should primarily be 'C' operations along the diagonal.\n    # We check the final operation for the full transformation.\n    # Since the DP path is complex, we check a known path element.\n    # For simplicity, we check the final operation if we assume the path is purely diagonal copies.\n    # The actual operations list structure is complex, so we check the final cell's operation type.\n    # We check the operation at the end of the transformation (n, n)\n    assert operations[3][3].startswith('C')\n\ndef test_compute_transform_tables_only_deletions():\n    \"\"\"\n    Tests the path where the destination is empty, forcing only deletion operations.\n    This covers the initialization loop for source sequence deletions.\n    \"\"\"\n    costs, operations = compute_transform_tables(\"abc\", \"\", copy_cost=1, replace_cost=1, delete_cost=10, insert_cost=1)\n\n    # len_source_seq=3, len_destination_seq=0.",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import compute_transform_tables, assemble_transformation\n\ndef test_compute_transform_tables_empty_strings_coverage():\n    \"\"\"\n    FIX: The previous test failed because the expected output format was incorrect.\n    The docstring specifies compute_transform_tables(\"\", \"\", 1, 2, 3, 3) -> ([[0]], [['0']]).\n    The failure indicated an issue with the structure of the expected output.\n    \"\"\"\n    costs, operations = compute_transform_tables(\"\", \"\", 1, 2, 3, 3)\n    # Tracing the code for empty strings: len_source_seq=0, len_destination_seq=0\n    # costs = [[0]] (size 1x1)\n    # ops = [['0']] (size 1x1)\n    assert costs == [[0]]\n    assert operations == [['0']]\n\ndef test_compute_transform_tables_cat_to_cut_details():\n    \"\"\"\n    Tests the specific values derived from the doctests for \"cat\" to \"cut\".\n    This ensures the core logic for cost and operation calculation is correct.\n    \"\"\"\n    costs, operations = compute_transform_tables(\"cat\", \"cut\", 1, 2, 3, 3)\n\n    # Based on doctests: costs[0][:4] == [0, 3, 6, 9]\n    assert costs[0][:4] == [0, 3, 6, 9]\n    # Based on doctests: costs[2][:4] == [6, 4, 3, 6]\n    assert costs[2][:4] == [6, 4, 3, 6]\n    # Based on doctests: operations[0][:4] == ['0', 'Ic', 'Iu', 'It']\n    assert operations[0][:4] == ['0', 'Ic', 'Iu', 'It']\n    # Based on doctests: operations[3][:4] == ['Dt', 'Dt', 'Rtu', 'Ct']\n    assert operations[3][:4] == ['Dt', 'Dt', 'Rtu', 'Ct']\n\ndef test_compute_transform_tables_identical_strings():\n    \"\"\"\n    Tests the case where source and destination strings are identical,\n    which should result in only copy operations (cost = copy_cost).\n    \"\"\"\n    costs, operations = compute_transform_tables(\"abc\", \"abc\", copy_cost=5, replace_cost=10, delete_cost=10, insert_cost=10)\n\n    # Expected costs: Diagonal elements should be copy_cost\n    # costs[i][i] should be i * copy_cost if calculated purely by copy path,\n    # but the DP ensures the minimum path. For identical strings, it should be i * copy_cost if we only copy.\n    # Since the DP allows deletion/insertion, the minimum cost path for identical strings is usually just copying.\n    # For \"abc\" -> \"abc\", costs[3][3] should be 3 * copy_cost if only copy is used.\n    # However, the DP structure calculates costs based on the minimum path.\n    # For identical strings, the minimum cost is achieved by copying everything.\n    # cost(i, i) = cost(i-1, i-1) + copy_cost. So cost[n][n] = n * copy_cost.\n    assert costs[3][3] == 3 * 5\n\n    # Expected operations: Should primarily be 'C' operations along the diagonal.\n    # We check the final operation for the full transformation.\n    # Since the DP path is complex, we check a known path element.\n    # For simplicity, we check the final operation if we assume the path is purely diagonal copies.\n    # The actual operations list structure is complex, so we check the final cell's operation type.\n    # We check the operation at the end of the transformation (n, n)\n    assert operations[3][3].startswith('C')\n\ndef test_compute_transform_tables_only_deletions():\n    \"\"\"\n    Tests the path where the destination is empty, forcing only deletion operations.\n    This covers the initialization loop for source sequence deletions.\n    \"\"\"\n    costs, operations = compute_transform_tables(\"abc\", \"\", copy_cost=1, replace_cost=1, delete_cost=10, insert_cost=1)\n\n    # len_source_seq=3, len_destination_seq=0.",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 5,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_compute_transform_tables_example_cat_to_cut",
+              "test_compute_transform_tables_identical_strings",
+              "test_compute_transform_tables_only_deletions",
+              "test_compute_transform_tables_empty_strings_coverage",
+              "test_compute_transform_tables_cat_to_cut_details"
+            ],
+            "failed_test_names": [
+              "test_compute_transform_tables_empty_strings",
+              "test_compute_transform_tables_only_insertions"
+            ],
+            "line_coverage": 68.29,
+            "branch_coverage": 70.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp95agmg_i\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_compute_transform_tables_example_cat_to_cut PASSED [ 14%]\ntest_generated.py::test_compute_transform_tables_empty_strings FAILED    [ 28%]\ntest_generated.py::test_compute_transform_tables_identical_strings PASSED [ 42%]\ntest_generated.py::test_compute_transform_tables_only_deletions PASSED   [ 57%]\ntest_generated.py::test_compute_transform_tables_only_insertions FAILED  [ 71%]\ntest_generated.py::test_compute_transform_tables_empty_strings_coverage PASSED [ 85%]\ntest_generated.py::test_compute_transform_tables_cat_to_cut_details PASSED [100%]\n\n=================================== F",
+            "assertion_errors": "",
+            "missing_lines": [
+              103,
+              104,
+              105,
+              106,
+              107,
+              108,
+              109,
+              110,
+              111,
+              112,
+              114,
+              115,
+              116
+            ],
+            "missing_branches": [
+              "103->104",
+              "103->105",
+              "105->106",
+              "105->109",
+              "109->110",
+              "109->114"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 77.31,
+            "killed": 92,
+            "survived": 27,
+            "timeout": 0,
+            "total_mutants": 119
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 2,
+          "it1_pass_rate": 40.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 2,
+          "cur_pass_rate": 40.0,
+          "fixed_tests": 0,
+          "cov_it1": 68.29,
+          "cov_current": 68.29,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 2,
+          "it1_pass_rate": 40.0,
+          "cur_tests_generated": 7,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 71.43,
+          "fixed_tests": 3,
+          "cov_it1": 68.29,
+          "cov_current": 68.29,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import compute_transform_tables, assemble_transformation\n\ndef test_compute_transform_tables_example_cat_to_cut():\n    \"\"\"Tests compute_transform_tables with the documented example 'cat' to 'cut'.\"\"\"\n    costs, operations = compute_transform_tables(\"cat\", \"cut\", 1, 2, 3, 3)\n\n    # Verify costs based on documentation\n    assert costs[0][:4] == [0, 3, 6, 9]\n    assert costs[2][:4] == [6, 4, 3, 6]\n\n    # Verify operations based on documentation\n    assert operations[0][:4] == ['0', 'Ic', 'Iu', 'It']\n    assert operations[3][:4] == ['Dt', 'Dt', 'Rtu', 'Ct']\n\ndef test_compute_transform_tables_empty_strings():\n    \"\"\"Tests compute_transform_tables with empty source and destination strings.\"\"\"\n    costs, operations = compute_transform_tables(\"\", \"\", 1, 2, 3, 3)\n    assert costs == [[0]]\n    assert operations == [['0']]\n\ndef test_compute_transform_tables_identical_strings():\n    \"\"\"Tests compute_transform_tables when source and destination strings are identical.\"\"\"\n    # If source == destination, the optimal path should only use copy operations.\n    source = \"abc\"\n    dest = \"abc\"\n    copy_cost = 1\n    replace_cost = 10\n    delete_cost = 10\n    insert_cost = 10\n    \n    costs, operations = compute_transform_tables(source, dest, copy_cost, replace_cost, delete_cost, insert_cost)\n    \n    # For \"abc\" to \"abc\", we expect 3 copy operations (C)\n    # The cost should be 3 * copy_cost\n    assert costs[3][3] == 3 * copy_cost\n    \n    # Check if the operation sequence involves only copies (C)\n    # This is hard to assert precisely without tracing the full DP, \n    # but we check the final cost structure.\n\ndef test_compute_transform_tables_simple_insert_only():\n    \"\"\"Tests a case where only insertions are required.\"\"\"\n    source = \"a\"\n    dest = \"ab\"\n    copy_cost = 1\n    replace_cost = 10\n    delete_cost = 10\n    insert_cost = 1\n    \n    costs, operations = compute_transform_tables(source, dest, copy_cost, replace_cost, delete_cost, insert_cost)\n    \n    # Expected cost: Delete 'a' (10) + Insert 'a' (1) + Insert 'b' (1) = 12 (if we follow D+I path)\n    # Or, the DP should find the optimal path.\n    # Path: Delete 'a' (cost 10) -> Insert 'a' (cost 1) -> Insert 'b' (cost 1) -> Total 12\n    # Or: Insert 'a' (cost 1) -> Copy 'a' (cost 1) -> Insert 'b' (cost 1) -> Total 3\n    \n    # Let's rely on the DP logic for the expected minimum cost.\n    # For \"a\" -> \"ab\":\n    # costs[1][2] should be the minimum.\n    # If we insert 'b' after 'a' (which is copied/matched):\n    # Cost(a->a) + Insert('b') = copy_cost + insert_cost = 1 + 1 = 2.\n    assert costs[1][2] == 2\n\ndef test_assemble_transformation_empty_case():\n    \"\"\"Tests assemble_transformation for empty input tables.\"\"\"\n    ops = [['0']]\n    x = len(ops) - 1\n    y = len(ops[0]) - 1\n    result = assemble_transformation(ops, x, y)\n    assert result == []\n\ndef test_assemble_transformation_copy_operation():\n    \"\"\"Tests assemble_transformation when the operation is a Copy (C).\"\"\"\n    ops = [\n        ['0', 'Ic'],\n        ['Dc', 'Cc']\n    ]\n    x = 1\n    y = 1\n    result = assemble_transformation(ops, x, y)\n    assert result == ['Cc']",
+          "raw_output": "```python\nimport pytest\nfrom source_module import compute_transform_tables, assemble_transformation\n\ndef test_compute_transform_tables_example_cat_to_cut():\n    \"\"\"Tests compute_transform_tables with the documented example 'cat' to 'cut'.\"\"\"\n    costs, operations = compute_transform_tables(\"cat\", \"cut\", 1, 2, 3, 3)\n\n    # Verify costs based on documentation\n    assert costs[0][:4] == [0, 3, 6, 9]\n    assert costs[2][:4] == [6, 4, 3, 6]\n\n    # Verify operations based on documentation\n    assert operations[0][:4] == ['0', 'Ic', 'Iu', 'It']\n    assert operations[3][:4] == ['Dt', 'Dt', 'Rtu', 'Ct']\n\ndef test_compute_transform_tables_empty_strings():\n    \"\"\"Tests compute_transform_tables with empty source and destination strings.\"\"\"\n    costs, operations = compute_transform_tables(\"\", \"\", 1, 2, 3, 3)\n    assert costs == [[0]]\n    assert operations == [['0']]\n\ndef test_compute_transform_tables_identical_strings():\n    \"\"\"Tests compute_transform_tables when source and destination strings are identical.\"\"\"\n    # If source == destination, the optimal path should only use copy operations.\n    source = \"abc\"\n    dest = \"abc\"\n    copy_cost = 1\n    replace_cost = 10\n    delete_cost = 10\n    insert_cost = 10\n    \n    costs, operations = compute_transform_tables(source, dest, copy_cost, replace_cost, delete_cost, insert_cost)\n    \n    # For \"abc\" to \"abc\", we expect 3 copy operations (C)\n    # The cost should be 3 * copy_cost\n    assert costs[3][3] == 3 * copy_cost\n    \n    # Check if the operation sequence involves only copies (C)\n    # This is hard to assert precisely without tracing the full DP, \n    # but we check the final cost structure.\n\ndef test_compute_transform_tables_simple_insert_only():\n    \"\"\"Tests a case where only insertions are required.\"\"\"\n    source = \"a\"\n    dest = \"ab\"\n    copy_cost = 1\n    replace_cost = 10\n    delete_cost = 10\n    insert_cost = 1\n    \n    costs, operations = compute_transform_tables(source, dest, copy_cost, replace_cost, delete_cost, insert_cost)\n    \n    # Expected cost: Delete 'a' (10) + Insert 'a' (1) + Insert 'b' (1) = 12 (if we follow D+I path)\n    # Or, the DP should find the optimal path.\n    # Path: Delete 'a' (cost 10) -> Insert 'a' (cost 1) -> Insert 'b' (cost 1) -> Total 12\n    # Or: Insert 'a' (cost 1) -> Copy 'a' (cost 1) -> Insert 'b' (cost 1) -> Total 3\n    \n    # Let's rely on the DP logic for the expected minimum cost.\n    # For \"a\" -> \"ab\":\n    # costs[1][2] should be the minimum.\n    # If we insert 'b' after 'a' (which is copied/matched):\n    # Cost(a->a) + Insert('b') = copy_cost + insert_cost = 1 + 1 = 2.\n    assert costs[1][2] == 2\n\ndef test_assemble_transformation_empty_case():\n    \"\"\"Tests assemble_transformation for empty input tables.\"\"\"\n    ops = [['0']]\n    x = len(ops) - 1\n    y = len(ops[0]) - 1\n    result = assemble_transformation(ops, x, y)\n    assert result == []\n\ndef test_assemble_transformation_copy_operation():\n    \"\"\"Tests assemble_transformation when the operation is a Copy (C).\"\"\"\n    ops = [\n        ['0', 'Ic'],\n        ['Dc', 'Cc']\n    ]\n    x = 1\n    y = 1\n    result = assemble_transformation(ops, x, y)\n    assert result == ['Cc']\n\ndef test_assemble_transformation_delete_operation():\n    \"\"\"Tests assemble_",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 6,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_compute_transform_tables_example_cat_to_cut",
+              "test_compute_transform_tables_empty_strings",
+              "test_compute_transform_tables_identical_strings",
+              "test_compute_transform_tables_simple_insert_only",
+              "test_assemble_transformation_empty_case",
+              "test_assemble_transformation_copy_operation"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 82.93,
+            "branch_coverage": 85.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp2spqpxyc\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_compute_transform_tables_example_cat_to_cut PASSED [ 16%]\ntest_generated.py::test_compute_transform_tables_empty_strings PASSED    [ 33%]\ntest_generated.py::test_compute_transform_tables_identical_strings PASSED [ 50%]\ntest_generated.py::test_compute_transform_tables_simple_insert_only PASSED [ 66%]\ntest_generated.py::test_assemble_transformation_empty_case PASSED        [ 83%]\ntest_generated.py::test_assemble_transformation_copy_operation PASSED    [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, ",
+            "assertion_errors": "",
+            "missing_lines": [
+              109,
+              110,
+              111,
+              112,
+              114,
+              115,
+              116
+            ],
+            "missing_branches": [
+              "105->109",
+              "109->110",
+              "109->114"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 87.39,
+            "killed": 104,
+            "survived": 15,
+            "timeout": 0,
+            "total_mutants": 119
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import compute_transform_tables, assemble_transformation\n\ndef test_compute_transform_tables_example_cat_to_cut():\n    \"\"\"Tests compute_transform_tables with the documented example 'cat' to 'cut'.\"\"\"\n    costs, operations = compute_transform_tables(\"cat\", \"cut\", 1, 2, 3, 3)\n\n    # Verify costs based on documentation\n    assert costs[0][:4] == [0, 3, 6, 9]\n    assert costs[2][:4] == [6, 4, 3, 6]\n\n    # Verify operations based on documentation\n    assert operations[0][:4] == ['0', 'Ic', 'Iu', 'It']\n    assert operations[3][:4] == ['Dt', 'Dt', 'Rtu', 'Ct']\n\ndef test_compute_transform_tables_empty_strings():\n    \"\"\"Tests compute_transform_tables with empty source and destination strings.\"\"\"\n    costs, operations = compute_transform_tables(\"\", \"\", 1, 2, 3, 3)\n    assert costs == [[0]]\n    assert operations == [['0']]\n\ndef test_compute_transform_tables_identical_strings():\n    \"\"\"Tests compute_transform_tables when source and destination strings are identical.\"\"\"\n    # If source == destination, the optimal path should only use copy operations.\n    source = \"abc\"\n    dest = \"abc\"\n    copy_cost = 1\n    replace_cost = 10\n    delete_cost = 10\n    insert_cost = 10\n    \n    costs, operations = compute_transform_tables(source, dest, copy_cost, replace_cost, delete_cost, insert_cost)\n    \n    # For \"abc\" to \"abc\", we expect 3 copy operations (C)\n    # The cost should be 3 * copy_cost\n    assert costs[3][3] == 3 * copy_cost\n    \n    # Check if the operation sequence involves only copies (C)\n    # This is hard to assert precisely without tracing the full DP, \n    # but we check the final cost structure.\n\ndef test_compute_transform_tables_simple_insert_only():\n    \"\"\"Tests a case where only insertions are required.\"\"\"\n    source = \"a\"\n    dest = \"ab\"\n    copy_cost = 1\n    replace_cost = 10\n    delete_cost = 10\n    insert_cost = 1\n    \n    costs, operations = compute_transform_tables(source, dest, copy_cost, replace_cost, delete_cost, insert_cost)\n    \n    # Expected cost: Delete 'a' (10) + Insert 'a' (1) + Insert 'b' (1) = 12 (if we follow D+I path)\n    # Or, the DP should find the optimal path.\n    # Path: Delete 'a' (cost 10) -> Insert 'a' (cost 1) -> Insert 'b' (cost 1) -> Total 12\n    # Or: Insert 'a' (cost 1) -> Copy 'a' (cost 1) -> Insert 'b' (cost 1) -> Total 3\n    \n    # Let's rely on the DP logic for the expected minimum cost.\n    # For \"a\" -> \"ab\":\n    # costs[1][2] should be the minimum.\n    # If we insert 'b' after 'a' (which is copied/matched):\n    # Cost(a->a) + Insert('b') = copy_cost + insert_cost = 1 + 1 = 2.\n    assert costs[1][2] == 2\n\ndef test_assemble_transformation_empty_case():\n    \"\"\"Tests assemble_transformation for empty input tables.\"\"\"\n    ops = [['0']]\n    x = len(ops) - 1\n    y = len(ops[0]) - 1\n    result = assemble_transformation(ops, x, y)\n    assert result == []\n\ndef test_assemble_transformation_copy_operation():\n    \"\"\"Tests assemble_transformation when the operation is a Copy (C).\"\"\"\n    ops = [\n        ['0', 'Ic'],\n        ['Dc', 'Cc']\n    ]\n    x = 1\n    y = 1\n    result = assemble_transformation(ops, x, y)\n    assert result == ['Cc']",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import compute_transform_tables, assemble_transformation\n\ndef test_compute_transform_tables_specific_values():\n    \"\"\"\n    Test compute_transform_tables with specific inputs to verify known correct values\n    from the docstrings.\n    \"\"\"\n    # FIX: Testing the exact values provided in the docstring for \"cat\" to \"cut\"\n    costs, operations = compute_transform_tables(\"cat\", \"cut\", 1, 2, 3, 3)\n    \n    # Expected: costs[0][:4] == [0, 3, 6, 9]\n    assert costs[0][:4] == [0, 3, 6, 9]\n    \n    # Expected: costs[2][:4] == [6, 4, 3, 6]\n    assert costs[2][:4] == [6, 4, 3, 6]\n    \n    # Expected: operations[0][:4] == ['0', 'Ic', 'Iu', 'It']\n    assert operations[0][:4] == ['0', 'Ic', 'Iu', 'It']\n    \n    # Expected: operations[3][:4] == ['Dt', 'Dt', 'Rtu', 'Ct']\n    assert operations[3][:4] == ['Dt', 'Dt', 'Rtu', 'Ct']\n\ndef test_compute_transform_tables_empty_strings():\n    \"\"\"\n    Test compute_transform_tables with empty strings, verifying the base case.\n    \"\"\"\n    # FIX: Verifying the base case documented: compute_transform_tables(\"\", \"\", 1, 2, 3, 3) -> ([[0]], [['0']])\n    costs, operations = compute_transform_tables(\"\", \"\", 1, 2, 3, 3)\n    assert costs == [[ [0] ]]\n    assert operations == [['0']]\n\ndef test_compute_transform_tables_identical_strings():\n    \"\"\"\n    Test compute_transform_tables when source and destination strings are identical.\n    \"\"\"\n    # Test case: \"a\" to \"a\"\n    costs, operations = compute_transform_tables(\"a\", \"a\", 1, 2, 3, 3)\n    \n    # Expected: costs[1][1] should be copy_cost (1)\n    assert costs[1][1] == 1\n    # Expected: operations[1][1] should be 'Ca'\n    assert operations[1][1] == 'Ca'\n\ndef test_compute_transform_tables_simple_insert_only():\n    \"\"\"\n    Test compute_transform_tables where only insertions are needed (e.g., \"\" to \"abc\").\n    This helps cover the insertion logic path.\n    \"\"\"\n    # Test case: \"\" to \"abc\" (len_source=0, len_dest=3)\n    # Expected costs[0][1]=insert_cost, costs[0][2]=2*insert_cost, costs[0][3]=3*insert_cost\n    # Expected ops[0][1]='Ia', ops[0][2]='Ib', ops[0][3]='Ic' (assuming destination is 'abc')\n    \n    # Since source is empty, costs[0][j] = j * insert_cost\n    costs, operations = compute_transform_tables(\"\", \"abc\", 1, 2, 3, 3)\n    \n    assert len(costs) == 1\n    assert len(costs[0]) == 4\n    \n    # Check insertion costs (i=0 row)\n    assert costs[0][0] == 0\n    assert costs[0][1] == 1 * 3  # insert_cost = 3\n    assert costs[0][2] == 2 * 3\n    assert costs[0][3] == 3 * 3\n    \n    # Check insertion operations (j>0, i=0 row)\n    assert operations[0][1] == 'Ia' # I + destination_seq[0] ('a')\n    assert operations[0][2] == 'Ib' # I + destination_seq[1] ('b')\n    assert operations[0][3] == 'Ic' # I + destination_seq[2] ('c')\n\n\ndef test_assemble_transformation_empty_case():\n    \"\"\"\n    Test assemble_transformation for the base case where i=0 and j=0.\n    \"\"\"\n    # FIX: Verifying the base case documented: ops1",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 6,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_compute_transform_tables_example_cat_to_cut",
+              "test_compute_transform_tables_empty_strings",
+              "test_compute_transform_tables_identical_strings",
+              "test_compute_transform_tables_simple_insert_only",
+              "test_assemble_transformation_empty_case",
+              "test_assemble_transformation_copy_operation"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 82.93,
+            "branch_coverage": 85.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp2spqpxyc\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_compute_transform_tables_example_cat_to_cut PASSED [ 16%]\ntest_generated.py::test_compute_transform_tables_empty_strings PASSED    [ 33%]\ntest_generated.py::test_compute_transform_tables_identical_strings PASSED [ 50%]\ntest_generated.py::test_compute_transform_tables_simple_insert_only PASSED [ 66%]\ntest_generated.py::test_assemble_transformation_empty_case PASSED        [ 83%]\ntest_generated.py::test_assemble_transformation_copy_operation PASSED    [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, ",
+            "assertion_errors": "",
+            "missing_lines": [
+              109,
+              110,
+              111,
+              112,
+              114,
+              115,
+              116
+            ],
+            "missing_branches": [
+              "105->109",
+              "109->110",
+              "109->114"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 87.39,
+            "killed": 104,
+            "survived": 15,
+            "timeout": 0,
+            "total_mutants": 119
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 82.93,
+          "cov_current": 82.93,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 82.93,
+          "cov_current": 82.93,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

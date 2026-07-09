@@ -1,0 +1,230 @@
+{
+  "code_id": "3b708f06-0cd4-474f-bf4a-7b10e8b2107b",
+  "source_code": "# https://www.geeksforgeeks.org/convert-ip-address-to-integer-and-vice-versa/\n\n\ndef ipv4_to_decimal(ipv4_address: str) -> int:\n    \"\"\"\n    Convert an IPv4 address to its decimal representation.\n\n    Args:\n        ip_address: A string representing an IPv4 address (e.g., \"192.168.0.1\").\n\n    Returns:\n        int: The decimal representation of the IP address.\n\n    >>> ipv4_to_decimal(\"192.168.0.1\")\n    3232235521\n    >>> ipv4_to_decimal(\"10.0.0.255\")\n    167772415\n    >>> ipv4_to_decimal(\"10.0.255\")\n    Traceback (most recent call last):\n        ...\n    ValueError: Invalid IPv4 address format\n    >>> ipv4_to_decimal(\"10.0.0.256\")\n    Traceback (most recent call last):\n        ...\n    ValueError: Invalid IPv4 octet 256\n    \"\"\"\n\n    octets = [int(octet) for octet in ipv4_address.split(\".\")]\n    if len(octets) != 4:\n        raise ValueError(\"Invalid IPv4 address format\")\n\n    decimal_ipv4 = 0\n    for octet in octets:\n        if not 0 <= octet <= 255:\n            raise ValueError(f\"Invalid IPv4 octet {octet}\")  # noqa: EM102\n        decimal_ipv4 = (decimal_ipv4 << 8) + int(octet)\n\n    return decimal_ipv4\n\n\ndef alt_ipv4_to_decimal(ipv4_address: str) -> int:\n    \"\"\"\n    >>> alt_ipv4_to_decimal(\"192.168.0.1\")\n    3232235521\n    >>> alt_ipv4_to_decimal(\"10.0.0.255\")\n    167772415\n    \"\"\"\n    return int(\"0x\" + \"\".join(f\"{int(i):02x}\" for i in ipv4_address.split(\".\")), 16)\n\n\ndef decimal_to_ipv4(decimal_ipv4: int) -> str:\n    \"\"\"\n    Convert a decimal representation of an IP address to its IPv4 format.\n\n    Args:\n        decimal_ipv4: An integer representing the decimal IP address.\n\n    Returns:\n        The IPv4 representation of the decimal IP address.\n\n    >>> decimal_to_ipv4(3232235521)\n    '192.168.0.1'\n    >>> decimal_to_ipv4(167772415)\n    '10.0.0.255'\n    >>> decimal_to_ipv4(-1)\n    Traceback (most recent call last):\n        ...\n    ValueError: Invalid decimal IPv4 address\n    \"\"\"\n\n    if not (0 <= decimal_ipv4 <= 4294967295):\n        raise ValueError(\"Invalid decimal IPv4 address\")\n\n    ip_parts = []\n    for _ in range(4):\n        ip_parts.append(str(decimal_ipv4 & 255))\n        decimal_ipv4 >>= 8\n\n    return \".\".join(reversed(ip_parts))",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import ipv4_to_decimal, alt_ipv4_to_decimal, decimal_to_ipv4\n\ndef test_ipv4_to_decimal_normal_case():\n    \"\"\"Test ipv4_to_decimal with a standard valid IPv4 address.\"\"\"\n    assert ipv4_to_decimal(\"192.168.0.1\") == 3232235521\n\ndef test_ipv4_to_decimal_another_valid_case():\n    \"\"\"Test ipv4_to_decimal with another valid IPv4 address.\"\"\"\n    assert ipv4_to_decimal(\"10.0.0.255\") == 167772415\n\ndef test_ipv4_to_decimal_invalid_octet_value():\n    \"\"\"Test ipv4_to_decimal raises ValueError for an octet greater than 255.\"\"\"\n    with pytest.raises(ValueError, match=\"Invalid IPv4 octet 256\"):\n        ipv4_to_decimal(\"10.0.0.256\")\n\ndef test_ipv4_to_decimal_invalid_format_too_few_octets():\n    \"\"\"Test ipv4_to_decimal raises ValueError if the address does not have 4 octets.\"\"\"\n    with pytest.raises(ValueError, match=\"Invalid IPv4 address format\"):\n        ipv4_to_decimal(\"10.0.255\")\n\ndef test_ipv4_to_decimal_invalid_format_too_many_octets():\n    \"\"\"Test ipv4_to_decimal raises ValueError if the address has more than 4 octets.\"\"\"\n    with pytest.raises(ValueError, match=\"Invalid IPv4 address format\"):\n        ipv4_to_decimal(\"1.2.3.4.5\")\n\ndef test_ipv4_to_decimal_invalid_format_non_integer_octet():\n    \"\"\"Test ipv4_to_decimal raises ValueError if an octet is not an integer.\"\"\"\n    with pytest.raises(ValueError):\n        ipv4_to_decimal(\"192.168.a.1\")\n\ndef test_ipv4_to_decimal_boundary_min_octet():\n    \"\"\"Test ipv4_to_decimal with the minimum valid octet value (0).\"\"\"\n    assert ipv4_to_decimal(\"0.0.0.0\") == 0\n\ndef test_ipv4_to_decimal_boundary_max_octet():\n    \"\"\"Test ipv4_to_decimal with the maximum valid octet value (255).\"\"\"\n    assert ipv4_to_decimal(\"255.255.255.255\") == 4294967295\n\ndef test_alt_ipv4_to_decimal_normal_case():\n    \"\"\"Test alt_ipv4_to_decimal with a standard valid IPv4 address.\"\"\"\n    assert alt_ipv4_to_decimal(\"192.168.0.1\") == 3232235521\n\ndef test_alt_ipv4_to_decimal_another_valid_case():\n    \"\"\"Test alt_ipv4_to_decimal with another valid IPv4 address.\"\"\"\n    assert alt_ipv4_to_decimal(\"10.0.0.255\") == 167772415\n\ndef test_decimal_to_ipv4_normal_case_one():\n    \"\"\"Test decimal_to_ipv4 conversion for the first known value.\"\"\"\n    assert decimal_to_ipv4(3232235521) == '192.168.0.1'\n\ndef test_decimal_to_ipv4_normal_case_two():\n    \"\"\"Test decimal_to_ipv4 conversion for the second known value.\"\"\"\n    assert decimal_to_ipv4(167772415) == '10.0.0.255'\n\ndef test_decimal_to_ipv4_boundary_min_value():\n    \"\"\"Test decimal_to_ipv4 with the minimum valid IP integer value (0).\"\"\"\n    assert decimal_to_ipv4(0) == '0.0.0.0'\n\ndef test_decimal_to_ipv4_boundary_max_value():\n    \"\"\"Test decimal_to_ipv4 with the maximum valid IP integer value (4294967295).\"\"\"",
+          "raw_output": "```python\nimport pytest\nfrom source_module import ipv4_to_decimal, alt_ipv4_to_decimal, decimal_to_ipv4\n\ndef test_ipv4_to_decimal_normal_case():\n    \"\"\"Test ipv4_to_decimal with a standard valid IPv4 address.\"\"\"\n    assert ipv4_to_decimal(\"192.168.0.1\") == 3232235521\n\ndef test_ipv4_to_decimal_another_valid_case():\n    \"\"\"Test ipv4_to_decimal with another valid IPv4 address.\"\"\"\n    assert ipv4_to_decimal(\"10.0.0.255\") == 167772415\n\ndef test_ipv4_to_decimal_invalid_octet_value():\n    \"\"\"Test ipv4_to_decimal raises ValueError for an octet greater than 255.\"\"\"\n    with pytest.raises(ValueError, match=\"Invalid IPv4 octet 256\"):\n        ipv4_to_decimal(\"10.0.0.256\")\n\ndef test_ipv4_to_decimal_invalid_format_too_few_octets():\n    \"\"\"Test ipv4_to_decimal raises ValueError if the address does not have 4 octets.\"\"\"\n    with pytest.raises(ValueError, match=\"Invalid IPv4 address format\"):\n        ipv4_to_decimal(\"10.0.255\")\n\ndef test_ipv4_to_decimal_invalid_format_too_many_octets():\n    \"\"\"Test ipv4_to_decimal raises ValueError if the address has more than 4 octets.\"\"\"\n    with pytest.raises(ValueError, match=\"Invalid IPv4 address format\"):\n        ipv4_to_decimal(\"1.2.3.4.5\")\n\ndef test_ipv4_to_decimal_invalid_format_non_integer_octet():\n    \"\"\"Test ipv4_to_decimal raises ValueError if an octet is not an integer.\"\"\"\n    with pytest.raises(ValueError):\n        ipv4_to_decimal(\"192.168.a.1\")\n\ndef test_ipv4_to_decimal_boundary_min_octet():\n    \"\"\"Test ipv4_to_decimal with the minimum valid octet value (0).\"\"\"\n    assert ipv4_to_decimal(\"0.0.0.0\") == 0\n\ndef test_ipv4_to_decimal_boundary_max_octet():\n    \"\"\"Test ipv4_to_decimal with the maximum valid octet value (255).\"\"\"\n    assert ipv4_to_decimal(\"255.255.255.255\") == 4294967295\n\ndef test_alt_ipv4_to_decimal_normal_case():\n    \"\"\"Test alt_ipv4_to_decimal with a standard valid IPv4 address.\"\"\"\n    assert alt_ipv4_to_decimal(\"192.168.0.1\") == 3232235521\n\ndef test_alt_ipv4_to_decimal_another_valid_case():\n    \"\"\"Test alt_ipv4_to_decimal with another valid IPv4 address.\"\"\"\n    assert alt_ipv4_to_decimal(\"10.0.0.255\") == 167772415\n\ndef test_decimal_to_ipv4_normal_case_one():\n    \"\"\"Test decimal_to_ipv4 conversion for the first known value.\"\"\"\n    assert decimal_to_ipv4(3232235521) == '192.168.0.1'\n\ndef test_decimal_to_ipv4_normal_case_two():\n    \"\"\"Test decimal_to_ipv4 conversion for the second known value.\"\"\"\n    assert decimal_to_ipv4(167772415) == '10.0.0.255'\n\ndef test_decimal_to_ipv4_boundary_min_value():\n    \"\"\"Test decimal_to_ipv4 with the minimum valid IP integer value (0).\"\"\"\n    assert decimal_to_ipv4(0) == '0.0.0.0'\n\ndef test_decimal_to_ipv4_boundary_max_value():\n    \"\"\"Test decimal_to_ipv4 with the maximum valid IP integer value (4294967295).\"\"\"\n    assert decimal_to_ipv4(429496729",
+          "metrics": {
+            "tests_run": 14,
+            "tests_passed": 14,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_ipv4_to_decimal_normal_case",
+              "test_ipv4_to_decimal_another_valid_case",
+              "test_ipv4_to_decimal_invalid_octet_value",
+              "test_ipv4_to_decimal_invalid_format_too_few_octets",
+              "test_ipv4_to_decimal_invalid_format_too_many_octets",
+              "test_ipv4_to_decimal_invalid_format_non_integer_octet",
+              "test_ipv4_to_decimal_boundary_min_octet",
+              "test_ipv4_to_decimal_boundary_max_octet",
+              "test_alt_ipv4_to_decimal_normal_case",
+              "test_alt_ipv4_to_decimal_another_valid_case",
+              "test_decimal_to_ipv4_normal_case_one",
+              "test_decimal_to_ipv4_normal_case_two",
+              "test_decimal_to_ipv4_boundary_min_value",
+              "test_decimal_to_ipv4_boundary_max_value"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 95.0,
+            "branch_coverage": 90.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpcxhm1jib\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 14 items\n\ntest_generated.py::test_ipv4_to_decimal_normal_case PASSED               [  7%]\ntest_generated.py::test_ipv4_to_decimal_another_valid_case PASSED        [ 14%]\ntest_generated.py::test_ipv4_to_decimal_invalid_octet_value PASSED       [ 21%]\ntest_generated.py::test_ipv4_to_decimal_invalid_format_too_few_octets PASSED [ 28%]\ntest_generated.py::test_ipv4_to_decimal_invalid_format_too_many_octets PASSED [ 35%]\ntest_generated.py::test_ipv4_to_decimal_invalid_format_non_integer_octet PASSED [ 42%]\ntest_generated.py::test_ipv4_to_decimal_boundary_min_octet PASSED        [ 50%]\ntest_generated.py::test_ipv4_to_",
+            "assertion_errors": "",
+            "missing_lines": [
+              72
+            ],
+            "missing_branches": [
+              "71->72"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 86.49,
+            "killed": 32,
+            "survived": 5,
+            "timeout": 0,
+            "total_mutants": 37
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_early_stop_pad",
+          "generated_tests": "import pytest\nfrom source_module import ipv4_to_decimal, alt_ipv4_to_decimal, decimal_to_ipv4\n\ndef test_ipv4_to_decimal_normal_case():\n    \"\"\"Test ipv4_to_decimal with a standard valid IPv4 address.\"\"\"\n    assert ipv4_to_decimal(\"192.168.0.1\") == 3232235521\n\ndef test_ipv4_to_decimal_another_valid_case():\n    \"\"\"Test ipv4_to_decimal with another valid IPv4 address.\"\"\"\n    assert ipv4_to_decimal(\"10.0.0.255\") == 167772415\n\ndef test_ipv4_to_decimal_invalid_octet_value():\n    \"\"\"Test ipv4_to_decimal raises ValueError for an octet greater than 255.\"\"\"\n    with pytest.raises(ValueError, match=\"Invalid IPv4 octet 256\"):\n        ipv4_to_decimal(\"10.0.0.256\")\n\ndef test_ipv4_to_decimal_invalid_format_too_few_octets():\n    \"\"\"Test ipv4_to_decimal raises ValueError if the address does not have 4 octets.\"\"\"\n    with pytest.raises(ValueError, match=\"Invalid IPv4 address format\"):\n        ipv4_to_decimal(\"10.0.255\")\n\ndef test_ipv4_to_decimal_invalid_format_too_many_octets():\n    \"\"\"Test ipv4_to_decimal raises ValueError if the address has more than 4 octets.\"\"\"\n    with pytest.raises(ValueError, match=\"Invalid IPv4 address format\"):\n        ipv4_to_decimal(\"1.2.3.4.5\")\n\ndef test_ipv4_to_decimal_invalid_format_non_integer_octet():\n    \"\"\"Test ipv4_to_decimal raises ValueError if an octet is not an integer.\"\"\"\n    with pytest.raises(ValueError):\n        ipv4_to_decimal(\"192.168.a.1\")\n\ndef test_ipv4_to_decimal_boundary_min_octet():\n    \"\"\"Test ipv4_to_decimal with the minimum valid octet value (0).\"\"\"\n    assert ipv4_to_decimal(\"0.0.0.0\") == 0\n\ndef test_ipv4_to_decimal_boundary_max_octet():\n    \"\"\"Test ipv4_to_decimal with the maximum valid octet value (255).\"\"\"\n    assert ipv4_to_decimal(\"255.255.255.255\") == 4294967295\n\ndef test_alt_ipv4_to_decimal_normal_case():\n    \"\"\"Test alt_ipv4_to_decimal with a standard valid IPv4 address.\"\"\"\n    assert alt_ipv4_to_decimal(\"192.168.0.1\") == 3232235521\n\ndef test_alt_ipv4_to_decimal_another_valid_case():\n    \"\"\"Test alt_ipv4_to_decimal with another valid IPv4 address.\"\"\"\n    assert alt_ipv4_to_decimal(\"10.0.0.255\") == 167772415\n\ndef test_decimal_to_ipv4_normal_case_one():\n    \"\"\"Test decimal_to_ipv4 conversion for the first known value.\"\"\"\n    assert decimal_to_ipv4(3232235521) == '192.168.0.1'\n\ndef test_decimal_to_ipv4_normal_case_two():\n    \"\"\"Test decimal_to_ipv4 conversion for the second known value.\"\"\"\n    assert decimal_to_ipv4(167772415) == '10.0.0.255'\n\ndef test_decimal_to_ipv4_boundary_min_value():\n    \"\"\"Test decimal_to_ipv4 with the minimum valid IP integer value (0).\"\"\"\n    assert decimal_to_ipv4(0) == '0.0.0.0'\n\ndef test_decimal_to_ipv4_boundary_max_value():\n    \"\"\"Test decimal_to_ipv4 with the maximum valid IP integer value (4294967295).\"\"\"",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 14,
+            "tests_passed": 14,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_ipv4_to_decimal_normal_case",
+              "test_ipv4_to_decimal_another_valid_case",
+              "test_ipv4_to_decimal_invalid_octet_value",
+              "test_ipv4_to_decimal_invalid_format_too_few_octets",
+              "test_ipv4_to_decimal_invalid_format_too_many_octets",
+              "test_ipv4_to_decimal_invalid_format_non_integer_octet",
+              "test_ipv4_to_decimal_boundary_min_octet",
+              "test_ipv4_to_decimal_boundary_max_octet",
+              "test_alt_ipv4_to_decimal_normal_case",
+              "test_alt_ipv4_to_decimal_another_valid_case",
+              "test_decimal_to_ipv4_normal_case_one",
+              "test_decimal_to_ipv4_normal_case_two",
+              "test_decimal_to_ipv4_boundary_min_value",
+              "test_decimal_to_ipv4_boundary_max_value"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 95.0,
+            "branch_coverage": 90.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpcxhm1jib\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 14 items\n\ntest_generated.py::test_ipv4_to_decimal_normal_case PASSED               [  7%]\ntest_generated.py::test_ipv4_to_decimal_another_valid_case PASSED        [ 14%]\ntest_generated.py::test_ipv4_to_decimal_invalid_octet_value PASSED       [ 21%]\ntest_generated.py::test_ipv4_to_decimal_invalid_format_too_few_octets PASSED [ 28%]\ntest_generated.py::test_ipv4_to_decimal_invalid_format_too_many_octets PASSED [ 35%]\ntest_generated.py::test_ipv4_to_decimal_invalid_format_non_integer_octet PASSED [ 42%]\ntest_generated.py::test_ipv4_to_decimal_boundary_min_octet PASSED        [ 50%]\ntest_generated.py::test_ipv4_to_",
+            "assertion_errors": "",
+            "missing_lines": [
+              72
+            ],
+            "missing_branches": [
+              "71->72"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 86.49,
+            "killed": 32,
+            "survived": 5,
+            "timeout": 0,
+            "total_mutants": 37
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 14,
+          "it1_tests_passed": 14,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 14,
+          "cur_tests_passed": 14,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 95.0,
+          "cov_current": 95.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import ipv4_to_decimal, alt_ipv4_to_decimal, decimal_to_ipv4\n\ndef test_ipv4_to_decimal_normal_case_1():\n    \"\"\"Test ipv4_to_decimal with a standard valid IPv4 address.\"\"\"\n    assert ipv4_to_decimal(\"192.168.0.1\") == 3232235521\n\ndef test_ipv4_to_decimal_normal_case_2():\n    \"\"\"Test ipv4_to_decimal with another standard valid IPv4 address.\"\"\"\n    assert ipv4_to_decimal(\"10.0.0.255\") == 167772415\n\ndef test_ipv4_to_decimal_boundary_min_octet():\n    \"\"\"Test ipv4_to_decimal with an address containing 0s.\"\"\"\n    # 0.0.0.0 should result in 0\n    assert ipv4_to_decimal(\"0.0.0.0\") == 0\n\ndef test_ipv4_to_decimal_boundary_max_octet():\n    \"\"\"Test ipv4_to_decimal with an address containing 255s.\"\"\"\n    # 255.255.255.255 should be 4294967295 (max value for 32-bit unsigned int)\n    max_ip = \"255.255.255.255\"\n    expected_max = 4294967295\n    assert ipv4_to_decimal(max_ip) == expected_max\n\ndef test_ipv4_to_decimal_invalid_format_too_few_octets():\n    \"\"\"Test ipv4_to_decimal raises ValueError for incorrect number of octets.\"\"\"\n    with pytest.raises(ValueError, match=\"Invalid IPv4 address format\"):\n        ipv4_to_decimal(\"192.168.1\")\n\ndef test_ipv4_to_decimal_invalid_octet_too_large():\n    \"\"\"Test ipv4_to_decimal raises ValueError if an octet exceeds 255.\"\"\"\n    with pytest.raises(ValueError, match=\"Invalid IPv4 octet 256\"):\n        ipv4_to_decimal(\"10.0.0.256\")\n\ndef test_ipv4_to_decimal_invalid_octet_negative():\n    \"\"\"Test ipv4_to_decimal raises ValueError if an octet is negative.\"\"\"\n    with pytest.raises(ValueError, match=\"Invalid IPv4 octet -1\"):\n        ipv4_to_decimal(\"10.-1.0.1\")\n\ndef test_alt_ipv4_to_decimal_normal_case_1():\n    \"\"\"Test alt_ipv4_to_decimal with a standard valid IPv4 address.\"\"\"\n    assert alt_ipv4_to_decimal(\"192.168.0.1\") == 3232235521\n\ndef test_alt_ipv4_to_decimal_normal_case_2():\n    \"\"\"Test alt_ipv4_to_decimal with another standard valid IPv4 address.\"\"\"\n    assert alt_ipv4_to_decimal(\"10.0.0.255\") == 167772415\n\ndef test_alt_ipv4_to_decimal_edge_case_all_zeros():\n    \"\"\"Test alt_ipv4_to_decimal with all zeros.\"\"\"\n    assert alt_ipv4_to_decimal(\"0.0.0.0\") == 0\n\ndef test_decimal_to_ipv4_normal_case_1():\n    \"\"\"Test decimal_to_ipv4 with a known valid decimal IP.\"\"\"\n    assert decimal_to_ipv4(3232235521) == '192.168.0.1'\n\ndef test_decimal_to_ipv4_normal_case_2():\n    \"\"\"Test decimal_to_ipv4 with another known valid decimal IP.\"\"\"\n    assert decimal_to_ipv4(167772415) == '10.0.0.255'\n\ndef test_decimal_to_ipv4_boundary_max_value():\n    \"\"\"Test decimal_to_ipv4 with the maximum possible 32-bit unsigned integer.\"\"\"\n    max_ip_dec = 4294967295",
+          "raw_output": "```python\nimport pytest\nfrom source_module import ipv4_to_decimal, alt_ipv4_to_decimal, decimal_to_ipv4\n\ndef test_ipv4_to_decimal_normal_case_1():\n    \"\"\"Test ipv4_to_decimal with a standard valid IPv4 address.\"\"\"\n    assert ipv4_to_decimal(\"192.168.0.1\") == 3232235521\n\ndef test_ipv4_to_decimal_normal_case_2():\n    \"\"\"Test ipv4_to_decimal with another standard valid IPv4 address.\"\"\"\n    assert ipv4_to_decimal(\"10.0.0.255\") == 167772415\n\ndef test_ipv4_to_decimal_boundary_min_octet():\n    \"\"\"Test ipv4_to_decimal with an address containing 0s.\"\"\"\n    # 0.0.0.0 should result in 0\n    assert ipv4_to_decimal(\"0.0.0.0\") == 0\n\ndef test_ipv4_to_decimal_boundary_max_octet():\n    \"\"\"Test ipv4_to_decimal with an address containing 255s.\"\"\"\n    # 255.255.255.255 should be 4294967295 (max value for 32-bit unsigned int)\n    max_ip = \"255.255.255.255\"\n    expected_max = 4294967295\n    assert ipv4_to_decimal(max_ip) == expected_max\n\ndef test_ipv4_to_decimal_invalid_format_too_few_octets():\n    \"\"\"Test ipv4_to_decimal raises ValueError for incorrect number of octets.\"\"\"\n    with pytest.raises(ValueError, match=\"Invalid IPv4 address format\"):\n        ipv4_to_decimal(\"192.168.1\")\n\ndef test_ipv4_to_decimal_invalid_octet_too_large():\n    \"\"\"Test ipv4_to_decimal raises ValueError if an octet exceeds 255.\"\"\"\n    with pytest.raises(ValueError, match=\"Invalid IPv4 octet 256\"):\n        ipv4_to_decimal(\"10.0.0.256\")\n\ndef test_ipv4_to_decimal_invalid_octet_negative():\n    \"\"\"Test ipv4_to_decimal raises ValueError if an octet is negative.\"\"\"\n    with pytest.raises(ValueError, match=\"Invalid IPv4 octet -1\"):\n        ipv4_to_decimal(\"10.-1.0.1\")\n\ndef test_alt_ipv4_to_decimal_normal_case_1():\n    \"\"\"Test alt_ipv4_to_decimal with a standard valid IPv4 address.\"\"\"\n    assert alt_ipv4_to_decimal(\"192.168.0.1\") == 3232235521\n\ndef test_alt_ipv4_to_decimal_normal_case_2():\n    \"\"\"Test alt_ipv4_to_decimal with another standard valid IPv4 address.\"\"\"\n    assert alt_ipv4_to_decimal(\"10.0.0.255\") == 167772415\n\ndef test_alt_ipv4_to_decimal_edge_case_all_zeros():\n    \"\"\"Test alt_ipv4_to_decimal with all zeros.\"\"\"\n    assert alt_ipv4_to_decimal(\"0.0.0.0\") == 0\n\ndef test_decimal_to_ipv4_normal_case_1():\n    \"\"\"Test decimal_to_ipv4 with a known valid decimal IP.\"\"\"\n    assert decimal_to_ipv4(3232235521) == '192.168.0.1'\n\ndef test_decimal_to_ipv4_normal_case_2():\n    \"\"\"Test decimal_to_ipv4 with another known valid decimal IP.\"\"\"\n    assert decimal_to_ipv4(167772415) == '10.0.0.255'\n\ndef test_decimal_to_ipv4_boundary_max_value():\n    \"\"\"Test decimal_to_ipv4 with the maximum possible 32-bit unsigned integer.\"\"\"\n    max_ip_dec = 4294967295\n    assert decimal_to_ipv4(",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 13,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_ipv4_to_decimal_normal_case_1",
+              "test_ipv4_to_decimal_normal_case_2",
+              "test_ipv4_to_decimal_boundary_min_octet",
+              "test_ipv4_to_decimal_boundary_max_octet",
+              "test_ipv4_to_decimal_invalid_format_too_few_octets",
+              "test_ipv4_to_decimal_invalid_octet_too_large",
+              "test_ipv4_to_decimal_invalid_octet_negative",
+              "test_alt_ipv4_to_decimal_normal_case_1",
+              "test_alt_ipv4_to_decimal_normal_case_2",
+              "test_alt_ipv4_to_decimal_edge_case_all_zeros",
+              "test_decimal_to_ipv4_normal_case_1",
+              "test_decimal_to_ipv4_normal_case_2",
+              "test_decimal_to_ipv4_boundary_max_value"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 95.0,
+            "branch_coverage": 90.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp5yhdbbdi\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_ipv4_to_decimal_normal_case_1 PASSED             [  7%]\ntest_generated.py::test_ipv4_to_decimal_normal_case_2 PASSED             [ 15%]\ntest_generated.py::test_ipv4_to_decimal_boundary_min_octet PASSED        [ 23%]\ntest_generated.py::test_ipv4_to_decimal_boundary_max_octet PASSED        [ 30%]\ntest_generated.py::test_ipv4_to_decimal_invalid_format_too_few_octets PASSED [ 38%]\ntest_generated.py::test_ipv4_to_decimal_invalid_octet_too_large PASSED   [ 46%]\ntest_generated.py::test_ipv4_to_decimal_invalid_octet_negative PASSED    [ 53%]\ntest_generated.py::test_alt_ipv4_to_decimal_",
+            "assertion_errors": "",
+            "missing_lines": [
+              72
+            ],
+            "missing_branches": [
+              "71->72"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 81.08,
+            "killed": 30,
+            "survived": 7,
+            "timeout": 0,
+            "total_mutants": 37
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_early_stop_pad",
+          "generated_tests": "import pytest\nfrom source_module import ipv4_to_decimal, alt_ipv4_to_decimal, decimal_to_ipv4\n\ndef test_ipv4_to_decimal_normal_case_1():\n    \"\"\"Test ipv4_to_decimal with a standard valid IPv4 address.\"\"\"\n    assert ipv4_to_decimal(\"192.168.0.1\") == 3232235521\n\ndef test_ipv4_to_decimal_normal_case_2():\n    \"\"\"Test ipv4_to_decimal with another standard valid IPv4 address.\"\"\"\n    assert ipv4_to_decimal(\"10.0.0.255\") == 167772415\n\ndef test_ipv4_to_decimal_boundary_min_octet():\n    \"\"\"Test ipv4_to_decimal with an address containing 0s.\"\"\"\n    # 0.0.0.0 should result in 0\n    assert ipv4_to_decimal(\"0.0.0.0\") == 0\n\ndef test_ipv4_to_decimal_boundary_max_octet():\n    \"\"\"Test ipv4_to_decimal with an address containing 255s.\"\"\"\n    # 255.255.255.255 should be 4294967295 (max value for 32-bit unsigned int)\n    max_ip = \"255.255.255.255\"\n    expected_max = 4294967295\n    assert ipv4_to_decimal(max_ip) == expected_max\n\ndef test_ipv4_to_decimal_invalid_format_too_few_octets():\n    \"\"\"Test ipv4_to_decimal raises ValueError for incorrect number of octets.\"\"\"\n    with pytest.raises(ValueError, match=\"Invalid IPv4 address format\"):\n        ipv4_to_decimal(\"192.168.1\")\n\ndef test_ipv4_to_decimal_invalid_octet_too_large():\n    \"\"\"Test ipv4_to_decimal raises ValueError if an octet exceeds 255.\"\"\"\n    with pytest.raises(ValueError, match=\"Invalid IPv4 octet 256\"):\n        ipv4_to_decimal(\"10.0.0.256\")\n\ndef test_ipv4_to_decimal_invalid_octet_negative():\n    \"\"\"Test ipv4_to_decimal raises ValueError if an octet is negative.\"\"\"\n    with pytest.raises(ValueError, match=\"Invalid IPv4 octet -1\"):\n        ipv4_to_decimal(\"10.-1.0.1\")\n\ndef test_alt_ipv4_to_decimal_normal_case_1():\n    \"\"\"Test alt_ipv4_to_decimal with a standard valid IPv4 address.\"\"\"\n    assert alt_ipv4_to_decimal(\"192.168.0.1\") == 3232235521\n\ndef test_alt_ipv4_to_decimal_normal_case_2():\n    \"\"\"Test alt_ipv4_to_decimal with another standard valid IPv4 address.\"\"\"\n    assert alt_ipv4_to_decimal(\"10.0.0.255\") == 167772415\n\ndef test_alt_ipv4_to_decimal_edge_case_all_zeros():\n    \"\"\"Test alt_ipv4_to_decimal with all zeros.\"\"\"\n    assert alt_ipv4_to_decimal(\"0.0.0.0\") == 0\n\ndef test_decimal_to_ipv4_normal_case_1():\n    \"\"\"Test decimal_to_ipv4 with a known valid decimal IP.\"\"\"\n    assert decimal_to_ipv4(3232235521) == '192.168.0.1'\n\ndef test_decimal_to_ipv4_normal_case_2():\n    \"\"\"Test decimal_to_ipv4 with another known valid decimal IP.\"\"\"\n    assert decimal_to_ipv4(167772415) == '10.0.0.255'\n\ndef test_decimal_to_ipv4_boundary_max_value():\n    \"\"\"Test decimal_to_ipv4 with the maximum possible 32-bit unsigned integer.\"\"\"\n    max_ip_dec = 4294967295",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 13,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_ipv4_to_decimal_normal_case_1",
+              "test_ipv4_to_decimal_normal_case_2",
+              "test_ipv4_to_decimal_boundary_min_octet",
+              "test_ipv4_to_decimal_boundary_max_octet",
+              "test_ipv4_to_decimal_invalid_format_too_few_octets",
+              "test_ipv4_to_decimal_invalid_octet_too_large",
+              "test_ipv4_to_decimal_invalid_octet_negative",
+              "test_alt_ipv4_to_decimal_normal_case_1",
+              "test_alt_ipv4_to_decimal_normal_case_2",
+              "test_alt_ipv4_to_decimal_edge_case_all_zeros",
+              "test_decimal_to_ipv4_normal_case_1",
+              "test_decimal_to_ipv4_normal_case_2",
+              "test_decimal_to_ipv4_boundary_max_value"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 95.0,
+            "branch_coverage": 90.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp5yhdbbdi\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_ipv4_to_decimal_normal_case_1 PASSED             [  7%]\ntest_generated.py::test_ipv4_to_decimal_normal_case_2 PASSED             [ 15%]\ntest_generated.py::test_ipv4_to_decimal_boundary_min_octet PASSED        [ 23%]\ntest_generated.py::test_ipv4_to_decimal_boundary_max_octet PASSED        [ 30%]\ntest_generated.py::test_ipv4_to_decimal_invalid_format_too_few_octets PASSED [ 38%]\ntest_generated.py::test_ipv4_to_decimal_invalid_octet_too_large PASSED   [ 46%]\ntest_generated.py::test_ipv4_to_decimal_invalid_octet_negative PASSED    [ 53%]\ntest_generated.py::test_alt_ipv4_to_decimal_",
+            "assertion_errors": "",
+            "missing_lines": [
+              72
+            ],
+            "missing_branches": [
+              "71->72"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 81.08,
+            "killed": 30,
+            "survived": 7,
+            "timeout": 0,
+            "total_mutants": 37
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 13,
+          "it1_tests_passed": 13,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 13,
+          "cur_tests_passed": 13,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 95.0,
+          "cov_current": 95.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

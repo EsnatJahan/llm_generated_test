@@ -1,0 +1,208 @@
+{
+  "code_id": "c0572286-4903-456d-8796-40398539c4f5",
+  "source_code": "\"\"\"\nA linked list is given such that each node contains an additional random\npointer which could point to any node in the list or null.\n\nReturn a deep copy of the list.\n\"\"\"\nfrom collections import defaultdict\n\n\nclass RandomListNode(object):\n    def __init__(self, label):\n        self.label = label\n        self.next = None\n        self.random = None\n\n\ndef copy_random_pointer_v1(head):\n    \"\"\"\n    :type head: RandomListNode\n    :rtype: RandomListNode\n    \"\"\"\n    dic = dict()\n    m = n = head\n    while m:\n        dic[m] = RandomListNode(m.label)\n        m = m.next\n    while n:\n        dic[n].next = dic.get(n.next)\n        dic[n].random = dic.get(n.random)\n        n = n.next\n    return dic.get(head)\n\n\n# O(n)\ndef copy_random_pointer_v2(head):\n    \"\"\"\n    :type head: RandomListNode\n    :rtype: RandomListNode\n    \"\"\"\n    copy = defaultdict(lambda: RandomListNode(0))\n    copy[None] = None\n    node = head\n    while node:\n        copy[node].label = node.label\n        copy[node].next = copy[node.next]\n        copy[node].random = copy[node.random]\n        node = node.next\n    return copy[head]",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from collections import defaultdict\nimport pytest\nfrom source_module import RandomListNode, copy_random_pointer_v1, copy_random_pointer_v2\n\n@pytest.fixture\ndef setup_list1():\n    \"\"\"Fixture to set up a simple linked list for testing.\"\"\"\n    # List: 1 -> 2 -> 3\n    node1 = RandomListNode(1)\n    node2 = RandomListNode(2)\n    node3 = RandomListNode(3)\n\n    node1.next = node2\n    node2.next = node3\n    \n    # Set random pointers (e.g., 1.random -> 3, 2.random -> None, 3.random -> 1)\n    node1.random = node3\n    node2.random = None\n    node3.random = node1\n    \n    return node1\n\n@pytest.fixture\ndef setup_list2_single():\n    \"\"\"Fixture to set up a single node list.\"\"\"\n    node1 = RandomListNode(10)\n    node1.next = None\n    node1.random = None\n    return node1\n\n@pytest.fixture\ndef setup_list3_complex():\n    \"\"\"Fixture to set up a more complex list structure.\"\"\"\n    # List: A(1) -> B(2) -> C(3)\n    node_a = RandomListNode('A')\n    node_b = RandomListNode('B')\n    node_c = RandomListNode('C')\n\n    node_a.next = node_b\n    node_b.next = node_c\n    \n    # Set random pointers:\n    # A.random -> C\n    # B.random -> A\n    # C.random -> B\n    node_a.random = node_c\n    node_b.random = node_a\n    node_c.random = node_b\n    \n    return node_a\n\ndef test_random_listnode_init():\n    \"\"\"Test the __init__ method of RandomListNode.\"\"\"\n    node = RandomListNode(\"test_label\")\n    assert node.label == \"test_label\"\n    assert node.next is None\n    assert node.random is None\n\ndef test_copy_random_pointer_v1_simple_list(setup_list1):\n    \"\"\"Test copy_random_pointer_v1 with a simple linear list and random pointers.\"\"\"\n    head = setup_list1\n    copied_head = copy_random_pointer_v1(head)\n\n    assert copied_head is not None\n    assert copied_head.label == 1\n    \n    # Check next pointers\n    copied_head.next.label == 2\n    copied_head.next.next.label == 3\n    \n    # Check random pointers (based on setup_list1: 1.random -> 3, 3.random -> 1)\n    # In the copy, copied_head (1) should point to copied_node_3 (which is copied_head.next.next)\n    assert copied_head.random.label == 3\n    # In the copy, copied_node_3 (which is copied_head.next.next) should point to copied_head (which is copied_head)\n    assert copied_head.next.next.random.label == 1\n\ndef test_copy_random_pointer_v1_single_node(setup_list2_single):\n    \"\"\"Test copy_random_pointer_v1 with a single node list.\"\"\"\n    head = setup_list2_single\n    copied_head = copy_random_pointer_v1(head)\n\n    assert copied_head is not None\n    assert copied_head.label == 10\n    assert copied_head.next is None\n    assert copied_head.random is None\n\ndef test_copy_random_pointer_v1_complex_list(setup_list3_complex):\n    \"\"\"Test copy_random_pointer_v1 with a complex list structure.\"\"\"\n    head = setup_list3_complex\n    copied_head = copy_random_pointer_v1(head)\n\n    assert copied_head is not None\n    assert copied_head.label == 'A'\n    \n    # Check next pointers\n    copied_head.next.label == 'B'\n    copied_head.next.next.label == 'C'\n    \n    # Check random pointers (A.random -> C, B.random -> A, C.random -> B)\n    # A (copied_head) should point to C (copied_head.next.next)\n    assert copied",
+          "raw_output": "```python\nimport pytest\nfrom source_module import RandomListNode, copy_random_pointer_v1, copy_random_pointer_v2\n\n@pytest.fixture\ndef setup_list1():\n    \"\"\"Fixture to set up a simple linked list for testing.\"\"\"\n    # List: 1 -> 2 -> 3\n    node1 = RandomListNode(1)\n    node2 = RandomListNode(2)\n    node3 = RandomListNode(3)\n\n    node1.next = node2\n    node2.next = node3\n    \n    # Set random pointers (e.g., 1.random -> 3, 2.random -> None, 3.random -> 1)\n    node1.random = node3\n    node2.random = None\n    node3.random = node1\n    \n    return node1\n\n@pytest.fixture\ndef setup_list2_single():\n    \"\"\"Fixture to set up a single node list.\"\"\"\n    node1 = RandomListNode(10)\n    node1.next = None\n    node1.random = None\n    return node1\n\n@pytest.fixture\ndef setup_list3_complex():\n    \"\"\"Fixture to set up a more complex list structure.\"\"\"\n    # List: A(1) -> B(2) -> C(3)\n    node_a = RandomListNode('A')\n    node_b = RandomListNode('B')\n    node_c = RandomListNode('C')\n\n    node_a.next = node_b\n    node_b.next = node_c\n    \n    # Set random pointers:\n    # A.random -> C\n    # B.random -> A\n    # C.random -> B\n    node_a.random = node_c\n    node_b.random = node_a\n    node_c.random = node_b\n    \n    return node_a\n\ndef test_random_listnode_init():\n    \"\"\"Test the __init__ method of RandomListNode.\"\"\"\n    node = RandomListNode(\"test_label\")\n    assert node.label == \"test_label\"\n    assert node.next is None\n    assert node.random is None\n\ndef test_copy_random_pointer_v1_simple_list(setup_list1):\n    \"\"\"Test copy_random_pointer_v1 with a simple linear list and random pointers.\"\"\"\n    head = setup_list1\n    copied_head = copy_random_pointer_v1(head)\n\n    assert copied_head is not None\n    assert copied_head.label == 1\n    \n    # Check next pointers\n    copied_head.next.label == 2\n    copied_head.next.next.label == 3\n    \n    # Check random pointers (based on setup_list1: 1.random -> 3, 3.random -> 1)\n    # In the copy, copied_head (1) should point to copied_node_3 (which is copied_head.next.next)\n    assert copied_head.random.label == 3\n    # In the copy, copied_node_3 (which is copied_head.next.next) should point to copied_head (which is copied_head)\n    assert copied_head.next.next.random.label == 1\n\ndef test_copy_random_pointer_v1_single_node(setup_list2_single):\n    \"\"\"Test copy_random_pointer_v1 with a single node list.\"\"\"\n    head = setup_list2_single\n    copied_head = copy_random_pointer_v1(head)\n\n    assert copied_head is not None\n    assert copied_head.label == 10\n    assert copied_head.next is None\n    assert copied_head.random is None\n\ndef test_copy_random_pointer_v1_complex_list(setup_list3_complex):\n    \"\"\"Test copy_random_pointer_v1 with a complex list structure.\"\"\"\n    head = setup_list3_complex\n    copied_head = copy_random_pointer_v1(head)\n\n    assert copied_head is not None\n    assert copied_head.label == 'A'\n    \n    # Check next pointers\n    copied_head.next.label == 'B'\n    copied_head.next.next.label == 'C'\n    \n    # Check random pointers (A.random -> C, B.random -> A, C.random -> B)\n    # A (copied_head) should point to C (copied_head.next.next)\n    assert copied",
+          "metrics": {
+            "tests_run": 4,
+            "tests_passed": 3,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_random_listnode_init",
+              "test_copy_random_pointer_v1_simple_list",
+              "test_copy_random_pointer_v1_single_node"
+            ],
+            "failed_test_names": [
+              "test_copy_random_pointer_v1_complex_list"
+            ],
+            "line_coverage": 66.67,
+            "branch_coverage": 66.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpa2050po7\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 4 items\n\ntest_generated.py::test_random_listnode_init PASSED                      [ 25%]\ntest_generated.py::test_copy_random_pointer_v1_simple_list PASSED        [ 50%]\ntest_generated.py::test_copy_random_pointer_v1_single_node PASSED        [ 75%]\ntest_generated.py::test_copy_random_pointer_v1_complex_list FAILED       [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpa2050po7/test_generated.py:101: NameError: name 'copied' is not defined\n================================ tests coverage ================================\n_______________ coverage: platform linux, pyth",
+            "assertion_errors": "",
+            "missing_lines": [
+              40,
+              41,
+              42,
+              43,
+              44,
+              45,
+              46,
+              47,
+              48
+            ],
+            "missing_branches": [
+              "43->44",
+              "43->48"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 52.63,
+            "killed": 10,
+            "survived": 9,
+            "timeout": 0,
+            "total_mutants": 19
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from collections import defaultdict\nimport pytest\nfrom source_module import RandomListNode, copy_random_pointer_v1, copy_random_pointer_v2\n\n@pytest.fixture\ndef setup_list1():\n    \"\"\"Fixture to set up a simple linked list for testing.\"\"\"\n    # List: 1 -> 2 -> 3\n    node1 = RandomListNode(1)\n    node2 = RandomListNode(2)\n    node3 = RandomListNode(3)\n\n    node1.next = node2\n    node2.next = node3\n    \n    # Set random pointers (e.g., 1.random -> 3, 2.random -> None, 3.random -> 1)\n    node1.random = node3\n    node2.random = None\n    node3.random = node1\n    \n    return node1\n\n@pytest.fixture\ndef setup_list2_single():\n    \"\"\"Fixture to set up a single node list.\"\"\"\n    node1 = RandomListNode(10)\n    node1.next = None\n    node1.random = None\n    return node1\n\n@pytest.fixture\ndef setup_list3_complex():\n    \"\"\"Fixture to set up a more complex list structure.\"\"\"\n    # List: A(1) -> B(2) -> C(3)\n    node_a = RandomListNode('A')\n    node_b = RandomListNode('B')\n    node_c = RandomListNode('C')\n\n    node_a.next = node_b\n    node_b.next = node_c\n    \n    # Set random pointers:\n    # A.random -> C\n    # B.random -> A\n    # C.random -> B\n    node_a.random = node_c\n    node_b.random = node_a\n    node_c.random = node_b\n    \n    return node_a\n\ndef test_random_listnode_init():\n    \"\"\"Test the __init__ method of RandomListNode.\"\"\"\n    node = RandomListNode(\"test_label\")\n    assert node.label == \"test_label\"\n    assert node.next is None\n    assert node.random is None\n\ndef test_copy_random_pointer_v1_simple_list(setup_list1):\n    \"\"\"Test copy_random_pointer_v1 with a simple linear list and random pointers.\"\"\"\n    head = setup_list1\n    copied_head = copy_random_pointer_v1(head)\n\n    assert copied_head is not None\n    assert copied_head.label == 1\n    \n    # Check next pointers\n    copied_head.next.label == 2\n    copied_head.next.next.label == 3\n    \n    # Check random pointers (based on setup_list1: 1.random -> 3, 3.random -> 1)\n    # In the copy, copied_head (1) should point to copied_node_3 (which is copied_head.next.next)\n    assert copied_head.random.label == 3\n    # In the copy, copied_node_3 (which is copied_head.next.next) should point to copied_head (which is copied_head)\n    assert copied_head.next.next.random.label == 1\n\ndef test_copy_random_pointer_v1_single_node(setup_list2_single):\n    \"\"\"Test copy_random_pointer_v1 with a single node list.\"\"\"\n    head = setup_list2_single\n    copied_head = copy_random_pointer_v1(head)\n\n    assert copied_head is not None\n    assert copied_head.label == 10\n    assert copied_head.next is None\n    assert copied_head.random is None\n\ndef test_copy_random_pointer_v1_complex_list(setup_list3_complex):\n    \"\"\"Test copy_random_pointer_v1 with a complex list structure.\"\"\"\n    head = setup_list3_complex\n    copied_head = copy_random_pointer_v1(head)\n\n    assert copied_head is not None\n    assert copied_head.label == 'A'\n    \n    # Check next pointers\n    copied_head.next.label == 'B'\n    copied_head.next.next.label == 'C'\n    \n    # Check random pointers (A.random -> C, B.random -> A, C.random -> B)\n    # A (copied_head) should point to C (copied_head.next.next)\n    assert copied\n\n# --- New tests from Iteration 2 ---\nfrom collections import defaultdict\nimport pytest\nfrom unittest.mock import MagicMock\nfrom source_module import RandomListNode, copy_random_pointer_v1, copy_random_pointer_v2\n\n# Helper function to create a simple linked list for testing\ndef create_simple_list(labels):\n    \"\"\"Creates a simple linked list from a list of labels.\"\"\"\n    if not labels:\n        return None\n    nodes = [RandomListNode(label) for label in labels]\n    for i in range(len(nodes) - 1):\n        nodes[i].next = nodes[i+1]\n    return nodes[0]\n\n# FIX: Test case to cover the complex list scenario that previously failed.\n# This test ensures that the deep copy logic correctly handles complex 'next' and 'random' pointers.\ndef test_copy_random_pointer_v1_complex_list():\n    \"\"\"Tests copy_random_pointer_v1 with a list containing complex random pointers.\"\"\"\n    # Setup: Create a list: A -> B -> C\n    # A.next = B, A.random = C\n    # B.next = C, B.random = A\n    # C.next = None, C.random = B\n    \n    node_a = RandomListNode(\"A\")\n    node_b = RandomListNode(\"B\")\n    node_c = RandomListNode(\"C\")\n\n    node_a.next = node_b\n    node_b.next = node_c\n    \n    node_a.random = node_c\n    node_b.random = node_a\n    node_c.random = node_b\n\n    head = node_a\n    \n    # Expected structure:\n    # Copy A -> Copy B -> Copy C\n    # Copy A.next = Copy B\n    # Copy A.random = Copy C\n    # Copy B.next = Copy C\n    # Copy B.random = Copy A\n    # Copy C.next = None\n    # Copy C.random = Copy B\n    \n    copied_head = copy_random_pointer_v1(head)\n\n    # Verification checks\n    assert copied_head is not None\n    \n    # Check labels\n    assert copied_head.label == \"A\"\n    assert copied_head.next.label == \"B\"\n    assert copied_head.next.next.label == \"C\"\n\n    # Check next pointers\n    assert copied_head.next.next.next is None\n\n    # Check random pointers (Crucial for deep copy verification)\n    # Copy A.random should point to Copy C\n    assert copied_head.random is copied_head.next.next\n    \n    # Copy B.random should point to Copy A\n    assert copied_head.next.random is copied_head\n    \n    # Copy C.random should point to Copy B\n    assert copied_head.next.next.random is copied_head.next\n\n# FIX: Test case to explicitly cover the logic within the second loop of copy_random_pointer_v1.\n# This ensures that the assignment of .next and .random pointers for all nodes is correctly handled.\ndef test_copy_random_pointer_v1_single_node():\n    \"\"\"Tests copy_random_pointer_v1 with a single node list.\"\"\"\n    # Setup: List A\n    node_a = RandomListNode(\"A\")\n    head = node_a\n    node_a.next = None\n    node_a.random = None\n    \n    copied_head = copy_random_pointer_v1(head)\n    \n    assert copied_head is not None\n    assert copied_head.label == \"A\"\n    assert copied_head.next is None\n    assert copied_head.random is None\n\n# FIX: Test case to ensure copy_random_pointer_v2 handles the None case correctly,\n# specifically testing the initialization of the defaultdict and the handling of None pointers.\ndef test_copy_random_pointer_v2_with_none_pointers():\n    \"\"\"Tests copy_random_pointer_v2 with a list containing None pointers.\"\"\"\n    # Setup: List A -> None\n    node_a = RandomListNode(\"A\")\n    node_a.next = None\n    node_a.random = None\n    head = node_a\n    \n    copied_head = copy_random_pointer_v2(head)\n    \n    assert copied_head is not None\n    assert copied_head.label == \"A\"\n    assert copied_head.next is None\n    assert copied_head.random is None\n\n# FIX: Test case to",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import MagicMock\nfrom source_module import RandomListNode, copy_random_pointer_v1, copy_random_pointer_v2\n\n# Helper function to create a simple linked list for testing\ndef create_simple_list(labels):\n    \"\"\"Creates a simple linked list from a list of labels.\"\"\"\n    if not labels:\n        return None\n    nodes = [RandomListNode(label) for label in labels]\n    for i in range(len(nodes) - 1):\n        nodes[i].next = nodes[i+1]\n    return nodes[0]\n\n# FIX: Test case to cover the complex list scenario that previously failed.\n# This test ensures that the deep copy logic correctly handles complex 'next' and 'random' pointers.\ndef test_copy_random_pointer_v1_complex_list():\n    \"\"\"Tests copy_random_pointer_v1 with a list containing complex random pointers.\"\"\"\n    # Setup: Create a list: A -> B -> C\n    # A.next = B, A.random = C\n    # B.next = C, B.random = A\n    # C.next = None, C.random = B\n    \n    node_a = RandomListNode(\"A\")\n    node_b = RandomListNode(\"B\")\n    node_c = RandomListNode(\"C\")\n\n    node_a.next = node_b\n    node_b.next = node_c\n    \n    node_a.random = node_c\n    node_b.random = node_a\n    node_c.random = node_b\n\n    head = node_a\n    \n    # Expected structure:\n    # Copy A -> Copy B -> Copy C\n    # Copy A.next = Copy B\n    # Copy A.random = Copy C\n    # Copy B.next = Copy C\n    # Copy B.random = Copy A\n    # Copy C.next = None\n    # Copy C.random = Copy B\n    \n    copied_head = copy_random_pointer_v1(head)\n\n    # Verification checks\n    assert copied_head is not None\n    \n    # Check labels\n    assert copied_head.label == \"A\"\n    assert copied_head.next.label == \"B\"\n    assert copied_head.next.next.label == \"C\"\n\n    # Check next pointers\n    assert copied_head.next.next.next is None\n\n    # Check random pointers (Crucial for deep copy verification)\n    # Copy A.random should point to Copy C\n    assert copied_head.random is copied_head.next.next\n    \n    # Copy B.random should point to Copy A\n    assert copied_head.next.random is copied_head\n    \n    # Copy C.random should point to Copy B\n    assert copied_head.next.next.random is copied_head.next\n\n# FIX: Test case to explicitly cover the logic within the second loop of copy_random_pointer_v1.\n# This ensures that the assignment of .next and .random pointers for all nodes is correctly handled.\ndef test_copy_random_pointer_v1_single_node():\n    \"\"\"Tests copy_random_pointer_v1 with a single node list.\"\"\"\n    # Setup: List A\n    node_a = RandomListNode(\"A\")\n    head = node_a\n    node_a.next = None\n    node_a.random = None\n    \n    copied_head = copy_random_pointer_v1(head)\n    \n    assert copied_head is not None\n    assert copied_head.label == \"A\"\n    assert copied_head.next is None\n    assert copied_head.random is None\n\n# FIX: Test case to ensure copy_random_pointer_v2 handles the None case correctly,\n# specifically testing the initialization of the defaultdict and the handling of None pointers.\ndef test_copy_random_pointer_v2_with_none_pointers():\n    \"\"\"Tests copy_random_pointer_v2 with a list containing None pointers.\"\"\"\n    # Setup: List A -> None\n    node_a = RandomListNode(\"A\")\n    node_a.next = None\n    node_a.random = None\n    head = node_a\n    \n    copied_head = copy_random_pointer_v2(head)\n    \n    assert copied_head is not None\n    assert copied_head.label == \"A\"\n    assert copied_head.next is None\n    assert copied_head.random is None\n\n# FIX: Test case to",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 5,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_random_listnode_init",
+              "test_copy_random_pointer_v1_simple_list",
+              "test_copy_random_pointer_v1_single_node",
+              "test_copy_random_pointer_v1_complex_list",
+              "test_copy_random_pointer_v2_with_none_pointers"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpefet_us7\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_random_listnode_init PASSED                      [ 20%]\ntest_generated.py::test_copy_random_pointer_v1_simple_list PASSED        [ 40%]\ntest_generated.py::test_copy_random_pointer_v1_single_node PASSED        [ 60%]\ntest_generated.py::test_copy_random_pointer_v1_complex_list PASSED       [ 80%]\ntest_generated.py::test_copy_random_pointer_v2_with_none_pointers PASSED [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n=",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 78.95,
+            "killed": 15,
+            "survived": 4,
+            "timeout": 0,
+            "total_mutants": 19
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 4,
+          "it1_tests_passed": 3,
+          "it1_pass_rate": 75.0,
+          "cur_tests_generated": 4,
+          "cur_tests_passed": 3,
+          "cur_pass_rate": 75.0,
+          "fixed_tests": 0,
+          "cov_it1": 66.67,
+          "cov_current": 66.67,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 4,
+          "it1_tests_passed": 3,
+          "it1_pass_rate": 75.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 2,
+          "cov_it1": 66.67,
+          "cov_current": 100.0,
+          "cov_improvement": 33.33
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from collections import defaultdict\nimport pytest\nfrom source_module import RandomListNode, copy_random_pointer_v1, copy_random_pointer_v2\n\n@pytest.fixture\ndef setup_list():\n    \"\"\"Fixture to create a simple linked list for testing.\"\"\"\n    # Create nodes: 1 -> 2 -> 3\n    node1 = RandomListNode(1)\n    node2 = RandomListNode(2)\n    node3 = RandomListNode(3)\n\n    node1.next = node2\n    node2.next = node3\n    \n    # Set random pointers for testing\n    node1.random = node3  # 1 -> random points to 3\n    node2.random = node1  # 2 -> random points to 1\n    node3.random = node2  # 3 -> random points to 2\n\n    return node1\n\ndef test_random_list_structure(setup_list):\n    \"\"\"Test that the setup list is correctly constructed.\"\"\"\n    head = setup_list\n    assert head is not None\n    assert head.label == 1\n    assert head.next is setup_list.next\n    assert head.random is setup_list.random\n\ndef test_copy_random_pointer_v1_simple_list(setup_list):\n    \"\"\"Test copy_random_pointer_v1 on a simple list structure.\"\"\"\n    original_head = setup_list\n    copied_head = copy_random_pointer_v1(original_head)\n\n    assert copied_head is not None\n    assert copied_head.label == 1\n    \n    # Check next pointers\n    copied_head.next.label == 2\n    copied_head.next.next.label == 3\n    \n    # Check random pointers (must point to the correct copied nodes)\n    # Original: 1.random -> 3. Copied: 1.random -> 3_copy\n    assert copied_head.random is copied_head.next.next\n    # Original: 2.random -> 1. Copied: 2.random -> 1_copy\n    assert copied_head.next.random is copied_head\n    # Original: 3.random -> 2. Copied: 3.random -> 2_copy\n    assert copied_head.next.next.random is copied_head.next\n\ndef test_copy_random_pointer_v1_single_node():\n    \"\"\"Test copy_random_pointer_v1 with a single node list.\"\"\"\n    node1 = RandomListNode(10)\n    node1.next = None\n    node1.random = None\n    \n    copied_head = copy_random_pointer_v1(node1)\n    \n    assert copied_head is not None\n    assert copied_head.label == 10\n    assert copied_head.next is None\n    assert copied_head.random is None\n\ndef test_copy_random_pointer_v1_empty_list():\n    \"\"\"Test copy_random_pointer_v1 with a None head (empty list).\"\"\"\n    copied_head = copy_random_pointer_v1(None)\n    assert copied_head is None\n\ndef test_copy_random_pointer_v2_simple_list(setup_list):\n    \"\"\"Test copy_random_pointer_v2 on a simple list structure.\"\"\"\n    original_head = setup_list\n    copied_head = copy_random_pointer_v2(original_head)\n\n    assert copied_head is not None\n    assert copied_head.label == 1\n    \n    # Check next pointers\n    copied_head.next.label == 2\n    copied_head.next.next.label == 3\n    \n    # Check random pointers (must point to the correct copied nodes)\n    # Original: 1.random -> 3. Copied: 1.random -> 3_copy\n    assert copied_head.random is copied_head.next.next\n    # Original: 2.random -> 1. Copied: 2.random -> 1_copy\n    assert copied_head.next.random is copied_head\n    # Original: 3.random -> 2. Copied: 3.random -> 2_copy\n    assert copied_head.next.next.random is copied_head.next\n\ndef test_copy_random_pointer_v2_single_node():\n    \"\"\"Test copy_random_pointer_v2 with a single node list.\"\"\"\n    node1 = RandomListNode(10)\n    node1.next",
+          "raw_output": "```python\nimport pytest\nfrom source_module import RandomListNode, copy_random_pointer_v1, copy_random_pointer_v2\n\n@pytest.fixture\ndef setup_list():\n    \"\"\"Fixture to create a simple linked list for testing.\"\"\"\n    # Create nodes: 1 -> 2 -> 3\n    node1 = RandomListNode(1)\n    node2 = RandomListNode(2)\n    node3 = RandomListNode(3)\n\n    node1.next = node2\n    node2.next = node3\n    \n    # Set random pointers for testing\n    node1.random = node3  # 1 -> random points to 3\n    node2.random = node1  # 2 -> random points to 1\n    node3.random = node2  # 3 -> random points to 2\n\n    return node1\n\ndef test_random_list_structure(setup_list):\n    \"\"\"Test that the setup list is correctly constructed.\"\"\"\n    head = setup_list\n    assert head is not None\n    assert head.label == 1\n    assert head.next is setup_list.next\n    assert head.random is setup_list.random\n\ndef test_copy_random_pointer_v1_simple_list(setup_list):\n    \"\"\"Test copy_random_pointer_v1 on a simple list structure.\"\"\"\n    original_head = setup_list\n    copied_head = copy_random_pointer_v1(original_head)\n\n    assert copied_head is not None\n    assert copied_head.label == 1\n    \n    # Check next pointers\n    copied_head.next.label == 2\n    copied_head.next.next.label == 3\n    \n    # Check random pointers (must point to the correct copied nodes)\n    # Original: 1.random -> 3. Copied: 1.random -> 3_copy\n    assert copied_head.random is copied_head.next.next\n    # Original: 2.random -> 1. Copied: 2.random -> 1_copy\n    assert copied_head.next.random is copied_head\n    # Original: 3.random -> 2. Copied: 3.random -> 2_copy\n    assert copied_head.next.next.random is copied_head.next\n\ndef test_copy_random_pointer_v1_single_node():\n    \"\"\"Test copy_random_pointer_v1 with a single node list.\"\"\"\n    node1 = RandomListNode(10)\n    node1.next = None\n    node1.random = None\n    \n    copied_head = copy_random_pointer_v1(node1)\n    \n    assert copied_head is not None\n    assert copied_head.label == 10\n    assert copied_head.next is None\n    assert copied_head.random is None\n\ndef test_copy_random_pointer_v1_empty_list():\n    \"\"\"Test copy_random_pointer_v1 with a None head (empty list).\"\"\"\n    copied_head = copy_random_pointer_v1(None)\n    assert copied_head is None\n\ndef test_copy_random_pointer_v2_simple_list(setup_list):\n    \"\"\"Test copy_random_pointer_v2 on a simple list structure.\"\"\"\n    original_head = setup_list\n    copied_head = copy_random_pointer_v2(original_head)\n\n    assert copied_head is not None\n    assert copied_head.label == 1\n    \n    # Check next pointers\n    copied_head.next.label == 2\n    copied_head.next.next.label == 3\n    \n    # Check random pointers (must point to the correct copied nodes)\n    # Original: 1.random -> 3. Copied: 1.random -> 3_copy\n    assert copied_head.random is copied_head.next.next\n    # Original: 2.random -> 1. Copied: 2.random -> 1_copy\n    assert copied_head.next.random is copied_head\n    # Original: 3.random -> 2. Copied: 3.random -> 2_copy\n    assert copied_head.next.next.random is copied_head.next\n\ndef test_copy_random_pointer_v2_single_node():\n    \"\"\"Test copy_random_pointer_v2 with a single node list.\"\"\"\n    node1 = RandomListNode(10)\n    node1.next",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 6,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_random_list_structure",
+              "test_copy_random_pointer_v1_simple_list",
+              "test_copy_random_pointer_v1_single_node",
+              "test_copy_random_pointer_v1_empty_list",
+              "test_copy_random_pointer_v2_simple_list",
+              "test_copy_random_pointer_v2_single_node"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpfg4im1qy\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_random_list_structure PASSED                     [ 16%]\ntest_generated.py::test_copy_random_pointer_v1_simple_list PASSED        [ 33%]\ntest_generated.py::test_copy_random_pointer_v1_single_node PASSED        [ 50%]\ntest_generated.py::test_copy_random_pointer_v1_empty_list PASSED         [ 66%]\ntest_generated.py::test_copy_random_pointer_v2_simple_list PASSED        [ 83%]\ntest_generated.py::test_copy_random_pointer_v2_single_node PASSED        [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, pytho",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 78.95,
+            "killed": 15,
+            "survived": 4,
+            "timeout": 0,
+            "total_mutants": 19
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_early_stop_pad",
+          "generated_tests": "from collections import defaultdict\nimport pytest\nfrom source_module import RandomListNode, copy_random_pointer_v1, copy_random_pointer_v2\n\n@pytest.fixture\ndef setup_list():\n    \"\"\"Fixture to create a simple linked list for testing.\"\"\"\n    # Create nodes: 1 -> 2 -> 3\n    node1 = RandomListNode(1)\n    node2 = RandomListNode(2)\n    node3 = RandomListNode(3)\n\n    node1.next = node2\n    node2.next = node3\n    \n    # Set random pointers for testing\n    node1.random = node3  # 1 -> random points to 3\n    node2.random = node1  # 2 -> random points to 1\n    node3.random = node2  # 3 -> random points to 2\n\n    return node1\n\ndef test_random_list_structure(setup_list):\n    \"\"\"Test that the setup list is correctly constructed.\"\"\"\n    head = setup_list\n    assert head is not None\n    assert head.label == 1\n    assert head.next is setup_list.next\n    assert head.random is setup_list.random\n\ndef test_copy_random_pointer_v1_simple_list(setup_list):\n    \"\"\"Test copy_random_pointer_v1 on a simple list structure.\"\"\"\n    original_head = setup_list\n    copied_head = copy_random_pointer_v1(original_head)\n\n    assert copied_head is not None\n    assert copied_head.label == 1\n    \n    # Check next pointers\n    copied_head.next.label == 2\n    copied_head.next.next.label == 3\n    \n    # Check random pointers (must point to the correct copied nodes)\n    # Original: 1.random -> 3. Copied: 1.random -> 3_copy\n    assert copied_head.random is copied_head.next.next\n    # Original: 2.random -> 1. Copied: 2.random -> 1_copy\n    assert copied_head.next.random is copied_head\n    # Original: 3.random -> 2. Copied: 3.random -> 2_copy\n    assert copied_head.next.next.random is copied_head.next\n\ndef test_copy_random_pointer_v1_single_node():\n    \"\"\"Test copy_random_pointer_v1 with a single node list.\"\"\"\n    node1 = RandomListNode(10)\n    node1.next = None\n    node1.random = None\n    \n    copied_head = copy_random_pointer_v1(node1)\n    \n    assert copied_head is not None\n    assert copied_head.label == 10\n    assert copied_head.next is None\n    assert copied_head.random is None\n\ndef test_copy_random_pointer_v1_empty_list():\n    \"\"\"Test copy_random_pointer_v1 with a None head (empty list).\"\"\"\n    copied_head = copy_random_pointer_v1(None)\n    assert copied_head is None\n\ndef test_copy_random_pointer_v2_simple_list(setup_list):\n    \"\"\"Test copy_random_pointer_v2 on a simple list structure.\"\"\"\n    original_head = setup_list\n    copied_head = copy_random_pointer_v2(original_head)\n\n    assert copied_head is not None\n    assert copied_head.label == 1\n    \n    # Check next pointers\n    copied_head.next.label == 2\n    copied_head.next.next.label == 3\n    \n    # Check random pointers (must point to the correct copied nodes)\n    # Original: 1.random -> 3. Copied: 1.random -> 3_copy\n    assert copied_head.random is copied_head.next.next\n    # Original: 2.random -> 1. Copied: 2.random -> 1_copy\n    assert copied_head.next.random is copied_head\n    # Original: 3.random -> 2. Copied: 3.random -> 2_copy\n    assert copied_head.next.next.random is copied_head.next\n\ndef test_copy_random_pointer_v2_single_node():\n    \"\"\"Test copy_random_pointer_v2 with a single node list.\"\"\"\n    node1 = RandomListNode(10)\n    node1.next",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 6,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_random_list_structure",
+              "test_copy_random_pointer_v1_simple_list",
+              "test_copy_random_pointer_v1_single_node",
+              "test_copy_random_pointer_v1_empty_list",
+              "test_copy_random_pointer_v2_simple_list",
+              "test_copy_random_pointer_v2_single_node"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpfg4im1qy\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_random_list_structure PASSED                     [ 16%]\ntest_generated.py::test_copy_random_pointer_v1_simple_list PASSED        [ 33%]\ntest_generated.py::test_copy_random_pointer_v1_single_node PASSED        [ 50%]\ntest_generated.py::test_copy_random_pointer_v1_empty_list PASSED         [ 66%]\ntest_generated.py::test_copy_random_pointer_v2_simple_list PASSED        [ 83%]\ntest_generated.py::test_copy_random_pointer_v2_single_node PASSED        [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, pytho",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 78.95,
+            "killed": 15,
+            "survived": 4,
+            "timeout": 0,
+            "total_mutants": 19
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

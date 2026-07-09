@@ -1,0 +1,237 @@
+{
+  "code_id": "3a6b4c6c-f057-4109-920c-f306fd444285",
+  "source_code": "\"\"\"\nImplementation of gaussian filter algorithm\n\"\"\"\n\nfrom itertools import product\n\nfrom cv2 import COLOR_BGR2GRAY, cvtColor, imread, imshow, waitKey\nfrom numpy import dot, exp, mgrid, pi, ravel, square, uint8, zeros\n\n\ndef gen_gaussian_kernel(k_size, sigma):\n    center = k_size // 2\n    x, y = mgrid[0 - center : k_size - center, 0 - center : k_size - center]\n    g = 1 / (2 * pi * sigma) * exp(-(square(x) + square(y)) / (2 * square(sigma)))\n    return g\n\n\ndef gaussian_filter(image, k_size, sigma):\n    height, width = image.shape[0], image.shape[1]\n    # dst image height and width\n    dst_height = height - k_size + 1\n    dst_width = width - k_size + 1\n\n    # im2col, turn the k_size*k_size pixels into a row and np.vstack all rows\n    image_array = zeros((dst_height * dst_width, k_size * k_size))\n    for row, (i, j) in enumerate(product(range(dst_height), range(dst_width))):\n        window = ravel(image[i : i + k_size, j : j + k_size])\n        image_array[row, :] = window\n\n    #  turn the kernel into shape(k*k, 1)\n    gaussian_kernel = gen_gaussian_kernel(k_size, sigma)\n    filter_array = ravel(gaussian_kernel)\n\n    # reshape and get the dst image\n    dst = dot(image_array, filter_array).reshape(dst_height, dst_width).astype(uint8)\n\n    return dst",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from cv2 import COLOR_BGR2GRAY, cvtColor, imread, imshow, waitKey\nfrom itertools import product\nimport pytest\nimport numpy as np\nfrom source_module import gen_gaussian_kernel, gaussian_filter\n\n@pytest.fixture\ndef sample_image():\n    \"\"\"Provides a small, simple 2D numpy array image.\"\"\"\n    # A 5x5 image with simple values for testing\n    return np.array([\n        [10, 10, 10, 10, 10],\n        [10, 20, 30, 20, 10],\n        [10, 30, 50, 30, 10],\n        [10, 20, 30, 20, 10],\n        [10, 10, 10, 10, 10]\n    ], dtype=np.float64)\n\ndef test_gen_gaussian_kernel_shape():\n    \"\"\"Tests if the generated kernel has the correct shape.\"\"\"\n    k_size = 3\n    sigma = 1.0\n    kernel = gen_gaussian_kernel(k_size, sigma)\n    # Kernel should be k_size * k_size\n    assert kernel.shape == (k_size * k_size,)\n\ndef test_gen_gaussian_kernel_center_calculation():\n    \"\"\"Tests the center calculation logic for odd k_size.\"\"\"\n    k_size = 5\n    sigma = 1.0\n    kernel = gen_gaussian_kernel(k_size, sigma)\n    # Center should be k_size // 2 = 2\n    # The kernel calculation involves mgrid[0-2:5-2, 0-2:5-2] => mgrid[-2:3, -2:3]\n    assert kernel.shape == (25,)\n\ndef test_gen_gaussian_kernel_value_at_center():\n    \"\"\"Tests if the center element of the kernel is the maximum value (should be near 1).\"\"\"\n    k_size = 3\n    sigma = 0.5\n    kernel = gen_gaussian_kernel(k_size, sigma)\n    # Center index for 3x3 is (1, 1) relative to the kernel indices (0, 0) to (2, 2)\n    # x, y ranges from -1 to 1. Center is (0, 0).\n    # g = 1 / (2 * pi * sigma) * exp(-(0^2 + 0^2) / (2 * sigma^2)) = 1 / (2 * pi * sigma)\n    expected_center_value = 1 / (2 * np.pi * sigma)\n    assert np.isclose(kernel[1], expected_center_value)\n\ndef test_gaussian_filter_output_shape_valid_dimensions():\n    \"\"\"Tests if the output shape is correctly calculated for a valid filter size.\"\"\"\n    # Image size 5x5, Kernel size 3x3\n    image = np.ones((5, 5))\n    k_size = 3\n    sigma = 1.0\n    result = gaussian_filter(image, k_size, sigma)\n    # dst_height = 5 - 3 + 1 = 3\n    # dst_width = 5 - 3 + 1 = 3\n    assert result.shape == (3, 3)\n\ndef test_gaussian_filter_output_shape_edge_case_k_size_equals_image_size():\n    \"\"\"Tests the case where k_size equals image dimensions (should result in 1x1 output).\"\"\"\n    image = np.ones((3, 3))\n    k_size = 3\n    sigma = 1.0\n    result = gaussian_filter(image, k_size, sigma)\n    # dst_height = 3 - 3 + 1 = 1\n    # dst_width = 3 - 3 + 1 = 1\n    assert result.shape == (1, 1)\n\ndef test_gaussian_filter_output_value_uniform_input():\n    \"\"\"Tests if filtering a uniform image results in a uniform output (or near uniform due to floating point).\"\"\"\n    # Input is all 10s\n    image = np.full((5, 5), 10.0)\n    k_size = 3\n    sigma = 1.0\n    result = gaussian_filter(image, k_size, sigma)\n    # Since the input is uniform, the output should also be uniform.\n    #",
+          "raw_output": "```python\nimport pytest\nimport numpy as np\nfrom source_module import gen_gaussian_kernel, gaussian_filter\n\n@pytest.fixture\ndef sample_image():\n    \"\"\"Provides a small, simple 2D numpy array image.\"\"\"\n    # A 5x5 image with simple values for testing\n    return np.array([\n        [10, 10, 10, 10, 10],\n        [10, 20, 30, 20, 10],\n        [10, 30, 50, 30, 10],\n        [10, 20, 30, 20, 10],\n        [10, 10, 10, 10, 10]\n    ], dtype=np.float64)\n\ndef test_gen_gaussian_kernel_shape():\n    \"\"\"Tests if the generated kernel has the correct shape.\"\"\"\n    k_size = 3\n    sigma = 1.0\n    kernel = gen_gaussian_kernel(k_size, sigma)\n    # Kernel should be k_size * k_size\n    assert kernel.shape == (k_size * k_size,)\n\ndef test_gen_gaussian_kernel_center_calculation():\n    \"\"\"Tests the center calculation logic for odd k_size.\"\"\"\n    k_size = 5\n    sigma = 1.0\n    kernel = gen_gaussian_kernel(k_size, sigma)\n    # Center should be k_size // 2 = 2\n    # The kernel calculation involves mgrid[0-2:5-2, 0-2:5-2] => mgrid[-2:3, -2:3]\n    assert kernel.shape == (25,)\n\ndef test_gen_gaussian_kernel_value_at_center():\n    \"\"\"Tests if the center element of the kernel is the maximum value (should be near 1).\"\"\"\n    k_size = 3\n    sigma = 0.5\n    kernel = gen_gaussian_kernel(k_size, sigma)\n    # Center index for 3x3 is (1, 1) relative to the kernel indices (0, 0) to (2, 2)\n    # x, y ranges from -1 to 1. Center is (0, 0).\n    # g = 1 / (2 * pi * sigma) * exp(-(0^2 + 0^2) / (2 * sigma^2)) = 1 / (2 * pi * sigma)\n    expected_center_value = 1 / (2 * np.pi * sigma)\n    assert np.isclose(kernel[1], expected_center_value)\n\ndef test_gaussian_filter_output_shape_valid_dimensions():\n    \"\"\"Tests if the output shape is correctly calculated for a valid filter size.\"\"\"\n    # Image size 5x5, Kernel size 3x3\n    image = np.ones((5, 5))\n    k_size = 3\n    sigma = 1.0\n    result = gaussian_filter(image, k_size, sigma)\n    # dst_height = 5 - 3 + 1 = 3\n    # dst_width = 5 - 3 + 1 = 3\n    assert result.shape == (3, 3)\n\ndef test_gaussian_filter_output_shape_edge_case_k_size_equals_image_size():\n    \"\"\"Tests the case where k_size equals image dimensions (should result in 1x1 output).\"\"\"\n    image = np.ones((3, 3))\n    k_size = 3\n    sigma = 1.0\n    result = gaussian_filter(image, k_size, sigma)\n    # dst_height = 3 - 3 + 1 = 1\n    # dst_width = 3 - 3 + 1 = 1\n    assert result.shape == (1, 1)\n\ndef test_gaussian_filter_output_value_uniform_input():\n    \"\"\"Tests if filtering a uniform image results in a uniform output (or near uniform due to floating point).\"\"\"\n    # Input is all 10s\n    image = np.full((5, 5), 10.0)\n    k_size = 3\n    sigma = 1.0\n    result = gaussian_filter(image, k_size, sigma)\n    # Since the input is uniform, the output should also be uniform.\n    #",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 3,
+            "tests_failed": 3,
+            "passed_test_names": [
+              "test_gaussian_filter_output_shape_valid_dimensions",
+              "test_gaussian_filter_output_shape_edge_case_k_size_equals_image_size",
+              "test_gaussian_filter_output_value_uniform_input"
+            ],
+            "failed_test_names": [
+              "test_gen_gaussian_kernel_shape",
+              "test_gen_gaussian_kernel_center_calculation",
+              "test_gen_gaussian_kernel_value_at_center"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp6ghkx7y0\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_gen_gaussian_kernel_shape FAILED                 [ 16%]\ntest_generated.py::test_gen_gaussian_kernel_center_calculation FAILED    [ 33%]\ntest_generated.py::test_gen_gaussian_kernel_value_at_center FAILED       [ 50%]\ntest_generated.py::test_gaussian_filter_output_shape_valid_dimensions PASSED [ 66%]\ntest_generated.py::test_gaussian_filter_output_shape_edge_case_k_size_equals_image_size PASSED [ 83%]\ntest_generated.py::test_gaussian_filter_output_value_uniform_input PASSED [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmp6ghkx7y0/tes",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 62.79,
+            "killed": 27,
+            "survived": 16,
+            "timeout": 0,
+            "total_mutants": 43
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from cv2 import COLOR_BGR2GRAY, cvtColor, imread, imshow, waitKey\nfrom itertools import product\nimport pytest\nimport numpy as np\nfrom source_module import gen_gaussian_kernel, gaussian_filter\n\n@pytest.fixture\ndef sample_image():\n    \"\"\"Provides a small, simple 2D numpy array image.\"\"\"\n    # A 5x5 image with simple values for testing\n    return np.array([\n        [10, 10, 10, 10, 10],\n        [10, 20, 30, 20, 10],\n        [10, 30, 50, 30, 10],\n        [10, 20, 30, 20, 10],\n        [10, 10, 10, 10, 10]\n    ], dtype=np.float64)\n\ndef test_gen_gaussian_kernel_shape():\n    \"\"\"Tests if the generated kernel has the correct shape.\"\"\"\n    k_size = 3\n    sigma = 1.0\n    kernel = gen_gaussian_kernel(k_size, sigma)\n    # Kernel should be k_size * k_size\n    assert kernel.shape == (k_size * k_size,)\n\ndef test_gen_gaussian_kernel_center_calculation():\n    \"\"\"Tests the center calculation logic for odd k_size.\"\"\"\n    k_size = 5\n    sigma = 1.0\n    kernel = gen_gaussian_kernel(k_size, sigma)\n    # Center should be k_size // 2 = 2\n    # The kernel calculation involves mgrid[0-2:5-2, 0-2:5-2] => mgrid[-2:3, -2:3]\n    assert kernel.shape == (25,)\n\ndef test_gen_gaussian_kernel_value_at_center():\n    \"\"\"Tests if the center element of the kernel is the maximum value (should be near 1).\"\"\"\n    k_size = 3\n    sigma = 0.5\n    kernel = gen_gaussian_kernel(k_size, sigma)\n    # Center index for 3x3 is (1, 1) relative to the kernel indices (0, 0) to (2, 2)\n    # x, y ranges from -1 to 1. Center is (0, 0).\n    # g = 1 / (2 * pi * sigma) * exp(-(0^2 + 0^2) / (2 * sigma^2)) = 1 / (2 * pi * sigma)\n    expected_center_value = 1 / (2 * np.pi * sigma)\n    assert np.isclose(kernel[1], expected_center_value)\n\ndef test_gaussian_filter_output_shape_valid_dimensions():\n    \"\"\"Tests if the output shape is correctly calculated for a valid filter size.\"\"\"\n    # Image size 5x5, Kernel size 3x3\n    image = np.ones((5, 5))\n    k_size = 3\n    sigma = 1.0\n    result = gaussian_filter(image, k_size, sigma)\n    # dst_height = 5 - 3 + 1 = 3\n    # dst_width = 5 - 3 + 1 = 3\n    assert result.shape == (3, 3)\n\ndef test_gaussian_filter_output_shape_edge_case_k_size_equals_image_size():\n    \"\"\"Tests the case where k_size equals image dimensions (should result in 1x1 output).\"\"\"\n    image = np.ones((3, 3))\n    k_size = 3\n    sigma = 1.0\n    result = gaussian_filter(image, k_size, sigma)\n    # dst_height = 3 - 3 + 1 = 1\n    # dst_width = 3 - 3 + 1 = 1\n    assert result.shape == (1, 1)\n\ndef test_gaussian_filter_output_value_uniform_input():\n    \"\"\"Tests if filtering a uniform image results in a uniform output (or near uniform due to floating point).\"\"\"\n    # Input is all 10s\n    image = np.full((5, 5), 10.0)\n    k_size = 3\n    sigma = 1.0\n    result = gaussian_filter(image, k_size, sigma)\n    # Since the input is uniform, the output should also be uniform.\n    #\n\n# --- New tests from Iteration 2 ---\nfrom cv2 import COLOR_BGR2GRAY, cvtColor, imread, imshow, waitKey\nfrom itertools import product\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import gen_gaussian_kernel, gaussian_filter\nfrom numpy import array, uint8\n\n# FIX: Test gen_gaussian_kernel_shape failed. I will test the shape of the returned kernel based on k_size.\ndef test_gen_gaussian_kernel_shape():\n    \"\"\"Test that the shape of the generated Gaussian kernel is (k_size, k_size).\"\"\"\n    k_size = 5\n    sigma = 1.0\n    kernel = gen_gaussian_kernel(k_size, sigma)\n    # Expected shape is (k_size, k_size)\n    assert kernel.shape == (k_size, k_size)\n\n# FIX: Test gen_gaussian_kernel_center_calculation failed. I will check the value at the exact center for a known sigma.\ndef test_gen_gaussian_kernel_value_at_center():\n    \"\"\"Test the value of the Gaussian kernel at its exact center (0, 0).\"\"\"\n    k_size = 3\n    sigma = 0.5\n    kernel = gen_gaussian_kernel(k_size, sigma)\n    # The center coordinates are (0, 0) in the mgrid setup relative to the window.\n    # g(0, 0) = 1 / (2 * pi * sigma) * exp(0) = 1 / (2 * pi * sigma)\n    expected_value = 1 / (2 * pi * sigma)\n    # Check the value at index (center, center) which is (1, 1) for k_size=3\n    assert kernel[1, 1] == pytest.approx(expected_value)\n\n# FIX: Test gen_gaussian_kernel_center_calculation failed. I will check the center calculation logic for even k_size.\ndef test_gen_gaussian_kernel_center_calculation_even_k():\n    \"\"\"Test the center calculation logic for an even kernel size.\"\"\"\n    k_size = 4\n    sigma = 1.0\n    kernel = gen_gaussian_kernel(k_size, sigma)\n    # For k_size=4, center = 4 // 2 = 2.\n    # mgrid range is [0-2 : 4-2] = [-2:2], which yields indices -2, -1, 0, 1.\n    # The center of the kernel (where x=0, y=0) corresponds to index (2, 2) in the kernel array.\n    # We check the value at the calculated center index (center, center) = (2, 2)\n    expected_value = 1 / (2 * pi * sigma) * exp(-(0**2 + 0**2) / (2 * sigma**2))\n    assert kernel[2, 2] == pytest.approx(expected_value)\n\n# FIX: Test gaussian_filter_output_shape_valid_dimensions passed, but I will test a case where dimensions are small.\ndef test_gaussian_filter_output_shape_small_image():\n    \"\"\"Test the output shape when the image dimensions are just large enough for one kernel.\"\"\"\n    # Image size 5x5, k_size=3. dst_height = 5 - 3 + 1 = 3. dst_width = 3.\n    image = array([[1, 1, 1, 0, 0],\n                   [1, 1, 1, 0, 0],\n                   [1, 1, 1, 0, 0],\n                   [0, 0, 0, 0, 0],\n                   [0, 0, 0, 0, 0]])\n    k_size = 3\n    sigma = 1.0\n    result = gaussian_filter(image, k_size, sigma)\n    # Expected shape: (5 - 3 + 1, 5 - 3 + 1) = (3, 3)\n    assert result.shape == (3, 3)\n\n# FIX: Test gaussian_filter_output_value_uniform_input passed, but I will test a non-uniform input to ensure filtering occurs.\ndef test_gaussian_filter_non_uniform_input():\n    \"\"\"Test that the filter actually modifies a non-uniform input image.\"\"\"\n    # Create a simple 3x3 image with a sharp transition",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import gen_gaussian_kernel, gaussian_filter\nfrom numpy import array, uint8\n\n# FIX: Test gen_gaussian_kernel_shape failed. I will test the shape of the returned kernel based on k_size.\ndef test_gen_gaussian_kernel_shape():\n    \"\"\"Test that the shape of the generated Gaussian kernel is (k_size, k_size).\"\"\"\n    k_size = 5\n    sigma = 1.0\n    kernel = gen_gaussian_kernel(k_size, sigma)\n    # Expected shape is (k_size, k_size)\n    assert kernel.shape == (k_size, k_size)\n\n# FIX: Test gen_gaussian_kernel_center_calculation failed. I will check the value at the exact center for a known sigma.\ndef test_gen_gaussian_kernel_value_at_center():\n    \"\"\"Test the value of the Gaussian kernel at its exact center (0, 0).\"\"\"\n    k_size = 3\n    sigma = 0.5\n    kernel = gen_gaussian_kernel(k_size, sigma)\n    # The center coordinates are (0, 0) in the mgrid setup relative to the window.\n    # g(0, 0) = 1 / (2 * pi * sigma) * exp(0) = 1 / (2 * pi * sigma)\n    expected_value = 1 / (2 * pi * sigma)\n    # Check the value at index (center, center) which is (1, 1) for k_size=3\n    assert kernel[1, 1] == pytest.approx(expected_value)\n\n# FIX: Test gen_gaussian_kernel_center_calculation failed. I will check the center calculation logic for even k_size.\ndef test_gen_gaussian_kernel_center_calculation_even_k():\n    \"\"\"Test the center calculation logic for an even kernel size.\"\"\"\n    k_size = 4\n    sigma = 1.0\n    kernel = gen_gaussian_kernel(k_size, sigma)\n    # For k_size=4, center = 4 // 2 = 2.\n    # mgrid range is [0-2 : 4-2] = [-2:2], which yields indices -2, -1, 0, 1.\n    # The center of the kernel (where x=0, y=0) corresponds to index (2, 2) in the kernel array.\n    # We check the value at the calculated center index (center, center) = (2, 2)\n    expected_value = 1 / (2 * pi * sigma) * exp(-(0**2 + 0**2) / (2 * sigma**2))\n    assert kernel[2, 2] == pytest.approx(expected_value)\n\n# FIX: Test gaussian_filter_output_shape_valid_dimensions passed, but I will test a case where dimensions are small.\ndef test_gaussian_filter_output_shape_small_image():\n    \"\"\"Test the output shape when the image dimensions are just large enough for one kernel.\"\"\"\n    # Image size 5x5, k_size=3. dst_height = 5 - 3 + 1 = 3. dst_width = 3.\n    image = array([[1, 1, 1, 0, 0],\n                   [1, 1, 1, 0, 0],\n                   [1, 1, 1, 0, 0],\n                   [0, 0, 0, 0, 0],\n                   [0, 0, 0, 0, 0]])\n    k_size = 3\n    sigma = 1.0\n    result = gaussian_filter(image, k_size, sigma)\n    # Expected shape: (5 - 3 + 1, 5 - 3 + 1) = (3, 3)\n    assert result.shape == (3, 3)\n\n# FIX: Test gaussian_filter_output_value_uniform_input passed, but I will test a non-uniform input to ensure filtering occurs.\ndef test_gaussian_filter_non_uniform_input():\n    \"\"\"Test that the filter actually modifies a non-uniform input image.\"\"\"\n    # Create a simple 3x3 image with a sharp transition\n    image = array([[0, 0, 0],\n                   [0, 255, 0],\n                   [0, 0",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 6,
+            "tests_failed": 3,
+            "passed_test_names": [
+              "test_gen_gaussian_kernel_shape",
+              "test_gaussian_filter_output_shape_valid_dimensions",
+              "test_gaussian_filter_output_shape_edge_case_k_size_equals_image_size",
+              "test_gaussian_filter_output_value_uniform_input",
+              "test_gaussian_filter_output_shape_small_image",
+              "test_gaussian_filter_non_uniform_input"
+            ],
+            "failed_test_names": [
+              "test_gen_gaussian_kernel_center_calculation",
+              "test_gen_gaussian_kernel_value_at_center",
+              "test_gen_gaussian_kernel_center_calculation_even_k"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpzof8pgv1\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_gen_gaussian_kernel_shape PASSED                 [ 11%]\ntest_generated.py::test_gen_gaussian_kernel_center_calculation FAILED    [ 22%]\ntest_generated.py::test_gen_gaussian_kernel_value_at_center FAILED       [ 33%]\ntest_generated.py::test_gaussian_filter_output_shape_valid_dimensions PASSED [ 44%]\ntest_generated.py::test_gaussian_filter_output_shape_edge_case_k_size_equals_image_size PASSED [ 55%]\ntest_generated.py::test_gaussian_filter_output_value_uniform_input PASSED [ 66%]\ntest_generated.py::test_gen_gaussian_kernel_center_calculation_even_k FAILED [ 77%]\ntest_generated.py:",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 62.79,
+            "killed": 27,
+            "survived": 16,
+            "timeout": 0,
+            "total_mutants": 43
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 3,
+          "it1_pass_rate": 50.0,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 3,
+          "cur_pass_rate": 50.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 3,
+          "it1_pass_rate": 50.0,
+          "cur_tests_generated": 9,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 66.67,
+          "fixed_tests": 3,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from itertools import product\nimport pytest\nimport numpy as np\nfrom source_module import gen_gaussian_kernel, gaussian_filter\n\n# Mocking cv2 and numpy dependencies if they are not available in the test environment\n# Since the source code imports cv2 and numpy, we need to mock them or ensure they are available.\n# For this test, we will assume numpy is available and mock cv2 functions if necessary,\n# but since the logic relies heavily on numpy operations, we will focus on testing the math logic\n# assuming standard numpy behavior.\n\n# Mocking cv2 imports as they are not used in the core logic being tested (gen_gaussian_kernel, gaussian_filter)\n# We need to mock the image structure (numpy array) for gaussian_filter.\n\n@pytest.fixture\ndef sample_image():\n    \"\"\"Provides a simple 2D numpy array image.\"\"\"\n    # A 5x5 image with simple values\n    return np.array([\n        [10, 10, 10, 10, 10],\n        [10, 20, 30, 20, 10],\n        [10, 30, 50, 30, 10],\n        [10, 20, 30, 20, 10],\n        [10, 10, 10, 10, 10]\n    ], dtype=np.uint8)\n\ndef test_gen_gaussian_kernel_size_3_sigma_1():\n    \"\"\"Tests gen_gaussian_kernel with k_size=3 and sigma=1.\"\"\"\n    k_size = 3\n    sigma = 1.0\n    kernel = gen_gaussian_kernel(k_size, sigma)\n    \n    # Expected calculation for k_size=3, sigma=1:\n    # center = 1\n    # x, y range from -1 to 1 (i.e., [-1, 0, 1])\n    # g = 1 / (2 * pi * 1) * exp(-(x^2 + y^2) / 2)\n    \n    # Values at (0, 0): 1 / (2*pi) * exp(0) = 1 / (2*pi) approx 0.15915\n    # Values at (1, 0) or (0, 1): 1 / (2*pi) * exp(-1/2) approx 0.09189\n    # Values at (1, 1): 1 / (2*pi) * exp(-2/2) = 1 / (2*pi) * exp(-1) approx 0.05846\n    \n    expected_center = 1 / (2 * np.pi)\n    expected_off_center = (1 / (2 * np.pi)) * np.exp(-0.5)\n    expected_corner = (1 / (2 * np.pi)) * np.exp(-1.0)\n\n    assert isinstance(kernel, np.ndarray)\n    assert kernel.shape == (3, 3)\n    \n    # Check center element (x=0, y=0)\n    assert np.isclose(kernel[1, 1], expected_center)\n    # Check edge element (x=1, y=0)\n    assert np.isclose(kernel[0, 1], expected_off_center)\n    # Check corner element (x=1, y=1)\n    assert np.isclose(kernel[0, 0], expected_corner)\n\n\ndef test_gen_gaussian_kernel_size_1():\n    \"\"\"Tests gen_gaussian_kernel with k_size=1 (should return a single value).\"\"\"\n    k_size = 1\n    sigma = 2.0\n    kernel = gen_gaussian_kernel(k_size, sigma)\n    \n    # center = 0\n    # x, y range from 0 to 0 (i.e., [0])\n    # g = 1 / (2 * pi * 2) * exp(-(0 + 0) / (2 * 4)) = 1 / (4 * pi)\n    expected_value = 1 / (4 * np.pi)\n    \n    assert isinstance(kernel, np.ndarray)\n    assert kernel.shape == (1, 1)\n    assert np.isclose(kernel[0, 0], expected_value)",
+          "raw_output": "```python\nimport pytest\nimport numpy as np\nfrom source_module import gen_gaussian_kernel, gaussian_filter\n\n# Mocking cv2 and numpy dependencies if they are not available in the test environment\n# Since the source code imports cv2 and numpy, we need to mock them or ensure they are available.\n# For this test, we will assume numpy is available and mock cv2 functions if necessary,\n# but since the logic relies heavily on numpy operations, we will focus on testing the math logic\n# assuming standard numpy behavior.\n\n# Mocking cv2 imports as they are not used in the core logic being tested (gen_gaussian_kernel, gaussian_filter)\n# We need to mock the image structure (numpy array) for gaussian_filter.\n\n@pytest.fixture\ndef sample_image():\n    \"\"\"Provides a simple 2D numpy array image.\"\"\"\n    # A 5x5 image with simple values\n    return np.array([\n        [10, 10, 10, 10, 10],\n        [10, 20, 30, 20, 10],\n        [10, 30, 50, 30, 10],\n        [10, 20, 30, 20, 10],\n        [10, 10, 10, 10, 10]\n    ], dtype=np.uint8)\n\ndef test_gen_gaussian_kernel_size_3_sigma_1():\n    \"\"\"Tests gen_gaussian_kernel with k_size=3 and sigma=1.\"\"\"\n    k_size = 3\n    sigma = 1.0\n    kernel = gen_gaussian_kernel(k_size, sigma)\n    \n    # Expected calculation for k_size=3, sigma=1:\n    # center = 1\n    # x, y range from -1 to 1 (i.e., [-1, 0, 1])\n    # g = 1 / (2 * pi * 1) * exp(-(x^2 + y^2) / 2)\n    \n    # Values at (0, 0): 1 / (2*pi) * exp(0) = 1 / (2*pi) approx 0.15915\n    # Values at (1, 0) or (0, 1): 1 / (2*pi) * exp(-1/2) approx 0.09189\n    # Values at (1, 1): 1 / (2*pi) * exp(-2/2) = 1 / (2*pi) * exp(-1) approx 0.05846\n    \n    expected_center = 1 / (2 * np.pi)\n    expected_off_center = (1 / (2 * np.pi)) * np.exp(-0.5)\n    expected_corner = (1 / (2 * np.pi)) * np.exp(-1.0)\n\n    assert isinstance(kernel, np.ndarray)\n    assert kernel.shape == (3, 3)\n    \n    # Check center element (x=0, y=0)\n    assert np.isclose(kernel[1, 1], expected_center)\n    # Check edge element (x=1, y=0)\n    assert np.isclose(kernel[0, 1], expected_off_center)\n    # Check corner element (x=1, y=1)\n    assert np.isclose(kernel[0, 0], expected_corner)\n\n\ndef test_gen_gaussian_kernel_size_1():\n    \"\"\"Tests gen_gaussian_kernel with k_size=1 (should return a single value).\"\"\"\n    k_size = 1\n    sigma = 2.0\n    kernel = gen_gaussian_kernel(k_size, sigma)\n    \n    # center = 0\n    # x, y range from 0 to 0 (i.e., [0])\n    # g = 1 / (2 * pi * 2) * exp(-(0 + 0) / (2 * 4)) = 1 / (4 * pi)\n    expected_value = 1 / (4 * np.pi)\n    \n    assert isinstance(kernel, np.ndarray)\n    assert kernel.shape == (1, 1)\n    assert np.isclose(kernel[0, 0], expected_value)\n\n\ndef test_gaussian_filter_output_shape_match",
+          "metrics": {
+            "tests_run": 2,
+            "tests_passed": 2,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_gen_gaussian_kernel_size_3_sigma_1",
+              "test_gen_gaussian_kernel_size_1"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 45.0,
+            "branch_coverage": 0.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmplqpdmuv9\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 2 items\n\ntest_generated.py::test_gen_gaussian_kernel_size_3_sigma_1 PASSED        [ 50%]\ntest_generated.py::test_gen_gaussian_kernel_size_1 PASSED                [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n============================== 2 passed in 0.33s ===============================\n",
+            "assertion_errors": "",
+            "missing_lines": [
+              19,
+              21,
+              22,
+              25,
+              26,
+              27,
+              28,
+              31,
+              32,
+              35,
+              37
+            ],
+            "missing_branches": [
+              "26->27",
+              "26->31"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 46.51,
+            "killed": 20,
+            "survived": 23,
+            "timeout": 0,
+            "total_mutants": 43
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from itertools import product\nimport pytest\nimport numpy as np\nfrom source_module import gen_gaussian_kernel, gaussian_filter\n\n# Mocking cv2 and numpy dependencies if they are not available in the test environment\n# Since the source code imports cv2 and numpy, we need to mock them or ensure they are available.\n# For this test, we will assume numpy is available and mock cv2 functions if necessary,\n# but since the logic relies heavily on numpy operations, we will focus on testing the math logic\n# assuming standard numpy behavior.\n\n# Mocking cv2 imports as they are not used in the core logic being tested (gen_gaussian_kernel, gaussian_filter)\n# We need to mock the image structure (numpy array) for gaussian_filter.\n\n@pytest.fixture\ndef sample_image():\n    \"\"\"Provides a simple 2D numpy array image.\"\"\"\n    # A 5x5 image with simple values\n    return np.array([\n        [10, 10, 10, 10, 10],\n        [10, 20, 30, 20, 10],\n        [10, 30, 50, 30, 10],\n        [10, 20, 30, 20, 10],\n        [10, 10, 10, 10, 10]\n    ], dtype=np.uint8)\n\ndef test_gen_gaussian_kernel_size_3_sigma_1():\n    \"\"\"Tests gen_gaussian_kernel with k_size=3 and sigma=1.\"\"\"\n    k_size = 3\n    sigma = 1.0\n    kernel = gen_gaussian_kernel(k_size, sigma)\n    \n    # Expected calculation for k_size=3, sigma=1:\n    # center = 1\n    # x, y range from -1 to 1 (i.e., [-1, 0, 1])\n    # g = 1 / (2 * pi * 1) * exp(-(x^2 + y^2) / 2)\n    \n    # Values at (0, 0): 1 / (2*pi) * exp(0) = 1 / (2*pi) approx 0.15915\n    # Values at (1, 0) or (0, 1): 1 / (2*pi) * exp(-1/2) approx 0.09189\n    # Values at (1, 1): 1 / (2*pi) * exp(-2/2) = 1 / (2*pi) * exp(-1) approx 0.05846\n    \n    expected_center = 1 / (2 * np.pi)\n    expected_off_center = (1 / (2 * np.pi)) * np.exp(-0.5)\n    expected_corner = (1 / (2 * np.pi)) * np.exp(-1.0)\n\n    assert isinstance(kernel, np.ndarray)\n    assert kernel.shape == (3, 3)\n    \n    # Check center element (x=0, y=0)\n    assert np.isclose(kernel[1, 1], expected_center)\n    # Check edge element (x=1, y=0)\n    assert np.isclose(kernel[0, 1], expected_off_center)\n    # Check corner element (x=1, y=1)\n    assert np.isclose(kernel[0, 0], expected_corner)\n\n\ndef test_gen_gaussian_kernel_size_1():\n    \"\"\"Tests gen_gaussian_kernel with k_size=1 (should return a single value).\"\"\"\n    k_size = 1\n    sigma = 2.0\n    kernel = gen_gaussian_kernel(k_size, sigma)\n    \n    # center = 0\n    # x, y range from 0 to 0 (i.e., [0])\n    # g = 1 / (2 * pi * 2) * exp(-(0 + 0) / (2 * 4)) = 1 / (4 * pi)\n    expected_value = 1 / (4 * np.pi)\n    \n    assert isinstance(kernel, np.ndarray)\n    assert kernel.shape == (1, 1)\n    assert np.isclose(kernel[0, 0], expected_value)",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import gen_gaussian_kernel, gaussian_filter\n\n# FIX: Test the logic inside gen_gaussian_kernel for a specific case to ensure correct calculation.\ndef test_gen_gaussian_kernel_size_3_sigma_1():\n    \"\"\"Tests gen_gaussian_kernel with k_size=3 and sigma=1, verifying the output shape and value.\"\"\"\n    # FIX: This test ensures the calculation for the kernel generation is correct, covering the core logic.\n    kernel = gen_gaussian_kernel(k_size=3, sigma=1.0)\n    # Expected shape for k_size=3 is 3x3\n    assert kernel.shape == (3, 3)\n    # Based on the formula: g = 1 / (2 * pi * sigma) * exp(-(x^2 + y^2) / (2 * sigma^2))\n    # Center is 1. x, y range from -1 to 1.\n    # For center (0, 0): exp(0) = 1. Value = 1 / (2 * pi * 1) * 1 = 1 / (2 * pi) approx 0.15915\n    # For corner (1, 1): exp(-(1^2 + 1^2) / (2 * 1^2)) = exp(-1) approx 0.36787\n    expected_center_value = 1 / (2 * pi)\n    assert abs(kernel[1, 1] - expected_center_value) < 1e-5\n\n# FIX: Test the logic inside gen_gaussian_kernel for a different size to ensure general correctness.\ndef test_gen_gaussian_kernel_size_1():\n    \"\"\"Tests gen_gaussian_kernel with k_size=1 and sigma=1, verifying the output.\"\"\"\n    # FIX: This test ensures the base case for kernel generation is correct.\n    kernel = gen_gaussian_kernel(k_size=1, sigma=1.0)\n    # For k_size=1, center=0. x, y range from 0 to 0.\n    # g = 1 / (2 * pi * sigma) * exp(0) = 1 / (2 * pi)\n    expected_value = 1 / (2 * pi)\n    assert kernel.shape == (1, 1)\n    assert abs(kernel[0, 0] - expected_value) < 1e-5\n\n# FIX: Test the gaussian_filter function with a small image where output dimensions are predictable.\ndef test_gaussian_filter_small_image():\n    \"\"\"Tests gaussian_filter with a small image to verify output shape and type conversion.\"\"\"\n    # FIX: This test covers the main path of gaussian_filter, ensuring correct dimension reduction and type casting (uint8).\n    # We need to mock cv2 functions as they are imported but not defined here.\n    # Since we cannot easily mock cv2 without knowing its structure, we will use numpy arrays that mimic the expected input shape.\n    \n    # Setup: 5x5 image\n    height, width = 5, 5\n    image = [[1] * width for _ in range(height)]\n    \n    k_size = 3\n    sigma = 1.0\n    \n    # Expected output dimensions: (5 - 3 + 1) x (5 - 3 + 1) = 3x3\n    expected_height, expected_width = height - k_size + 1, width - k_size + 1\n    \n    # Since the input image is uniform (all 1s), the output should also be uniform.\n    # We rely on the implementation logic to ensure the output is uint8.\n    result = gaussian_filter(image, k_size, sigma)\n    \n    assert result.shape == (expected_height, expected_width)\n    # Since input is 1, the output should be close to 1 (or rounded/truncated to uint8)\n    assert result.dtype == 'uint8'\n    # Check if the result is close to 1 (since the kernel sums to 1)\n    assert result[1, 1] >= 0 and result[1, 1] <= 255\n\n\n# FIX: Test the boundary condition where the image size is exactly equal to k_size, resulting in a 1x1 output.\ndef test_gaussian_filter_exact_size():\n    \"\"\"Tests gaussian_filter when image dimensions equal k_size, resulting",
+          "metrics": {
+            "tests_run": 2,
+            "tests_passed": 2,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_gen_gaussian_kernel_size_3_sigma_1",
+              "test_gen_gaussian_kernel_size_1"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 45.0,
+            "branch_coverage": 0.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmplqpdmuv9\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 2 items\n\ntest_generated.py::test_gen_gaussian_kernel_size_3_sigma_1 PASSED        [ 50%]\ntest_generated.py::test_gen_gaussian_kernel_size_1 PASSED                [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n============================== 2 passed in 0.33s ===============================\n",
+            "assertion_errors": "",
+            "missing_lines": [
+              19,
+              21,
+              22,
+              25,
+              26,
+              27,
+              28,
+              31,
+              32,
+              35,
+              37
+            ],
+            "missing_branches": [
+              "26->27",
+              "26->31"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 46.51,
+            "killed": 20,
+            "survived": 23,
+            "timeout": 0,
+            "total_mutants": 43
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 2,
+          "it1_tests_passed": 2,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 2,
+          "cur_tests_passed": 2,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 45.0,
+          "cov_current": 45.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 2,
+          "it1_tests_passed": 2,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 2,
+          "cur_tests_passed": 2,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 45.0,
+          "cov_current": 45.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

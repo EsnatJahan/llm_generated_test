@@ -1,0 +1,245 @@
+{
+  "code_id": "25a73544-b3b3-4f97-aee7-f4843921723c",
+  "source_code": "from __future__ import annotations\n\nfrom collections.abc import Iterator\nfrom dataclasses import dataclass\n\n\n@dataclass\nclass Node:\n    data: int\n    left: Node | None = None\n    right: Node | None = None\n\n    def __iter__(self) -> Iterator[int]:\n        if self.left:\n            yield from self.left\n        yield self.data\n        if self.right:\n            yield from self.right\n\n    def __len__(self) -> int:\n        return sum(1 for _ in self)\n\n    def is_full(self) -> bool:\n        if not self or (not self.left and not self.right):\n            return True\n        if self.left and self.right:\n            return self.left.is_full() and self.right.is_full()\n        return False\n\n\n@dataclass\nclass BinaryTree:\n    root: Node\n\n    def __iter__(self) -> Iterator[int]:\n        return iter(self.root)\n\n    def __len__(self) -> int:\n        return len(self.root)\n\n    @classmethod\n    def small_tree(cls) -> BinaryTree:\n        \"\"\"\n        Return a small binary tree with 3 nodes.\n        >>> binary_tree = BinaryTree.small_tree()\n        >>> len(binary_tree)\n        3\n        >>> list(binary_tree)\n        [1, 2, 3]\n        \"\"\"\n        binary_tree = BinaryTree(Node(2))\n        binary_tree.root.left = Node(1)\n        binary_tree.root.right = Node(3)\n        return binary_tree\n\n    @classmethod\n    def medium_tree(cls) -> BinaryTree:\n        \"\"\"\n        Return a medium binary tree with 3 nodes.\n        >>> binary_tree = BinaryTree.medium_tree()\n        >>> len(binary_tree)\n        7\n        >>> list(binary_tree)\n        [1, 2, 3, 4, 5, 6, 7]\n        \"\"\"\n        binary_tree = BinaryTree(Node(4))\n        binary_tree.root.left = two = Node(2)\n        two.left = Node(1)\n        two.right = Node(3)\n        binary_tree.root.right = five = Node(5)\n        five.right = six = Node(6)\n        six.right = Node(7)\n        return binary_tree\n\n    def depth(self) -> int:\n        \"\"\"\n        Returns the depth of the tree\n\n        >>> BinaryTree(Node(1)).depth()\n        1\n        >>> BinaryTree.small_tree().depth()\n        2\n        >>> BinaryTree.medium_tree().depth()\n        4\n        \"\"\"\n        return self._depth(self.root)\n\n    def _depth(self, node: Node | None) -> int:\n        if not node:\n            return 0\n        return 1 + max(self._depth(node.left), self._depth(node.right))\n\n    def is_full(self) -> bool:\n        \"\"\"\n        Returns True if the tree is full\n\n        >>> BinaryTree(Node(1)).is_full()\n        True\n        >>> BinaryTree.small_tree().is_full()\n        True\n        >>> BinaryTree.medium_tree().is_full()\n        False\n        \"\"\"\n        return self.root.is_full()",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from __future__ import annotations\nfrom collections.abc import Iterator\nfrom dataclasses import dataclass\nimport pytest\nfrom source_module import Node, BinaryTree\n\ndef test_node_iteration():\n    \"\"\"Test the __iter__ method of a Node to ensure it yields data in the correct order (left, data, right).\"\"\"\n    node = Node(5)\n    left_node = Node(2)\n    right_node = Node(8)\n    node.left = left_node\n    node.right = right_node\n\n    expected_sequence = [2, 5, 8]\n    assert list(node) == expected_sequence\n\ndef test_node_length():\n    \"\"\"Test the __len__ method of a Node.\"\"\"\n    node = Node(10)\n    node.left = Node(20)\n    node.right = Node(30)\n    # Length should be 3 (20, 10, 30)\n    assert len(node) == 3\n\ndef test_node_is_full_empty():\n    \"\"\"Test is_full for an empty node.\"\"\"\n    node = Node(1)\n    assert node.is_full() == True\n\ndef test_node_is_full_leaf():\n    \"\"\"Test is_full for a leaf node (no children).\"\"\"\n    node = Node(10)\n    assert node.is_full() == True\n\ndef test_node_is_full_internal_not_full():\n    \"\"\"Test is_full for an internal node where one child is missing.\"\"\"\n    node = Node(10)\n    node.left = Node(20)\n    # right is None\n    assert node.is_full() == False\n\ndef test_node_is_full_internal_full():\n    \"\"\"Test is_full for an internal node where both children are full.\"\"\"\n    node = Node(10)\n    left = Node(20)\n    right = Node(30)\n    # Both children are leaves, so they are full.\n    assert left.is_full() == True\n    assert right.is_full() == True\n    assert node.is_full() == True\n\ndef test_binary_tree_small_tree_length():\n    \"\"\"Test the length of BinaryTree.small_tree() based on documentation.\"\"\"\n    binary_tree = BinaryTree.small_tree()\n    assert len(binary_tree) == 3\n\ndef test_binary_tree_small_tree_iteration():\n    \"\"\"Test the iteration order of BinaryTree.small_tree() based on documentation.\"\"\"\n    binary_tree = BinaryTree.small_tree()\n    # Expected sequence: [1, 2, 3]\n    assert list(binary_tree) == [1, 2, 3]\n\ndef test_binary_tree_small_tree_depth():\n    \"\"\"Test the depth of BinaryTree.small_tree() based on documentation.\"\"\"\n    binary_tree = BinaryTree.small_tree()\n    assert binary_tree.depth() == 2\n\ndef test_binary_tree_small_tree_is_full():\n    \"\"\"Test if BinaryTree.small_tree() is full based on documentation.\"\"\"\n    binary_tree = BinaryTree.small_tree()\n    assert binary_tree.is_full() == True\n\ndef test_binary_tree_medium_tree_length():\n    \"\"\"Test the length of BinaryTree.medium_tree() based on documentation.\"\"\"\n    binary_tree = BinaryTree.medium_tree()\n    assert len(binary_tree) == 7\n\ndef test_binary_tree_medium_tree_iteration():\n    \"\"\"Test the iteration order of BinaryTree.medium_tree() based on documentation.\"\"\"\n    binary_tree = BinaryTree.medium_tree()\n    # Expected sequence: [1, 2, 3, 4, 5, 6, 7]\n    assert list(binary_tree) == [1, 2, 3, 4, 5, 6, 7]\n\ndef test_binary_tree_medium_tree_depth():\n    \"\"\"Test the depth of BinaryTree.medium_tree() based on documentation.\"\"\"\n    binary_tree = BinaryTree.medium_tree()\n    assert binary_tree.depth() == 4\n\ndef test_binary_tree_medium_tree_is_full():\n    \"\"\"Test if BinaryTree.medium_tree() is full based on documentation.\"\"\"\n    binary_tree = BinaryTree.medium_tree()\n    assert binary_tree.is_full() == False",
+          "raw_output": "```python\nimport pytest\nfrom source_module import Node, BinaryTree\n\ndef test_node_iteration():\n    \"\"\"Test the __iter__ method of a Node to ensure it yields data in the correct order (left, data, right).\"\"\"\n    node = Node(5)\n    left_node = Node(2)\n    right_node = Node(8)\n    node.left = left_node\n    node.right = right_node\n\n    expected_sequence = [2, 5, 8]\n    assert list(node) == expected_sequence\n\ndef test_node_length():\n    \"\"\"Test the __len__ method of a Node.\"\"\"\n    node = Node(10)\n    node.left = Node(20)\n    node.right = Node(30)\n    # Length should be 3 (20, 10, 30)\n    assert len(node) == 3\n\ndef test_node_is_full_empty():\n    \"\"\"Test is_full for an empty node.\"\"\"\n    node = Node(1)\n    assert node.is_full() == True\n\ndef test_node_is_full_leaf():\n    \"\"\"Test is_full for a leaf node (no children).\"\"\"\n    node = Node(10)\n    assert node.is_full() == True\n\ndef test_node_is_full_internal_not_full():\n    \"\"\"Test is_full for an internal node where one child is missing.\"\"\"\n    node = Node(10)\n    node.left = Node(20)\n    # right is None\n    assert node.is_full() == False\n\ndef test_node_is_full_internal_full():\n    \"\"\"Test is_full for an internal node where both children are full.\"\"\"\n    node = Node(10)\n    left = Node(20)\n    right = Node(30)\n    # Both children are leaves, so they are full.\n    assert left.is_full() == True\n    assert right.is_full() == True\n    assert node.is_full() == True\n\ndef test_binary_tree_small_tree_length():\n    \"\"\"Test the length of BinaryTree.small_tree() based on documentation.\"\"\"\n    binary_tree = BinaryTree.small_tree()\n    assert len(binary_tree) == 3\n\ndef test_binary_tree_small_tree_iteration():\n    \"\"\"Test the iteration order of BinaryTree.small_tree() based on documentation.\"\"\"\n    binary_tree = BinaryTree.small_tree()\n    # Expected sequence: [1, 2, 3]\n    assert list(binary_tree) == [1, 2, 3]\n\ndef test_binary_tree_small_tree_depth():\n    \"\"\"Test the depth of BinaryTree.small_tree() based on documentation.\"\"\"\n    binary_tree = BinaryTree.small_tree()\n    assert binary_tree.depth() == 2\n\ndef test_binary_tree_small_tree_is_full():\n    \"\"\"Test if BinaryTree.small_tree() is full based on documentation.\"\"\"\n    binary_tree = BinaryTree.small_tree()\n    assert binary_tree.is_full() == True\n\ndef test_binary_tree_medium_tree_length():\n    \"\"\"Test the length of BinaryTree.medium_tree() based on documentation.\"\"\"\n    binary_tree = BinaryTree.medium_tree()\n    assert len(binary_tree) == 7\n\ndef test_binary_tree_medium_tree_iteration():\n    \"\"\"Test the iteration order of BinaryTree.medium_tree() based on documentation.\"\"\"\n    binary_tree = BinaryTree.medium_tree()\n    # Expected sequence: [1, 2, 3, 4, 5, 6, 7]\n    assert list(binary_tree) == [1, 2, 3, 4, 5, 6, 7]\n\ndef test_binary_tree_medium_tree_depth():\n    \"\"\"Test the depth of BinaryTree.medium_tree() based on documentation.\"\"\"\n    binary_tree = BinaryTree.medium_tree()\n    assert binary_tree.depth() == 4\n\ndef test_binary_tree_medium_tree_is_full():\n    \"\"\"Test if BinaryTree.medium_tree() is full based on documentation.\"\"\"\n    binary_tree = BinaryTree.medium_tree()\n    assert binary_tree.is_full() == False\n\ndef test_single_node_tree_depth():\n    \"\"\"Test the depth of a tree",
+          "metrics": {
+            "tests_run": 14,
+            "tests_passed": 14,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_node_iteration",
+              "test_node_length",
+              "test_node_is_full_empty",
+              "test_node_is_full_leaf",
+              "test_node_is_full_internal_not_full",
+              "test_node_is_full_internal_full",
+              "test_binary_tree_small_tree_length",
+              "test_binary_tree_small_tree_iteration",
+              "test_binary_tree_small_tree_depth",
+              "test_binary_tree_small_tree_is_full",
+              "test_binary_tree_medium_tree_length",
+              "test_binary_tree_medium_tree_iteration",
+              "test_binary_tree_medium_tree_depth",
+              "test_binary_tree_medium_tree_is_full"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpm753ri2e\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 14 items\n\ntest_generated.py::test_node_iteration PASSED                            [  7%]\ntest_generated.py::test_node_length PASSED                               [ 14%]\ntest_generated.py::test_node_is_full_empty PASSED                        [ 21%]\ntest_generated.py::test_node_is_full_leaf PASSED                         [ 28%]\ntest_generated.py::test_node_is_full_internal_not_full PASSED            [ 35%]\ntest_generated.py::test_node_is_full_internal_full PASSED                [ 42%]\ntest_generated.py::test_binary_tree_small_tree_length PASSED             [ 50%]\ntest_generated.py::test_binary_tree_small_tree_i",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 90.48,
+            "killed": 38,
+            "survived": 4,
+            "timeout": 0,
+            "total_mutants": 42
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_early_stop_pad",
+          "generated_tests": "from __future__ import annotations\nfrom collections.abc import Iterator\nfrom dataclasses import dataclass\nimport pytest\nfrom source_module import Node, BinaryTree\n\ndef test_node_iteration():\n    \"\"\"Test the __iter__ method of a Node to ensure it yields data in the correct order (left, data, right).\"\"\"\n    node = Node(5)\n    left_node = Node(2)\n    right_node = Node(8)\n    node.left = left_node\n    node.right = right_node\n\n    expected_sequence = [2, 5, 8]\n    assert list(node) == expected_sequence\n\ndef test_node_length():\n    \"\"\"Test the __len__ method of a Node.\"\"\"\n    node = Node(10)\n    node.left = Node(20)\n    node.right = Node(30)\n    # Length should be 3 (20, 10, 30)\n    assert len(node) == 3\n\ndef test_node_is_full_empty():\n    \"\"\"Test is_full for an empty node.\"\"\"\n    node = Node(1)\n    assert node.is_full() == True\n\ndef test_node_is_full_leaf():\n    \"\"\"Test is_full for a leaf node (no children).\"\"\"\n    node = Node(10)\n    assert node.is_full() == True\n\ndef test_node_is_full_internal_not_full():\n    \"\"\"Test is_full for an internal node where one child is missing.\"\"\"\n    node = Node(10)\n    node.left = Node(20)\n    # right is None\n    assert node.is_full() == False\n\ndef test_node_is_full_internal_full():\n    \"\"\"Test is_full for an internal node where both children are full.\"\"\"\n    node = Node(10)\n    left = Node(20)\n    right = Node(30)\n    # Both children are leaves, so they are full.\n    assert left.is_full() == True\n    assert right.is_full() == True\n    assert node.is_full() == True\n\ndef test_binary_tree_small_tree_length():\n    \"\"\"Test the length of BinaryTree.small_tree() based on documentation.\"\"\"\n    binary_tree = BinaryTree.small_tree()\n    assert len(binary_tree) == 3\n\ndef test_binary_tree_small_tree_iteration():\n    \"\"\"Test the iteration order of BinaryTree.small_tree() based on documentation.\"\"\"\n    binary_tree = BinaryTree.small_tree()\n    # Expected sequence: [1, 2, 3]\n    assert list(binary_tree) == [1, 2, 3]\n\ndef test_binary_tree_small_tree_depth():\n    \"\"\"Test the depth of BinaryTree.small_tree() based on documentation.\"\"\"\n    binary_tree = BinaryTree.small_tree()\n    assert binary_tree.depth() == 2\n\ndef test_binary_tree_small_tree_is_full():\n    \"\"\"Test if BinaryTree.small_tree() is full based on documentation.\"\"\"\n    binary_tree = BinaryTree.small_tree()\n    assert binary_tree.is_full() == True\n\ndef test_binary_tree_medium_tree_length():\n    \"\"\"Test the length of BinaryTree.medium_tree() based on documentation.\"\"\"\n    binary_tree = BinaryTree.medium_tree()\n    assert len(binary_tree) == 7\n\ndef test_binary_tree_medium_tree_iteration():\n    \"\"\"Test the iteration order of BinaryTree.medium_tree() based on documentation.\"\"\"\n    binary_tree = BinaryTree.medium_tree()\n    # Expected sequence: [1, 2, 3, 4, 5, 6, 7]\n    assert list(binary_tree) == [1, 2, 3, 4, 5, 6, 7]\n\ndef test_binary_tree_medium_tree_depth():\n    \"\"\"Test the depth of BinaryTree.medium_tree() based on documentation.\"\"\"\n    binary_tree = BinaryTree.medium_tree()\n    assert binary_tree.depth() == 4\n\ndef test_binary_tree_medium_tree_is_full():\n    \"\"\"Test if BinaryTree.medium_tree() is full based on documentation.\"\"\"\n    binary_tree = BinaryTree.medium_tree()\n    assert binary_tree.is_full() == False",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 14,
+            "tests_passed": 14,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_node_iteration",
+              "test_node_length",
+              "test_node_is_full_empty",
+              "test_node_is_full_leaf",
+              "test_node_is_full_internal_not_full",
+              "test_node_is_full_internal_full",
+              "test_binary_tree_small_tree_length",
+              "test_binary_tree_small_tree_iteration",
+              "test_binary_tree_small_tree_depth",
+              "test_binary_tree_small_tree_is_full",
+              "test_binary_tree_medium_tree_length",
+              "test_binary_tree_medium_tree_iteration",
+              "test_binary_tree_medium_tree_depth",
+              "test_binary_tree_medium_tree_is_full"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpm753ri2e\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 14 items\n\ntest_generated.py::test_node_iteration PASSED                            [  7%]\ntest_generated.py::test_node_length PASSED                               [ 14%]\ntest_generated.py::test_node_is_full_empty PASSED                        [ 21%]\ntest_generated.py::test_node_is_full_leaf PASSED                         [ 28%]\ntest_generated.py::test_node_is_full_internal_not_full PASSED            [ 35%]\ntest_generated.py::test_node_is_full_internal_full PASSED                [ 42%]\ntest_generated.py::test_binary_tree_small_tree_length PASSED             [ 50%]\ntest_generated.py::test_binary_tree_small_tree_i",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 90.48,
+            "killed": 38,
+            "survived": 4,
+            "timeout": 0,
+            "total_mutants": 42
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 14,
+          "it1_tests_passed": 14,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 14,
+          "cur_tests_passed": 14,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from __future__ import annotations\nfrom collections.abc import Iterator\nfrom dataclasses import dataclass\nimport pytest\nfrom source_module import Node, BinaryTree\n\ndef test_node_iteration():\n    \"\"\"Test the __iter__ method of the Node class.\"\"\"\n    node = Node(10)\n    # Expected order: left subtree (None), data (10), right subtree (None)\n    assert list(node) == [10]\n\n    node_with_left = Node(10, left=Node(5))\n    # Expected order: left subtree (5), data (10), right subtree (None)\n    assert list(node_with_left) == [5, 10]\n\n    node_with_both = Node(10, left=Node(5), right=Node(15))\n    # Expected order: left subtree (5), data (10), right subtree (15)\n    assert list(node_with_both) == [5, 10, 15]\n\ndef test_node_length():\n    \"\"\"Test the __len__ method of the Node class.\"\"\"\n    node = Node(42)\n    assert len(node) == 1\n\n    node_with_left = Node(42, left=Node(1))\n    assert len(node_with_left) == 2\n\n    node_with_both = Node(42, left=Node(1), right=Node(2))\n    assert len(node_with_both) == 4\n\ndef test_node_is_full():\n    \"\"\"Test the is_full method of the Node class.\"\"\"\n    # Case 1: Empty node\n    assert Node().is_full() == True\n\n    # Case 2: Leaf node (no children)\n    leaf_node = Node(10)\n    assert leaf_node.is_full() == True\n\n    # Case 3: Node with only left child (not full)\n    node_left_only = Node(10, left=Node(5))\n    assert node_left_only.is_full() == False\n\n    # Case 4: Node with only right child (not full)\n    node_right_only = Node(10, right=Node(5))\n    assert node_right_only.is_full() == False\n\n    # Case 5: Full node (both children are full)\n    full_left = Node(10, left=Node(5))\n    full_right = Node(15, right=Node(20))\n    full_node = Node(10, left=full_left, right=full_right)\n    assert full_node.is_full() == True\n\n    # Case 6: Partially full node (one child is not full)\n    partial_left = Node(10, left=Node(5))\n    partial_right = Node(15)\n    partial_node = Node(10, left=partial_left, right=partial_right)\n    assert partial_node.is_full() == False\n\ndef test_binary_tree_small_tree_length():\n    \"\"\"Test the length of the BinaryTree returned by small_tree.\"\"\"\n    binary_tree = BinaryTree.small_tree()\n    # KNOWN CORRECT VALUE: len(binary_tree) == 3\n    assert len(binary_tree) == 3\n\ndef test_binary_tree_small_tree_iteration():\n    \"\"\"Test the iteration order of the BinaryTree returned by small_tree.\"\"\"\n    binary_tree = BinaryTree.small_tree()\n    # KNOWN CORRECT VALUE: list(binary_tree) == [1, 2, 3]\n    assert list(binary_tree) == [1, 2, 3]\n\ndef test_binary_tree_medium_tree_length():\n    \"\"\"Test the length of the BinaryTree returned by medium_tree.\"\"\"\n    binary_tree = BinaryTree.medium_tree()\n    # KNOWN CORRECT VALUE: len(binary_tree) == 7\n    assert len(binary_tree) == 7\n\ndef test_binary_tree_medium_tree_iteration():\n    \"\"\"Test the iteration order of the BinaryTree returned by medium_tree.\"\"\"\n    binary_tree = BinaryTree.medium_tree()\n    # KNOWN CORRECT VALUE: list(binary_tree) == [1, 2, 3, 4, 5, 6, 7]\n    assert list(binary_tree) == [1, 2, 3, 4, 5, 6, 7]",
+          "raw_output": "```python\nimport pytest\nfrom source_module import Node, BinaryTree\n\ndef test_node_iteration():\n    \"\"\"Test the __iter__ method of the Node class.\"\"\"\n    node = Node(10)\n    # Expected order: left subtree (None), data (10), right subtree (None)\n    assert list(node) == [10]\n\n    node_with_left = Node(10, left=Node(5))\n    # Expected order: left subtree (5), data (10), right subtree (None)\n    assert list(node_with_left) == [5, 10]\n\n    node_with_both = Node(10, left=Node(5), right=Node(15))\n    # Expected order: left subtree (5), data (10), right subtree (15)\n    assert list(node_with_both) == [5, 10, 15]\n\ndef test_node_length():\n    \"\"\"Test the __len__ method of the Node class.\"\"\"\n    node = Node(42)\n    assert len(node) == 1\n\n    node_with_left = Node(42, left=Node(1))\n    assert len(node_with_left) == 2\n\n    node_with_both = Node(42, left=Node(1), right=Node(2))\n    assert len(node_with_both) == 4\n\ndef test_node_is_full():\n    \"\"\"Test the is_full method of the Node class.\"\"\"\n    # Case 1: Empty node\n    assert Node().is_full() == True\n\n    # Case 2: Leaf node (no children)\n    leaf_node = Node(10)\n    assert leaf_node.is_full() == True\n\n    # Case 3: Node with only left child (not full)\n    node_left_only = Node(10, left=Node(5))\n    assert node_left_only.is_full() == False\n\n    # Case 4: Node with only right child (not full)\n    node_right_only = Node(10, right=Node(5))\n    assert node_right_only.is_full() == False\n\n    # Case 5: Full node (both children are full)\n    full_left = Node(10, left=Node(5))\n    full_right = Node(15, right=Node(20))\n    full_node = Node(10, left=full_left, right=full_right)\n    assert full_node.is_full() == True\n\n    # Case 6: Partially full node (one child is not full)\n    partial_left = Node(10, left=Node(5))\n    partial_right = Node(15)\n    partial_node = Node(10, left=partial_left, right=partial_right)\n    assert partial_node.is_full() == False\n\ndef test_binary_tree_small_tree_length():\n    \"\"\"Test the length of the BinaryTree returned by small_tree.\"\"\"\n    binary_tree = BinaryTree.small_tree()\n    # KNOWN CORRECT VALUE: len(binary_tree) == 3\n    assert len(binary_tree) == 3\n\ndef test_binary_tree_small_tree_iteration():\n    \"\"\"Test the iteration order of the BinaryTree returned by small_tree.\"\"\"\n    binary_tree = BinaryTree.small_tree()\n    # KNOWN CORRECT VALUE: list(binary_tree) == [1, 2, 3]\n    assert list(binary_tree) == [1, 2, 3]\n\ndef test_binary_tree_medium_tree_length():\n    \"\"\"Test the length of the BinaryTree returned by medium_tree.\"\"\"\n    binary_tree = BinaryTree.medium_tree()\n    # KNOWN CORRECT VALUE: len(binary_tree) == 7\n    assert len(binary_tree) == 7\n\ndef test_binary_tree_medium_tree_iteration():\n    \"\"\"Test the iteration order of the BinaryTree returned by medium_tree.\"\"\"\n    binary_tree = BinaryTree.medium_tree()\n    # KNOWN CORRECT VALUE: list(binary_tree) == [1, 2, 3, 4, 5, 6, 7]\n    assert list(binary_tree) == [1, 2, 3, 4, 5, 6, 7]\n\ndef test_binary_tree_single_node_",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 5,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_node_iteration",
+              "test_binary_tree_small_tree_length",
+              "test_binary_tree_small_tree_iteration",
+              "test_binary_tree_medium_tree_length",
+              "test_binary_tree_medium_tree_iteration"
+            ],
+            "failed_test_names": [
+              "test_node_length",
+              "test_node_is_full"
+            ],
+            "line_coverage": 81.13,
+            "branch_coverage": 40.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpsxwbzgsq\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_node_iteration PASSED                            [ 14%]\ntest_generated.py::test_node_length FAILED                               [ 28%]\ntest_generated.py::test_node_is_full FAILED                              [ 42%]\ntest_generated.py::test_binary_tree_small_tree_length PASSED             [ 57%]\ntest_generated.py::test_binary_tree_small_tree_iteration PASSED          [ 71%]\ntest_generated.py::test_binary_tree_medium_tree_length PASSED            [ 85%]\ntest_generated.py::test_binary_tree_medium_tree_iteration PASSED         [100%]\n\n=================================== FAILURES ===",
+            "assertion_errors": "",
+            "missing_lines": [
+              24,
+              25,
+              26,
+              27,
+              28,
+              86,
+              89,
+              90,
+              91,
+              104
+            ],
+            "missing_branches": [
+              "24->25",
+              "24->26",
+              "26->27",
+              "26->28",
+              "89->90",
+              "89->91"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 59.52,
+            "killed": 25,
+            "survived": 17,
+            "timeout": 0,
+            "total_mutants": 42
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from __future__ import annotations\nfrom collections.abc import Iterator\nfrom dataclasses import dataclass\nimport pytest\nfrom source_module import Node, BinaryTree\n\ndef test_node_iteration():\n    \"\"\"Test the __iter__ method of the Node class.\"\"\"\n    node = Node(10)\n    # Expected order: left subtree (None), data (10), right subtree (None)\n    assert list(node) == [10]\n\n    node_with_left = Node(10, left=Node(5))\n    # Expected order: left subtree (5), data (10), right subtree (None)\n    assert list(node_with_left) == [5, 10]\n\n    node_with_both = Node(10, left=Node(5), right=Node(15))\n    # Expected order: left subtree (5), data (10), right subtree (15)\n    assert list(node_with_both) == [5, 10, 15]\n\ndef test_node_length():\n    \"\"\"Test the __len__ method of the Node class.\"\"\"\n    node = Node(42)\n    assert len(node) == 1\n\n    node_with_left = Node(42, left=Node(1))\n    assert len(node_with_left) == 2\n\n    node_with_both = Node(42, left=Node(1), right=Node(2))\n    assert len(node_with_both) == 4\n\ndef test_node_is_full():\n    \"\"\"Test the is_full method of the Node class.\"\"\"\n    # Case 1: Empty node\n    assert Node().is_full() == True\n\n    # Case 2: Leaf node (no children)\n    leaf_node = Node(10)\n    assert leaf_node.is_full() == True\n\n    # Case 3: Node with only left child (not full)\n    node_left_only = Node(10, left=Node(5))\n    assert node_left_only.is_full() == False\n\n    # Case 4: Node with only right child (not full)\n    node_right_only = Node(10, right=Node(5))\n    assert node_right_only.is_full() == False\n\n    # Case 5: Full node (both children are full)\n    full_left = Node(10, left=Node(5))\n    full_right = Node(15, right=Node(20))\n    full_node = Node(10, left=full_left, right=full_right)\n    assert full_node.is_full() == True\n\n    # Case 6: Partially full node (one child is not full)\n    partial_left = Node(10, left=Node(5))\n    partial_right = Node(15)\n    partial_node = Node(10, left=partial_left, right=partial_right)\n    assert partial_node.is_full() == False\n\ndef test_binary_tree_small_tree_length():\n    \"\"\"Test the length of the BinaryTree returned by small_tree.\"\"\"\n    binary_tree = BinaryTree.small_tree()\n    # KNOWN CORRECT VALUE: len(binary_tree) == 3\n    assert len(binary_tree) == 3\n\ndef test_binary_tree_small_tree_iteration():\n    \"\"\"Test the iteration order of the BinaryTree returned by small_tree.\"\"\"\n    binary_tree = BinaryTree.small_tree()\n    # KNOWN CORRECT VALUE: list(binary_tree) == [1, 2, 3]\n    assert list(binary_tree) == [1, 2, 3]\n\ndef test_binary_tree_medium_tree_length():\n    \"\"\"Test the length of the BinaryTree returned by medium_tree.\"\"\"\n    binary_tree = BinaryTree.medium_tree()\n    # KNOWN CORRECT VALUE: len(binary_tree) == 7\n    assert len(binary_tree) == 7\n\ndef test_binary_tree_medium_tree_iteration():\n    \"\"\"Test the iteration order of the BinaryTree returned by medium_tree.\"\"\"\n    binary_tree = BinaryTree.medium_tree()\n    # KNOWN CORRECT VALUE: list(binary_tree) == [1, 2, 3, 4, 5, 6, 7]\n    assert list(binary_tree) == [1, 2, 3, 4, 5, 6, 7]\n\n# --- New tests from Iteration 2 ---\nfrom __future__ import annotations\nfrom collections.abc import Iterator\nfrom dataclasses import dataclass\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import Node, BinaryTree\n\ndef test_node_length():\n    \"\"\"\n    Test __len__ method of Node.\n    FIX: The previous test failed, implying Node.__len__ was incorrect.\n    Node.__len__ calculates the number of nodes in the subtree rooted at self.\n    \"\"\"\n    node = Node(1)\n    assert len(node) == 1\n\n    node_with_left = Node(1, left=Node(2))\n    assert len(node_with_left) == 2\n\n    node_with_both = Node(1, left=Node(2), right=Node(3))\n    assert len(node_with_both) == 3\n\ndef test_node_is_full_leaf():\n    \"\"\"\n    Test is_full for a leaf node (no children).\n    FIX: The previous test failed, implying Node.is_full logic was flawed for leaves.\n    \"\"\"\n    leaf = Node(1)\n    assert leaf.is_full() is True\n\ndef test_node_is_full_full():\n    \"\"\"\n    Test is_full for a node where both children are full.\n    FIX: Testing the recursive case where both children are full.\n    \"\"\"\n    left_full = Node(1, left=Node(2))\n    right_full = Node(3, right=Node(4))\n    # Node(1) has two children, and both children are full (leaves in this case)\n    root = Node(0, left=left_full, right=right_full)\n    assert root.is_full() is True\n\ndef test_node_is_full_partial():\n    \"\"\"\n    Test is_full for a node where one child is full and the other is not.\n    FIX: Testing the case where one child is full and the other is not, which should return False.\n    \"\"\"\n    left_full = Node(1)  # Full\n    right_not_full = Node(2) # Not full (leaf, but we test the logic path)\n    root = Node(0, left=left_full, right=right_not_full)\n    assert root.is_full() is False\n\ndef test_binary_tree_depth_single_node():\n    \"\"\"\n    Test depth calculation for a single-node tree.\n    FIX: Testing the base case for depth calculation.\n    \"\"\"\n    tree = BinaryTree(Node(1))\n    assert tree.depth() == 1\n\ndef test_binary_tree_depth_small_tree():\n    \"\"\"\n    Test depth calculation for BinaryTree.small_tree().\n    FIX: Verifying the expected depth based on doctest.\n    \"\"\"\n    tree = BinaryTree.small_tree()\n    assert tree.depth() == 2\n\ndef test_binary_tree_depth_medium_tree():\n    \"\"\"\n    Test depth calculation for BinaryTree.medium_tree().\n    FIX: Verifying the expected depth based on doctest.\n    \"\"\"\n    tree = BinaryTree.medium_tree()\n    assert tree.depth() == 4\n\ndef test_binary_tree_is_full_single_node():\n    \"\"\"\n    Test is_full for a tree with a single root node.\n    FIX: Verifying the base case for is_full on the root.\n    \"\"\"\n    tree = BinaryTree(Node(1))\n    assert tree.is_full() is True\n\ndef test_binary_tree_is_full_small_tree():\n    \"\"\"\n    Test is_full for BinaryTree.small_tree().\n    FIX: Verifying the expected result based on doctest.\n    \"\"\"\n    tree = BinaryTree.small_tree()\n    assert tree.is_full() is True\n\ndef test_binary_tree_is_full_medium_tree():\n    \"\"\"\n    Test is_full for BinaryTree.medium_tree().\n    FIX: Verifying the expected result based on doctest.\n    \"\"\"\n    tree = BinaryTree.medium_tree()\n    assert tree.is_full() is False\n\ndef test_binary_tree_iteration_small_tree():\n    \"\"\"\n    Test __iter__ method for BinaryTree.small_tree().\n    FIX: Ensuring iteration yields elements in the correct order [1, 2, 3].\n    \"\"\"\n    tree = BinaryTree.small_tree()\n    result = list(tree)\n    assert result == [1, 2, 3]",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import Node, BinaryTree\n\ndef test_node_length():\n    \"\"\"\n    Test __len__ method of Node.\n    FIX: The previous test failed, implying Node.__len__ was incorrect.\n    Node.__len__ calculates the number of nodes in the subtree rooted at self.\n    \"\"\"\n    node = Node(1)\n    assert len(node) == 1\n\n    node_with_left = Node(1, left=Node(2))\n    assert len(node_with_left) == 2\n\n    node_with_both = Node(1, left=Node(2), right=Node(3))\n    assert len(node_with_both) == 3\n\ndef test_node_is_full_leaf():\n    \"\"\"\n    Test is_full for a leaf node (no children).\n    FIX: The previous test failed, implying Node.is_full logic was flawed for leaves.\n    \"\"\"\n    leaf = Node(1)\n    assert leaf.is_full() is True\n\ndef test_node_is_full_full():\n    \"\"\"\n    Test is_full for a node where both children are full.\n    FIX: Testing the recursive case where both children are full.\n    \"\"\"\n    left_full = Node(1, left=Node(2))\n    right_full = Node(3, right=Node(4))\n    # Node(1) has two children, and both children are full (leaves in this case)\n    root = Node(0, left=left_full, right=right_full)\n    assert root.is_full() is True\n\ndef test_node_is_full_partial():\n    \"\"\"\n    Test is_full for a node where one child is full and the other is not.\n    FIX: Testing the case where one child is full and the other is not, which should return False.\n    \"\"\"\n    left_full = Node(1)  # Full\n    right_not_full = Node(2) # Not full (leaf, but we test the logic path)\n    root = Node(0, left=left_full, right=right_not_full)\n    assert root.is_full() is False\n\ndef test_binary_tree_depth_single_node():\n    \"\"\"\n    Test depth calculation for a single-node tree.\n    FIX: Testing the base case for depth calculation.\n    \"\"\"\n    tree = BinaryTree(Node(1))\n    assert tree.depth() == 1\n\ndef test_binary_tree_depth_small_tree():\n    \"\"\"\n    Test depth calculation for BinaryTree.small_tree().\n    FIX: Verifying the expected depth based on doctest.\n    \"\"\"\n    tree = BinaryTree.small_tree()\n    assert tree.depth() == 2\n\ndef test_binary_tree_depth_medium_tree():\n    \"\"\"\n    Test depth calculation for BinaryTree.medium_tree().\n    FIX: Verifying the expected depth based on doctest.\n    \"\"\"\n    tree = BinaryTree.medium_tree()\n    assert tree.depth() == 4\n\ndef test_binary_tree_is_full_single_node():\n    \"\"\"\n    Test is_full for a tree with a single root node.\n    FIX: Verifying the base case for is_full on the root.\n    \"\"\"\n    tree = BinaryTree(Node(1))\n    assert tree.is_full() is True\n\ndef test_binary_tree_is_full_small_tree():\n    \"\"\"\n    Test is_full for BinaryTree.small_tree().\n    FIX: Verifying the expected result based on doctest.\n    \"\"\"\n    tree = BinaryTree.small_tree()\n    assert tree.is_full() is True\n\ndef test_binary_tree_is_full_medium_tree():\n    \"\"\"\n    Test is_full for BinaryTree.medium_tree().\n    FIX: Verifying the expected result based on doctest.\n    \"\"\"\n    tree = BinaryTree.medium_tree()\n    assert tree.is_full() is False\n\ndef test_binary_tree_iteration_small_tree():\n    \"\"\"\n    Test __iter__ method for BinaryTree.small_tree().\n    FIX: Ensuring iteration yields elements in the correct order [1, 2, 3].\n    \"\"\"\n    tree = BinaryTree.small_tree()\n    result = list(tree)\n    assert result == [1, 2, 3]\n\ndef test_binary_tree_iteration",
+          "metrics": {
+            "tests_run": 17,
+            "tests_passed": 14,
+            "tests_failed": 3,
+            "passed_test_names": [
+              "test_node_iteration",
+              "test_node_length",
+              "test_binary_tree_small_tree_length",
+              "test_binary_tree_small_tree_iteration",
+              "test_binary_tree_medium_tree_length",
+              "test_binary_tree_medium_tree_iteration",
+              "test_node_is_full_leaf",
+              "test_binary_tree_depth_single_node",
+              "test_binary_tree_depth_small_tree",
+              "test_binary_tree_depth_medium_tree",
+              "test_binary_tree_is_full_single_node",
+              "test_binary_tree_is_full_small_tree",
+              "test_binary_tree_is_full_medium_tree",
+              "test_binary_tree_iteration_small_tree"
+            ],
+            "failed_test_names": [
+              "test_node_is_full",
+              "test_node_is_full_full",
+              "test_node_is_full_partial"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp5mic2wm9\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 17 items\n\ntest_generated.py::test_node_iteration PASSED                            [  5%]\ntest_generated.py::test_node_length PASSED                               [ 11%]\ntest_generated.py::test_node_is_full FAILED                              [ 17%]\ntest_generated.py::test_binary_tree_small_tree_length PASSED             [ 23%]\ntest_generated.py::test_binary_tree_small_tree_iteration PASSED          [ 29%]\ntest_generated.py::test_binary_tree_medium_tree_length PASSED            [ 35%]\ntest_generated.py::test_binary_tree_medium_tree_iteration PASSED         [ 41%]\ntest_generated.py::test_node_is_full_leaf PASSED",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 71.43,
+          "cur_tests_generated": 7,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 71.43,
+          "fixed_tests": 0,
+          "cov_it1": 81.13,
+          "cov_current": 81.13,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 71.43,
+          "cur_tests_generated": 17,
+          "cur_tests_passed": 14,
+          "cur_pass_rate": 82.35,
+          "fixed_tests": 9,
+          "cov_it1": 81.13,
+          "cov_current": 100.0,
+          "cov_improvement": 18.87
+        }
+      ]
+    }
+  }
+}

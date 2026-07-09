@@ -1,0 +1,222 @@
+{
+  "code_id": "f4c52e5b-a5c2-4baf-ac5c-d0aa2ddcc6ae",
+  "source_code": "# https://en.wikipedia.org/wiki/Set_cover_problem\n\nfrom dataclasses import dataclass\nfrom operator import attrgetter\n\n\n@dataclass\nclass Item:\n    weight: int\n    value: int\n\n    @property\n    def ratio(self) -> float:\n        \"\"\"\n        Return the value-to-weight ratio for the item.\n\n        Returns:\n            float: The value-to-weight ratio for the item.\n\n        Examples:\n        >>> Item(10, 65).ratio\n        6.5\n\n        >>> Item(20, 100).ratio\n        5.0\n\n        >>> Item(30, 120).ratio\n        4.0\n        \"\"\"\n        return self.value / self.weight\n\n\ndef fractional_cover(items: list[Item], capacity: int) -> float:\n    \"\"\"\n    Solve the Fractional Cover Problem.\n\n    Args:\n        items: A list of items, where each item has weight and value attributes.\n        capacity: The maximum weight capacity of the knapsack.\n\n    Returns:\n        The maximum value that can be obtained by selecting fractions of items to cover\n        the knapsack's capacity.\n\n    Raises:\n        ValueError: If capacity is negative.\n\n    Examples:\n    >>> fractional_cover((Item(10, 60), Item(20, 100), Item(30, 120)), capacity=50)\n    240.0\n\n    >>> fractional_cover([Item(20, 100), Item(30, 120), Item(10, 60)], capacity=25)\n    135.0\n\n    >>> fractional_cover([Item(10, 60), Item(20, 100), Item(30, 120)], capacity=60)\n    280.0\n\n    >>> fractional_cover(items=[Item(5, 30), Item(10, 60), Item(15, 90)], capacity=30)\n    180.0\n\n    >>> fractional_cover(items=[], capacity=50)\n    0.0\n\n    >>> fractional_cover(items=[Item(10, 60)], capacity=5)\n    30.0\n\n    >>> fractional_cover(items=[Item(10, 60)], capacity=1)\n    6.0\n\n    >>> fractional_cover(items=[Item(10, 60)], capacity=0)\n    0.0\n\n    >>> fractional_cover(items=[Item(10, 60)], capacity=-1)\n    Traceback (most recent call last):\n        ...\n    ValueError: Capacity cannot be negative\n    \"\"\"\n    if capacity < 0:\n        raise ValueError(\"Capacity cannot be negative\")\n\n    total_value = 0.0\n    remaining_capacity = capacity\n\n    # Sort the items by their value-to-weight ratio in descending order\n    for item in sorted(items, key=attrgetter(\"ratio\"), reverse=True):\n        if remaining_capacity == 0:\n            break\n\n        weight_taken = min(item.weight, remaining_capacity)\n        total_value += weight_taken * item.ratio\n        remaining_capacity -= weight_taken\n\n    return total_value",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from dataclasses import dataclass\nfrom operator import attrgetter\nimport pytest\nfrom source_module import Item, fractional_cover\n\ndef test_item_ratio_calculation_standard():\n    \"\"\"Test the ratio property calculation for a standard item.\"\"\"\n    item = Item(10, 65)\n    assert item.ratio == 6.5\n\ndef test_item_ratio_calculation_integer_result():\n    \"\"\"Test the ratio property calculation resulting in an integer value.\"\"\"\n    item = Item(20, 100)\n    assert item.ratio == 5.0\n\ndef test_item_ratio_calculation_float_result():\n    \"\"\"Test the ratio property calculation resulting in a float value.\"\"\"\n    item = Item(30, 120)\n    assert item.ratio == 4.0\n\ndef test_item_ratio_zero_weight():\n    \"\"\"Test ratio calculation when weight is zero (should handle division by zero if not guarded, but Item definition implies weight > 0 for practical use).\"\"\"\n    # Based on the provided Item class, weight is int, so we test a case where weight is positive.\n    # If weight could be 0, this test would need adjustment based on expected behavior (e.g., raising ZeroDivisionError or returning infinity).\n    # Assuming standard positive weights based on context.\n    item = Item(0, 100)\n    # In Python, 100 / 0 raises ZeroDivisionError. We test what happens based on the implementation.\n    with pytest.raises(ZeroDivisionError):\n        _ = item.ratio\n\ndef test_fractional_cover_example_1():\n    \"\"\"Test fractional_cover with the first example from documentation.\"\"\"\n    items = [Item(10, 60), Item(20, 100), Item(30, 120)]\n    capacity = 50\n    expected_value = 240.0\n    assert fractional_cover(items, capacity) == expected_value\n\ndef test_fractional_cover_example_2():\n    \"\"\"Test fractional_cover with the second example from documentation.\"\"\"\n    items = [Item(20, 100), Item(30, 120), Item(10, 60)]\n    capacity = 25\n    expected_value = 135.0\n    assert fractional_cover(items, capacity) == expected_value\n\ndef test_fractional_cover_example_3():\n    \"\"\"Test fractional_cover with the third example from documentation.\"\"\"\n    items = [Item(10, 60), Item(20, 100), Item(30, 120)]\n    capacity = 60\n    expected_value = 280.0\n    assert fractional_cover(items, capacity) == expected_value\n\ndef test_fractional_cover_example_4():\n    \"\"\"Test fractional_cover with the fourth example from documentation.\"\"\"\n    items = [Item(5, 30), Item(10, 60), Item(15, 90)]\n    capacity = 30\n    expected_value = 180.0\n    assert fractional_cover(items, capacity) == expected_value\n\ndef test_fractional_cover_empty_items():\n    \"\"\"Test fractional_cover when the list of items is empty.\"\"\"\n    items = []\n    capacity = 50\n    expected_value = 0.0\n    assert fractional_cover(items, capacity) == expected_value\n\ndef test_fractional_cover_capacity_zero():\n    \"\"\"Test fractional_cover when capacity is zero.\"\"\"\n    items = [Item(10, 60)]\n    capacity = 0\n    expected_value = 0.0\n    assert fractional_cover(items, capacity) == expected_value\n\ndef test_fractional_cover_capacity_small_fit():\n    \"\"\"Test fractional_cover where capacity is less than the largest item weight.\"\"\"\n    items = [Item(10, 60)]\n    capacity = 5\n    # Ratio is 6.0. We take 5 weight, value = 5 * 6.0 = 30.0\n    expected_value = 30.0\n    assert fractional_cover(items, capacity) == expected_value\n\ndef test_fractional_cover_capacity_small_fraction():\n    \"\"\"Test fractional_cover where capacity is very small, resulting in a fraction of the item.\"\"\"\n    items = [Item(10, 60)]\n    capacity = 1\n    # Ratio is",
+          "raw_output": "```python\nimport pytest\nfrom source_module import Item, fractional_cover\n\ndef test_item_ratio_calculation_standard():\n    \"\"\"Test the ratio property calculation for a standard item.\"\"\"\n    item = Item(10, 65)\n    assert item.ratio == 6.5\n\ndef test_item_ratio_calculation_integer_result():\n    \"\"\"Test the ratio property calculation resulting in an integer value.\"\"\"\n    item = Item(20, 100)\n    assert item.ratio == 5.0\n\ndef test_item_ratio_calculation_float_result():\n    \"\"\"Test the ratio property calculation resulting in a float value.\"\"\"\n    item = Item(30, 120)\n    assert item.ratio == 4.0\n\ndef test_item_ratio_zero_weight():\n    \"\"\"Test ratio calculation when weight is zero (should handle division by zero if not guarded, but Item definition implies weight > 0 for practical use).\"\"\"\n    # Based on the provided Item class, weight is int, so we test a case where weight is positive.\n    # If weight could be 0, this test would need adjustment based on expected behavior (e.g., raising ZeroDivisionError or returning infinity).\n    # Assuming standard positive weights based on context.\n    item = Item(0, 100)\n    # In Python, 100 / 0 raises ZeroDivisionError. We test what happens based on the implementation.\n    with pytest.raises(ZeroDivisionError):\n        _ = item.ratio\n\ndef test_fractional_cover_example_1():\n    \"\"\"Test fractional_cover with the first example from documentation.\"\"\"\n    items = [Item(10, 60), Item(20, 100), Item(30, 120)]\n    capacity = 50\n    expected_value = 240.0\n    assert fractional_cover(items, capacity) == expected_value\n\ndef test_fractional_cover_example_2():\n    \"\"\"Test fractional_cover with the second example from documentation.\"\"\"\n    items = [Item(20, 100), Item(30, 120), Item(10, 60)]\n    capacity = 25\n    expected_value = 135.0\n    assert fractional_cover(items, capacity) == expected_value\n\ndef test_fractional_cover_example_3():\n    \"\"\"Test fractional_cover with the third example from documentation.\"\"\"\n    items = [Item(10, 60), Item(20, 100), Item(30, 120)]\n    capacity = 60\n    expected_value = 280.0\n    assert fractional_cover(items, capacity) == expected_value\n\ndef test_fractional_cover_example_4():\n    \"\"\"Test fractional_cover with the fourth example from documentation.\"\"\"\n    items = [Item(5, 30), Item(10, 60), Item(15, 90)]\n    capacity = 30\n    expected_value = 180.0\n    assert fractional_cover(items, capacity) == expected_value\n\ndef test_fractional_cover_empty_items():\n    \"\"\"Test fractional_cover when the list of items is empty.\"\"\"\n    items = []\n    capacity = 50\n    expected_value = 0.0\n    assert fractional_cover(items, capacity) == expected_value\n\ndef test_fractional_cover_capacity_zero():\n    \"\"\"Test fractional_cover when capacity is zero.\"\"\"\n    items = [Item(10, 60)]\n    capacity = 0\n    expected_value = 0.0\n    assert fractional_cover(items, capacity) == expected_value\n\ndef test_fractional_cover_capacity_small_fit():\n    \"\"\"Test fractional_cover where capacity is less than the largest item weight.\"\"\"\n    items = [Item(10, 60)]\n    capacity = 5\n    # Ratio is 6.0. We take 5 weight, value = 5 * 6.0 = 30.0\n    expected_value = 30.0\n    assert fractional_cover(items, capacity) == expected_value\n\ndef test_fractional_cover_capacity_small_fraction():\n    \"\"\"Test fractional_cover where capacity is very small, resulting in a fraction of the item.\"\"\"\n    items = [Item(10, 60)]\n    capacity = 1\n    # Ratio is ",
+          "metrics": {
+            "tests_run": 12,
+            "tests_passed": 12,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_item_ratio_calculation_standard",
+              "test_item_ratio_calculation_integer_result",
+              "test_item_ratio_calculation_float_result",
+              "test_item_ratio_zero_weight",
+              "test_fractional_cover_example_1",
+              "test_fractional_cover_example_2",
+              "test_fractional_cover_example_3",
+              "test_fractional_cover_example_4",
+              "test_fractional_cover_empty_items",
+              "test_fractional_cover_capacity_zero",
+              "test_fractional_cover_capacity_small_fit",
+              "test_fractional_cover_capacity_small_fraction"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 95.24,
+            "branch_coverage": 83.33,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp_6om99iv\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 12 items\n\ntest_generated.py::test_item_ratio_calculation_standard PASSED           [  8%]\ntest_generated.py::test_item_ratio_calculation_integer_result PASSED     [ 16%]\ntest_generated.py::test_item_ratio_calculation_float_result PASSED       [ 25%]\ntest_generated.py::test_item_ratio_zero_weight PASSED                    [ 33%]\ntest_generated.py::test_fractional_cover_example_1 PASSED                [ 41%]\ntest_generated.py::test_fractional_cover_example_2 PASSED                [ 50%]\ntest_generated.py::test_fractional_cover_example_3 PASSED                [ 58%]\ntest_generated.py::test_fractional_cover_example",
+            "assertion_errors": "",
+            "missing_lines": [
+              79
+            ],
+            "missing_branches": [
+              "78->79"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 85.0,
+            "killed": 17,
+            "survived": 3,
+            "timeout": 0,
+            "total_mutants": 20
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_early_stop_pad",
+          "generated_tests": "from dataclasses import dataclass\nfrom operator import attrgetter\nimport pytest\nfrom source_module import Item, fractional_cover\n\ndef test_item_ratio_calculation_standard():\n    \"\"\"Test the ratio property calculation for a standard item.\"\"\"\n    item = Item(10, 65)\n    assert item.ratio == 6.5\n\ndef test_item_ratio_calculation_integer_result():\n    \"\"\"Test the ratio property calculation resulting in an integer value.\"\"\"\n    item = Item(20, 100)\n    assert item.ratio == 5.0\n\ndef test_item_ratio_calculation_float_result():\n    \"\"\"Test the ratio property calculation resulting in a float value.\"\"\"\n    item = Item(30, 120)\n    assert item.ratio == 4.0\n\ndef test_item_ratio_zero_weight():\n    \"\"\"Test ratio calculation when weight is zero (should handle division by zero if not guarded, but Item definition implies weight > 0 for practical use).\"\"\"\n    # Based on the provided Item class, weight is int, so we test a case where weight is positive.\n    # If weight could be 0, this test would need adjustment based on expected behavior (e.g., raising ZeroDivisionError or returning infinity).\n    # Assuming standard positive weights based on context.\n    item = Item(0, 100)\n    # In Python, 100 / 0 raises ZeroDivisionError. We test what happens based on the implementation.\n    with pytest.raises(ZeroDivisionError):\n        _ = item.ratio\n\ndef test_fractional_cover_example_1():\n    \"\"\"Test fractional_cover with the first example from documentation.\"\"\"\n    items = [Item(10, 60), Item(20, 100), Item(30, 120)]\n    capacity = 50\n    expected_value = 240.0\n    assert fractional_cover(items, capacity) == expected_value\n\ndef test_fractional_cover_example_2():\n    \"\"\"Test fractional_cover with the second example from documentation.\"\"\"\n    items = [Item(20, 100), Item(30, 120), Item(10, 60)]\n    capacity = 25\n    expected_value = 135.0\n    assert fractional_cover(items, capacity) == expected_value\n\ndef test_fractional_cover_example_3():\n    \"\"\"Test fractional_cover with the third example from documentation.\"\"\"\n    items = [Item(10, 60), Item(20, 100), Item(30, 120)]\n    capacity = 60\n    expected_value = 280.0\n    assert fractional_cover(items, capacity) == expected_value\n\ndef test_fractional_cover_example_4():\n    \"\"\"Test fractional_cover with the fourth example from documentation.\"\"\"\n    items = [Item(5, 30), Item(10, 60), Item(15, 90)]\n    capacity = 30\n    expected_value = 180.0\n    assert fractional_cover(items, capacity) == expected_value\n\ndef test_fractional_cover_empty_items():\n    \"\"\"Test fractional_cover when the list of items is empty.\"\"\"\n    items = []\n    capacity = 50\n    expected_value = 0.0\n    assert fractional_cover(items, capacity) == expected_value\n\ndef test_fractional_cover_capacity_zero():\n    \"\"\"Test fractional_cover when capacity is zero.\"\"\"\n    items = [Item(10, 60)]\n    capacity = 0\n    expected_value = 0.0\n    assert fractional_cover(items, capacity) == expected_value\n\ndef test_fractional_cover_capacity_small_fit():\n    \"\"\"Test fractional_cover where capacity is less than the largest item weight.\"\"\"\n    items = [Item(10, 60)]\n    capacity = 5\n    # Ratio is 6.0. We take 5 weight, value = 5 * 6.0 = 30.0\n    expected_value = 30.0\n    assert fractional_cover(items, capacity) == expected_value\n\ndef test_fractional_cover_capacity_small_fraction():\n    \"\"\"Test fractional_cover where capacity is very small, resulting in a fraction of the item.\"\"\"\n    items = [Item(10, 60)]\n    capacity = 1\n    # Ratio is",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 12,
+            "tests_passed": 12,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_item_ratio_calculation_standard",
+              "test_item_ratio_calculation_integer_result",
+              "test_item_ratio_calculation_float_result",
+              "test_item_ratio_zero_weight",
+              "test_fractional_cover_example_1",
+              "test_fractional_cover_example_2",
+              "test_fractional_cover_example_3",
+              "test_fractional_cover_example_4",
+              "test_fractional_cover_empty_items",
+              "test_fractional_cover_capacity_zero",
+              "test_fractional_cover_capacity_small_fit",
+              "test_fractional_cover_capacity_small_fraction"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 95.24,
+            "branch_coverage": 83.33,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp_6om99iv\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 12 items\n\ntest_generated.py::test_item_ratio_calculation_standard PASSED           [  8%]\ntest_generated.py::test_item_ratio_calculation_integer_result PASSED     [ 16%]\ntest_generated.py::test_item_ratio_calculation_float_result PASSED       [ 25%]\ntest_generated.py::test_item_ratio_zero_weight PASSED                    [ 33%]\ntest_generated.py::test_fractional_cover_example_1 PASSED                [ 41%]\ntest_generated.py::test_fractional_cover_example_2 PASSED                [ 50%]\ntest_generated.py::test_fractional_cover_example_3 PASSED                [ 58%]\ntest_generated.py::test_fractional_cover_example",
+            "assertion_errors": "",
+            "missing_lines": [
+              79
+            ],
+            "missing_branches": [
+              "78->79"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 85.0,
+            "killed": 17,
+            "survived": 3,
+            "timeout": 0,
+            "total_mutants": 20
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 12,
+          "it1_tests_passed": 12,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 12,
+          "cur_tests_passed": 12,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 95.24,
+          "cov_current": 95.24,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from dataclasses import dataclass\nfrom operator import attrgetter\nimport pytest\nfrom source_module import Item, fractional_cover\n\ndef test_item_ratio_calculation_example_1():\n    \"\"\"Tests the ratio property for Item(10, 65).\"\"\"\n    item = Item(weight=10, value=65)\n    assert item.ratio == 6.5\n\ndef test_item_ratio_calculation_example_2():\n    \"\"\"Tests the ratio property for Item(20, 100).\"\"\"\n    item = Item(weight=20, value=100)\n    assert item.ratio == 5.0\n\ndef test_item_ratio_calculation_example_3():\n    \"\"\"Tests the ratio property for Item(30, 120).\"\"\"\n    item = Item(weight=30, value=120)\n    assert item.ratio == 4.0\n\ndef test_fractional_cover_known_case_1():\n    \"\"\"Tests fractional_cover with the first example case.\"\"\"\n    items = [Item(weight=10, value=60), Item(weight=20, value=100), Item(weight=30, value=120)]\n    capacity = 50\n    expected_value = 240.0\n    assert fractional_cover(items, capacity) == pytest.approx(expected_value)\n\ndef test_fractional_cover_known_case_2():\n    \"\"\"Tests fractional_cover with the second example case.\"\"\"\n    items = [Item(weight=20, value=100), Item(weight=30, value=120), Item(weight=10, value=60)]\n    capacity = 25\n    expected_value = 135.0\n    assert fractional_cover(items, capacity) == pytest.approx(expected_value)\n\ndef test_fractional_cover_known_case_3():\n    \"\"\"Tests fractional_cover with the third example case.\"\"\"\n    items = [Item(weight=10, value=60), Item(weight=20, value=100), Item(weight=30, value=120)]\n    capacity = 60\n    expected_value = 280.0\n    assert fractional_cover(items, capacity) == pytest.approx(expected_value)\n\ndef test_fractional_cover_known_case_4():\n    \"\"\"Tests fractional_cover with the fourth example case.\"\"\"\n    items = [Item(weight=5, value=30), Item(weight=10, value=60), Item(weight=15, value=90)]\n    capacity = 30\n    expected_value = 180.0\n    assert fractional_cover(items, capacity) == pytest.approx(expected_value)\n\ndef test_fractional_cover_empty_items():\n    \"\"\"Tests fractional_cover when the list of items is empty.\"\"\"\n    items = []\n    capacity = 50\n    expected_value = 0.0\n    assert fractional_cover(items, capacity) == pytest.approx(expected_value)\n\ndef test_fractional_cover_zero_capacity():\n    \"\"\"Tests fractional_cover when capacity is zero.\"\"\"\n    items = [Item(weight=10, value=60)]\n    capacity = 0\n    expected_value = 0.0\n    assert fractional_cover(items, capacity) == pytest.approx(expected_value)\n\ndef test_fractional_cover_single_item_fits_partially():\n    \"\"\"Tests fractional_cover where capacity is less than the item's weight.\"\"\"\n    items = [Item(weight=10, value=60)]\n    capacity = 5\n    # Ratio is 6.0. Value = 5 * 6.0 = 30.0\n    expected_value = 30.0\n    assert fractional_cover(items, capacity) == pytest.approx(expected_value)\n\ndef test_fractional_cover_single_item_fits_fully():\n    \"\"\"Tests fractional_cover where capacity is greater than or equal to the item's weight.\"\"\"\n    items = [Item(weight=10, value=60)]\n    capacity = 10\n    # Value = 10 * 6.0 = 60.0\n    expected_value = 60.0\n    assert fractional_cover(items, capacity) == pytest.approx(expected_value)",
+          "raw_output": "```python\nimport pytest\nfrom source_module import Item, fractional_cover\n\ndef test_item_ratio_calculation_example_1():\n    \"\"\"Tests the ratio property for Item(10, 65).\"\"\"\n    item = Item(weight=10, value=65)\n    assert item.ratio == 6.5\n\ndef test_item_ratio_calculation_example_2():\n    \"\"\"Tests the ratio property for Item(20, 100).\"\"\"\n    item = Item(weight=20, value=100)\n    assert item.ratio == 5.0\n\ndef test_item_ratio_calculation_example_3():\n    \"\"\"Tests the ratio property for Item(30, 120).\"\"\"\n    item = Item(weight=30, value=120)\n    assert item.ratio == 4.0\n\ndef test_fractional_cover_known_case_1():\n    \"\"\"Tests fractional_cover with the first example case.\"\"\"\n    items = [Item(weight=10, value=60), Item(weight=20, value=100), Item(weight=30, value=120)]\n    capacity = 50\n    expected_value = 240.0\n    assert fractional_cover(items, capacity) == pytest.approx(expected_value)\n\ndef test_fractional_cover_known_case_2():\n    \"\"\"Tests fractional_cover with the second example case.\"\"\"\n    items = [Item(weight=20, value=100), Item(weight=30, value=120), Item(weight=10, value=60)]\n    capacity = 25\n    expected_value = 135.0\n    assert fractional_cover(items, capacity) == pytest.approx(expected_value)\n\ndef test_fractional_cover_known_case_3():\n    \"\"\"Tests fractional_cover with the third example case.\"\"\"\n    items = [Item(weight=10, value=60), Item(weight=20, value=100), Item(weight=30, value=120)]\n    capacity = 60\n    expected_value = 280.0\n    assert fractional_cover(items, capacity) == pytest.approx(expected_value)\n\ndef test_fractional_cover_known_case_4():\n    \"\"\"Tests fractional_cover with the fourth example case.\"\"\"\n    items = [Item(weight=5, value=30), Item(weight=10, value=60), Item(weight=15, value=90)]\n    capacity = 30\n    expected_value = 180.0\n    assert fractional_cover(items, capacity) == pytest.approx(expected_value)\n\ndef test_fractional_cover_empty_items():\n    \"\"\"Tests fractional_cover when the list of items is empty.\"\"\"\n    items = []\n    capacity = 50\n    expected_value = 0.0\n    assert fractional_cover(items, capacity) == pytest.approx(expected_value)\n\ndef test_fractional_cover_zero_capacity():\n    \"\"\"Tests fractional_cover when capacity is zero.\"\"\"\n    items = [Item(weight=10, value=60)]\n    capacity = 0\n    expected_value = 0.0\n    assert fractional_cover(items, capacity) == pytest.approx(expected_value)\n\ndef test_fractional_cover_single_item_fits_partially():\n    \"\"\"Tests fractional_cover where capacity is less than the item's weight.\"\"\"\n    items = [Item(weight=10, value=60)]\n    capacity = 5\n    # Ratio is 6.0. Value = 5 * 6.0 = 30.0\n    expected_value = 30.0\n    assert fractional_cover(items, capacity) == pytest.approx(expected_value)\n\ndef test_fractional_cover_single_item_fits_fully():\n    \"\"\"Tests fractional_cover where capacity is greater than or equal to the item's weight.\"\"\"\n    items = [Item(weight=10, value=60)]\n    capacity = 10\n    # Value = 10 * 6.0 = 60.0\n    expected_value = 60.0\n    assert fractional_cover(items, capacity) == pytest.approx(expected_value)\n\ndef test_fractional_cover_negative_capacity_raises_",
+          "metrics": {
+            "tests_run": 11,
+            "tests_passed": 11,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_item_ratio_calculation_example_1",
+              "test_item_ratio_calculation_example_2",
+              "test_item_ratio_calculation_example_3",
+              "test_fractional_cover_known_case_1",
+              "test_fractional_cover_known_case_2",
+              "test_fractional_cover_known_case_3",
+              "test_fractional_cover_known_case_4",
+              "test_fractional_cover_empty_items",
+              "test_fractional_cover_zero_capacity",
+              "test_fractional_cover_single_item_fits_partially",
+              "test_fractional_cover_single_item_fits_fully"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 95.24,
+            "branch_coverage": 83.33,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmplzidn1b9\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 11 items\n\ntest_generated.py::test_item_ratio_calculation_example_1 PASSED          [  9%]\ntest_generated.py::test_item_ratio_calculation_example_2 PASSED          [ 18%]\ntest_generated.py::test_item_ratio_calculation_example_3 PASSED          [ 27%]\ntest_generated.py::test_fractional_cover_known_case_1 PASSED             [ 36%]\ntest_generated.py::test_fractional_cover_known_case_2 PASSED             [ 45%]\ntest_generated.py::test_fractional_cover_known_case_3 PASSED             [ 54%]\ntest_generated.py::test_fractional_cover_known_case_4 PASSED             [ 63%]\ntest_generated.py::test_fractional_cover_empty_i",
+            "assertion_errors": "",
+            "missing_lines": [
+              79
+            ],
+            "missing_branches": [
+              "78->79"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 85.0,
+            "killed": 17,
+            "survived": 3,
+            "timeout": 0,
+            "total_mutants": 20
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_early_stop_pad",
+          "generated_tests": "from dataclasses import dataclass\nfrom operator import attrgetter\nimport pytest\nfrom source_module import Item, fractional_cover\n\ndef test_item_ratio_calculation_example_1():\n    \"\"\"Tests the ratio property for Item(10, 65).\"\"\"\n    item = Item(weight=10, value=65)\n    assert item.ratio == 6.5\n\ndef test_item_ratio_calculation_example_2():\n    \"\"\"Tests the ratio property for Item(20, 100).\"\"\"\n    item = Item(weight=20, value=100)\n    assert item.ratio == 5.0\n\ndef test_item_ratio_calculation_example_3():\n    \"\"\"Tests the ratio property for Item(30, 120).\"\"\"\n    item = Item(weight=30, value=120)\n    assert item.ratio == 4.0\n\ndef test_fractional_cover_known_case_1():\n    \"\"\"Tests fractional_cover with the first example case.\"\"\"\n    items = [Item(weight=10, value=60), Item(weight=20, value=100), Item(weight=30, value=120)]\n    capacity = 50\n    expected_value = 240.0\n    assert fractional_cover(items, capacity) == pytest.approx(expected_value)\n\ndef test_fractional_cover_known_case_2():\n    \"\"\"Tests fractional_cover with the second example case.\"\"\"\n    items = [Item(weight=20, value=100), Item(weight=30, value=120), Item(weight=10, value=60)]\n    capacity = 25\n    expected_value = 135.0\n    assert fractional_cover(items, capacity) == pytest.approx(expected_value)\n\ndef test_fractional_cover_known_case_3():\n    \"\"\"Tests fractional_cover with the third example case.\"\"\"\n    items = [Item(weight=10, value=60), Item(weight=20, value=100), Item(weight=30, value=120)]\n    capacity = 60\n    expected_value = 280.0\n    assert fractional_cover(items, capacity) == pytest.approx(expected_value)\n\ndef test_fractional_cover_known_case_4():\n    \"\"\"Tests fractional_cover with the fourth example case.\"\"\"\n    items = [Item(weight=5, value=30), Item(weight=10, value=60), Item(weight=15, value=90)]\n    capacity = 30\n    expected_value = 180.0\n    assert fractional_cover(items, capacity) == pytest.approx(expected_value)\n\ndef test_fractional_cover_empty_items():\n    \"\"\"Tests fractional_cover when the list of items is empty.\"\"\"\n    items = []\n    capacity = 50\n    expected_value = 0.0\n    assert fractional_cover(items, capacity) == pytest.approx(expected_value)\n\ndef test_fractional_cover_zero_capacity():\n    \"\"\"Tests fractional_cover when capacity is zero.\"\"\"\n    items = [Item(weight=10, value=60)]\n    capacity = 0\n    expected_value = 0.0\n    assert fractional_cover(items, capacity) == pytest.approx(expected_value)\n\ndef test_fractional_cover_single_item_fits_partially():\n    \"\"\"Tests fractional_cover where capacity is less than the item's weight.\"\"\"\n    items = [Item(weight=10, value=60)]\n    capacity = 5\n    # Ratio is 6.0. Value = 5 * 6.0 = 30.0\n    expected_value = 30.0\n    assert fractional_cover(items, capacity) == pytest.approx(expected_value)\n\ndef test_fractional_cover_single_item_fits_fully():\n    \"\"\"Tests fractional_cover where capacity is greater than or equal to the item's weight.\"\"\"\n    items = [Item(weight=10, value=60)]\n    capacity = 10\n    # Value = 10 * 6.0 = 60.0\n    expected_value = 60.0\n    assert fractional_cover(items, capacity) == pytest.approx(expected_value)",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 11,
+            "tests_passed": 11,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_item_ratio_calculation_example_1",
+              "test_item_ratio_calculation_example_2",
+              "test_item_ratio_calculation_example_3",
+              "test_fractional_cover_known_case_1",
+              "test_fractional_cover_known_case_2",
+              "test_fractional_cover_known_case_3",
+              "test_fractional_cover_known_case_4",
+              "test_fractional_cover_empty_items",
+              "test_fractional_cover_zero_capacity",
+              "test_fractional_cover_single_item_fits_partially",
+              "test_fractional_cover_single_item_fits_fully"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 95.24,
+            "branch_coverage": 83.33,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmplzidn1b9\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 11 items\n\ntest_generated.py::test_item_ratio_calculation_example_1 PASSED          [  9%]\ntest_generated.py::test_item_ratio_calculation_example_2 PASSED          [ 18%]\ntest_generated.py::test_item_ratio_calculation_example_3 PASSED          [ 27%]\ntest_generated.py::test_fractional_cover_known_case_1 PASSED             [ 36%]\ntest_generated.py::test_fractional_cover_known_case_2 PASSED             [ 45%]\ntest_generated.py::test_fractional_cover_known_case_3 PASSED             [ 54%]\ntest_generated.py::test_fractional_cover_known_case_4 PASSED             [ 63%]\ntest_generated.py::test_fractional_cover_empty_i",
+            "assertion_errors": "",
+            "missing_lines": [
+              79
+            ],
+            "missing_branches": [
+              "78->79"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 85.0,
+            "killed": 17,
+            "survived": 3,
+            "timeout": 0,
+            "total_mutants": 20
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 11,
+          "it1_tests_passed": 11,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 11,
+          "cur_tests_passed": 11,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 95.24,
+          "cov_current": 95.24,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

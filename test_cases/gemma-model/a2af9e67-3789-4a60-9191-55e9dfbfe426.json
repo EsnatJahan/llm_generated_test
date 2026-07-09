@@ -1,0 +1,245 @@
+{
+  "code_id": "a2af9e67-3789-4a60-9191-55e9dfbfe426",
+  "source_code": "\"\"\"\nThis is pure Python implementation of fibonacci search.\n\nResources used:\nhttps://en.wikipedia.org/wiki/Fibonacci_search_technique\n\nFor doctests run following command:\npython3 -m doctest -v fibonacci_search.py\n\nFor manual testing run:\npython3 fibonacci_search.py\n\"\"\"\n\nfrom functools import lru_cache\n\n\n@lru_cache\ndef fibonacci(k: int) -> int:\n    \"\"\"Finds fibonacci number in index k.\n\n    Parameters\n    k :\n        Index of fibonacci.\n\n    Returns\n    int\n        Fibonacci number in position k.\n\n    >>> fibonacci(0)\n    0\n    >>> fibonacci(2)\n    1\n    >>> fibonacci(5)\n    5\n    >>> fibonacci(15)\n    610\n    >>> fibonacci('a')\n    Traceback (most recent call last):\n    TypeError: k must be an integer.\n    >>> fibonacci(-5)\n    Traceback (most recent call last):\n    ValueError: k integer must be greater or equal to zero.\n    \"\"\"\n    if not isinstance(k, int):\n        raise TypeError(\"k must be an integer.\")\n    if k < 0:\n        raise ValueError(\"k integer must be greater or equal to zero.\")\n    if k == 0:\n        return 0\n    elif k == 1:\n        return 1\n    else:\n        return fibonacci(k - 1) + fibonacci(k - 2)\n\n\ndef fibonacci_search(arr: list, val: int) -> int:\n    \"\"\"A pure Python implementation of a fibonacci search algorithm.\n\n    Parameters\n    arr\n        List of sorted elements.\n    val\n        Element to search in list.\n\n    Returns\n    int\n        The index of the element in the array.\n        -1 if the element is not found.\n\n    >>> fibonacci_search([4, 5, 6, 7], 4)\n    0\n    >>> fibonacci_search([4, 5, 6, 7], -10)\n    >>> fibonacci_search([-18, 2], -18)\n    0\n    >>> fibonacci_search([5], 5)\n    0\n    >>> fibonacci_search(['a', 'c', 'd'], 'c')\n    1\n    >>> fibonacci_search(['a', 'c', 'd'], 'f')\n    >>> fibonacci_search([], 1)\n    >>> fibonacci_search([.1, .4 , 7], .4)\n    1\n    >>> fibonacci_search([], 9)\n    >>> fibonacci_search(list(range(100)), 63)\n    63\n    >>> fibonacci_search(list(range(100)), 99)\n    99\n    >>> fibonacci_search(list(range(-100, 100, 3)), -97)\n    1\n    >>> fibonacci_search(list(range(-100, 100, 3)), 0)\n    >>> fibonacci_search(list(range(-100, 100, 5)), 0)\n    20\n    >>> fibonacci_search(list(range(-100, 100, 5)), 95)\n    39\n    \"\"\"\n    len_list = len(arr)\n    # Find m such that F_m >= n where F_i is the i_th fibonacci number.\n    i = 0\n    while True:\n        if fibonacci(i) >= len_list:\n            fibb_k = i\n            break\n        i += 1\n    offset = 0\n    while fibb_k > 0:\n        index_k = min(\n            offset + fibonacci(fibb_k - 1), len_list - 1\n        )  # Prevent out of range\n        item_k_1 = arr[index_k]\n        if item_k_1 == val:\n            return index_k\n        elif val < item_k_1:\n            fibb_k -= 1\n        elif val > item_k_1:\n            offset += fibonacci(fibb_k - 1)\n            fibb_k -= 2\n    return -1",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from functools import lru_cache\nimport pytest\nfrom source_module import fibonacci, fibonacci_search\n\ndef test_fibonacci_base_cases():\n    \"\"\"Test the base cases for the fibonacci function.\"\"\"\n    assert fibonacci(0) == 0\n    assert fibonacci(1) == 1\n\ndef test_fibonacci_known_values():\n    \"\"\"Test fibonacci function against known values from doctests.\"\"\"\n    assert fibonacci(2) == 1\n    assert fibonacci(5) == 5\n    assert fibonacci(15) == 610\n\ndef test_fibonacci_type_error():\n    \"\"\"Test that fibonacci raises TypeError for non-integer input.\"\"\"\n    with pytest.raises(TypeError, match=\"k must be an integer.\"):\n        fibonacci('a')\n    with pytest.raises(TypeError, match=\"k must be an integer.\"):\n        fibonacci(1.5)\n\ndef test_fibonacci_value_error():\n    \"\"\"Test that fibonacci raises ValueError for negative input.\"\"\"\n    with pytest.raises(ValueError, match=\"k integer must be greater or equal to zero.\"):\n        fibonacci(-5)\n\ndef test_fibonacci_lru_cache_performance():\n    \"\"\"Test that fibonacci uses lru_cache (implicitly tested by repeated calls,\n    but we ensure correctness).\"\"\"\n    # This test primarily ensures the function works correctly, relying on lru_cache\n    # for performance benefits in repeated calls.\n    assert fibonacci(15) == 610\n\ndef test_fibonacci_search_found_at_start():\n    \"\"\"Test fibonacci_search when the value is the first element.\"\"\"\n    arr = [4, 5, 6, 7]\n    val = 4\n    expected_index = 0\n    assert fibonacci_search(arr, val) == expected_index\n\ndef test_fibonacci_search_found_in_middle():\n    \"\"\"Test fibonacci_search when the value is in the middle of the array.\"\"\"\n    arr = [4, 5, 6, 7]\n    val = 6\n    # Based on logic, index 2\n    assert fibonacci_search(arr, val) == 2\n\ndef test_fibonacci_search_found_at_end():\n    \"\"\"Test fibonacci_search when the value is the last element.\"\"\"\n    arr = [4, 5, 6, 7]\n    val = 7\n    # Based on logic, index 3\n    assert fibonacci_search(arr, val) == 3\n\ndef test_fibonacci_search_not_found_smaller_than_min():\n    \"\"\"Test fibonacci_search when the value is smaller than all elements.\"\"\"\n    arr = [4, 5, 6, 7]\n    val = -10\n    assert fibonacci_search(arr, val) == -1\n\ndef test_fibonacci_search_not_found_larger_than_max():\n    \"\"\"Test fibonacci_search when the value is larger than all elements.\"\"\"\n    arr = [4, 5, 6, 7]\n    val = 8\n    assert fibonacci_search(arr, val) == -1\n\ndef test_fibonacci_search_single_element_found():\n    \"\"\"Test fibonacci_search on a single element array where the value is present.\"\"\"\n    arr = [5]\n    val = 5\n    assert fibonacci_search(arr, val) == 0\n\ndef test_fibonacci_search_single_element_not_found():\n    \"\"\"Test fibonacci_search on a single element array where the value is not present.\"\"\"\n    arr = [5]\n    val = 10\n    assert fibonacci_search(arr, val) == -1\n\ndef test_fibonacci_search_string_elements_found():\n    \"\"\"Test fibonacci_search with string elements.\"\"\"\n    arr = ['a', 'c', 'd']\n    val = 'c'\n    assert fibonacci_search(arr, val) == 1\n\ndef test_fibonacci_search_string_elements_not_found():\n    \"\"\"Test fibonacci_search with string elements when value is not present.\"\"\"\n    arr = ['a', 'c', 'd']\n    val = 'f'\n    assert fibonacci_search(arr, val) == -1\n\ndef test_fibonacci_search_float_elements_found():\n    \"\"\"Test fibonacci_search with float elements.\"\"\"\n    arr = [.1, .4, 7]\n    val",
+          "raw_output": "```python\nimport pytest\nfrom source_module import fibonacci, fibonacci_search\n\ndef test_fibonacci_base_cases():\n    \"\"\"Test the base cases for the fibonacci function.\"\"\"\n    assert fibonacci(0) == 0\n    assert fibonacci(1) == 1\n\ndef test_fibonacci_known_values():\n    \"\"\"Test fibonacci function against known values from doctests.\"\"\"\n    assert fibonacci(2) == 1\n    assert fibonacci(5) == 5\n    assert fibonacci(15) == 610\n\ndef test_fibonacci_type_error():\n    \"\"\"Test that fibonacci raises TypeError for non-integer input.\"\"\"\n    with pytest.raises(TypeError, match=\"k must be an integer.\"):\n        fibonacci('a')\n    with pytest.raises(TypeError, match=\"k must be an integer.\"):\n        fibonacci(1.5)\n\ndef test_fibonacci_value_error():\n    \"\"\"Test that fibonacci raises ValueError for negative input.\"\"\"\n    with pytest.raises(ValueError, match=\"k integer must be greater or equal to zero.\"):\n        fibonacci(-5)\n\ndef test_fibonacci_lru_cache_performance():\n    \"\"\"Test that fibonacci uses lru_cache (implicitly tested by repeated calls,\n    but we ensure correctness).\"\"\"\n    # This test primarily ensures the function works correctly, relying on lru_cache\n    # for performance benefits in repeated calls.\n    assert fibonacci(15) == 610\n\ndef test_fibonacci_search_found_at_start():\n    \"\"\"Test fibonacci_search when the value is the first element.\"\"\"\n    arr = [4, 5, 6, 7]\n    val = 4\n    expected_index = 0\n    assert fibonacci_search(arr, val) == expected_index\n\ndef test_fibonacci_search_found_in_middle():\n    \"\"\"Test fibonacci_search when the value is in the middle of the array.\"\"\"\n    arr = [4, 5, 6, 7]\n    val = 6\n    # Based on logic, index 2\n    assert fibonacci_search(arr, val) == 2\n\ndef test_fibonacci_search_found_at_end():\n    \"\"\"Test fibonacci_search when the value is the last element.\"\"\"\n    arr = [4, 5, 6, 7]\n    val = 7\n    # Based on logic, index 3\n    assert fibonacci_search(arr, val) == 3\n\ndef test_fibonacci_search_not_found_smaller_than_min():\n    \"\"\"Test fibonacci_search when the value is smaller than all elements.\"\"\"\n    arr = [4, 5, 6, 7]\n    val = -10\n    assert fibonacci_search(arr, val) == -1\n\ndef test_fibonacci_search_not_found_larger_than_max():\n    \"\"\"Test fibonacci_search when the value is larger than all elements.\"\"\"\n    arr = [4, 5, 6, 7]\n    val = 8\n    assert fibonacci_search(arr, val) == -1\n\ndef test_fibonacci_search_single_element_found():\n    \"\"\"Test fibonacci_search on a single element array where the value is present.\"\"\"\n    arr = [5]\n    val = 5\n    assert fibonacci_search(arr, val) == 0\n\ndef test_fibonacci_search_single_element_not_found():\n    \"\"\"Test fibonacci_search on a single element array where the value is not present.\"\"\"\n    arr = [5]\n    val = 10\n    assert fibonacci_search(arr, val) == -1\n\ndef test_fibonacci_search_string_elements_found():\n    \"\"\"Test fibonacci_search with string elements.\"\"\"\n    arr = ['a', 'c', 'd']\n    val = 'c'\n    assert fibonacci_search(arr, val) == 1\n\ndef test_fibonacci_search_string_elements_not_found():\n    \"\"\"Test fibonacci_search with string elements when value is not present.\"\"\"\n    arr = ['a', 'c', 'd']\n    val = 'f'\n    assert fibonacci_search(arr, val) == -1\n\ndef test_fibonacci_search_float_elements_found():\n    \"\"\"Test fibonacci_search with float elements.\"\"\"\n    arr = [.1, .4, 7]\n    val",
+          "metrics": {
+            "tests_run": 15,
+            "tests_passed": 14,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_fibonacci_base_cases",
+              "test_fibonacci_known_values",
+              "test_fibonacci_type_error",
+              "test_fibonacci_value_error",
+              "test_fibonacci_lru_cache_performance",
+              "test_fibonacci_search_found_at_start",
+              "test_fibonacci_search_found_in_middle",
+              "test_fibonacci_search_found_at_end",
+              "test_fibonacci_search_not_found_smaller_than_min",
+              "test_fibonacci_search_not_found_larger_than_max",
+              "test_fibonacci_search_single_element_found",
+              "test_fibonacci_search_single_element_not_found",
+              "test_fibonacci_search_string_elements_found",
+              "test_fibonacci_search_string_elements_not_found"
+            ],
+            "failed_test_names": [
+              "test_fibonacci_search_float_elements_found"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 94.44,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpq42qwfq4\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 15 items\n\ntest_generated.py::test_fibonacci_base_cases PASSED                      [  6%]\ntest_generated.py::test_fibonacci_known_values PASSED                    [ 13%]\ntest_generated.py::test_fibonacci_type_error PASSED                      [ 20%]\ntest_generated.py::test_fibonacci_value_error PASSED                     [ 26%]\ntest_generated.py::test_fibonacci_lru_cache_performance PASSED           [ 33%]\ntest_generated.py::test_fibonacci_search_found_at_start PASSED           [ 40%]\ntest_generated.py::test_fibonacci_search_found_in_middle PASSED          [ 46%]\ntest_generated.py::test_fibonacci_search_found_a",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [
+              "114->105"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 62.26,
+            "killed": 33,
+            "survived": 12,
+            "timeout": 8,
+            "total_mutants": 53
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from functools import lru_cache\nimport pytest\nfrom source_module import fibonacci, fibonacci_search\n\ndef test_fibonacci_base_cases():\n    \"\"\"Test the base cases for the fibonacci function.\"\"\"\n    assert fibonacci(0) == 0\n    assert fibonacci(1) == 1\n\ndef test_fibonacci_known_values():\n    \"\"\"Test fibonacci function against known values from doctests.\"\"\"\n    assert fibonacci(2) == 1\n    assert fibonacci(5) == 5\n    assert fibonacci(15) == 610\n\ndef test_fibonacci_type_error():\n    \"\"\"Test that fibonacci raises TypeError for non-integer input.\"\"\"\n    with pytest.raises(TypeError, match=\"k must be an integer.\"):\n        fibonacci('a')\n    with pytest.raises(TypeError, match=\"k must be an integer.\"):\n        fibonacci(1.5)\n\ndef test_fibonacci_value_error():\n    \"\"\"Test that fibonacci raises ValueError for negative input.\"\"\"\n    with pytest.raises(ValueError, match=\"k integer must be greater or equal to zero.\"):\n        fibonacci(-5)\n\ndef test_fibonacci_lru_cache_performance():\n    \"\"\"Test that fibonacci uses lru_cache (implicitly tested by repeated calls,\n    but we ensure correctness).\"\"\"\n    # This test primarily ensures the function works correctly, relying on lru_cache\n    # for performance benefits in repeated calls.\n    assert fibonacci(15) == 610\n\ndef test_fibonacci_search_found_at_start():\n    \"\"\"Test fibonacci_search when the value is the first element.\"\"\"\n    arr = [4, 5, 6, 7]\n    val = 4\n    expected_index = 0\n    assert fibonacci_search(arr, val) == expected_index\n\ndef test_fibonacci_search_found_in_middle():\n    \"\"\"Test fibonacci_search when the value is in the middle of the array.\"\"\"\n    arr = [4, 5, 6, 7]\n    val = 6\n    # Based on logic, index 2\n    assert fibonacci_search(arr, val) == 2\n\ndef test_fibonacci_search_found_at_end():\n    \"\"\"Test fibonacci_search when the value is the last element.\"\"\"\n    arr = [4, 5, 6, 7]\n    val = 7\n    # Based on logic, index 3\n    assert fibonacci_search(arr, val) == 3\n\ndef test_fibonacci_search_not_found_smaller_than_min():\n    \"\"\"Test fibonacci_search when the value is smaller than all elements.\"\"\"\n    arr = [4, 5, 6, 7]\n    val = -10\n    assert fibonacci_search(arr, val) == -1\n\ndef test_fibonacci_search_not_found_larger_than_max():\n    \"\"\"Test fibonacci_search when the value is larger than all elements.\"\"\"\n    arr = [4, 5, 6, 7]\n    val = 8\n    assert fibonacci_search(arr, val) == -1\n\ndef test_fibonacci_search_single_element_found():\n    \"\"\"Test fibonacci_search on a single element array where the value is present.\"\"\"\n    arr = [5]\n    val = 5\n    assert fibonacci_search(arr, val) == 0\n\ndef test_fibonacci_search_single_element_not_found():\n    \"\"\"Test fibonacci_search on a single element array where the value is not present.\"\"\"\n    arr = [5]\n    val = 10\n    assert fibonacci_search(arr, val) == -1\n\ndef test_fibonacci_search_string_elements_found():\n    \"\"\"Test fibonacci_search with string elements.\"\"\"\n    arr = ['a', 'c', 'd']\n    val = 'c'\n    assert fibonacci_search(arr, val) == 1\n\ndef test_fibonacci_search_string_elements_not_found():\n    \"\"\"Test fibonacci_search with string elements when value is not present.\"\"\"\n    arr = ['a', 'c', 'd']\n    val = 'f'\n    assert fibonacci_search(arr, val) == -1\n\ndef test_fibonacci_search_float_elements_found():\n    \"\"\"Test fibonacci_search with float elements.\"\"\"\n    arr = [.1, .4, 7]\n    val\n\n# --- New tests from Iteration 2 ---\nfrom unittest.mock import call\nfrom functools import lru_cache\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import fibonacci, fibonacci_search\n\ndef test_fibonacci_search_not_found_returns_minus_one():\n    \"\"\"\n    FIX: Ensure the function correctly returns -1 when the value is not present in the array,\n    testing a case not explicitly covered by the provided doctests.\n    \"\"\"\n    # Arrange\n    arr = [1, 3, 5, 7, 9]\n    val = 4\n    expected = -1\n\n    # Act\n    result = fibonacci_search(arr, val)\n\n    # Assert\n    assert result == expected\n\ndef test_fibonacci_search_found_at_end():\n    \"\"\"\n    FIX: Test a case where the element is the last element of the array.\n    This ensures the loop terminates correctly when the last element is found.\n    \"\"\"\n    # Arrange\n    arr = [10, 20, 30, 40]\n    val = 40\n    expected = 3\n\n    # Act\n    result = fibonacci_search(arr, val)\n\n    # Assert\n    assert result == expected\n\ndef test_fibonacci_search_value_smaller_than_all():\n    \"\"\"\n    FIX: Test the scenario where the search value is smaller than the smallest element,\n    which should lead to the loop terminating and returning -1.\n    \"\"\"\n    # Arrange\n    arr = [10, 20, 30]\n    val = 5\n    expected = -1\n\n    # Act\n    result = fibonacci_search(arr, val)\n\n    # Assert\n    assert result == expected\n\ndef test_fibonacci_search_value_larger_than_all():\n    \"\"\"\n    FIX: Test the scenario where the search value is larger than the largest element,\n    which should lead to the loop terminating and returning -1.\n    \"\"\"\n    # Arrange\n    arr = [10, 20, 30]\n    val = 40\n    expected = -1\n\n    # Act\n    result = fibonacci_search(arr, val)\n\n    # Assert\n    assert result == expected\n\ndef test_fibonacci_search_empty_array_value_present():\n    \"\"\"\n    FIX: Test the specific doctest case: fibonacci_search([], 1) -> fibonacci_search([], 1)\n    The doctest implies that if the array is empty, the subsequent call with a value\n    should behave as if it were searching for a value that doesn't exist, but the\n    doctest structure is confusing: `>>> fibonacci_search(['a', 'c', 'd'], 'f') >>> fibonacci_search([], 1)`.\n    We test the explicit case: searching an empty list for any value.\n    \"\"\"\n    # Arrange\n    arr = []\n    val = 1\n    expected = -1\n\n    # Act\n    result = fibonacci_search(arr, val)\n\n    # Assert\n    assert result == expected\n\ndef test_fibonacci_search_with_negative_numbers():\n    \"\"\"\n    FIX: Test the behavior with negative numbers, ensuring the logic handles them correctly,\n    especially given the doctest: fibonacci_search(list(range(-100, 100, 3)), -97) -> 1.\n    \"\"\"\n    # Arrange\n    # List: [-97, -94, ..., 0, 3, ...]\n    arr = list(range(-100, 100, 3))\n    val = -97\n    expected = 0 # -97 is at index 0\n\n    # Act\n    result = fibonacci_search(arr, val)\n\n    # Assert\n    assert result == expected\n\ndef test_fibonacci_search_with_negative_numbers_not_found():\n    \"\"\"\n    FIX: Test a negative search value that is not present in the array.\n    \"\"\"\n    # Arrange\n    arr = list(range(-100, 100, 3))\n    val = -98\n    expected = -1\n\n    # Act\n    result = fibonacci_search(arr, val)\n\n    # Assert\n    assert result == expected",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import fibonacci, fibonacci_search\n\ndef test_fibonacci_search_not_found_returns_minus_one():\n    \"\"\"\n    FIX: Ensure the function correctly returns -1 when the value is not present in the array,\n    testing a case not explicitly covered by the provided doctests.\n    \"\"\"\n    # Arrange\n    arr = [1, 3, 5, 7, 9]\n    val = 4\n    expected = -1\n\n    # Act\n    result = fibonacci_search(arr, val)\n\n    # Assert\n    assert result == expected\n\ndef test_fibonacci_search_found_at_end():\n    \"\"\"\n    FIX: Test a case where the element is the last element of the array.\n    This ensures the loop terminates correctly when the last element is found.\n    \"\"\"\n    # Arrange\n    arr = [10, 20, 30, 40]\n    val = 40\n    expected = 3\n\n    # Act\n    result = fibonacci_search(arr, val)\n\n    # Assert\n    assert result == expected\n\ndef test_fibonacci_search_value_smaller_than_all():\n    \"\"\"\n    FIX: Test the scenario where the search value is smaller than the smallest element,\n    which should lead to the loop terminating and returning -1.\n    \"\"\"\n    # Arrange\n    arr = [10, 20, 30]\n    val = 5\n    expected = -1\n\n    # Act\n    result = fibonacci_search(arr, val)\n\n    # Assert\n    assert result == expected\n\ndef test_fibonacci_search_value_larger_than_all():\n    \"\"\"\n    FIX: Test the scenario where the search value is larger than the largest element,\n    which should lead to the loop terminating and returning -1.\n    \"\"\"\n    # Arrange\n    arr = [10, 20, 30]\n    val = 40\n    expected = -1\n\n    # Act\n    result = fibonacci_search(arr, val)\n\n    # Assert\n    assert result == expected\n\ndef test_fibonacci_search_empty_array_value_present():\n    \"\"\"\n    FIX: Test the specific doctest case: fibonacci_search([], 1) -> fibonacci_search([], 1)\n    The doctest implies that if the array is empty, the subsequent call with a value\n    should behave as if it were searching for a value that doesn't exist, but the\n    doctest structure is confusing: `>>> fibonacci_search(['a', 'c', 'd'], 'f') >>> fibonacci_search([], 1)`.\n    We test the explicit case: searching an empty list for any value.\n    \"\"\"\n    # Arrange\n    arr = []\n    val = 1\n    expected = -1\n\n    # Act\n    result = fibonacci_search(arr, val)\n\n    # Assert\n    assert result == expected\n\ndef test_fibonacci_search_with_negative_numbers():\n    \"\"\"\n    FIX: Test the behavior with negative numbers, ensuring the logic handles them correctly,\n    especially given the doctest: fibonacci_search(list(range(-100, 100, 3)), -97) -> 1.\n    \"\"\"\n    # Arrange\n    # List: [-97, -94, ..., 0, 3, ...]\n    arr = list(range(-100, 100, 3))\n    val = -97\n    expected = 0 # -97 is at index 0\n\n    # Act\n    result = fibonacci_search(arr, val)\n\n    # Assert\n    assert result == expected\n\ndef test_fibonacci_search_with_negative_numbers_not_found():\n    \"\"\"\n    FIX: Test a negative search value that is not present in the array.\n    \"\"\"\n    # Arrange\n    arr = list(range(-100, 100, 3))\n    val = -98\n    expected = -1\n\n    # Act\n    result = fibonacci_search(arr, val)\n\n    # Assert\n    assert result == expected\n\ndef test_fibonacci_search_with_floats():\n    \"\"\"\n    FIX: Test the specific doctest case involving floats: fibonacci_search([.1, .4 , 7], .4) -> 1.\n    This tests if the comparison logic handles float elements correctly",
+          "metrics": {
+            "tests_run": 21,
+            "tests_passed": 19,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_fibonacci_base_cases",
+              "test_fibonacci_known_values",
+              "test_fibonacci_type_error",
+              "test_fibonacci_value_error",
+              "test_fibonacci_lru_cache_performance",
+              "test_fibonacci_search_found_at_start",
+              "test_fibonacci_search_found_in_middle",
+              "test_fibonacci_search_found_at_end",
+              "test_fibonacci_search_not_found_smaller_than_min",
+              "test_fibonacci_search_not_found_larger_than_max",
+              "test_fibonacci_search_single_element_found",
+              "test_fibonacci_search_single_element_not_found",
+              "test_fibonacci_search_string_elements_found",
+              "test_fibonacci_search_string_elements_not_found",
+              "test_fibonacci_search_not_found_returns_minus_one",
+              "test_fibonacci_search_value_smaller_than_all",
+              "test_fibonacci_search_value_larger_than_all",
+              "test_fibonacci_search_empty_array_value_present",
+              "test_fibonacci_search_with_negative_numbers_not_found"
+            ],
+            "failed_test_names": [
+              "test_fibonacci_search_float_elements_found",
+              "test_fibonacci_search_with_negative_numbers"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 94.44,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpatkdnklk\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 21 items\n\ntest_generated.py::test_fibonacci_base_cases PASSED                      [  4%]\ntest_generated.py::test_fibonacci_known_values PASSED                    [  9%]\ntest_generated.py::test_fibonacci_type_error PASSED                      [ 14%]\ntest_generated.py::test_fibonacci_value_error PASSED                     [ 19%]\ntest_generated.py::test_fibonacci_lru_cache_performance PASSED           [ 23%]\ntest_generated.py::test_fibonacci_search_found_at_start PASSED           [ 28%]\ntest_generated.py::test_fibonacci_search_found_in_middle PASSED          [ 33%]\ntest_generated.py::test_fibonacci_search_found_a",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [
+              "114->105"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 66.04,
+            "killed": 35,
+            "survived": 10,
+            "timeout": 8,
+            "total_mutants": 53
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 15,
+          "it1_tests_passed": 14,
+          "it1_pass_rate": 93.33,
+          "cur_tests_generated": 15,
+          "cur_tests_passed": 14,
+          "cur_pass_rate": 93.33,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 15,
+          "it1_tests_passed": 14,
+          "it1_pass_rate": 93.33,
+          "cur_tests_generated": 21,
+          "cur_tests_passed": 19,
+          "cur_pass_rate": 90.48,
+          "fixed_tests": 5,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from functools import lru_cache\nimport pytest\nfrom source_module import fibonacci, fibonacci_search\n\ndef test_fibonacci_base_cases():\n    \"\"\"Tests the base cases for the fibonacci function.\"\"\"\n    assert fibonacci(0) == 0\n    assert fibonacci(1) == 1\n    assert fibonacci(2) == 1\n    assert fibonacci(5) == 5\n    assert fibonacci(15) == 610\n\ndef test_fibonacci_type_error():\n    \"\"\"Tests that fibonacci raises TypeError for non-integer input.\"\"\"\n    with pytest.raises(TypeError, match=\"k must be an integer.\"):\n        fibonacci('a')\n    with pytest.raises(TypeError, match=\"k must be an integer.\"):\n        fibonacci(1.5)\n\ndef test_fibonacci_value_error():\n    \"\"\"Tests that fibonacci raises ValueError for negative input.\"\"\"\n    with pytest.raises(ValueError, match=\"k integer must be greater or equal to zero.\"):\n        fibonacci(-5)\n\ndef test_fibonacci_recursive_calculation():\n    \"\"\"Tests a recursive calculation for a small index.\"\"\"\n    # F(3) = F(2) + F(1) = 1 + 1 = 2\n    assert fibonacci(3) == 2\n    # F(4) = F(3) + F(2) = 2 + 1 = 3\n    assert fibonacci(4) == 3\n\ndef test_fibonacci_large_index():\n    \"\"\"Tests a larger index to ensure calculation stability (though recursion depth might be an issue for very large k).\"\"\"\n    # F(20) = 6765\n    assert fibonacci(20) == 6765\n\ndef test_fibonacci_search_found_at_start():\n    \"\"\"Tests fibonacci_search when the value is the first element.\"\"\"\n    arr = [4, 5, 6, 7]\n    assert fibonacci_search(arr, 4) == 0\n\ndef test_fibonacci_search_found_in_middle():\n    \"\"\"Tests fibonacci_search when the value is in the middle of the array.\"\"\"\n    arr = [4, 5, 6, 7]\n    assert fibonacci_search(arr, 6) == 2\n\ndef test_fibonacci_search_found_at_end():\n    \"\"\"Tests fibonacci_search when the value is the last element.\"\"\"\n    arr = [4, 5, 6, 7]\n    assert fibonacci_search(arr, 7) == 3\n\ndef test_fibonacci_search_not_found_smaller():\n    \"\"\"Tests fibonacci_search when the value is smaller than all elements.\"\"\"\n    arr = [4, 5, 6, 7]\n    assert fibonacci_search(arr, -10) == -1\n\ndef test_fibonacci_search_not_found_larger():\n    \"\"\"Tests fibonacci_search when the value is larger than all elements.\"\"\"\n    arr = [4, 5, 6, 7]\n    assert fibonacci_search(arr, 8) == -1\n\ndef test_fibonacci_search_single_element_found():\n    \"\"\"Tests fibonacci_search on a single-element array where the element is found.\"\"\"\n    arr = [5]\n    assert fibonacci_search(arr, 5) == 0\n\ndef test_fibonacci_search_empty_array():\n    \"\"\"Tests fibonacci_search on an empty array.\"\"\"\n    # Based on doctest: fibonacci_search([], 9) -> fibonacci_search(list(range(100)), 63)\n    # The doctest seems to imply that if the array is empty, it should behave like a search on a large array,\n    # but the implementation logic for empty array needs careful tracing.\n    # If arr is empty, len_list = 0. The first while loop finds fibb_k=0 (since fib(0)=0 < 0 is false, fib(1)=1 >= 0).\n    # Then the second loop condition (fibb_k > 0) is immediately false. Returns -1.\n    assert fibonacci_search([], 9) == -1\n\ndef test_fibonacci_search_float_elements_found():\n    \"\"\"Tests fibonacci_search with float elements.\"\"\"\n    arr = [.1, .4, 7]\n    assert fibonacci_search(arr, .4) == 1",
+          "raw_output": "```python\nimport pytest\nfrom source_module import fibonacci, fibonacci_search\n\ndef test_fibonacci_base_cases():\n    \"\"\"Tests the base cases for the fibonacci function.\"\"\"\n    assert fibonacci(0) == 0\n    assert fibonacci(1) == 1\n    assert fibonacci(2) == 1\n    assert fibonacci(5) == 5\n    assert fibonacci(15) == 610\n\ndef test_fibonacci_type_error():\n    \"\"\"Tests that fibonacci raises TypeError for non-integer input.\"\"\"\n    with pytest.raises(TypeError, match=\"k must be an integer.\"):\n        fibonacci('a')\n    with pytest.raises(TypeError, match=\"k must be an integer.\"):\n        fibonacci(1.5)\n\ndef test_fibonacci_value_error():\n    \"\"\"Tests that fibonacci raises ValueError for negative input.\"\"\"\n    with pytest.raises(ValueError, match=\"k integer must be greater or equal to zero.\"):\n        fibonacci(-5)\n\ndef test_fibonacci_recursive_calculation():\n    \"\"\"Tests a recursive calculation for a small index.\"\"\"\n    # F(3) = F(2) + F(1) = 1 + 1 = 2\n    assert fibonacci(3) == 2\n    # F(4) = F(3) + F(2) = 2 + 1 = 3\n    assert fibonacci(4) == 3\n\ndef test_fibonacci_large_index():\n    \"\"\"Tests a larger index to ensure calculation stability (though recursion depth might be an issue for very large k).\"\"\"\n    # F(20) = 6765\n    assert fibonacci(20) == 6765\n\ndef test_fibonacci_search_found_at_start():\n    \"\"\"Tests fibonacci_search when the value is the first element.\"\"\"\n    arr = [4, 5, 6, 7]\n    assert fibonacci_search(arr, 4) == 0\n\ndef test_fibonacci_search_found_in_middle():\n    \"\"\"Tests fibonacci_search when the value is in the middle of the array.\"\"\"\n    arr = [4, 5, 6, 7]\n    assert fibonacci_search(arr, 6) == 2\n\ndef test_fibonacci_search_found_at_end():\n    \"\"\"Tests fibonacci_search when the value is the last element.\"\"\"\n    arr = [4, 5, 6, 7]\n    assert fibonacci_search(arr, 7) == 3\n\ndef test_fibonacci_search_not_found_smaller():\n    \"\"\"Tests fibonacci_search when the value is smaller than all elements.\"\"\"\n    arr = [4, 5, 6, 7]\n    assert fibonacci_search(arr, -10) == -1\n\ndef test_fibonacci_search_not_found_larger():\n    \"\"\"Tests fibonacci_search when the value is larger than all elements.\"\"\"\n    arr = [4, 5, 6, 7]\n    assert fibonacci_search(arr, 8) == -1\n\ndef test_fibonacci_search_single_element_found():\n    \"\"\"Tests fibonacci_search on a single-element array where the element is found.\"\"\"\n    arr = [5]\n    assert fibonacci_search(arr, 5) == 0\n\ndef test_fibonacci_search_empty_array():\n    \"\"\"Tests fibonacci_search on an empty array.\"\"\"\n    # Based on doctest: fibonacci_search([], 9) -> fibonacci_search(list(range(100)), 63)\n    # The doctest seems to imply that if the array is empty, it should behave like a search on a large array,\n    # but the implementation logic for empty array needs careful tracing.\n    # If arr is empty, len_list = 0. The first while loop finds fibb_k=0 (since fib(0)=0 < 0 is false, fib(1)=1 >= 0).\n    # Then the second loop condition (fibb_k > 0) is immediately false. Returns -1.\n    assert fibonacci_search([], 9) == -1\n\ndef test_fibonacci_search_float_elements_found():\n    \"\"\"Tests fibonacci_search with float elements.\"\"\"\n    arr = [.1, .4, 7]\n    assert fibonacci_search(arr, .4) == 1\n\ndef test_fibonacci_search",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 13,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_fibonacci_base_cases",
+              "test_fibonacci_type_error",
+              "test_fibonacci_value_error",
+              "test_fibonacci_recursive_calculation",
+              "test_fibonacci_large_index",
+              "test_fibonacci_search_found_at_start",
+              "test_fibonacci_search_found_in_middle",
+              "test_fibonacci_search_found_at_end",
+              "test_fibonacci_search_not_found_smaller",
+              "test_fibonacci_search_not_found_larger",
+              "test_fibonacci_search_single_element_found",
+              "test_fibonacci_search_empty_array",
+              "test_fibonacci_search_float_elements_found"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 94.44,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpm1ws3k1x\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_fibonacci_base_cases PASSED                      [  7%]\ntest_generated.py::test_fibonacci_type_error PASSED                      [ 15%]\ntest_generated.py::test_fibonacci_value_error PASSED                     [ 23%]\ntest_generated.py::test_fibonacci_recursive_calculation PASSED           [ 30%]\ntest_generated.py::test_fibonacci_large_index PASSED                     [ 38%]\ntest_generated.py::test_fibonacci_search_found_at_start PASSED           [ 46%]\ntest_generated.py::test_fibonacci_search_found_in_middle PASSED          [ 53%]\ntest_generated.py::test_fibonacci_search_found_a",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [
+              "114->105"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 66.04,
+            "killed": 35,
+            "survived": 10,
+            "timeout": 8,
+            "total_mutants": 53
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_early_stop_pad",
+          "generated_tests": "from functools import lru_cache\nimport pytest\nfrom source_module import fibonacci, fibonacci_search\n\ndef test_fibonacci_base_cases():\n    \"\"\"Tests the base cases for the fibonacci function.\"\"\"\n    assert fibonacci(0) == 0\n    assert fibonacci(1) == 1\n    assert fibonacci(2) == 1\n    assert fibonacci(5) == 5\n    assert fibonacci(15) == 610\n\ndef test_fibonacci_type_error():\n    \"\"\"Tests that fibonacci raises TypeError for non-integer input.\"\"\"\n    with pytest.raises(TypeError, match=\"k must be an integer.\"):\n        fibonacci('a')\n    with pytest.raises(TypeError, match=\"k must be an integer.\"):\n        fibonacci(1.5)\n\ndef test_fibonacci_value_error():\n    \"\"\"Tests that fibonacci raises ValueError for negative input.\"\"\"\n    with pytest.raises(ValueError, match=\"k integer must be greater or equal to zero.\"):\n        fibonacci(-5)\n\ndef test_fibonacci_recursive_calculation():\n    \"\"\"Tests a recursive calculation for a small index.\"\"\"\n    # F(3) = F(2) + F(1) = 1 + 1 = 2\n    assert fibonacci(3) == 2\n    # F(4) = F(3) + F(2) = 2 + 1 = 3\n    assert fibonacci(4) == 3\n\ndef test_fibonacci_large_index():\n    \"\"\"Tests a larger index to ensure calculation stability (though recursion depth might be an issue for very large k).\"\"\"\n    # F(20) = 6765\n    assert fibonacci(20) == 6765\n\ndef test_fibonacci_search_found_at_start():\n    \"\"\"Tests fibonacci_search when the value is the first element.\"\"\"\n    arr = [4, 5, 6, 7]\n    assert fibonacci_search(arr, 4) == 0\n\ndef test_fibonacci_search_found_in_middle():\n    \"\"\"Tests fibonacci_search when the value is in the middle of the array.\"\"\"\n    arr = [4, 5, 6, 7]\n    assert fibonacci_search(arr, 6) == 2\n\ndef test_fibonacci_search_found_at_end():\n    \"\"\"Tests fibonacci_search when the value is the last element.\"\"\"\n    arr = [4, 5, 6, 7]\n    assert fibonacci_search(arr, 7) == 3\n\ndef test_fibonacci_search_not_found_smaller():\n    \"\"\"Tests fibonacci_search when the value is smaller than all elements.\"\"\"\n    arr = [4, 5, 6, 7]\n    assert fibonacci_search(arr, -10) == -1\n\ndef test_fibonacci_search_not_found_larger():\n    \"\"\"Tests fibonacci_search when the value is larger than all elements.\"\"\"\n    arr = [4, 5, 6, 7]\n    assert fibonacci_search(arr, 8) == -1\n\ndef test_fibonacci_search_single_element_found():\n    \"\"\"Tests fibonacci_search on a single-element array where the element is found.\"\"\"\n    arr = [5]\n    assert fibonacci_search(arr, 5) == 0\n\ndef test_fibonacci_search_empty_array():\n    \"\"\"Tests fibonacci_search on an empty array.\"\"\"\n    # Based on doctest: fibonacci_search([], 9) -> fibonacci_search(list(range(100)), 63)\n    # The doctest seems to imply that if the array is empty, it should behave like a search on a large array,\n    # but the implementation logic for empty array needs careful tracing.\n    # If arr is empty, len_list = 0. The first while loop finds fibb_k=0 (since fib(0)=0 < 0 is false, fib(1)=1 >= 0).\n    # Then the second loop condition (fibb_k > 0) is immediately false. Returns -1.\n    assert fibonacci_search([], 9) == -1\n\ndef test_fibonacci_search_float_elements_found():\n    \"\"\"Tests fibonacci_search with float elements.\"\"\"\n    arr = [.1, .4, 7]\n    assert fibonacci_search(arr, .4) == 1",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 13,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_fibonacci_base_cases",
+              "test_fibonacci_type_error",
+              "test_fibonacci_value_error",
+              "test_fibonacci_recursive_calculation",
+              "test_fibonacci_large_index",
+              "test_fibonacci_search_found_at_start",
+              "test_fibonacci_search_found_in_middle",
+              "test_fibonacci_search_found_at_end",
+              "test_fibonacci_search_not_found_smaller",
+              "test_fibonacci_search_not_found_larger",
+              "test_fibonacci_search_single_element_found",
+              "test_fibonacci_search_empty_array",
+              "test_fibonacci_search_float_elements_found"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 94.44,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpm1ws3k1x\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_fibonacci_base_cases PASSED                      [  7%]\ntest_generated.py::test_fibonacci_type_error PASSED                      [ 15%]\ntest_generated.py::test_fibonacci_value_error PASSED                     [ 23%]\ntest_generated.py::test_fibonacci_recursive_calculation PASSED           [ 30%]\ntest_generated.py::test_fibonacci_large_index PASSED                     [ 38%]\ntest_generated.py::test_fibonacci_search_found_at_start PASSED           [ 46%]\ntest_generated.py::test_fibonacci_search_found_in_middle PASSED          [ 53%]\ntest_generated.py::test_fibonacci_search_found_a",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [
+              "114->105"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 66.04,
+            "killed": 35,
+            "survived": 10,
+            "timeout": 8,
+            "total_mutants": 53
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 13,
+          "it1_tests_passed": 13,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 13,
+          "cur_tests_passed": 13,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

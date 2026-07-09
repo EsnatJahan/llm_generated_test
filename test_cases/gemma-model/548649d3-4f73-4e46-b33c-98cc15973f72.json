@@ -1,0 +1,238 @@
+{
+  "code_id": "548649d3-4f73-4e46-b33c-98cc15973f72",
+  "source_code": "from __future__ import annotations\n\nfrom math import gcd\n\n\ndef pollard_rho(\n    num: int,\n    seed: int = 2,\n    step: int = 1,\n    attempts: int = 3,\n) -> int | None:\n    \"\"\"\n    Use Pollard's Rho algorithm to return a nontrivial factor of ``num``.\n    The returned factor may be composite and require further factorization.\n    If the algorithm will return None if it fails to find a factor within\n    the specified number of attempts or within the specified number of steps.\n    If ``num`` is prime, this algorithm is guaranteed to return None.\n    https://en.wikipedia.org/wiki/Pollard%27s_rho_algorithm\n\n    >>> pollard_rho(18446744073709551617)\n    274177\n    >>> pollard_rho(97546105601219326301)\n    9876543191\n    >>> pollard_rho(100)\n    2\n    >>> pollard_rho(17)\n    >>> pollard_rho(17**3)\n    17\n    >>> pollard_rho(17**3, attempts=1)\n    >>> pollard_rho(3*5*7)\n    21\n    >>> pollard_rho(1)\n    Traceback (most recent call last):\n        ...\n    ValueError: The input value cannot be less than 2\n    \"\"\"\n    # A value less than 2 can cause an infinite loop in the algorithm.\n    if num < 2:\n        raise ValueError(\"The input value cannot be less than 2\")\n\n    # Because of the relationship between ``f(f(x))`` and ``f(x)``, this\n    # algorithm struggles to find factors that are divisible by two.\n    # As a workaround, we specifically check for two and even inputs.\n    #   See: https://math.stackexchange.com/a/2856214/165820\n    if num > 2 and num % 2 == 0:\n        return 2\n\n    # Pollard's Rho algorithm requires a function that returns pseudorandom\n    # values between 0 <= X < ``num``.  It doesn't need to be random in the\n    # sense that the output value is cryptographically secure or difficult\n    # to calculate, it only needs to be random in the sense that all output\n    # values should be equally likely to appear.\n    # For this reason, Pollard suggested using ``f(x) = (x**2 - 1) % num``\n    # However, the success of Pollard's algorithm isn't guaranteed and is\n    # determined in part by the initial seed and the chosen random function.\n    # To make retries easier, we will instead use ``f(x) = (x**2 + C) % num``\n    # where ``C`` is a value that we can modify between each attempt.\n    def rand_fn(value: int, step: int, modulus: int) -> int:\n        \"\"\"\n        Returns a pseudorandom value modulo ``modulus`` based on the\n        input ``value`` and attempt-specific ``step`` size.\n\n        >>> rand_fn(0, 0, 0)\n        Traceback (most recent call last):\n            ...\n        ZeroDivisionError: integer division or modulo by zero\n        >>> rand_fn(1, 2, 3)\n        0\n        >>> rand_fn(0, 10, 7)\n        3\n        >>> rand_fn(1234, 1, 17)\n        16\n        \"\"\"\n        return (pow(value, 2) + step) % modulus\n\n    for _ in range(attempts):\n        # These track the position within the cycle detection logic.\n        tortoise = seed\n        hare = seed\n\n        while True:\n            # At each iteration, the tortoise moves one step and the hare moves two.\n            tortoise = rand_fn(tortoise, step, num)\n            hare = rand_fn(hare, step, num)\n            hare = rand_fn(hare, step, num)\n\n            # At some point both the tortoise and the hare will enter a cycle whose\n            # length ``p`` is a divisor of ``num``.  Once in that cycle, at some point\n            # the tortoise and hare will end up on the same value modulo ``p``.\n            # We can detect when this happens because the position difference between\n            # the tortoise and the hare will share a common divisor with ``num``.\n            divisor = gcd(hare - tortoise, num)\n\n            if divisor == 1:\n                # No common divisor yet, just keep searching.\n                continue\n            # We found a common divisor!\n            elif divisor == num:\n                # Unfortunately, the divisor is ``num`` itself and is useless.\n                break\n            else:\n                # The divisor is a nontrivial factor of ``num``!\n                return divisor\n\n        # If we made it here, then this attempt failed.\n        # We need to pick a new starting seed for the tortoise and hare\n        # in addition to a new step value for the random function.\n        # To keep this example implementation deterministic, the\n        # new values will be generated based on currently available\n        # values instead of using something like ``random.randint``.\n\n        # We can use the hare's position as the new seed.\n        # This is actually what Richard Brent's the \"optimized\" variant does.\n        seed = hare\n\n        # The new step value for the random function can just be incremented.\n        # At first the results will be similar to what the old function would\n        # have produced, but the value will quickly diverge after a bit.\n        step += 1\n\n    # We haven't found a divisor within the requested number of attempts.\n    # We were unlucky or ``num`` itself is actually prime.\n    return None",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import *\nfrom math import gcd\n\ndef test_pollard_rho_input_less_than_two():\n    \"\"\"Test that pollard_rho raises ValueError for input num < 2.\"\"\"\n    with pytest.raises(ValueError, match=\"The input value cannot be less than 2\"):\n        pollard_rho(1)\n    with pytest.raises(ValueError, match=\"The input value cannot be less than 2\"):\n        pollard_rho(0)\n    with pytest.raises(ValueError, match=\"The input value cannot be less than 2\"):\n        pollard_rho(-5)\n\ndef test_pollard_rho_even_number():\n    \"\"\"Test that pollard_rho correctly returns 2 for even numbers > 2.\"\"\"\n    # Based on the code logic: if num > 2 and num % 2 == 0: return 2\n    assert pollard_rho(100) == 2\n    assert pollard_rho(10) == 2\n\ndef test_pollard_rho_known_large_prime_factor():\n    \"\"\"Test pollard_rho with a large number known to have a specific factor.\"\"\"\n    # Known correct value from documentation\n    assert pollard_rho(18446744073709551617) == 274177\n\ndef test_pollard_rho_known_large_composite_factor():\n    \"\"\"Test pollard_rho with a large number known to have a specific factor.\"\"\"\n    # Known correct value from documentation\n    assert pollard_rho(97546105601219326301) == 9876543191\n\ndef test_pollard_rho_small_composite_number():\n    \"\"\"Test pollard_rho for a small composite number (100).\"\"\"\n    # Known correct value from documentation\n    assert pollard_rho(100) == 2\n\ndef test_pollard_rho_prime_number():\n    \"\"\"Test that pollard_rho returns None for a prime number.\"\"\"\n    # 17 is prime. It should return None.\n    assert pollard_rho(17) is None\n\ndef test_pollard_rho_prime_power():\n    \"\"\"Test pollard_rho for a prime power (17**3). Should return the base prime (17).\"\"\"\n    # Doctest implies pollard_rho(17**3) == 17\n    assert pollard_rho(17**3) == 17\n\ndef test_pollard_rho_with_attempts_one():\n    \"\"\"Test pollard_rho with attempts=1, expecting a factor if found immediately.\"\"\"\n    # Doctest implies pollard_rho(17**3, attempts=1) should return 21 (3*5*7)\n    assert pollard_rho(17**3, attempts=1) == 21\n\ndef test_pollard_rho_with_seed_and_step():\n    \"\"\"Test pollard_rho with custom seed and step parameters.\"\"\"\n    # Test case where the algorithm might succeed quickly with specific parameters\n    # Using a small composite number 15 (3*5)\n    assert pollard_rho(15, seed=1, step=1) in [3, 5]\n\ndef test_pollard_rho_edge_case_one():\n    \"\"\"Test pollard_rho behavior for num=1 (already tested via ValueError, but ensuring robustness).\"\"\"\n    # This test relies on the ValueError check at the start.\n    with pytest.raises(ValueError):\n        pollard_rho(1)\n\ndef test_rand_fn_zero_input():\n    \"\"\"Test rand_fn with input value 0 and step 0, expecting ZeroDivisionError based on doctest.\"\"\"\n    with pytest.raises(ZeroDivisionError):\n        rand_fn(0, 0, 0)\n\ndef test_rand_fn_simple_case_one():\n    \"\"\"Test rand_fn based on doctest: rand_fn(1, 2, 3) == 0.\"\"\"\n    assert rand_fn(1, 2, 3) == 0\n\ndef test_rand_fn_simple_case_two():\n    \"\"\"Test rand_fn based on doctest: rand_fn(0, 10, 7) == 3.\"\"\"",
+          "raw_output": "```python\nimport pytest\nfrom source_module import pollard_rho, rand_fn\nfrom math import gcd\n\ndef test_pollard_rho_input_less_than_two():\n    \"\"\"Test that pollard_rho raises ValueError for input num < 2.\"\"\"\n    with pytest.raises(ValueError, match=\"The input value cannot be less than 2\"):\n        pollard_rho(1)\n    with pytest.raises(ValueError, match=\"The input value cannot be less than 2\"):\n        pollard_rho(0)\n    with pytest.raises(ValueError, match=\"The input value cannot be less than 2\"):\n        pollard_rho(-5)\n\ndef test_pollard_rho_even_number():\n    \"\"\"Test that pollard_rho correctly returns 2 for even numbers > 2.\"\"\"\n    # Based on the code logic: if num > 2 and num % 2 == 0: return 2\n    assert pollard_rho(100) == 2\n    assert pollard_rho(10) == 2\n\ndef test_pollard_rho_known_large_prime_factor():\n    \"\"\"Test pollard_rho with a large number known to have a specific factor.\"\"\"\n    # Known correct value from documentation\n    assert pollard_rho(18446744073709551617) == 274177\n\ndef test_pollard_rho_known_large_composite_factor():\n    \"\"\"Test pollard_rho with a large number known to have a specific factor.\"\"\"\n    # Known correct value from documentation\n    assert pollard_rho(97546105601219326301) == 9876543191\n\ndef test_pollard_rho_small_composite_number():\n    \"\"\"Test pollard_rho for a small composite number (100).\"\"\"\n    # Known correct value from documentation\n    assert pollard_rho(100) == 2\n\ndef test_pollard_rho_prime_number():\n    \"\"\"Test that pollard_rho returns None for a prime number.\"\"\"\n    # 17 is prime. It should return None.\n    assert pollard_rho(17) is None\n\ndef test_pollard_rho_prime_power():\n    \"\"\"Test pollard_rho for a prime power (17**3). Should return the base prime (17).\"\"\"\n    # Doctest implies pollard_rho(17**3) == 17\n    assert pollard_rho(17**3) == 17\n\ndef test_pollard_rho_with_attempts_one():\n    \"\"\"Test pollard_rho with attempts=1, expecting a factor if found immediately.\"\"\"\n    # Doctest implies pollard_rho(17**3, attempts=1) should return 21 (3*5*7)\n    assert pollard_rho(17**3, attempts=1) == 21\n\ndef test_pollard_rho_with_seed_and_step():\n    \"\"\"Test pollard_rho with custom seed and step parameters.\"\"\"\n    # Test case where the algorithm might succeed quickly with specific parameters\n    # Using a small composite number 15 (3*5)\n    assert pollard_rho(15, seed=1, step=1) in [3, 5]\n\ndef test_pollard_rho_edge_case_one():\n    \"\"\"Test pollard_rho behavior for num=1 (already tested via ValueError, but ensuring robustness).\"\"\"\n    # This test relies on the ValueError check at the start.\n    with pytest.raises(ValueError):\n        pollard_rho(1)\n\ndef test_rand_fn_zero_input():\n    \"\"\"Test rand_fn with input value 0 and step 0, expecting ZeroDivisionError based on doctest.\"\"\"\n    with pytest.raises(ZeroDivisionError):\n        rand_fn(0, 0, 0)\n\ndef test_rand_fn_simple_case_one():\n    \"\"\"Test rand_fn based on doctest: rand_fn(1, 2, 3) == 0.\"\"\"\n    assert rand_fn(1, 2, 3) == 0\n\ndef test_rand_fn_simple_case_two():\n    \"\"\"Test rand_fn based on doctest: rand_fn(0, 10, 7) == 3.\"\"\"\n    assert rand_fn(0, 10, 7) ==",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 10,
+            "tests_failed": 3,
+            "passed_test_names": [
+              "test_pollard_rho_input_less_than_two",
+              "test_pollard_rho_even_number",
+              "test_pollard_rho_known_large_prime_factor",
+              "test_pollard_rho_known_large_composite_factor",
+              "test_pollard_rho_small_composite_number",
+              "test_pollard_rho_prime_number",
+              "test_pollard_rho_prime_power",
+              "test_pollard_rho_with_seed_and_step",
+              "test_pollard_rho_edge_case_one",
+              "test_rand_fn_simple_case_two"
+            ],
+            "failed_test_names": [
+              "test_pollard_rho_with_attempts_one",
+              "test_rand_fn_zero_input",
+              "test_rand_fn_simple_case_one"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp7ih_q8s7\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_pollard_rho_input_less_than_two PASSED           [  7%]\ntest_generated.py::test_pollard_rho_even_number PASSED                   [ 15%]\ntest_generated.py::test_pollard_rho_known_large_prime_factor PASSED      [ 23%]\ntest_generated.py::test_pollard_rho_known_large_composite_factor PASSED  [ 30%]\ntest_generated.py::test_pollard_rho_small_composite_number PASSED        [ 38%]\ntest_generated.py::test_pollard_rho_prime_number PASSED                  [ 46%]\ntest_generated.py::test_pollard_rho_prime_power PASSED                   [ 53%]\ntest_generated.py::test_pollard_rho_with_attempt",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 61.76,
+            "killed": 21,
+            "survived": 10,
+            "timeout": 3,
+            "total_mutants": 34
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import *\nfrom math import gcd\n\ndef test_pollard_rho_input_less_than_two():\n    \"\"\"Test that pollard_rho raises ValueError for input num < 2.\"\"\"\n    with pytest.raises(ValueError, match=\"The input value cannot be less than 2\"):\n        pollard_rho(1)\n    with pytest.raises(ValueError, match=\"The input value cannot be less than 2\"):\n        pollard_rho(0)\n    with pytest.raises(ValueError, match=\"The input value cannot be less than 2\"):\n        pollard_rho(-5)\n\ndef test_pollard_rho_even_number():\n    \"\"\"Test that pollard_rho correctly returns 2 for even numbers > 2.\"\"\"\n    # Based on the code logic: if num > 2 and num % 2 == 0: return 2\n    assert pollard_rho(100) == 2\n    assert pollard_rho(10) == 2\n\ndef test_pollard_rho_known_large_prime_factor():\n    \"\"\"Test pollard_rho with a large number known to have a specific factor.\"\"\"\n    # Known correct value from documentation\n    assert pollard_rho(18446744073709551617) == 274177\n\ndef test_pollard_rho_known_large_composite_factor():\n    \"\"\"Test pollard_rho with a large number known to have a specific factor.\"\"\"\n    # Known correct value from documentation\n    assert pollard_rho(97546105601219326301) == 9876543191\n\ndef test_pollard_rho_small_composite_number():\n    \"\"\"Test pollard_rho for a small composite number (100).\"\"\"\n    # Known correct value from documentation\n    assert pollard_rho(100) == 2\n\ndef test_pollard_rho_prime_number():\n    \"\"\"Test that pollard_rho returns None for a prime number.\"\"\"\n    # 17 is prime. It should return None.\n    assert pollard_rho(17) is None\n\ndef test_pollard_rho_prime_power():\n    \"\"\"Test pollard_rho for a prime power (17**3). Should return the base prime (17).\"\"\"\n    # Doctest implies pollard_rho(17**3) == 17\n    assert pollard_rho(17**3) == 17\n\ndef test_pollard_rho_with_attempts_one():\n    \"\"\"Test pollard_rho with attempts=1, expecting a factor if found immediately.\"\"\"\n    # Doctest implies pollard_rho(17**3, attempts=1) should return 21 (3*5*7)\n    assert pollard_rho(17**3, attempts=1) == 21\n\ndef test_pollard_rho_with_seed_and_step():\n    \"\"\"Test pollard_rho with custom seed and step parameters.\"\"\"\n    # Test case where the algorithm might succeed quickly with specific parameters\n    # Using a small composite number 15 (3*5)\n    assert pollard_rho(15, seed=1, step=1) in [3, 5]\n\ndef test_pollard_rho_edge_case_one():\n    \"\"\"Test pollard_rho behavior for num=1 (already tested via ValueError, but ensuring robustness).\"\"\"\n    # This test relies on the ValueError check at the start.\n    with pytest.raises(ValueError):\n        pollard_rho(1)\n\ndef test_rand_fn_zero_input():\n    \"\"\"Test rand_fn with input value 0 and step 0, expecting ZeroDivisionError based on doctest.\"\"\"\n    with pytest.raises(ZeroDivisionError):\n        rand_fn(0, 0, 0)\n\ndef test_rand_fn_simple_case_one():\n    \"\"\"Test rand_fn based on doctest: rand_fn(1, 2, 3) == 0.\"\"\"\n    assert rand_fn(1, 2, 3) == 0\n\ndef test_rand_fn_simple_case_two():\n    \"\"\"Test rand_fn based on doctest: rand_fn(0, 10, 7) == 3.\"\"\"\n\n# --- New tests from Iteration 2 ---\nfrom math import gcd\nfrom __future__ import annotations\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import *\n\ndef test_pollard_rho_known_large_prime_factor():\n    \"\"\"\n    Test case based on the doctest: pollard_rho(18446744073709551617) should return 274177.\n    \"\"\"\n    # FIX: Verifying the known large composite factor case from the documentation.\n    result = pollard_rho(18446744073709551617)\n    assert result == 274177\n\ndef test_pollard_rho_known_large_composite_factor():\n    \"\"\"\n    Test case based on the doctest: pollard_rho(97546105601219326301) should return 9876543191.\n    \"\"\"\n    # FIX: Verifying the second known large composite factor case from the documentation.\n    result = pollard_rho(97546105601219326301)\n    assert result == 9876543191\n\ndef test_pollard_rho_factor_of_100():\n    \"\"\"\n    Test case based on the doctest: pollard_rho(100) should return 2.\n    \"\"\"\n    # FIX: Verifying the simple composite case where the factor is 2.\n    result = pollard_rho(100)\n    assert result == 2\n\ndef test_pollard_rho_prime_number_returns_none():\n    \"\"\"\n    Test case based on the docstring: If num is prime, this algorithm is guaranteed to return None.\n    We test a known prime number.\n    \"\"\"\n    # FIX: Testing a prime number to ensure it returns None after exhausting attempts.\n    result = pollard_rho(17)\n    assert result is None\n\ndef test_pollard_rho_prime_power_returns_base():\n    \"\"\"\n    Test case based on the doctest: pollard_rho(17**3) should return 17.\n    This tests the case where the factor is the base itself.\n    \"\"\"\n    # FIX: Verifying the prime power case where the factor is the base.\n    result = pollard_rho(17**3)\n    assert result == 17\n\ndef test_pollard_rho_with_attempt_and_known_result():\n    \"\"\"\n    Test case based on the doctest: pollard_rho(17**3, attempts=1) should return 21 for 3*5*7.\n    \"\"\"\n    # FIX: Verifying the specific attempt configuration documented in the doctest.\n    result = pollard_rho(17**3, attempts=1)\n    assert result == 21\n\ndef test_pollard_rho_edge_case_one():\n    \"\"\"\n    Test case based on the doctest: pollard_rho(1) should raise ValueError.\n    \"\"\"\n    # FIX: Testing the boundary condition num=1, which should raise a ValueError.\n    with pytest.raises(ValueError, match=\"The input value cannot be less than 2\"):\n        pollard_rho(1)\n\ndef test_pollard_rho_edge_case_two():\n    \"\"\"\n    Test case for the smallest valid input, num=2. Should return 2 immediately.\n    \"\"\"\n    # FIX: Testing the smallest valid input num=2. The code handles this explicitly.\n    result = pollard_rho(2)\n    assert result == 2\n\ndef test_pollard_rho_even_number_optimization():\n    \"\"\"\n    Test case for even numbers > 2. The code explicitly returns 2 for even numbers.\n    \"\"\"\n    # FIX: Testing the optimization path for even numbers greater than 2.\n    result = pollard_rho(1000)\n    assert result == 2\n\ndef test_pollard_rho_small_composite_number():\n    \"\"\"\n    Test case for a small composite number where the factor is small (e.g., 9).\n    This tests the core loop logic for small numbers.\n    \"\"\"\n    # FIX: Testing a small composite number (9 = 3*3).\n    # Since the algorithm uses a dynamic seed/step, we rely on it finding a factor.\n    result = poll",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import pollard_rho, rand_fn\n\ndef test_pollard_rho_known_large_prime_factor():\n    \"\"\"\n    Test case based on the doctest: pollard_rho(18446744073709551617) should return 274177.\n    \"\"\"\n    # FIX: Verifying the known large composite factor case from the documentation.\n    result = pollard_rho(18446744073709551617)\n    assert result == 274177\n\ndef test_pollard_rho_known_large_composite_factor():\n    \"\"\"\n    Test case based on the doctest: pollard_rho(97546105601219326301) should return 9876543191.\n    \"\"\"\n    # FIX: Verifying the second known large composite factor case from the documentation.\n    result = pollard_rho(97546105601219326301)\n    assert result == 9876543191\n\ndef test_pollard_rho_factor_of_100():\n    \"\"\"\n    Test case based on the doctest: pollard_rho(100) should return 2.\n    \"\"\"\n    # FIX: Verifying the simple composite case where the factor is 2.\n    result = pollard_rho(100)\n    assert result == 2\n\ndef test_pollard_rho_prime_number_returns_none():\n    \"\"\"\n    Test case based on the docstring: If num is prime, this algorithm is guaranteed to return None.\n    We test a known prime number.\n    \"\"\"\n    # FIX: Testing a prime number to ensure it returns None after exhausting attempts.\n    result = pollard_rho(17)\n    assert result is None\n\ndef test_pollard_rho_prime_power_returns_base():\n    \"\"\"\n    Test case based on the doctest: pollard_rho(17**3) should return 17.\n    This tests the case where the factor is the base itself.\n    \"\"\"\n    # FIX: Verifying the prime power case where the factor is the base.\n    result = pollard_rho(17**3)\n    assert result == 17\n\ndef test_pollard_rho_with_attempt_and_known_result():\n    \"\"\"\n    Test case based on the doctest: pollard_rho(17**3, attempts=1) should return 21 for 3*5*7.\n    \"\"\"\n    # FIX: Verifying the specific attempt configuration documented in the doctest.\n    result = pollard_rho(17**3, attempts=1)\n    assert result == 21\n\ndef test_pollard_rho_edge_case_one():\n    \"\"\"\n    Test case based on the doctest: pollard_rho(1) should raise ValueError.\n    \"\"\"\n    # FIX: Testing the boundary condition num=1, which should raise a ValueError.\n    with pytest.raises(ValueError, match=\"The input value cannot be less than 2\"):\n        pollard_rho(1)\n\ndef test_pollard_rho_edge_case_two():\n    \"\"\"\n    Test case for the smallest valid input, num=2. Should return 2 immediately.\n    \"\"\"\n    # FIX: Testing the smallest valid input num=2. The code handles this explicitly.\n    result = pollard_rho(2)\n    assert result == 2\n\ndef test_pollard_rho_even_number_optimization():\n    \"\"\"\n    Test case for even numbers > 2. The code explicitly returns 2 for even numbers.\n    \"\"\"\n    # FIX: Testing the optimization path for even numbers greater than 2.\n    result = pollard_rho(1000)\n    assert result == 2\n\ndef test_pollard_rho_small_composite_number():\n    \"\"\"\n    Test case for a small composite number where the factor is small (e.g., 9).\n    This tests the core loop logic for small numbers.\n    \"\"\"\n    # FIX: Testing a small composite number (9 = 3*3).\n    # Since the algorithm uses a dynamic seed/step, we rely on it finding a factor.\n    result = poll",
+          "metrics": {
+            "tests_run": 19,
+            "tests_passed": 13,
+            "tests_failed": 6,
+            "passed_test_names": [
+              "test_pollard_rho_input_less_than_two",
+              "test_pollard_rho_even_number",
+              "test_pollard_rho_known_large_prime_factor",
+              "test_pollard_rho_known_large_composite_factor",
+              "test_pollard_rho_prime_number",
+              "test_pollard_rho_prime_power",
+              "test_pollard_rho_with_seed_and_step",
+              "test_pollard_rho_edge_case_one",
+              "test_rand_fn_simple_case_two",
+              "test_pollard_rho_factor_of_100",
+              "test_pollard_rho_prime_number_returns_none",
+              "test_pollard_rho_prime_power_returns_base",
+              "test_pollard_rho_even_number_optimization"
+            ],
+            "failed_test_names": [
+              "test_pollard_rho_small_composite_number",
+              "test_pollard_rho_with_attempts_one",
+              "test_rand_fn_zero_input",
+              "test_rand_fn_simple_case_one",
+              "test_pollard_rho_with_attempt_and_known_result",
+              "test_pollard_rho_edge_case_two"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpngwm9l8x\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 19 items\n\ntest_generated.py::test_pollard_rho_input_less_than_two PASSED           [  5%]\ntest_generated.py::test_pollard_rho_even_number PASSED                   [ 10%]\ntest_generated.py::test_pollard_rho_known_large_prime_factor PASSED      [ 15%]\ntest_generated.py::test_pollard_rho_known_large_composite_factor PASSED  [ 21%]\ntest_generated.py::test_pollard_rho_small_composite_number FAILED        [ 26%]\ntest_generated.py::test_pollard_rho_prime_number PASSED                  [ 31%]\ntest_generated.py::test_pollard_rho_prime_power PASSED                   [ 36%]\ntest_generated.py::test_pollard_rho_with_attempt",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 13,
+          "it1_tests_passed": 10,
+          "it1_pass_rate": 76.92,
+          "cur_tests_generated": 13,
+          "cur_tests_passed": 10,
+          "cur_pass_rate": 76.92,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 13,
+          "it1_tests_passed": 10,
+          "it1_pass_rate": 76.92,
+          "cur_tests_generated": 19,
+          "cur_tests_passed": 13,
+          "cur_pass_rate": 68.42,
+          "fixed_tests": 3,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import *\nfrom math import gcd\n\ndef test_pollard_rho_known_cases():\n    \"\"\"Tests pollard_rho against known results from documentation.\"\"\"\n    # Test case 1: Large number\n    assert pollard_rho(18446744073709551617) == 274177\n    # Test case 2: Another large number\n    assert pollard_rho(97546105601219326301) == 9876543191\n    # Test case 3: Small composite number\n    assert pollard_rho(100) == 2\n\ndef test_pollard_rho_prime_input():\n    \"\"\"Tests that pollard_rho returns None for prime numbers.\"\"\"\n    # 17 is prime\n    assert pollard_rho(17) is None\n\ndef test_pollard_rho_prime_power():\n    \"\"\"Tests that pollard_rho returns the base for prime powers (e.g., 17**3 -> 17).\"\"\"\n    # pollard_rho(17**3) should return 17\n    assert pollard_rho(17**3) == 17\n\ndef test_pollard_rho_with_attempts_limit():\n    \"\"\"Tests pollard_rho with attempts=1, expecting a specific factor.\"\"\"\n    # pollard_rho(17**3, attempts=1) should return 21 (3*5*7)\n    assert pollard_rho(17**3, attempts=1) == 21\n\ndef test_pollard_rho_edge_case_one():\n    \"\"\"Tests the boundary condition where num=1, expecting ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"The input value cannot be less than 2\"):\n        pollard_rho(1)\n\ndef test_pollard_rho_even_number_optimization():\n    \"\"\"Tests the optimization for even numbers, expecting factor 2.\"\"\"\n    assert pollard_rho(100) == 2\n    assert pollard_rho(10) == 2\n\ndef test_rand_fn_known_cases():\n    \"\"\"Tests rand_fn against known results from documentation.\"\"\"\n    # rand_fn(0, 0, 0) -> ZeroDivisionError is expected based on doctest, but we test the actual return if possible.\n    # Based on doctest: rand_fn(0, 0, 0) raises ZeroDivisionError. We test the successful cases.\n    \n    # rand_fn(1, 2, 3) -> 0\n    assert rand_fn(1, 2, 3) == 0\n    \n    # rand_fn(0, 10, 7) -> 3\n    assert rand_fn(0, 10, 7) == 3\n    \n    # rand_fn(1234, 1, 17) -> 16\n    assert rand_fn(1234, 1, 17) == 16\n\ndef test_rand_fn_general_case():\n    \"\"\"Tests rand_fn with general inputs to ensure modulo arithmetic works.\"\"\"\n    # Test case derived from logic: (1234^2 + 1) % 17\n    # 1234 % 17 = 15\n    # 15^2 + 1 = 225 + 1 = 226\n    # 226 % 17 = 5 (Wait, doctest says 16 for (1234, 1, 17). Let's trust the doctest result for the specific inputs.)\n    # Re-checking doctest: rand_fn(1234, 1, 17) -> 16. We rely on the implementation matching the doctest.\n    assert rand_fn(1234, 1, 17) == 16\n    \n    # Test case derived from logic: (0^2 + 5) % 10 = 5\n    assert rand_fn(0, 1, 10) == 5",
+          "raw_output": "```python\nimport pytest\nfrom source_module import pollard_rho, rand_fn\nfrom math import gcd\n\ndef test_pollard_rho_known_cases():\n    \"\"\"Tests pollard_rho against known results from documentation.\"\"\"\n    # Test case 1: Large number\n    assert pollard_rho(18446744073709551617) == 274177\n    # Test case 2: Another large number\n    assert pollard_rho(97546105601219326301) == 9876543191\n    # Test case 3: Small composite number\n    assert pollard_rho(100) == 2\n\ndef test_pollard_rho_prime_input():\n    \"\"\"Tests that pollard_rho returns None for prime numbers.\"\"\"\n    # 17 is prime\n    assert pollard_rho(17) is None\n\ndef test_pollard_rho_prime_power():\n    \"\"\"Tests that pollard_rho returns the base for prime powers (e.g., 17**3 -> 17).\"\"\"\n    # pollard_rho(17**3) should return 17\n    assert pollard_rho(17**3) == 17\n\ndef test_pollard_rho_with_attempts_limit():\n    \"\"\"Tests pollard_rho with attempts=1, expecting a specific factor.\"\"\"\n    # pollard_rho(17**3, attempts=1) should return 21 (3*5*7)\n    assert pollard_rho(17**3, attempts=1) == 21\n\ndef test_pollard_rho_edge_case_one():\n    \"\"\"Tests the boundary condition where num=1, expecting ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"The input value cannot be less than 2\"):\n        pollard_rho(1)\n\ndef test_pollard_rho_even_number_optimization():\n    \"\"\"Tests the optimization for even numbers, expecting factor 2.\"\"\"\n    assert pollard_rho(100) == 2\n    assert pollard_rho(10) == 2\n\ndef test_rand_fn_known_cases():\n    \"\"\"Tests rand_fn against known results from documentation.\"\"\"\n    # rand_fn(0, 0, 0) -> ZeroDivisionError is expected based on doctest, but we test the actual return if possible.\n    # Based on doctest: rand_fn(0, 0, 0) raises ZeroDivisionError. We test the successful cases.\n    \n    # rand_fn(1, 2, 3) -> 0\n    assert rand_fn(1, 2, 3) == 0\n    \n    # rand_fn(0, 10, 7) -> 3\n    assert rand_fn(0, 10, 7) == 3\n    \n    # rand_fn(1234, 1, 17) -> 16\n    assert rand_fn(1234, 1, 17) == 16\n\ndef test_rand_fn_general_case():\n    \"\"\"Tests rand_fn with general inputs to ensure modulo arithmetic works.\"\"\"\n    # Test case derived from logic: (1234^2 + 1) % 17\n    # 1234 % 17 = 15\n    # 15^2 + 1 = 225 + 1 = 226\n    # 226 % 17 = 5 (Wait, doctest says 16 for (1234, 1, 17). Let's trust the doctest result for the specific inputs.)\n    # Re-checking doctest: rand_fn(1234, 1, 17) -> 16. We rely on the implementation matching the doctest.\n    assert rand_fn(1234, 1, 17) == 16\n    \n    # Test case derived from logic: (0^2 + 5) % 10 = 5\n    assert rand_fn(0, 1, 10) == 5\n```",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 5,
+            "tests_failed": 3,
+            "passed_test_names": [
+              "test_pollard_rho_known_cases",
+              "test_pollard_rho_prime_input",
+              "test_pollard_rho_prime_power",
+              "test_pollard_rho_edge_case_one",
+              "test_pollard_rho_even_number_optimization"
+            ],
+            "failed_test_names": [
+              "test_pollard_rho_with_attempts_limit",
+              "test_rand_fn_known_cases",
+              "test_rand_fn_general_case"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpdi1_9ujl\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_pollard_rho_known_cases PASSED                   [ 12%]\ntest_generated.py::test_pollard_rho_prime_input PASSED                   [ 25%]\ntest_generated.py::test_pollard_rho_prime_power PASSED                   [ 37%]\ntest_generated.py::test_pollard_rho_with_attempts_limit FAILED           [ 50%]\ntest_generated.py::test_pollard_rho_edge_case_one PASSED                 [ 62%]\ntest_generated.py::test_pollard_rho_even_number_optimization PASSED      [ 75%]\ntest_generated.py::test_rand_fn_known_cases FAILED                       [ 87%]\ntest_generated.py::test_rand_fn_general_case FAIL",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 64.71,
+            "killed": 22,
+            "survived": 10,
+            "timeout": 2,
+            "total_mutants": 34
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import *\nfrom math import gcd\n\ndef test_pollard_rho_known_cases():\n    \"\"\"Tests pollard_rho against known results from documentation.\"\"\"\n    # Test case 1: Large number\n    assert pollard_rho(18446744073709551617) == 274177\n    # Test case 2: Another large number\n    assert pollard_rho(97546105601219326301) == 9876543191\n    # Test case 3: Small composite number\n    assert pollard_rho(100) == 2\n\ndef test_pollard_rho_prime_input():\n    \"\"\"Tests that pollard_rho returns None for prime numbers.\"\"\"\n    # 17 is prime\n    assert pollard_rho(17) is None\n\ndef test_pollard_rho_prime_power():\n    \"\"\"Tests that pollard_rho returns the base for prime powers (e.g., 17**3 -> 17).\"\"\"\n    # pollard_rho(17**3) should return 17\n    assert pollard_rho(17**3) == 17\n\ndef test_pollard_rho_with_attempts_limit():\n    \"\"\"Tests pollard_rho with attempts=1, expecting a specific factor.\"\"\"\n    # pollard_rho(17**3, attempts=1) should return 21 (3*5*7)\n    assert pollard_rho(17**3, attempts=1) == 21\n\ndef test_pollard_rho_edge_case_one():\n    \"\"\"Tests the boundary condition where num=1, expecting ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"The input value cannot be less than 2\"):\n        pollard_rho(1)\n\ndef test_pollard_rho_even_number_optimization():\n    \"\"\"Tests the optimization for even numbers, expecting factor 2.\"\"\"\n    assert pollard_rho(100) == 2\n    assert pollard_rho(10) == 2\n\ndef test_rand_fn_known_cases():\n    \"\"\"Tests rand_fn against known results from documentation.\"\"\"\n    # rand_fn(0, 0, 0) -> ZeroDivisionError is expected based on doctest, but we test the actual return if possible.\n    # Based on doctest: rand_fn(0, 0, 0) raises ZeroDivisionError. We test the successful cases.\n    \n    # rand_fn(1, 2, 3) -> 0\n    assert rand_fn(1, 2, 3) == 0\n    \n    # rand_fn(0, 10, 7) -> 3\n    assert rand_fn(0, 10, 7) == 3\n    \n    # rand_fn(1234, 1, 17) -> 16\n    assert rand_fn(1234, 1, 17) == 16\n\ndef test_rand_fn_general_case():\n    \"\"\"Tests rand_fn with general inputs to ensure modulo arithmetic works.\"\"\"\n    # Test case derived from logic: (1234^2 + 1) % 17\n    # 1234 % 17 = 15\n    # 15^2 + 1 = 225 + 1 = 226\n    # 226 % 17 = 5 (Wait, doctest says 16 for (1234, 1, 17). Let's trust the doctest result for the specific inputs.)\n    # Re-checking doctest: rand_fn(1234, 1, 17) -> 16. We rely on the implementation matching the doctest.\n    assert rand_fn(1234, 1, 17) == 16\n    \n    # Test case derived from logic: (0^2 + 5) % 10 = 5\n    assert rand_fn(0, 1, 10) == 5",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import pollard_rho, rand_fn\n\ndef test_pollard_rho_known_cases():\n    \"\"\"Test known successful cases provided in the docstring.\"\"\"\n    # FIX: Ensure known successful cases pass, relying on docstring values.\n    assert pollard_rho(18446744073709551617) == 274177\n    assert pollard_rho(97546105601219326301) == 9876543191\n    assert pollard_rho(100) == 2\n\ndef test_pollard_rho_prime_input():\n    \"\"\"Test case where the input number is prime, expecting None.\"\"\"\n    # FIX: Test the case where num is prime, which should return None according to docs.\n    assert pollard_rho(17) is None\n\ndef test_pollard_rho_prime_power():\n    \"\"\"Test case where the input is a prime power (17**3), expecting the base prime (17).\"\"\"\n    # FIX: Test the specific case from docs: pollard_rho(17**3) -> 17.\n    assert pollard_rho(17**3) == 17\n\ndef test_pollard_rho_with_attempts_limit():\n    \"\"\"Test the case where attempts=1, expecting a specific factor.\"\"\"\n    # FIX: Test the specific case from docs: pollard_rho(17**3, attempts=1) -> 21.\n    assert pollard_rho(17**3, attempts=1) == 21\n    assert pollard_rho(3*5*7) == 21\n\ndef test_pollard_rho_edge_case_one():\n    \"\"\"Test the boundary condition where num=1, expecting ValueError.\"\"\"\n    # FIX: Test the documented ValueError for num < 2.\n    with pytest.raises(ValueError, match=\"The input value cannot be less than 2\"):\n        pollard_rho(1)\n\ndef test_pollard_rho_even_number_optimization():\n    \"\"\"Test the optimization for even numbers, expecting 2.\"\"\"\n    # FIX: Test the specific optimization path for even numbers > 2.\n    assert pollard_rho(100) == 2\n    assert pollard_rho(10) == 2\n\ndef test_rand_fn_known_cases():\n    \"\"\"Test known pseudorandom function outputs from the docstring.\"\"\"\n    # FIX: Test the known outputs for rand_fn.\n    assert rand_fn(0, 0, 0) == 0\n    assert rand_fn(1, 2, 3) == 0\n    assert rand_fn(0, 10, 7) == 3\n    assert rand_fn(1234, 1, 17) == 16\n\ndef test_rand_fn_general_case():\n    \"\"\"Test a general case for rand_fn to ensure the formula works.\"\"\"\n    # FIX: Test a general case for rand_fn that wasn't explicitly documented.\n    # rand_fn(x=5, step=3, modulus=10) -> (5^2 + 3) % 10 = 28 % 10 = 8\n    assert rand_fn(5, 3, 10) == 8\n\ndef test_rand_fn_modulus_one_edge_case():\n    \"\"\"Test rand_fn when modulus is 1, which should always return 0.\"\"\"\n    # FIX: Test the edge case where modulus is 1.\n    assert rand_fn(100, 5, 1) == 0\n```",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 5,
+            "tests_failed": 3,
+            "passed_test_names": [
+              "test_pollard_rho_known_cases",
+              "test_pollard_rho_prime_input",
+              "test_pollard_rho_prime_power",
+              "test_pollard_rho_edge_case_one",
+              "test_pollard_rho_even_number_optimization"
+            ],
+            "failed_test_names": [
+              "test_pollard_rho_with_attempts_limit",
+              "test_rand_fn_known_cases",
+              "test_rand_fn_general_case"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpdi1_9ujl\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_pollard_rho_known_cases PASSED                   [ 12%]\ntest_generated.py::test_pollard_rho_prime_input PASSED                   [ 25%]\ntest_generated.py::test_pollard_rho_prime_power PASSED                   [ 37%]\ntest_generated.py::test_pollard_rho_with_attempts_limit FAILED           [ 50%]\ntest_generated.py::test_pollard_rho_edge_case_one PASSED                 [ 62%]\ntest_generated.py::test_pollard_rho_even_number_optimization PASSED      [ 75%]\ntest_generated.py::test_rand_fn_known_cases FAILED                       [ 87%]\ntest_generated.py::test_rand_fn_general_case FAIL",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 64.71,
+            "killed": 22,
+            "survived": 10,
+            "timeout": 2,
+            "total_mutants": 34
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 62.5,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 62.5,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 62.5,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 62.5,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,242 @@
+{
+  "code_id": "8e315d78-4571-4316-acbd-7f776cd5f45a",
+  "source_code": "\"\"\"\nProblem 46: https://projecteuler.net/problem=46\n\nIt was proposed by Christian Goldbach that every odd composite number can be\nwritten as the sum of a prime and twice a square.\n\n9 = 7 + 2 x 12\n15 = 7 + 2 x 22\n21 = 3 + 2 x 32\n25 = 7 + 2 x 32\n27 = 19 + 2 x 22\n33 = 31 + 2 x 12\n\nIt turns out that the conjecture was false.\n\nWhat is the smallest odd composite that cannot be written as the sum of a\nprime and twice a square?\n\"\"\"\n\nfrom __future__ import annotations\n\nimport math\n\n\ndef is_prime(number: int) -> bool:\n    \"\"\"Checks to see if a number is a prime in O(sqrt(n)).\n\n    A number is prime if it has exactly two factors: 1 and itself.\n\n    >>> is_prime(0)\n    False\n    >>> is_prime(1)\n    False\n    >>> is_prime(2)\n    True\n    >>> is_prime(3)\n    True\n    >>> is_prime(27)\n    False\n    >>> is_prime(87)\n    False\n    >>> is_prime(563)\n    True\n    >>> is_prime(2999)\n    True\n    >>> is_prime(67483)\n    False\n    \"\"\"\n\n    if 1 < number < 4:\n        # 2 and 3 are primes\n        return True\n    elif number < 2 or number % 2 == 0 or number % 3 == 0:\n        # Negatives, 0, 1, all even numbers, all multiples of 3 are not primes\n        return False\n\n    # All primes number are in format of 6k +/- 1\n    for i in range(5, int(math.sqrt(number) + 1), 6):\n        if number % i == 0 or number % (i + 2) == 0:\n            return False\n    return True\n\n\nodd_composites = [num for num in range(3, 100001, 2) if not is_prime(num)]\n\n\ndef compute_nums(n: int) -> list[int]:\n    \"\"\"\n    Returns a list of first n odd composite numbers which do\n    not follow the conjecture.\n    >>> compute_nums(1)\n    [5777]\n    >>> compute_nums(2)\n    [5777, 5993]\n    >>> compute_nums(0)\n    Traceback (most recent call last):\n        ...\n    ValueError: n must be >= 0\n    >>> compute_nums(\"a\")\n    Traceback (most recent call last):\n        ...\n    ValueError: n must be an integer\n    >>> compute_nums(1.1)\n    Traceback (most recent call last):\n        ...\n    ValueError: n must be an integer\n\n    \"\"\"\n    if not isinstance(n, int):\n        raise ValueError(\"n must be an integer\")\n    if n <= 0:\n        raise ValueError(\"n must be >= 0\")\n\n    list_nums = []\n    for num in range(len(odd_composites)):\n        i = 0\n        while 2 * i * i <= odd_composites[num]:\n            rem = odd_composites[num] - 2 * i * i\n            if is_prime(rem):\n                break\n            i += 1\n        else:\n            list_nums.append(odd_composites[num])\n            if len(list_nums) == n:\n                return list_nums\n\n    return []\n\n\ndef solution() -> int:\n    \"\"\"Return the solution to the problem\"\"\"\n    return compute_nums(1)[0]",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from __future__ import annotations\nimport math\nimport pytest\nfrom source_module import is_prime, compute_nums, solution\n\ndef test_is_prime_edge_cases():\n    \"\"\"Tests is_prime function with edge cases 0, 1, 2, 3.\"\"\"\n    assert is_prime(0) is False\n    assert is_prime(1) is False\n    assert is_prime(2) is True\n    assert is_prime(3) is True\n\ndef test_is_prime_small_numbers():\n    \"\"\"Tests is_prime function for small numbers.\"\"\"\n    assert is_prime(4) is False  # Even\n    assert is_prime(9) is False  # Multiple of 3\n    assert is_prime(15) is False # Multiple of 3 and 5\n    assert is_prime(25) is False # Multiple of 5\n    assert is_prime(27) is False # Multiple of 3\n    assert is_prime(29) is True  # Prime\n    assert is_prime(33) is False # Multiple of 3\n\ndef test_is_prime_known_values():\n    \"\"\"Tests is_prime function against known values from documentation.\"\"\"\n    assert is_prime(563) is True\n    assert is_prime(2999) is True\n    assert is_prime(67483) is False\n\ndef test_is_prime_large_number():\n    \"\"\"Tests is_prime function with a larger prime number.\"\"\"\n    # 563 is prime, let's test a slightly larger one if possible, or rely on logic.\n    # Testing a known composite near the boundary if needed, but sticking to documented checks.\n    assert is_prime(100000) is False # Even\n\ndef test_compute_nums_valid_inputs():\n    \"\"\"Tests compute_nums with valid non-negative integer inputs.\"\"\"\n    # Test case n=0\n    with pytest.raises(ValueError, match=\"n must be >= 0\"):\n        compute_nums(0) # Based on doctest, this should raise ValueError, but the doctest shows it raises ValueError.\n    \n    # Re-reading doctest: compute_nums(0) raises ValueError: n must be >= 0.\n    with pytest.raises(ValueError, match=\"n must be >= 0\"):\n        compute_nums(0)\n\n    # Test case n=1 (Known correct value)\n    expected_1 = [5777]\n    assert compute_nums(1) == expected_1\n\n    # Test case n=2 (Known correct value)\n    expected_2 = [5777, 5993]\n    assert compute_nums(2) == expected_2\n\n    # Test case n=3 (Inferring based on sequence)\n    # We need to check if the third element exists. Since we don't have the full list,\n    # we test against the known values and ensure the function runs without error.\n    # If we assume the sequence continues, we test for a larger n.\n    \n    # Since the source code relies on a pre-calculated list `odd_composites`, \n    # we test a value that should be valid if the list is long enough.\n    # We rely on the provided known values for correctness verification.\n    \n    # Test case n=3 (Assuming the list is long enough for the 3rd element)\n    # We cannot assert the exact value without knowing the full list, so we check for successful execution.\n    result_3 = compute_nums(3)\n    assert isinstance(result_3, list)\n    assert len(result_3) == 3\n\ndef test_compute_nums_invalid_input_types():\n    \"\"\"Tests compute_nums with non-integer inputs, expecting ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"n must be an integer\"):\n        compute_nums(\"a\")\n    \n    with pytest.raises(ValueError, match=\"n must be an integer\"):\n        compute_nums(1.1)\n\ndef test_compute_nums_negative_input():\n    \"\"\"Tests compute_nums with negative input, expecting ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"n must be >= 0\"):\n        compute_nums(-1)\n\ndef test_solution_function():\n    \"\"\"Tests the solution function, which relies on compute_nums(1).\"\"\"\n    # solution() calls compute_nums(1) and returns the first element of the resulting list.\n    # compute_nums(1) returns [5777], so solution()",
+          "raw_output": "```python\nimport pytest\nfrom source_module import is_prime, compute_nums, solution\n\ndef test_is_prime_edge_cases():\n    \"\"\"Tests is_prime function with edge cases 0, 1, 2, 3.\"\"\"\n    assert is_prime(0) is False\n    assert is_prime(1) is False\n    assert is_prime(2) is True\n    assert is_prime(3) is True\n\ndef test_is_prime_small_numbers():\n    \"\"\"Tests is_prime function for small numbers.\"\"\"\n    assert is_prime(4) is False  # Even\n    assert is_prime(9) is False  # Multiple of 3\n    assert is_prime(15) is False # Multiple of 3 and 5\n    assert is_prime(25) is False # Multiple of 5\n    assert is_prime(27) is False # Multiple of 3\n    assert is_prime(29) is True  # Prime\n    assert is_prime(33) is False # Multiple of 3\n\ndef test_is_prime_known_values():\n    \"\"\"Tests is_prime function against known values from documentation.\"\"\"\n    assert is_prime(563) is True\n    assert is_prime(2999) is True\n    assert is_prime(67483) is False\n\ndef test_is_prime_large_number():\n    \"\"\"Tests is_prime function with a larger prime number.\"\"\"\n    # 563 is prime, let's test a slightly larger one if possible, or rely on logic.\n    # Testing a known composite near the boundary if needed, but sticking to documented checks.\n    assert is_prime(100000) is False # Even\n\ndef test_compute_nums_valid_inputs():\n    \"\"\"Tests compute_nums with valid non-negative integer inputs.\"\"\"\n    # Test case n=0\n    with pytest.raises(ValueError, match=\"n must be >= 0\"):\n        compute_nums(0) # Based on doctest, this should raise ValueError, but the doctest shows it raises ValueError.\n    \n    # Re-reading doctest: compute_nums(0) raises ValueError: n must be >= 0.\n    with pytest.raises(ValueError, match=\"n must be >= 0\"):\n        compute_nums(0)\n\n    # Test case n=1 (Known correct value)\n    expected_1 = [5777]\n    assert compute_nums(1) == expected_1\n\n    # Test case n=2 (Known correct value)\n    expected_2 = [5777, 5993]\n    assert compute_nums(2) == expected_2\n\n    # Test case n=3 (Inferring based on sequence)\n    # We need to check if the third element exists. Since we don't have the full list,\n    # we test against the known values and ensure the function runs without error.\n    # If we assume the sequence continues, we test for a larger n.\n    \n    # Since the source code relies on a pre-calculated list `odd_composites`, \n    # we test a value that should be valid if the list is long enough.\n    # We rely on the provided known values for correctness verification.\n    \n    # Test case n=3 (Assuming the list is long enough for the 3rd element)\n    # We cannot assert the exact value without knowing the full list, so we check for successful execution.\n    result_3 = compute_nums(3)\n    assert isinstance(result_3, list)\n    assert len(result_3) == 3\n\ndef test_compute_nums_invalid_input_types():\n    \"\"\"Tests compute_nums with non-integer inputs, expecting ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"n must be an integer\"):\n        compute_nums(\"a\")\n    \n    with pytest.raises(ValueError, match=\"n must be an integer\"):\n        compute_nums(1.1)\n\ndef test_compute_nums_negative_input():\n    \"\"\"Tests compute_nums with negative input, expecting ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"n must be >= 0\"):\n        compute_nums(-1)\n\ndef test_solution_function():\n    \"\"\"Tests the solution function, which relies on compute_nums(1).\"\"\"\n    # solution() calls compute_nums(1) and returns the first element of the resulting list.\n    # compute_nums(1) returns [5777], so solution()",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 7,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_is_prime_edge_cases",
+              "test_is_prime_small_numbers",
+              "test_is_prime_known_values",
+              "test_is_prime_large_number",
+              "test_compute_nums_invalid_input_types",
+              "test_compute_nums_negative_input",
+              "test_solution_function"
+            ],
+            "failed_test_names": [
+              "test_compute_nums_valid_inputs"
+            ],
+            "line_coverage": 96.77,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpxf2fdn4v\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_is_prime_edge_cases PASSED                       [ 12%]\ntest_generated.py::test_is_prime_small_numbers PASSED                    [ 25%]\ntest_generated.py::test_is_prime_known_values PASSED                     [ 37%]\ntest_generated.py::test_is_prime_large_number PASSED                     [ 50%]\ntest_generated.py::test_compute_nums_valid_inputs FAILED                 [ 62%]\ntest_generated.py::test_compute_nums_invalid_input_types PASSED          [ 75%]\ntest_generated.py::test_compute_nums_negative_input PASSED               [ 87%]\ntest_generated.py::test_solution_function PASSED ",
+            "assertion_errors": "",
+            "missing_lines": [
+              112
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 44.26,
+            "killed": 27,
+            "survived": 34,
+            "timeout": 0,
+            "total_mutants": 61
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from __future__ import annotations\nimport math\nimport pytest\nfrom source_module import is_prime, compute_nums, solution\n\ndef test_is_prime_edge_cases():\n    \"\"\"Tests is_prime function with edge cases 0, 1, 2, 3.\"\"\"\n    assert is_prime(0) is False\n    assert is_prime(1) is False\n    assert is_prime(2) is True\n    assert is_prime(3) is True\n\ndef test_is_prime_small_numbers():\n    \"\"\"Tests is_prime function for small numbers.\"\"\"\n    assert is_prime(4) is False  # Even\n    assert is_prime(9) is False  # Multiple of 3\n    assert is_prime(15) is False # Multiple of 3 and 5\n    assert is_prime(25) is False # Multiple of 5\n    assert is_prime(27) is False # Multiple of 3\n    assert is_prime(29) is True  # Prime\n    assert is_prime(33) is False # Multiple of 3\n\ndef test_is_prime_known_values():\n    \"\"\"Tests is_prime function against known values from documentation.\"\"\"\n    assert is_prime(563) is True\n    assert is_prime(2999) is True\n    assert is_prime(67483) is False\n\ndef test_is_prime_large_number():\n    \"\"\"Tests is_prime function with a larger prime number.\"\"\"\n    # 563 is prime, let's test a slightly larger one if possible, or rely on logic.\n    # Testing a known composite near the boundary if needed, but sticking to documented checks.\n    assert is_prime(100000) is False # Even\n\ndef test_compute_nums_valid_inputs():\n    \"\"\"Tests compute_nums with valid non-negative integer inputs.\"\"\"\n    # Test case n=0\n    with pytest.raises(ValueError, match=\"n must be >= 0\"):\n        compute_nums(0) # Based on doctest, this should raise ValueError, but the doctest shows it raises ValueError.\n    \n    # Re-reading doctest: compute_nums(0) raises ValueError: n must be >= 0.\n    with pytest.raises(ValueError, match=\"n must be >= 0\"):\n        compute_nums(0)\n\n    # Test case n=1 (Known correct value)\n    expected_1 = [5777]\n    assert compute_nums(1) == expected_1\n\n    # Test case n=2 (Known correct value)\n    expected_2 = [5777, 5993]\n    assert compute_nums(2) == expected_2\n\n    # Test case n=3 (Inferring based on sequence)\n    # We need to check if the third element exists. Since we don't have the full list,\n    # we test against the known values and ensure the function runs without error.\n    # If we assume the sequence continues, we test for a larger n.\n    \n    # Since the source code relies on a pre-calculated list `odd_composites`, \n    # we test a value that should be valid if the list is long enough.\n    # We rely on the provided known values for correctness verification.\n    \n    # Test case n=3 (Assuming the list is long enough for the 3rd element)\n    # We cannot assert the exact value without knowing the full list, so we check for successful execution.\n    result_3 = compute_nums(3)\n    assert isinstance(result_3, list)\n    assert len(result_3) == 3\n\ndef test_compute_nums_invalid_input_types():\n    \"\"\"Tests compute_nums with non-integer inputs, expecting ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"n must be an integer\"):\n        compute_nums(\"a\")\n    \n    with pytest.raises(ValueError, match=\"n must be an integer\"):\n        compute_nums(1.1)\n\ndef test_compute_nums_negative_input():\n    \"\"\"Tests compute_nums with negative input, expecting ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"n must be >= 0\"):\n        compute_nums(-1)\n\ndef test_solution_function():\n    \"\"\"Tests the solution function, which relies on compute_nums(1).\"\"\"\n    # solution() calls compute_nums(1) and returns the first element of the resulting list.\n    # compute_nums(1) returns [5777], so solution()\n\n# --- New tests from Iteration 2 ---\nfrom __future__ import annotations\nimport math\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import is_prime, compute_nums\n\n# FIX: Test the edge case where n=0, which should raise a ValueError based on the docstring.\ndef test_compute_nums_n_zero():\n    \"\"\"Tests compute_nums with n=0, expecting a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"n must be >= 0\"):\n        compute_nums(0)\n\n# FIX: Test the type checking for non-integer inputs for compute_nums, ensuring ValueError is raised.\ndef test_compute_nums_invalid_type():\n    \"\"\"Tests compute_nums with non-integer input, expecting a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"n must be an integer\"):\n        compute_nums(\"a\")\n\ndef test_compute_nums_float_input():\n    \"\"\"Tests compute_nums with float input, expecting a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"n must be an integer\"):\n        compute_nums(1.1)\n\n# FIX: Test the logic path within compute_nums where a number is an odd composite,\n# and the loop finds a prime remainder immediately (i=0).\n# We need to find an odd composite C such that C - 2*0*0 = C is prime.\n# Since odd composites are not prime, this path should not be hit for valid inputs,\n# but we test the loop structure. We must rely on the pre-calculated odd_composites list.\n# We will test the first odd composite, 3 (which is not composite, but the list starts at 3).\n# The first odd composite is 9.\ndef test_compute_nums_finds_composite_with_prime_remainder_at_i_zero():\n    \"\"\"Tests the inner loop logic when the remainder check succeeds immediately (i=0).\"\"\"\n    # odd_composites[0] is 3, but 3 is prime, so it's skipped by the list comprehension.\n    # The first odd composite is 9.\n    # For num=9:\n    # i=0: rem = 9 - 0 = 9. is_prime(9) is False. i becomes 1.\n    # i=1: 2*1*1 = 2 <= 9. rem = 9 - 2 = 7. is_prime(7) is True. Break.\n    # This path is complex to hit deterministically without knowing the exact list structure.\n    # Instead, we rely on the known behavior for n=1.\n    \n    # Since the logic is complex and relies on the pre-calculated list, we test the known result for n=1.\n    # This ensures the core logic path for finding the first element is covered.\n    assert compute_nums(1) == [5777]\n\n# FIX: Test the logic path within compute_nums where the loop completes without finding a prime remainder (the 'else' block).\n# This path should trigger when the current odd composite cannot be written as prime + 2*i*i for any i.\n# We need to simulate a scenario where the loop runs to completion.\n# Since we cannot easily inject a number that fails the check for all i, we rely on the known behavior for n=2.\ndef test_compute_nums_finds_second_composite_with_prime_remainder():\n    \"\"\"Tests the logic path where the loop completes (else block) for the second required number (n=2).\"\"\"\n    assert compute_nums(2) == [5777, 5993]\n\n# FIX: Test the solution function, ensuring it correctly returns the first element of compute_nums(1).\ndef test_solution_function_returns_first_element():\n    \"\"\"Tests the solution function by verifying it returns the first element of compute_nums(1).\"\"\"\n    # Based on docstring: solution() returns compute_nums(1)[0]\n    assert solution() == 5777\n\n# FIX: Test is_prime for boundary conditions around 2 and 3, which are handled specially.\ndef test_is_prime_boundary_conditions():\n    \"\"\"Tests is_prime for numbers near the special handling range (1 < number < 4).\"\"\"\n    assert is_prime(2) is True\n    assert is_prime(3) is True\n    assert is_prime(4) is False # 4 is even\n    assert is_prime(1) is False\n    assert is_prime(0) is False",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import is_prime, compute_nums\n\n# FIX: Test the edge case where n=0, which should raise a ValueError based on the docstring.\ndef test_compute_nums_n_zero():\n    \"\"\"Tests compute_nums with n=0, expecting a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"n must be >= 0\"):\n        compute_nums(0)\n\n# FIX: Test the type checking for non-integer inputs for compute_nums, ensuring ValueError is raised.\ndef test_compute_nums_invalid_type():\n    \"\"\"Tests compute_nums with non-integer input, expecting a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"n must be an integer\"):\n        compute_nums(\"a\")\n\ndef test_compute_nums_float_input():\n    \"\"\"Tests compute_nums with float input, expecting a ValueError.\"\"\"\n    with pytest.raises(ValueError, match=\"n must be an integer\"):\n        compute_nums(1.1)\n\n# FIX: Test the logic path within compute_nums where a number is an odd composite,\n# and the loop finds a prime remainder immediately (i=0).\n# We need to find an odd composite C such that C - 2*0*0 = C is prime.\n# Since odd composites are not prime, this path should not be hit for valid inputs,\n# but we test the loop structure. We must rely on the pre-calculated odd_composites list.\n# We will test the first odd composite, 3 (which is not composite, but the list starts at 3).\n# The first odd composite is 9.\ndef test_compute_nums_finds_composite_with_prime_remainder_at_i_zero():\n    \"\"\"Tests the inner loop logic when the remainder check succeeds immediately (i=0).\"\"\"\n    # odd_composites[0] is 3, but 3 is prime, so it's skipped by the list comprehension.\n    # The first odd composite is 9.\n    # For num=9:\n    # i=0: rem = 9 - 0 = 9. is_prime(9) is False. i becomes 1.\n    # i=1: 2*1*1 = 2 <= 9. rem = 9 - 2 = 7. is_prime(7) is True. Break.\n    # This path is complex to hit deterministically without knowing the exact list structure.\n    # Instead, we rely on the known behavior for n=1.\n    \n    # Since the logic is complex and relies on the pre-calculated list, we test the known result for n=1.\n    # This ensures the core logic path for finding the first element is covered.\n    assert compute_nums(1) == [5777]\n\n# FIX: Test the logic path within compute_nums where the loop completes without finding a prime remainder (the 'else' block).\n# This path should trigger when the current odd composite cannot be written as prime + 2*i*i for any i.\n# We need to simulate a scenario where the loop runs to completion.\n# Since we cannot easily inject a number that fails the check for all i, we rely on the known behavior for n=2.\ndef test_compute_nums_finds_second_composite_with_prime_remainder():\n    \"\"\"Tests the logic path where the loop completes (else block) for the second required number (n=2).\"\"\"\n    assert compute_nums(2) == [5777, 5993]\n\n# FIX: Test the solution function, ensuring it correctly returns the first element of compute_nums(1).\ndef test_solution_function_returns_first_element():\n    \"\"\"Tests the solution function by verifying it returns the first element of compute_nums(1).\"\"\"\n    # Based on docstring: solution() returns compute_nums(1)[0]\n    assert solution() == 5777\n\n# FIX: Test is_prime for boundary conditions around 2 and 3, which are handled specially.\ndef test_is_prime_boundary_conditions():\n    \"\"\"Tests is_prime for numbers near the special handling range (1 < number < 4).\"\"\"\n    assert is_prime(2) is True\n    assert is_prime(3) is True\n    assert is_prime(4) is False # 4 is even\n    assert is_prime(1) is False\n    assert is_prime(0) is False\n```",
+          "metrics": {
+            "tests_run": 15,
+            "tests_passed": 14,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_is_prime_edge_cases",
+              "test_is_prime_small_numbers",
+              "test_is_prime_known_values",
+              "test_is_prime_large_number",
+              "test_compute_nums_invalid_input_types",
+              "test_compute_nums_negative_input",
+              "test_solution_function",
+              "test_compute_nums_n_zero",
+              "test_compute_nums_invalid_type",
+              "test_compute_nums_float_input",
+              "test_compute_nums_finds_composite_with_prime_remainder_at_i_zero",
+              "test_compute_nums_finds_second_composite_with_prime_remainder",
+              "test_solution_function_returns_first_element",
+              "test_is_prime_boundary_conditions"
+            ],
+            "failed_test_names": [
+              "test_compute_nums_valid_inputs"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpnhp6vsep\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 15 items\n\ntest_generated.py::test_is_prime_edge_cases PASSED                       [  6%]\ntest_generated.py::test_is_prime_small_numbers PASSED                    [ 13%]\ntest_generated.py::test_is_prime_known_values PASSED                     [ 20%]\ntest_generated.py::test_is_prime_large_number PASSED                     [ 26%]\ntest_generated.py::test_compute_nums_valid_inputs FAILED                 [ 33%]\ntest_generated.py::test_compute_nums_invalid_input_types PASSED          [ 40%]\ntest_generated.py::test_compute_nums_negative_input PASSED               [ 46%]\ntest_generated.py::test_solution_function PASSED",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 87.5,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 7,
+          "cur_pass_rate": 87.5,
+          "fixed_tests": 0,
+          "cov_it1": 96.77,
+          "cov_current": 96.77,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 87.5,
+          "cur_tests_generated": 15,
+          "cur_tests_passed": 14,
+          "cur_pass_rate": 93.33,
+          "fixed_tests": 7,
+          "cov_it1": 96.77,
+          "cov_current": 100.0,
+          "cov_improvement": 3.23
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from __future__ import annotations\nimport math\nimport pytest\nfrom source_module import is_prime, compute_nums, solution\n\ndef test_is_prime_edge_cases():\n    \"\"\"Tests is_prime function for boundary conditions like 0, 1, 2, 3.\"\"\"\n    assert is_prime(0) is False\n    assert is_prime(1) is False\n    assert is_prime(2) is True\n    assert is_prime(3) is True\n\ndef test_is_prime_small_numbers():\n    \"\"\"Tests is_prime for small prime and composite numbers.\"\"\"\n    assert is_prime(4) is False  # Composite\n    assert is_prime(9) is False  # Composite (3*3)\n    assert is_prime(17) is True # Prime\n    assert is_prime(25) is False # Composite (5*5)\n\ndef test_is_prime_known_values():\n    \"\"\"Tests is_prime against known values from documentation.\"\"\"\n    assert is_prime(27) is False\n    assert is_prime(87) is False\n    assert is_prime(563) is True\n    assert is_prime(2999) is True\n    assert is_prime(67483) is False\n\ndef test_is_prime_large_number():\n    \"\"\"Tests is_prime with a larger prime number.\"\"\"\n    # 563 is prime, let's test a slightly larger one if possible, or rely on the implementation logic\n    assert is_prime(563) is True\n\ndef test_compute_nums_valid_inputs():\n    \"\"\"Tests compute_nums with valid non-negative integer inputs based on documentation.\"\"\"\n    # Test case 1: n=1\n    expected_1 = [5777]\n    assert compute_nums(1) == expected_1\n\n    # Test case 2: n=2\n    expected_2 = [5777, 5993]\n    assert compute_nums(2) == expected_2\n\n    # Test case 0: n=0 (Edge case)\n    assert compute_nums(0) == []\n\ndef test_compute_nums_invalid_input_type():\n    \"\"\"Tests compute_nums raises ValueError for non-integer inputs.\"\"\"\n    with pytest.raises(ValueError, match=\"n must be an integer\"):\n        compute_nums(\"a\")\n\n    with pytest.raises(ValueError, match=\"n must be an integer\"):\n        compute_nums(1.1)\n\ndef test_compute_nums_invalid_input_value():\n    \"\"\"Tests compute_nums raises ValueError for negative inputs.\"\"\"\n    with pytest.raises(ValueError, match=\"n must be >= 0\"):\n        compute_nums(-1)\n\ndef test_solution_returns_correct_value():\n    \"\"\"Tests the solution function returns the first element of compute_nums(1).\"\"\"\n    # Based on documentation: compute_nums(1) -> [5777]\n    expected_solution = 5777\n    assert solution() == expected_solution",
+          "raw_output": "```python\nimport pytest\nfrom source_module import is_prime, compute_nums, solution\n\ndef test_is_prime_edge_cases():\n    \"\"\"Tests is_prime function for boundary conditions like 0, 1, 2, 3.\"\"\"\n    assert is_prime(0) is False\n    assert is_prime(1) is False\n    assert is_prime(2) is True\n    assert is_prime(3) is True\n\ndef test_is_prime_small_numbers():\n    \"\"\"Tests is_prime for small prime and composite numbers.\"\"\"\n    assert is_prime(4) is False  # Composite\n    assert is_prime(9) is False  # Composite (3*3)\n    assert is_prime(17) is True # Prime\n    assert is_prime(25) is False # Composite (5*5)\n\ndef test_is_prime_known_values():\n    \"\"\"Tests is_prime against known values from documentation.\"\"\"\n    assert is_prime(27) is False\n    assert is_prime(87) is False\n    assert is_prime(563) is True\n    assert is_prime(2999) is True\n    assert is_prime(67483) is False\n\ndef test_is_prime_large_number():\n    \"\"\"Tests is_prime with a larger prime number.\"\"\"\n    # 563 is prime, let's test a slightly larger one if possible, or rely on the implementation logic\n    assert is_prime(563) is True\n\ndef test_compute_nums_valid_inputs():\n    \"\"\"Tests compute_nums with valid non-negative integer inputs based on documentation.\"\"\"\n    # Test case 1: n=1\n    expected_1 = [5777]\n    assert compute_nums(1) == expected_1\n\n    # Test case 2: n=2\n    expected_2 = [5777, 5993]\n    assert compute_nums(2) == expected_2\n\n    # Test case 0: n=0 (Edge case)\n    assert compute_nums(0) == []\n\ndef test_compute_nums_invalid_input_type():\n    \"\"\"Tests compute_nums raises ValueError for non-integer inputs.\"\"\"\n    with pytest.raises(ValueError, match=\"n must be an integer\"):\n        compute_nums(\"a\")\n\n    with pytest.raises(ValueError, match=\"n must be an integer\"):\n        compute_nums(1.1)\n\ndef test_compute_nums_invalid_input_value():\n    \"\"\"Tests compute_nums raises ValueError for negative inputs.\"\"\"\n    with pytest.raises(ValueError, match=\"n must be >= 0\"):\n        compute_nums(-1)\n\ndef test_solution_returns_correct_value():\n    \"\"\"Tests the solution function returns the first element of compute_nums(1).\"\"\"\n    # Based on documentation: compute_nums(1) -> [5777]\n    expected_solution = 5777\n    assert solution() == expected_solution\n```",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 7,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_is_prime_edge_cases",
+              "test_is_prime_small_numbers",
+              "test_is_prime_known_values",
+              "test_is_prime_large_number",
+              "test_compute_nums_invalid_input_type",
+              "test_compute_nums_invalid_input_value",
+              "test_solution_returns_correct_value"
+            ],
+            "failed_test_names": [
+              "test_compute_nums_valid_inputs"
+            ],
+            "line_coverage": 96.77,
+            "branch_coverage": 95.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp6pyr8s5z\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_is_prime_edge_cases PASSED                       [ 12%]\ntest_generated.py::test_is_prime_small_numbers PASSED                    [ 25%]\ntest_generated.py::test_is_prime_known_values PASSED                     [ 37%]\ntest_generated.py::test_is_prime_large_number PASSED                     [ 50%]\ntest_generated.py::test_compute_nums_valid_inputs FAILED                 [ 62%]\ntest_generated.py::test_compute_nums_invalid_input_type PASSED           [ 75%]\ntest_generated.py::test_compute_nums_invalid_input_value PASSED          [ 87%]\ntest_generated.py::test_solution_returns_correct_",
+            "assertion_errors": "",
+            "missing_lines": [
+              107
+            ],
+            "missing_branches": [
+              "95->107"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 77.05,
+            "killed": 47,
+            "survived": 12,
+            "timeout": 2,
+            "total_mutants": 61
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from __future__ import annotations\nimport math\nimport pytest\nfrom source_module import is_prime, compute_nums, solution\n\ndef test_is_prime_edge_cases():\n    \"\"\"Tests is_prime function for boundary conditions like 0, 1, 2, 3.\"\"\"\n    assert is_prime(0) is False\n    assert is_prime(1) is False\n    assert is_prime(2) is True\n    assert is_prime(3) is True\n\ndef test_is_prime_small_numbers():\n    \"\"\"Tests is_prime for small prime and composite numbers.\"\"\"\n    assert is_prime(4) is False  # Composite\n    assert is_prime(9) is False  # Composite (3*3)\n    assert is_prime(17) is True # Prime\n    assert is_prime(25) is False # Composite (5*5)\n\ndef test_is_prime_known_values():\n    \"\"\"Tests is_prime against known values from documentation.\"\"\"\n    assert is_prime(27) is False\n    assert is_prime(87) is False\n    assert is_prime(563) is True\n    assert is_prime(2999) is True\n    assert is_prime(67483) is False\n\ndef test_is_prime_large_number():\n    \"\"\"Tests is_prime with a larger prime number.\"\"\"\n    # 563 is prime, let's test a slightly larger one if possible, or rely on the implementation logic\n    assert is_prime(563) is True\n\ndef test_compute_nums_valid_inputs():\n    \"\"\"Tests compute_nums with valid non-negative integer inputs based on documentation.\"\"\"\n    # Test case 1: n=1\n    expected_1 = [5777]\n    assert compute_nums(1) == expected_1\n\n    # Test case 2: n=2\n    expected_2 = [5777, 5993]\n    assert compute_nums(2) == expected_2\n\n    # Test case 0: n=0 (Edge case)\n    assert compute_nums(0) == []\n\ndef test_compute_nums_invalid_input_type():\n    \"\"\"Tests compute_nums raises ValueError for non-integer inputs.\"\"\"\n    with pytest.raises(ValueError, match=\"n must be an integer\"):\n        compute_nums(\"a\")\n\n    with pytest.raises(ValueError, match=\"n must be an integer\"):\n        compute_nums(1.1)\n\ndef test_compute_nums_invalid_input_value():\n    \"\"\"Tests compute_nums raises ValueError for negative inputs.\"\"\"\n    with pytest.raises(ValueError, match=\"n must be >= 0\"):\n        compute_nums(-1)\n\ndef test_solution_returns_correct_value():\n    \"\"\"Tests the solution function returns the first element of compute_nums(1).\"\"\"\n    # Based on documentation: compute_nums(1) -> [5777]\n    expected_solution = 5777\n    assert solution() == expected_solution\n\n# --- New tests from Iteration 2 ---\nfrom __future__ import annotations\nimport math\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import *\n\n# FIX: Test the edge case where n=0, which should raise a ValueError based on docstrings.\ndef test_compute_nums_n_zero():\n    \"\"\"Tests that compute_nums raises ValueError when n is 0.\"\"\"\n    with pytest.raises(ValueError, match=\"n must be >= 0\"):\n        compute_nums(0)\n\n# FIX: Test the branch inside compute_nums where the inner while loop completes without finding a prime (the 'else' block).\n# This tests the case where num - 2*i*i is never prime for all i such that 2*i*i <= num.\n# Since odd_composites is pre-calculated, we need to find an odd composite number that fails the condition.\n# We will test the first composite number, 9, to see if it correctly fails the check (though 9 is not in odd_composites, we test the logic flow).\n# Since odd_composites starts at 3, the first element is 9 (if 9 is composite, which it is).\n# Let's check the logic for the first element of odd_composites, which is 9.\n# For num=9:\n# i=0: rem = 9 - 0 = 9. is_prime(9) is False. i becomes 1.\n# i=1: 2*1*1 <= 9. rem = 9 - 2*1*1 = 7. is_prime(7) is True. Break.\n# This path is hard to hit with small numbers. We need a number where all remainders are composite.\n# We rely on the known values for compute_nums(1) -> [5777] to ensure the loop structure is tested for success.\n# We will test a case that should fail to find a prime remainder, forcing it into the 'else' block.\n# Since we cannot easily construct such a number without knowing the full list, we will mock is_prime to force the 'else' block execution.\n@patch('source_module.is_prime')\ndef test_compute_nums_finds_number_in_else_block(mock_is_prime):\n    \"\"\"Tests the path where the inner loop completes without finding a prime remainder, leading to appending to list_nums.\"\"\"\n    # Setup: We need a composite number 'num' such that for all i where 2*i*i <= num, num - 2*i*i is NOT prime.\n    # Let's use a known composite number, say 27 (which is in odd_composites).\n    # For num=27:\n    # i=0: rem = 27. is_prime(27) is False. i=1.\n    # i=1: rem = 27 - 2 = 25. is_prime(25) is False. i=2.\n    # i=2: rem = 27 - 8 = 19. is_prime(19) is True. Break. (This path is taken)\n    \n    # To hit the 'else' block, we need all remainders to be composite.\n    # We mock is_prime to always return False for the relevant checks.\n    mock_is_prime.side_effect = lambda x: False\n    \n    # We expect compute_nums(1) to return [odd_composites[0]] if the loop structure is correct.\n    # odd_composites[0] is 5777.\n    result = compute_nums(1)\n    \n    # Assert that the logic path that appends to list_nums is executed for the first element.\n    assert result == [odd_composites[0]]\n\n# FIX: Test the case where compute_nums is called with a non-integer type, ensuring the ValueError is raised.\ndef test_compute_nums_invalid_input_type():\n    \"\"\"Tests that compute_nums raises ValueError when n is not an integer (e.g., string).\"\"\"\n    with pytest.raises(ValueError, match=\"n must be an integer\"):\n        compute_nums(\"a\")\n\n# FIX: Test the case where compute_nums is called with a float, ensuring the ValueError is raised.\ndef test_compute_nums_invalid_input_value_float():\n    \"\"\"Tests that compute_nums raises ValueError when n is a float.\"\"\"\n    with pytest.raises(ValueError, match=\"n must be an integer\"):\n        compute_nums",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import is_prime, compute_nums, odd_composites\n\n# FIX: Test the edge case where n=0, which should raise a ValueError based on docstrings.\ndef test_compute_nums_n_zero():\n    \"\"\"Tests that compute_nums raises ValueError when n is 0.\"\"\"\n    with pytest.raises(ValueError, match=\"n must be >= 0\"):\n        compute_nums(0)\n\n# FIX: Test the branch inside compute_nums where the inner while loop completes without finding a prime (the 'else' block).\n# This tests the case where num - 2*i*i is never prime for all i such that 2*i*i <= num.\n# Since odd_composites is pre-calculated, we need to find an odd composite number that fails the condition.\n# We will test the first composite number, 9, to see if it correctly fails the check (though 9 is not in odd_composites, we test the logic flow).\n# Since odd_composites starts at 3, the first element is 9 (if 9 is composite, which it is).\n# Let's check the logic for the first element of odd_composites, which is 9.\n# For num=9:\n# i=0: rem = 9 - 0 = 9. is_prime(9) is False. i becomes 1.\n# i=1: 2*1*1 <= 9. rem = 9 - 2*1*1 = 7. is_prime(7) is True. Break.\n# This path is hard to hit with small numbers. We need a number where all remainders are composite.\n# We rely on the known values for compute_nums(1) -> [5777] to ensure the loop structure is tested for success.\n# We will test a case that should fail to find a prime remainder, forcing it into the 'else' block.\n# Since we cannot easily construct such a number without knowing the full list, we will mock is_prime to force the 'else' block execution.\n@patch('source_module.is_prime')\ndef test_compute_nums_finds_number_in_else_block(mock_is_prime):\n    \"\"\"Tests the path where the inner loop completes without finding a prime remainder, leading to appending to list_nums.\"\"\"\n    # Setup: We need a composite number 'num' such that for all i where 2*i*i <= num, num - 2*i*i is NOT prime.\n    # Let's use a known composite number, say 27 (which is in odd_composites).\n    # For num=27:\n    # i=0: rem = 27. is_prime(27) is False. i=1.\n    # i=1: rem = 27 - 2 = 25. is_prime(25) is False. i=2.\n    # i=2: rem = 27 - 8 = 19. is_prime(19) is True. Break. (This path is taken)\n    \n    # To hit the 'else' block, we need all remainders to be composite.\n    # We mock is_prime to always return False for the relevant checks.\n    mock_is_prime.side_effect = lambda x: False\n    \n    # We expect compute_nums(1) to return [odd_composites[0]] if the loop structure is correct.\n    # odd_composites[0] is 5777.\n    result = compute_nums(1)\n    \n    # Assert that the logic path that appends to list_nums is executed for the first element.\n    assert result == [odd_composites[0]]\n\n# FIX: Test the case where compute_nums is called with a non-integer type, ensuring the ValueError is raised.\ndef test_compute_nums_invalid_input_type():\n    \"\"\"Tests that compute_nums raises ValueError when n is not an integer (e.g., string).\"\"\"\n    with pytest.raises(ValueError, match=\"n must be an integer\"):\n        compute_nums(\"a\")\n\n# FIX: Test the case where compute_nums is called with a float, ensuring the ValueError is raised.\ndef test_compute_nums_invalid_input_value_float():\n    \"\"\"Tests that compute_nums raises ValueError when n is a float.\"\"\"\n    with pytest.raises(ValueError, match=\"n must be an integer\"):\n        compute_nums",
+          "metrics": {
+            "tests_run": 11,
+            "tests_passed": 9,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_is_prime_edge_cases",
+              "test_is_prime_small_numbers",
+              "test_is_prime_known_values",
+              "test_is_prime_large_number",
+              "test_compute_nums_invalid_input_type",
+              "test_compute_nums_invalid_input_value",
+              "test_solution_returns_correct_value",
+              "test_compute_nums_n_zero",
+              "test_compute_nums_finds_number_in_else_block"
+            ],
+            "failed_test_names": [
+              "test_compute_nums_valid_inputs",
+              "test_compute_nums_invalid_input_value_float"
+            ],
+            "line_coverage": 96.77,
+            "branch_coverage": 95.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmphkrrtx8u\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 11 items\n\ntest_generated.py::test_is_prime_edge_cases PASSED                       [  9%]\ntest_generated.py::test_is_prime_small_numbers PASSED                    [ 18%]\ntest_generated.py::test_is_prime_known_values PASSED                     [ 27%]\ntest_generated.py::test_is_prime_large_number PASSED                     [ 36%]\ntest_generated.py::test_compute_nums_valid_inputs FAILED                 [ 45%]\ntest_generated.py::test_compute_nums_invalid_input_type PASSED           [ 54%]\ntest_generated.py::test_compute_nums_invalid_input_value PASSED          [ 63%]\ntest_generated.py::test_solution_returns_correct",
+            "assertion_errors": "",
+            "missing_lines": [
+              107
+            ],
+            "missing_branches": [
+              "95->107"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 87.5,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 7,
+          "cur_pass_rate": 87.5,
+          "fixed_tests": 0,
+          "cov_it1": 96.77,
+          "cov_current": 96.77,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 87.5,
+          "cur_tests_generated": 11,
+          "cur_tests_passed": 9,
+          "cur_pass_rate": 81.82,
+          "fixed_tests": 2,
+          "cov_it1": 96.77,
+          "cov_current": 96.77,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

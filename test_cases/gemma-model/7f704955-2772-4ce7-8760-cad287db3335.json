@@ -1,0 +1,166 @@
+{
+  "code_id": "7f704955-2772-4ce7-8760-cad287db3335",
+  "source_code": "\"\"\"\nPython implementation of the simplex algorithm for solving linear programs in\ntabular form with\n- `>=`, `<=`, and `=` constraints and\n- each variable `x1, x2, ...>= 0`.\n\nSee https://gist.github.com/imengus/f9619a568f7da5bc74eaf20169a24d98 for how to\nconvert linear programs to simplex tableaus, and the steps taken in the simplex\nalgorithm.\n\nResources:\nhttps://en.wikipedia.org/wiki/Simplex_algorithm\nhttps://tinyurl.com/simplex4beginners\n\"\"\"\n\nfrom typing import Any\n\nimport numpy as np\n\n\nclass Tableau:\n    \"\"\"Operate on simplex tableaus\n\n    >>> Tableau(np.array([[-1,-1,0,0,1],[1,3,1,0,4],[3,1,0,1,4]]), 2, 2)\n    Traceback (most recent call last):\n    ...\n    TypeError: Tableau must have type float64\n\n    >>> Tableau(np.array([[-1,-1,0,0,-1],[1,3,1,0,4],[3,1,0,1,4.]]), 2, 2)\n    Traceback (most recent call last):\n    ...\n    ValueError: RHS must be > 0\n\n    >>> Tableau(np.array([[-1,-1,0,0,1],[1,3,1,0,4],[3,1,0,1,4.]]), -2, 2)\n    Traceback (most recent call last):\n    ...\n    ValueError: number of (artificial) variables must be a natural number\n    \"\"\"\n\n    # Max iteration number to prevent cycling\n    maxiter = 100\n\n    def __init__(\n        self, tableau: np.ndarray, n_vars: int, n_artificial_vars: int\n    ) -> None:\n        if tableau.dtype != \"float64\":\n            raise TypeError(\"Tableau must have type float64\")\n\n        # Check if RHS is negative\n        if not (tableau[:, -1] >= 0).all():\n            raise ValueError(\"RHS must be > 0\")\n\n        if n_vars < 2 or n_artificial_vars < 0:\n            raise ValueError(\n                \"number of (artificial) variables must be a natural number\"\n            )\n\n        self.tableau = tableau\n        self.n_rows, n_cols = tableau.shape\n\n        # Number of decision variables x1, x2, x3...\n        self.n_vars, self.n_artificial_vars = n_vars, n_artificial_vars\n\n        # 2 if there are >= or == constraints (nonstandard), 1 otherwise (std)\n        self.n_stages = (self.n_artificial_vars > 0) + 1\n\n        # Number of slack variables added to make inequalities into equalities\n        self.n_slack = n_cols - self.n_vars - self.n_artificial_vars - 1\n\n        # Objectives for each stage\n        self.objectives = [\"max\"]\n\n        # In two stage simplex, first minimise then maximise\n        if self.n_artificial_vars:\n            self.objectives.append(\"min\")\n\n        self.col_titles = self.generate_col_titles()\n\n        # Index of current pivot row and column\n        self.row_idx = None\n        self.col_idx = None\n\n        # Does objective row only contain (non)-negative values?\n        self.stop_iter = False\n\n    def generate_col_titles(self) -> list[str]:\n        \"\"\"Generate column titles for tableau of specific dimensions\n\n        >>> Tableau(np.array([[-1,-1,0,0,1],[1,3,1,0,4],[3,1,0,1,4.]]),\n        ... 2, 0).generate_col_titles()\n        ['x1', 'x2', 's1', 's2', 'RHS']\n\n        >>> Tableau(np.array([[-1,-1,0,0,1],[1,3,1,0,4],[3,1,0,1,4.]]),\n        ... 2, 2).generate_col_titles()\n        ['x1', 'x2', 'RHS']\n        \"\"\"\n        args = (self.n_vars, self.n_slack)\n\n        # decision | slack\n        string_starts = [\"x\", \"s\"]\n        titles = []\n        for i in range(2):\n            for j in range(args[i]):\n                titles.append(string_starts[i] + str(j + 1))\n        titles.append(\"RHS\")\n        return titles\n\n    def find_pivot(self) -> tuple[Any, Any]:\n        \"\"\"Finds the pivot row and column.\n        >>> tuple(int(x) for x in Tableau(np.array([[-2,1,0,0,0], [3,1,1,0,6],\n        ... [1,2,0,1,7.]]), 2, 0).find_pivot())\n        (1, 0)\n        \"\"\"\n        objective = self.objectives[-1]\n\n        # Find entries of highest magnitude in objective rows\n        sign = (objective == \"min\") - (objective == \"max\")\n        col_idx = np.argmax(sign * self.tableau[0, :-1])\n\n        # Choice is only valid if below 0 for maximise, and above for minimise\n        if sign * self.tableau[0, col_idx] <= 0:\n            self.stop_iter = True\n            return 0, 0\n\n        # Pivot row is chosen as having the lowest quotient when elements of\n        # the pivot column divide the right-hand side\n\n        # Slice excluding the objective rows\n        s = slice(self.n_stages, self.n_rows)\n\n        # RHS\n        dividend = self.tableau[s, -1]\n\n        # Elements of pivot column within slice\n        divisor = self.tableau[s, col_idx]\n\n        # Array filled with nans\n        nans = np.full(self.n_rows - self.n_stages, np.nan)\n\n        # If element in pivot column is greater than zero, return\n        # quotient or nan otherwise\n        quotients = np.divide(dividend, divisor, out=nans, where=divisor > 0)\n\n        # Arg of minimum quotient excluding the nan values. n_stages is added\n        # to compensate for earlier exclusion of objective columns\n        row_idx = np.nanargmin(quotients) + self.n_stages\n        return row_idx, col_idx\n\n    def pivot(self, row_idx: int, col_idx: int) -> np.ndarray:\n        \"\"\"Pivots on value on the intersection of pivot row and column.\n\n        >>> Tableau(np.array([[-2,-3,0,0,0],[1,3,1,0,4],[3,1,0,1,4.]]),\n        ... 2, 2).pivot(1, 0).tolist()\n        ... # doctest: +NORMALIZE_WHITESPACE\n        [[0.0, 3.0, 2.0, 0.0, 8.0],\n        [1.0, 3.0, 1.0, 0.0, 4.0],\n        [0.0, -8.0, -3.0, 1.0, -8.0]]\n        \"\"\"\n        # Avoid changes to original tableau\n        piv_row = self.tableau[row_idx].copy()\n\n        piv_val = piv_row[col_idx]\n\n        # Entry becomes 1\n        piv_row *= 1 / piv_val\n\n        # Variable in pivot column becomes basic, ie the only non-zero entry\n        for idx, coeff in enumerate(self.tableau[:, col_idx]):\n            self.tableau[idx] += -coeff * piv_row\n        self.tableau[row_idx] = piv_row\n        return self.tableau\n\n    def change_stage(self) -> np.ndarray:\n        \"\"\"Exits first phase of the two-stage method by deleting artificial\n        rows and columns, or completes the algorithm if exiting the standard\n        case.\n\n        >>> Tableau(np.array([\n        ... [3, 3, -1, -1, 0, 0, 4],\n        ... [2, 1, 0, 0, 0, 0, 0.],\n        ... [1, 2, -1, 0, 1, 0, 2],\n        ... [2, 1, 0, -1, 0, 1, 2]\n        ... ]), 2, 2).change_stage().tolist()\n        ... # doctest: +NORMALIZE_WHITESPACE\n        [[2.0, 1.0, 0.0, 0.0, 0.0],\n        [1.0, 2.0, -1.0, 0.0, 2.0],\n        [2.0, 1.0, 0.0, -1.0, 2.0]]\n        \"\"\"\n        # Objective of original objective row remains\n        self.objectives.pop()\n\n        if not self.objectives:\n            return self.tableau\n\n        # Slice containing ids for artificial columns\n        s = slice(-self.n_artificial_vars - 1, -1)\n\n        # Delete the artificial variable columns\n        self.tableau = np.delete(self.tableau, s, axis=1)\n\n        # Delete the objective row of the first stage\n        self.tableau = np.delete(self.tableau, 0, axis=0)\n\n        self.n_stages = 1\n        self.n_rows -= 1\n        self.n_artificial_vars = 0\n        self.stop_iter = False\n        return self.tableau\n\n    def run_simplex(self) -> dict[Any, Any]:\n        \"\"\"Operate on tableau until objective function cannot be\n        improved further.\n\n        # Standard linear program:\n        Max:  x1 +  x2\n        ST:   x1 + 3x2 <= 4\n             3x1 +  x2 <= 4\n        >>> {key: float(value) for key, value in Tableau(np.array([[-1,-1,0,0,0],\n        ... [1,3,1,0,4],[3,1,0,1,4.]]), 2, 0).run_simplex().items()}\n        {'P': 2.0, 'x1': 1.0, 'x2': 1.0}\n\n        # Standard linear program with 3 variables:\n        Max: 3x1 +  x2 + 3x3\n        ST:  2x1 +  x2 +  x3 \u2264 2\n              x1 + 2x2 + 3x3 \u2264 5\n             2x1 + 2x2 +  x3 \u2264 6\n        >>> {key: float(value) for key, value in Tableau(np.array([\n        ... [-3,-1,-3,0,0,0,0],\n        ... [2,1,1,1,0,0,2],\n        ... [1,2,3,0,1,0,5],\n        ... [2,2,1,0,0,1,6.]\n        ... ]),3,0).run_simplex().items()} # doctest: +ELLIPSIS\n        {'P': 5.4, 'x1': 0.199..., 'x3': 1.6}\n\n\n        # Optimal tableau input:\n        >>> {key: float(value) for key, value in Tableau(np.array([\n        ... [0, 0, 0.25, 0.25, 2],\n        ... [0, 1, 0.375, -0.125, 1],\n        ... [1, 0, -0.125, 0.375, 1]\n        ... ]), 2, 0).run_simplex().items()}\n        {'P': 2.0, 'x1': 1.0, 'x2': 1.0}\n\n        # Non-standard: >= constraints\n        Max: 2x1 + 3x2 +  x3\n        ST:   x1 +  x2 +  x3 <= 40\n             2x1 +  x2 -  x3 >= 10\n                 -  x2 +  x3 >= 10\n        >>> {key: float(value) for key, value in Tableau(np.array([\n        ... [2, 0, 0, 0, -1, -1, 0, 0, 20],\n        ... [-2, -3, -1, 0, 0, 0, 0, 0, 0],\n        ... [1, 1, 1, 1, 0, 0, 0, 0, 40],\n        ... [2, 1, -1, 0, -1, 0, 1, 0, 10],\n        ... [0, -1, 1, 0, 0, -1, 0, 1, 10.]\n        ... ]), 3, 2).run_simplex().items()}\n        {'P': 70.0, 'x1': 10.0, 'x2': 10.0, 'x3': 20.0}\n\n        # Non standard: minimisation and equalities\n        Min: x1 +  x2\n        ST: 2x1 +  x2 = 12\n            6x1 + 5x2 = 40\n        >>> {key: float(value) for key, value in Tableau(np.array([\n        ... [8, 6, 0, 0, 52],\n        ... [1, 1, 0, 0, 0],\n        ... [2, 1, 1, 0, 12],\n        ... [6, 5, 0, 1, 40.],\n        ... ]), 2, 2).run_simplex().items()}\n        {'P': 7.0, 'x1': 5.0, 'x2': 2.0}\n\n\n        # Pivot on slack variables\n        Max: 8x1 + 6x2\n        ST:   x1 + 3x2 <= 33\n             4x1 + 2x2 <= 48\n             2x1 + 4x2 <= 48\n              x1 +  x2 >= 10\n             x1        >= 2\n        >>> {key: float(value) for key, value in Tableau(np.array([\n        ... [2, 1, 0, 0, 0, -1, -1, 0, 0, 12.0],\n        ... [-8, -6, 0, 0, 0, 0, 0, 0, 0, 0.0],\n        ... [1, 3, 1, 0, 0, 0, 0, 0, 0, 33.0],\n        ... [4, 2, 0, 1, 0, 0, 0, 0, 0, 60.0],\n        ... [2, 4, 0, 0, 1, 0, 0, 0, 0, 48.0],\n        ... [1, 1, 0, 0, 0, -1, 0, 1, 0, 10.0],\n        ... [1, 0, 0, 0, 0, 0, -1, 0, 1, 2.0]\n        ... ]), 2, 2).run_simplex().items()} # doctest: +ELLIPSIS\n        {'P': 132.0, 'x1': 12.000... 'x2': 5.999...}\n        \"\"\"\n        # Stop simplex algorithm from cycling.\n        for _ in range(Tableau.maxiter):\n            # Completion of each stage removes an objective. If both stages\n            # are complete, then no objectives are left\n            if not self.objectives:\n                # Find the values of each variable at optimal solution\n                return self.interpret_tableau()\n\n            row_idx, col_idx = self.find_pivot()\n\n            # If there are no more negative values in objective row\n            if self.stop_iter:\n                # Delete artificial variable columns and rows. Update attributes\n                self.tableau = self.change_stage()\n            else:\n                self.tableau = self.pivot(row_idx, col_idx)\n        return {}\n\n    def interpret_tableau(self) -> dict[str, float]:\n        \"\"\"Given the final tableau, add the corresponding values of the basic\n        decision variables to the `output_dict`\n        >>> {key: float(value) for key, value in Tableau(np.array([\n        ... [0,0,0.875,0.375,5],\n        ... [0,1,0.375,-0.125,1],\n        ... [1,0,-0.125,0.375,1]\n        ... ]),2, 0).interpret_tableau().items()}\n        {'P': 5.0, 'x1': 1.0, 'x2': 1.0}\n        \"\"\"\n        # P = RHS of final tableau\n        output_dict = {\"P\": abs(self.tableau[0, -1])}\n\n        for i in range(self.n_vars):\n            # Gives indices of nonzero entries in the ith column\n            nonzero = np.nonzero(self.tableau[:, i])\n            n_nonzero = len(nonzero[0])\n\n            # First entry in the nonzero indices\n            nonzero_rowidx = nonzero[0][0]\n            nonzero_val = self.tableau[nonzero_rowidx, i]\n\n            # If there is only one nonzero value in column, which is one\n            if n_nonzero == 1 and nonzero_val == 1:\n                rhs_val = self.tableau[nonzero_rowidx, -1]\n                output_dict[self.col_titles[i]] = rhs_val\n        return output_dict",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "# no tests generated",
+          "raw_output": "",
+          "metrics": {
+            "tests_run": 0,
+            "tests_passed": 0,
+            "tests_failed": 0,
+            "passed_test_names": [],
+            "failed_test_names": [],
+            "line_coverage": 0.0,
+            "branch_coverage": 0.0,
+            "errors": "/usr/local/lib/python3.12/dist-packages/coverage/inorout.py:561: CoverageWarning: Module source_module was never imported. (module-not-imported); see https://coverage.readthedocs.io/en/7.13.4/messages.html#warning-module-not-imported\n  self.warn(f\"Module {pkg} was never imported.\", slug=\"module-not-imported\")\n/usr/local/lib/python3.12/dist-packages/coverage/control.py:958: CoverageWarning: No data was collected. (no-data-collected); see https://coverage.readthedocs.io/en/7.13.4/messages.html#war",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpr2fa6m9g\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 0 items\n\nWARNING: Failed to generate report: No data to report.\n\n\n============================ no tests ran in 0.02s =============================\n",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "# no tests generated",
+          "raw_output": "",
+          "metrics": {
+            "tests_run": 0,
+            "tests_passed": 0,
+            "tests_failed": 0,
+            "passed_test_names": [],
+            "failed_test_names": [],
+            "line_coverage": 0.0,
+            "branch_coverage": 0.0,
+            "errors": "/usr/local/lib/python3.12/dist-packages/coverage/inorout.py:561: CoverageWarning: Module source_module was never imported. (module-not-imported); see https://coverage.readthedocs.io/en/7.13.4/messages.html#warning-module-not-imported\n  self.warn(f\"Module {pkg} was never imported.\", slug=\"module-not-imported\")\n/usr/local/lib/python3.12/dist-packages/coverage/control.py:958: CoverageWarning: No data was collected. (no-data-collected); see https://coverage.readthedocs.io/en/7.13.4/messages.html#war",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpr2fa6m9g\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 0 items\n\nWARNING: Failed to generate report: No data to report.\n\n\n============================ no tests ran in 0.02s =============================\n",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 0,
+          "it1_tests_passed": 0,
+          "it1_pass_rate": 0.0,
+          "cur_tests_generated": 0,
+          "cur_tests_passed": 0,
+          "cur_pass_rate": 0.0,
+          "fixed_tests": 0,
+          "cov_it1": 0.0,
+          "cov_current": 0.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 0,
+          "it1_tests_passed": 0,
+          "it1_pass_rate": 0.0,
+          "cur_tests_generated": 0,
+          "cur_tests_passed": 0,
+          "cur_pass_rate": 0.0,
+          "fixed_tests": 0,
+          "cov_it1": 0.0,
+          "cov_current": 0.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "# no tests generated",
+          "raw_output": "",
+          "metrics": {
+            "tests_run": 0,
+            "tests_passed": 0,
+            "tests_failed": 0,
+            "passed_test_names": [],
+            "failed_test_names": [],
+            "line_coverage": 0.0,
+            "branch_coverage": 0.0,
+            "errors": "/usr/local/lib/python3.12/dist-packages/coverage/inorout.py:561: CoverageWarning: Module source_module was never imported. (module-not-imported); see https://coverage.readthedocs.io/en/7.13.4/messages.html#warning-module-not-imported\n  self.warn(f\"Module {pkg} was never imported.\", slug=\"module-not-imported\")\n/usr/local/lib/python3.12/dist-packages/coverage/control.py:958: CoverageWarning: No data was collected. (no-data-collected); see https://coverage.readthedocs.io/en/7.13.4/messages.html#war",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp7wqu_rsi\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 0 items\n\nWARNING: Failed to generate report: No data to report.\n\n\n============================ no tests ran in 0.02s =============================\n",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "# no tests generated",
+          "raw_output": "",
+          "metrics": {
+            "tests_run": 0,
+            "tests_passed": 0,
+            "tests_failed": 0,
+            "passed_test_names": [],
+            "failed_test_names": [],
+            "line_coverage": 0.0,
+            "branch_coverage": 0.0,
+            "errors": "/usr/local/lib/python3.12/dist-packages/coverage/inorout.py:561: CoverageWarning: Module source_module was never imported. (module-not-imported); see https://coverage.readthedocs.io/en/7.13.4/messages.html#warning-module-not-imported\n  self.warn(f\"Module {pkg} was never imported.\", slug=\"module-not-imported\")\n/usr/local/lib/python3.12/dist-packages/coverage/control.py:958: CoverageWarning: No data was collected. (no-data-collected); see https://coverage.readthedocs.io/en/7.13.4/messages.html#war",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp7wqu_rsi\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 0 items\n\nWARNING: Failed to generate report: No data to report.\n\n\n============================ no tests ran in 0.02s =============================\n",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 0,
+          "it1_tests_passed": 0,
+          "it1_pass_rate": 0.0,
+          "cur_tests_generated": 0,
+          "cur_tests_passed": 0,
+          "cur_pass_rate": 0.0,
+          "fixed_tests": 0,
+          "cov_it1": 0.0,
+          "cov_current": 0.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 0,
+          "it1_tests_passed": 0,
+          "it1_pass_rate": 0.0,
+          "cur_tests_generated": 0,
+          "cur_tests_passed": 0,
+          "cur_pass_rate": 0.0,
+          "fixed_tests": 0,
+          "cov_it1": 0.0,
+          "cov_current": 0.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

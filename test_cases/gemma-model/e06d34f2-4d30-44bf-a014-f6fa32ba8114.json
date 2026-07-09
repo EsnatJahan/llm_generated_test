@@ -1,0 +1,227 @@
+{
+  "code_id": "e06d34f2-4d30-44bf-a014-f6fa32ba8114",
+  "source_code": "\"\"\"\nLocally weighted linear regression, also called local regression, is a type of\nnon-parametric linear regression that prioritizes data closest to a given\nprediction point. The algorithm estimates the vector of model coefficients \u03b2\nusing weighted least squares regression:\n\n\u03b2 = (X\u1d40WX)\u207b\u00b9(X\u1d40Wy),\n\nwhere X is the design matrix, y is the response vector, and W is the diagonal\nweight matrix.\n\nThis implementation calculates w\u1d62, the weight of the ith training sample, using\nthe Gaussian weight:\n\nw\u1d62 = exp(-\u2016x\u1d62 - x\u2016\u00b2/(2\u03c4\u00b2)),\n\nwhere x\u1d62 is the ith training sample, x is the prediction point, \u03c4 is the\n\"bandwidth\", and \u2016x\u2016 is the Euclidean norm (also called the 2-norm or the L\u00b2\nnorm). The bandwidth \u03c4 controls how quickly the weight of a training sample\ndecreases as its distance from the prediction point increases. One can think of\nthe Gaussian weight as a bell curve centered around the prediction point: a\ntraining sample is weighted lower if it's farther from the center, and \u03c4\ncontrols the spread of the bell curve.\n\nOther types of locally weighted regression such as locally estimated scatterplot\nsmoothing (LOESS) typically use different weight functions.\n\nReferences:\n    - https://en.wikipedia.org/wiki/Local_regression\n    - https://en.wikipedia.org/wiki/Weighted_least_squares\n    - https://cs229.stanford.edu/notes2022fall/main_notes.pdf\n\"\"\"\n\nimport matplotlib.pyplot as plt\nimport numpy as np\n\n\ndef weight_matrix(point: np.ndarray, x_train: np.ndarray, tau: float) -> np.ndarray:\n    \"\"\"\n    Calculate the weight of every point in the training data around a given\n    prediction point\n\n    Args:\n        point: x-value at which the prediction is being made\n        x_train: ndarray of x-values for training\n        tau: bandwidth value, controls how quickly the weight of training values\n            decreases as the distance from the prediction point increases\n\n    Returns:\n        m x m weight matrix around the prediction point, where m is the size of\n        the training set\n    >>> weight_matrix(\n    ...     np.array([1., 1.]),\n    ...     np.array([[16.99, 10.34], [21.01,23.68], [24.59,25.69]]),\n    ...     0.6\n    ... )\n    array([[1.43807972e-207, 0.00000000e+000, 0.00000000e+000],\n           [0.00000000e+000, 0.00000000e+000, 0.00000000e+000],\n           [0.00000000e+000, 0.00000000e+000, 0.00000000e+000]])\n    \"\"\"\n    m = len(x_train)  # Number of training samples\n    weights = np.eye(m)  # Initialize weights as identity matrix\n    for j in range(m):\n        diff = point - x_train[j]\n        weights[j, j] = np.exp(diff @ diff.T / (-2.0 * tau**2))\n\n    return weights\n\n\ndef local_weight(\n    point: np.ndarray, x_train: np.ndarray, y_train: np.ndarray, tau: float\n) -> np.ndarray:\n    \"\"\"\n    Calculate the local weights at a given prediction point using the weight\n    matrix for that point\n\n    Args:\n        point: x-value at which the prediction is being made\n        x_train: ndarray of x-values for training\n        y_train: ndarray of y-values for training\n        tau: bandwidth value, controls how quickly the weight of training values\n            decreases as the distance from the prediction point increases\n    Returns:\n        ndarray of local weights\n    >>> local_weight(\n    ...     np.array([1., 1.]),\n    ...     np.array([[16.99, 10.34], [21.01,23.68], [24.59,25.69]]),\n    ...     np.array([[1.01, 1.66, 3.5]]),\n    ...     0.6\n    ... )\n    array([[0.00873174],\n           [0.08272556]])\n    \"\"\"\n    weight_mat = weight_matrix(point, x_train, tau)\n    weight = np.linalg.inv(x_train.T @ weight_mat @ x_train) @ (\n        x_train.T @ weight_mat @ y_train.T\n    )\n\n    return weight\n\n\ndef local_weight_regression(\n    x_train: np.ndarray, y_train: np.ndarray, tau: float\n) -> np.ndarray:\n    \"\"\"\n    Calculate predictions for each point in the training data\n\n    Args:\n        x_train: ndarray of x-values for training\n        y_train: ndarray of y-values for training\n        tau: bandwidth value, controls how quickly the weight of training values\n            decreases as the distance from the prediction point increases\n\n    Returns:\n        ndarray of predictions\n    >>> local_weight_regression(\n    ...     np.array([[16.99, 10.34], [21.01, 23.68], [24.59, 25.69]]),\n    ...     np.array([[1.01, 1.66, 3.5]]),\n    ...     0.6\n    ... )\n    array([1.07173261, 1.65970737, 3.50160179])\n    \"\"\"\n    y_pred = np.zeros(len(x_train))  # Initialize array of predictions\n    for i, item in enumerate(x_train):\n        y_pred[i] = np.dot(item, local_weight(item, x_train, y_train, tau)).item()\n\n    return y_pred\n\n\ndef load_data(\n    dataset_name: str, x_name: str, y_name: str\n) -> tuple[np.ndarray, np.ndarray, np.ndarray]:\n    \"\"\"\n    Load data from seaborn and split it into x and y points\n    >>> pass    # No doctests, function is for demo purposes only\n    \"\"\"\n    import seaborn as sns\n\n    data = sns.load_dataset(dataset_name)\n    x_data = np.array(data[x_name])\n    y_data = np.array(data[y_name])\n\n    one = np.ones(len(y_data))\n\n    # pairing elements of one and x_data\n    x_train = np.column_stack((one, x_data))\n\n    return x_train, x_data, y_data\n\n\ndef plot_preds(\n    x_train: np.ndarray,\n    preds: np.ndarray,\n    x_data: np.ndarray,\n    y_data: np.ndarray,\n    x_name: str,\n    y_name: str,\n) -> None:\n    \"\"\"\n    Plot predictions and display the graph\n    >>> pass    # No doctests, function is for demo purposes only\n    \"\"\"\n    x_train_sorted = np.sort(x_train, axis=0)\n    plt.scatter(x_data, y_data, color=\"blue\")\n    plt.plot(\n        x_train_sorted[:, 1],\n        preds[x_train[:, 1].argsort(0)],\n        color=\"yellow\",\n        linewidth=5,\n    )\n    plt.title(\"Local Weighted Regression\")\n    plt.xlabel(x_name)\n    plt.ylabel(y_name)\n    plt.show()",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import matplotlib.pyplot\nimport seaborn\nimport pytest\nimport numpy as np\nfrom source_module import weight_matrix, local_weight, local_weight_regression, load_data, plot_preds\n\ndef test_weight_matrix_output_shape():\n    \"\"\"Test that weight_matrix returns a square matrix of the correct size.\"\"\"\n    x_train = np.array([[10, 20], [30, 40]])\n    point = np.array([20, 30])\n    tau = 1.0\n    \n    weights = weight_matrix(point, x_train, tau)\n    \n    assert weights.shape == (2, 2)\n\ndef test_weight_matrix_values_structure():\n    \"\"\"Test the structure and expected behavior of weight_matrix based on the formula.\"\"\"\n    # Using values derived from the doctest structure for verification\n    x_train = np.array([[16.99, 10.34], [21.01, 23.68], [24.59, 25.69]])\n    point = np.array([1., 1.])\n    tau = 0.6\n    \n    expected_weights = np.array([\n        [1.43807972e-207, 0.00000000e+000, 0.00000000e+000],\n        [0.00000000e+000, 0.00000000e+000, 0.00000000e+000],\n        [0.00000000e+000, 0.00000000e+000, 0.00000000e+000]\n    ])\n    \n    weights = weight_matrix(point, x_train, tau)\n    \n    # Use allclose for floating point comparisons\n    assert np.allclose(weights, expected_weights, atol=1e-9)\n\ndef test_local_weight_output_shape():\n    \"\"\"Test that local_weight returns a 1D array of the correct size.\"\"\"\n    x_train = np.array([[10, 20], [30, 40]])\n    y_train = np.array([1.0, 2.0])\n    point = np.array([20, 30])\n    tau = 1.0\n    \n    weights = local_weight(point, x_train, y_train, tau)\n    \n    # Based on the input size (2 samples), the output should have length 2\n    assert weights.shape == (2,)\n\ndef test_local_weight_values_structure():\n    \"\"\"Test the structure and expected behavior of local_weight based on the doctest.\"\"\"\n    x_train = np.array([[16.99, 10.34], [21.01, 23.68], [24.59, 25.69]])\n    y_train = np.array([[1.01, 1.66, 3.5]])\n    point = np.array([1., 1.])\n    tau = 0.6\n    \n    expected_weights = np.array([[0.00873174], [0.08272556]])\n    \n    weights = local_weight(point, x_train, y_train, tau)\n    \n    assert np.allclose(weights, expected_weights, atol=1e-6)\n\ndef test_local_weight_regression_output_shape():\n    \"\"\"Test that local_weight_regression returns an array of predictions with the correct length.\"\"\"\n    x_train = np.array([[10, 20], [30, 40]])\n    y_train = np.array([1.0, 2.0])\n    tau = 1.0\n    \n    predictions = local_weight_regression(x_train, y_train, tau)\n    \n    # Should return one prediction for each row in x_train (length 2)\n    assert predictions.shape == (2,)\n\ndef test_local_weight_regression_values_structure():\n    \"\"\"Test the output values of local_weight_regression based on the doctest.\"\"\"\n    x",
+          "raw_output": "```python\nimport pytest\nimport numpy as np\nfrom source_module import weight_matrix, local_weight, local_weight_regression, load_data, plot_preds\n\ndef test_weight_matrix_output_shape():\n    \"\"\"Test that weight_matrix returns a square matrix of the correct size.\"\"\"\n    x_train = np.array([[10, 20], [30, 40]])\n    point = np.array([20, 30])\n    tau = 1.0\n    \n    weights = weight_matrix(point, x_train, tau)\n    \n    assert weights.shape == (2, 2)\n\ndef test_weight_matrix_values_structure():\n    \"\"\"Test the structure and expected behavior of weight_matrix based on the formula.\"\"\"\n    # Using values derived from the doctest structure for verification\n    x_train = np.array([[16.99, 10.34], [21.01, 23.68], [24.59, 25.69]])\n    point = np.array([1., 1.])\n    tau = 0.6\n    \n    expected_weights = np.array([\n        [1.43807972e-207, 0.00000000e+000, 0.00000000e+000],\n        [0.00000000e+000, 0.00000000e+000, 0.00000000e+000],\n        [0.00000000e+000, 0.00000000e+000, 0.00000000e+000]\n    ])\n    \n    weights = weight_matrix(point, x_train, tau)\n    \n    # Use allclose for floating point comparisons\n    assert np.allclose(weights, expected_weights, atol=1e-9)\n\ndef test_local_weight_output_shape():\n    \"\"\"Test that local_weight returns a 1D array of the correct size.\"\"\"\n    x_train = np.array([[10, 20], [30, 40]])\n    y_train = np.array([1.0, 2.0])\n    point = np.array([20, 30])\n    tau = 1.0\n    \n    weights = local_weight(point, x_train, y_train, tau)\n    \n    # Based on the input size (2 samples), the output should have length 2\n    assert weights.shape == (2,)\n\ndef test_local_weight_values_structure():\n    \"\"\"Test the structure and expected behavior of local_weight based on the doctest.\"\"\"\n    x_train = np.array([[16.99, 10.34], [21.01, 23.68], [24.59, 25.69]])\n    y_train = np.array([[1.01, 1.66, 3.5]])\n    point = np.array([1., 1.])\n    tau = 0.6\n    \n    expected_weights = np.array([[0.00873174], [0.08272556]])\n    \n    weights = local_weight(point, x_train, y_train, tau)\n    \n    assert np.allclose(weights, expected_weights, atol=1e-6)\n\ndef test_local_weight_regression_output_shape():\n    \"\"\"Test that local_weight_regression returns an array of predictions with the correct length.\"\"\"\n    x_train = np.array([[10, 20], [30, 40]])\n    y_train = np.array([1.0, 2.0])\n    tau = 1.0\n    \n    predictions = local_weight_regression(x_train, y_train, tau)\n    \n    # Should return one prediction for each row in x_train (length 2)\n    assert predictions.shape == (2,)\n\ndef test_local_weight_regression_values_structure():\n    \"\"\"Test the output values of local_weight_regression based on the doctest.\"\"\"\n    x",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 4,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_weight_matrix_output_shape",
+              "test_weight_matrix_values_structure",
+              "test_local_weight_output_shape",
+              "test_local_weight_values_structure"
+            ],
+            "failed_test_names": [
+              "test_local_weight_regression_output_shape",
+              "test_local_weight_regression_values_structure"
+            ],
+            "line_coverage": 55.88,
+            "branch_coverage": 75.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmphnykn88y\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_weight_matrix_output_shape PASSED                [ 16%]\ntest_generated.py::test_weight_matrix_values_structure PASSED            [ 33%]\ntest_generated.py::test_local_weight_output_shape PASSED                 [ 50%]\ntest_generated.py::test_local_weight_values_structure PASSED             [ 66%]\ntest_generated.py::test_local_weight_regression_output_shape FAILED      [ 83%]\ntest_generated.py::test_local_weight_regression_values_structure FAILED  [100%]\n\n=================================== FAILURES ===================================\n/usr/local/lib/python3.12/dist-packages/numpy/l",
+            "assertion_errors": "",
+            "missing_lines": [
+              127,
+              137,
+              139,
+              140,
+              141,
+              143,
+              146,
+              148,
+              163,
+              164,
+              165,
+              171,
+              172,
+              173,
+              174
+            ],
+            "missing_branches": [
+              "124->127"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 44.83,
+            "killed": 13,
+            "survived": 16,
+            "timeout": 0,
+            "total_mutants": 29
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import matplotlib.pyplot\nimport seaborn\nimport pytest\nimport numpy as np\nfrom source_module import weight_matrix, local_weight, local_weight_regression, load_data, plot_preds\n\ndef test_weight_matrix_output_shape():\n    \"\"\"Test that weight_matrix returns a square matrix of the correct size.\"\"\"\n    x_train = np.array([[10, 20], [30, 40]])\n    point = np.array([20, 30])\n    tau = 1.0\n    \n    weights = weight_matrix(point, x_train, tau)\n    \n    assert weights.shape == (2, 2)\n\ndef test_weight_matrix_values_structure():\n    \"\"\"Test the structure and expected behavior of weight_matrix based on the formula.\"\"\"\n    # Using values derived from the doctest structure for verification\n    x_train = np.array([[16.99, 10.34], [21.01, 23.68], [24.59, 25.69]])\n    point = np.array([1., 1.])\n    tau = 0.6\n    \n    expected_weights = np.array([\n        [1.43807972e-207, 0.00000000e+000, 0.00000000e+000],\n        [0.00000000e+000, 0.00000000e+000, 0.00000000e+000],\n        [0.00000000e+000, 0.00000000e+000, 0.00000000e+000]\n    ])\n    \n    weights = weight_matrix(point, x_train, tau)\n    \n    # Use allclose for floating point comparisons\n    assert np.allclose(weights, expected_weights, atol=1e-9)\n\ndef test_local_weight_output_shape():\n    \"\"\"Test that local_weight returns a 1D array of the correct size.\"\"\"\n    x_train = np.array([[10, 20], [30, 40]])\n    y_train = np.array([1.0, 2.0])\n    point = np.array([20, 30])\n    tau = 1.0\n    \n    weights = local_weight(point, x_train, y_train, tau)\n    \n    # Based on the input size (2 samples), the output should have length 2\n    assert weights.shape == (2,)\n\ndef test_local_weight_values_structure():\n    \"\"\"Test the structure and expected behavior of local_weight based on the doctest.\"\"\"\n    x_train = np.array([[16.99, 10.34], [21.01, 23.68], [24.59, 25.69]])\n    y_train = np.array([[1.01, 1.66, 3.5]])\n    point = np.array([1., 1.])\n    tau = 0.6\n    \n    expected_weights = np.array([[0.00873174], [0.08272556]])\n    \n    weights = local_weight(point, x_train, y_train, tau)\n    \n    assert np.allclose(weights, expected_weights, atol=1e-6)\n\ndef test_local_weight_regression_output_shape():\n    \"\"\"Test that local_weight_regression returns an array of predictions with the correct length.\"\"\"\n    x_train = np.array([[10, 20], [30, 40]])\n    y_train = np.array([1.0, 2.0])\n    tau = 1.0\n    \n    predictions = local_weight_regression(x_train, y_train, tau)\n    \n    # Should return one prediction for each row in x_train (length 2)\n    assert predictions.shape == (2,)\n\ndef test_local_weight_regression_values_structure():\n    \"\"\"Test the output values of local_weight_regression based on the doctest.\"\"\"\n    x\n\n# --- New tests from Iteration 2 ---\nimport matplotlib.pyplot\nimport seaborn\nimport pytest\nfrom unittest.mock import patch\nimport numpy as np\nfrom source_module import weight_matrix, local_weight, local_weight_regression, load_data\n\ndef test_weight_matrix_edge_case_zero_tau():\n    \"\"\"\n    FIX: Test the weight_matrix function with tau=0. This is an edge case\n    where division by zero might occur if not handled, or results in extreme values.\n    We expect np.exp(large_positive) or np.exp(large_negative) depending on diff.\n    \"\"\"\n    # FIX: The original implementation uses -2.0 * tau**2 in the exponent denominator.\n    # If tau is 0, this leads to division by zero. We test what numpy does (inf/nan).\n    point = np.array([1., 1.])\n    x_train = np.array([[1., 1.], [2., 2.]])\n    tau = 0.0\n\n    with pytest.raises(RuntimeWarning):\n        # We expect a RuntimeWarning due to division by zero in the exponent calculation\n        weight_matrix(point, x_train, tau)\n\ndef test_local_weight_regression_output_shape_and_values_structure():\n    \"\"\"\n    FIX: This test targets the failing case for local_weight_regression.\n    We use the exact values from the doctest to verify the output shape and content.\n    \"\"\"\n    # FIX: Replicating the exact inputs from the doctest for local_weight_regression.\n    x_train = np.array([[16.99, 10.34], [21.01, 23.68], [24.59, 25.69]])\n    y_train = np.array([[1.01, 1.66, 3.5]])\n    tau = 0.6\n    expected_output = np.array([1.07173261, 1.65970737, 3.50160179])\n\n    result = local_weight_regression(x_train, y_train, tau)\n\n    assert result.shape == (3,)\n    # Use allclose for floating-point comparisons\n    np.testing.assert_allclose(result, expected_output, rtol=1e-6)\n\ndef test_local_weight_regression_with_different_tau():\n    \"\"\"\n    FIX: Test local_weight_regression with a different bandwidth (tau) to ensure\n    the dependency on tau is correctly applied, covering a different branch/path.\n    \"\"\"\n    # FIX: Using different inputs to ensure the calculation path is exercised.\n    x_train = np.array([[0., 0.], [1., 1.], [2., 2.]])\n    y_train = np.array([[0.], [1.], [2.]])\n    tau = 1.0\n\n    # Based on manual calculation or expected behavior, we check the structure.\n    # Since the exact expected value is not provided, we check that it returns a 1D array\n    # of the correct length (len(x_train)).\n    result = local_weight_regression(x_train, y_train, tau)\n\n    assert result.shape == (3,)\n    assert isinstance(result, np.ndarray)\n\ndef test_weight_matrix_output_shape_and_structure_with_simple_data():\n    \"\"\"\n    FIX: Test weight_matrix with a simpler, non-trivial input to verify the matrix\n    structure and calculation logic, ensuring the loop runs correctly.\n    \"\"\"\n    # FIX: Using simple data where the distance calculation is straightforward.\n    point = np.array([0., 0.])\n    x_train = np.array([[1., 0.], [0., 1.]])\n    tau = 1.0\n    m = 2\n\n    weights = weight_matrix(point, x_train, tau)\n\n    # Expected calculation for j=0 (x_train[0]=[1, 0]):\n    # diff = [0, 0] - [1, 0] = [-1, 0]\n    # diff @ diff.T = (-1)^2 + 0^2 = 1\n    # weight[0, 0] = exp(1 / (-2 * 1^2)) = exp(-0.5) approx 0.6065\n\n    # Expected calculation for j=1 (x_train[1]=[0,",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nimport numpy as np\nfrom source_module import weight_matrix, local_weight, local_weight_regression, load_data\n\ndef test_weight_matrix_edge_case_zero_tau():\n    \"\"\"\n    FIX: Test the weight_matrix function with tau=0. This is an edge case\n    where division by zero might occur if not handled, or results in extreme values.\n    We expect np.exp(large_positive) or np.exp(large_negative) depending on diff.\n    \"\"\"\n    # FIX: The original implementation uses -2.0 * tau**2 in the exponent denominator.\n    # If tau is 0, this leads to division by zero. We test what numpy does (inf/nan).\n    point = np.array([1., 1.])\n    x_train = np.array([[1., 1.], [2., 2.]])\n    tau = 0.0\n\n    with pytest.raises(RuntimeWarning):\n        # We expect a RuntimeWarning due to division by zero in the exponent calculation\n        weight_matrix(point, x_train, tau)\n\ndef test_local_weight_regression_output_shape_and_values_structure():\n    \"\"\"\n    FIX: This test targets the failing case for local_weight_regression.\n    We use the exact values from the doctest to verify the output shape and content.\n    \"\"\"\n    # FIX: Replicating the exact inputs from the doctest for local_weight_regression.\n    x_train = np.array([[16.99, 10.34], [21.01, 23.68], [24.59, 25.69]])\n    y_train = np.array([[1.01, 1.66, 3.5]])\n    tau = 0.6\n    expected_output = np.array([1.07173261, 1.65970737, 3.50160179])\n\n    result = local_weight_regression(x_train, y_train, tau)\n\n    assert result.shape == (3,)\n    # Use allclose for floating-point comparisons\n    np.testing.assert_allclose(result, expected_output, rtol=1e-6)\n\ndef test_local_weight_regression_with_different_tau():\n    \"\"\"\n    FIX: Test local_weight_regression with a different bandwidth (tau) to ensure\n    the dependency on tau is correctly applied, covering a different branch/path.\n    \"\"\"\n    # FIX: Using different inputs to ensure the calculation path is exercised.\n    x_train = np.array([[0., 0.], [1., 1.], [2., 2.]])\n    y_train = np.array([[0.], [1.], [2.]])\n    tau = 1.0\n\n    # Based on manual calculation or expected behavior, we check the structure.\n    # Since the exact expected value is not provided, we check that it returns a 1D array\n    # of the correct length (len(x_train)).\n    result = local_weight_regression(x_train, y_train, tau)\n\n    assert result.shape == (3,)\n    assert isinstance(result, np.ndarray)\n\ndef test_weight_matrix_output_shape_and_structure_with_simple_data():\n    \"\"\"\n    FIX: Test weight_matrix with a simpler, non-trivial input to verify the matrix\n    structure and calculation logic, ensuring the loop runs correctly.\n    \"\"\"\n    # FIX: Using simple data where the distance calculation is straightforward.\n    point = np.array([0., 0.])\n    x_train = np.array([[1., 0.], [0., 1.]])\n    tau = 1.0\n    m = 2\n\n    weights = weight_matrix(point, x_train, tau)\n\n    # Expected calculation for j=0 (x_train[0]=[1, 0]):\n    # diff = [0, 0] - [1, 0] = [-1, 0]\n    # diff @ diff.T = (-1)^2 + 0^2 = 1\n    # weight[0, 0] = exp(1 / (-2 * 1^2)) = exp(-0.5) approx 0.6065\n\n    # Expected calculation for j=1 (x_train[1]=[0, ",
+          "metrics": {
+            "tests_run": 10,
+            "tests_passed": 6,
+            "tests_failed": 4,
+            "passed_test_names": [
+              "test_weight_matrix_output_shape",
+              "test_weight_matrix_values_structure",
+              "test_local_weight_output_shape",
+              "test_local_weight_values_structure",
+              "test_local_weight_regression_output_shape_and_values_structure",
+              "test_weight_matrix_output_shape_and_structure_with_simple_data"
+            ],
+            "failed_test_names": [
+              "test_local_weight_regression_output_shape",
+              "test_local_weight_regression_values_structure",
+              "test_weight_matrix_edge_case_zero_tau",
+              "test_local_weight_regression_with_different_tau"
+            ],
+            "line_coverage": 58.82,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpo1h8598b\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 10 items\n\ntest_generated.py::test_weight_matrix_output_shape PASSED                [ 10%]\ntest_generated.py::test_weight_matrix_values_structure PASSED            [ 20%]\ntest_generated.py::test_local_weight_output_shape PASSED                 [ 30%]\ntest_generated.py::test_local_weight_values_structure PASSED             [ 40%]\ntest_generated.py::test_local_weight_regression_output_shape FAILED      [ 50%]\ntest_generated.py::test_local_weight_regression_values_structure FAILED  [ 60%]\ntest_generated.py::test_weight_matrix_edge_case_zero_tau FAILED          [ 70%]\ntest_generated.py::test_local_weight_regression_",
+            "assertion_errors": "",
+            "missing_lines": [
+              137,
+              139,
+              140,
+              141,
+              143,
+              146,
+              148,
+              163,
+              164,
+              165,
+              171,
+              172,
+              173,
+              174
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 51.72,
+            "killed": 15,
+            "survived": 14,
+            "timeout": 0,
+            "total_mutants": 29
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 4,
+          "it1_pass_rate": 66.67,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 4,
+          "cur_pass_rate": 66.67,
+          "fixed_tests": 0,
+          "cov_it1": 55.88,
+          "cov_current": 55.88,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 4,
+          "it1_pass_rate": 66.67,
+          "cur_tests_generated": 10,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 60.0,
+          "fixed_tests": 2,
+          "cov_it1": 55.88,
+          "cov_current": 58.82,
+          "cov_improvement": 2.94
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "# no tests generated",
+          "raw_output": "",
+          "metrics": {
+            "tests_run": 0,
+            "tests_passed": 0,
+            "tests_failed": 0,
+            "passed_test_names": [],
+            "failed_test_names": [],
+            "line_coverage": 0.0,
+            "branch_coverage": 0.0,
+            "errors": "/usr/local/lib/python3.12/dist-packages/coverage/inorout.py:561: CoverageWarning: Module source_module was never imported. (module-not-imported); see https://coverage.readthedocs.io/en/7.13.4/messages.html#warning-module-not-imported\n  self.warn(f\"Module {pkg} was never imported.\", slug=\"module-not-imported\")\n/usr/local/lib/python3.12/dist-packages/coverage/control.py:958: CoverageWarning: No data was collected. (no-data-collected); see https://coverage.readthedocs.io/en/7.13.4/messages.html#war",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpew7nwdy2\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 0 items\n\nWARNING: Failed to generate report: No data to report.\n\n\n============================ no tests ran in 0.03s =============================\n",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "# no tests generated",
+          "raw_output": "",
+          "metrics": {
+            "tests_run": 0,
+            "tests_passed": 0,
+            "tests_failed": 0,
+            "passed_test_names": [],
+            "failed_test_names": [],
+            "line_coverage": 0.0,
+            "branch_coverage": 0.0,
+            "errors": "/usr/local/lib/python3.12/dist-packages/coverage/inorout.py:561: CoverageWarning: Module source_module was never imported. (module-not-imported); see https://coverage.readthedocs.io/en/7.13.4/messages.html#warning-module-not-imported\n  self.warn(f\"Module {pkg} was never imported.\", slug=\"module-not-imported\")\n/usr/local/lib/python3.12/dist-packages/coverage/control.py:958: CoverageWarning: No data was collected. (no-data-collected); see https://coverage.readthedocs.io/en/7.13.4/messages.html#war",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpew7nwdy2\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 0 items\n\nWARNING: Failed to generate report: No data to report.\n\n\n============================ no tests ran in 0.03s =============================\n",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 0,
+          "it1_tests_passed": 0,
+          "it1_pass_rate": 0.0,
+          "cur_tests_generated": 0,
+          "cur_tests_passed": 0,
+          "cur_pass_rate": 0.0,
+          "fixed_tests": 0,
+          "cov_it1": 0.0,
+          "cov_current": 0.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 0,
+          "it1_tests_passed": 0,
+          "it1_pass_rate": 0.0,
+          "cur_tests_generated": 0,
+          "cur_tests_passed": 0,
+          "cur_pass_rate": 0.0,
+          "fixed_tests": 0,
+          "cov_it1": 0.0,
+          "cov_current": 0.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

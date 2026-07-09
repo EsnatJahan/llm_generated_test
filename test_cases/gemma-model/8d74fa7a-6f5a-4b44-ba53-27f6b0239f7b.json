@@ -1,0 +1,229 @@
+{
+  "code_id": "8d74fa7a-6f5a-4b44-ba53-27f6b0239f7b",
+  "source_code": "\"\"\"\nApriori Algorithm is a Association rule mining technique, also known as market basket\nanalysis, aims to discover interesting relationships or associations among a set of\nitems in a transactional or relational database.\n\nFor example, Apriori Algorithm states: \"If a customer buys item A and item B, then they\nare likely to buy item C.\"  This rule suggests a relationship between items A, B, and C,\nindicating that customers who purchased A and B are more likely to also purchase item C.\n\nWIKI: https://en.wikipedia.org/wiki/Apriori_algorithm\nExamples: https://www.kaggle.com/code/earthian/apriori-association-rules-mining\n\"\"\"\n\nfrom collections import Counter\nfrom itertools import combinations\n\n\ndef load_data() -> list[list[str]]:\n    \"\"\"\n    Returns a sample transaction dataset.\n\n    >>> load_data()\n    [['milk'], ['milk', 'butter'], ['milk', 'bread'], ['milk', 'bread', 'chips']]\n    \"\"\"\n    return [[\"milk\"], [\"milk\", \"butter\"], [\"milk\", \"bread\"], [\"milk\", \"bread\", \"chips\"]]\n\n\ndef prune(itemset: list, candidates: list, length: int) -> list:\n    \"\"\"\n    Prune candidate itemsets that are not frequent.\n    The goal of pruning is to filter out candidate itemsets that are not frequent.  This\n    is done by checking if all the (k-1) subsets of a candidate itemset are present in\n    the frequent itemsets of the previous iteration (valid subsequences of the frequent\n    itemsets from the previous iteration).\n\n    Prunes candidate itemsets that are not frequent.\n\n    >>> itemset = ['X', 'Y', 'Z']\n    >>> candidates = [['X', 'Y'], ['X', 'Z'], ['Y', 'Z']]\n    >>> prune(itemset, candidates, 2)\n    [['X', 'Y'], ['X', 'Z'], ['Y', 'Z']]\n\n    >>> itemset = ['1', '2', '3', '4']\n    >>> candidates = ['1', '2', '4']\n    >>> prune(itemset, candidates, 3)\n    []\n    \"\"\"\n    itemset_counter = Counter(tuple(item) for item in itemset)\n    pruned = []\n    for candidate in candidates:\n        is_subsequence = True\n        for item in candidate:\n            item_tuple = tuple(item)\n            if (\n                item_tuple not in itemset_counter\n                or itemset_counter[item_tuple] < length - 1\n            ):\n                is_subsequence = False\n                break\n        if is_subsequence:\n            pruned.append(candidate)\n    return pruned\n\n\ndef apriori(data: list[list[str]], min_support: int) -> list[tuple[list[str], int]]:\n    \"\"\"\n    Returns a list of frequent itemsets and their support counts.\n\n    >>> data = [['A', 'B', 'C'], ['A', 'B'], ['A', 'C'], ['A', 'D'], ['B', 'C']]\n    >>> apriori(data, 2)\n    [(['A', 'B'], 1), (['A', 'C'], 2), (['B', 'C'], 2)]\n\n    >>> data = [['1', '2', '3'], ['1', '2'], ['1', '3'], ['1', '4'], ['2', '3']]\n    >>> apriori(data, 3)\n    []\n    \"\"\"\n    itemset = [list(transaction) for transaction in data]\n    frequent_itemsets = []\n    length = 1\n\n    while itemset:\n        # Count itemset support\n        counts = [0] * len(itemset)\n        for transaction in data:\n            for j, candidate in enumerate(itemset):\n                if all(item in transaction for item in candidate):\n                    counts[j] += 1\n\n        # Prune infrequent itemsets\n        itemset = [item for i, item in enumerate(itemset) if counts[i] >= min_support]\n\n        # Append frequent itemsets (as a list to maintain order)\n        for i, item in enumerate(itemset):\n            frequent_itemsets.append((sorted(item), counts[i]))\n\n        length += 1\n        itemset = prune(itemset, list(combinations(itemset, length)), length)\n\n    return frequent_itemsets",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from itertools import combinations\nfrom collections import Counter\nimport pytest\nfrom source_module import load_data, prune, apriori\n\ndef test_load_data_returns_sample_dataset():\n    \"\"\"\n    Tests that load_data returns the predefined sample transaction dataset.\n    \"\"\"\n    expected_data = [[\"milk\"], [\"milk\", \"butter\"], [\"milk\", \"bread\"], [\"milk\", \"bread\", \"chips\"]]\n    assert load_data() == expected_data\n\ndef test_prune_returns_candidates_when_all_subsets_are_present():\n    \"\"\"\n    Tests prune when all subsets of candidates are present in the itemset counter\n    with sufficient frequency (length - 1).\n    \"\"\"\n    itemset = ['X', 'Y', 'Z']\n    candidates = [['X', 'Y'], ['X', 'Z'], ['Y', 'Z']]\n    length = 2\n    expected = [['X', 'Y'], ['X', 'Z'], ['Y', 'Z']]\n    result = prune(itemset, candidates, length)\n    assert result == expected\n\ndef test_prune_returns_empty_list_when_subset_is_missing():\n    \"\"\"\n    Tests prune when a candidate itemset is not a valid subsequence\n    (i.e., one of its required subsets is missing or infrequent).\n    Based on doctest: itemset = ['1', '2', '3', '4'], candidates = ['1', '2', '4'], length = 3 -> []\n    \"\"\"\n    itemset = ['1', '2', '3', '4']\n    candidates = ['1', '2', '4']\n    length = 3\n    expected = []\n    result = prune(itemset, candidates, length)\n    assert result == expected\n\ndef test_prune_with_single_item_itemset():\n    \"\"\"\n    Tests prune behavior when the initial itemset is small.\n    \"\"\"\n    itemset = ['A', 'B']\n    candidates = [['A'], ['B']]\n    length = 2\n    # For length=2, we need subsets of size 1 to be present with count >= 1\n    expected = [['A'], ['B']]\n    result = prune(itemset, candidates, length)\n    assert result == expected\n\ndef test_apriori_with_known_example_case_min_support_2():\n    \"\"\"\n    Tests apriori with the first doctest example data and min_support=2.\n    data = [['A', 'B', 'C'], ['A', 'B'], ['A', 'C'], ['A', 'D'], ['B', 'C']]\n    Expected: [(['A', 'B'], 1), (['A', 'C'], 2), (['B', 'C'], 2)]\n    Note: The expected output in the doctest seems to imply that the support count is the count of transactions containing the itemset, not the count of transactions supporting the itemset in the current iteration.\n    Let's re-evaluate the expected output based on the code logic:\n    Data: T1={A,B,C}, T2={A,B}, T3={A,C}, T4={A,D}, T5={B,C}\n    L=1: {A}: 3, {B}: 3, {C}: 3, {D}: 1. Frequent (min_support=2): {A}, {B}, {C}.\n    Frequent Itemsets (L=1): (['A'], 3), (['B'], 3), (['C'], 3) (Order depends on iteration, but sorting inside apriori handles this).\n    L=2 Candidates: {A,B}, {A,C}, {B,C}.\n    Support({A,B}): 1 (T1, T2)\n    Support({A,C}): 2 (T1, T3)\n    Support({B,C}): 2 (T1, T5)\n    Frequent Itemsets (L=2): (['A', 'B'], 1), (['A', 'C'], 2), (['B', 'C'], 2) (Order depends on sorting).\n    The doctest expects: [(['A', 'B'], 1), (['A', 'C'], 2), (['B', 'C'], 2)]\n    \"\"\"\n    data = [['A', 'B', 'C'], ['A', 'B'], ['A', 'C'], ['A', 'D'], ['B', 'C']]\n    min_support = 2",
+          "raw_output": "```python\nimport pytest\nfrom source_module import load_data, prune, apriori\n\ndef test_load_data_returns_sample_dataset():\n    \"\"\"\n    Tests that load_data returns the predefined sample transaction dataset.\n    \"\"\"\n    expected_data = [[\"milk\"], [\"milk\", \"butter\"], [\"milk\", \"bread\"], [\"milk\", \"bread\", \"chips\"]]\n    assert load_data() == expected_data\n\ndef test_prune_returns_candidates_when_all_subsets_are_present():\n    \"\"\"\n    Tests prune when all subsets of candidates are present in the itemset counter\n    with sufficient frequency (length - 1).\n    \"\"\"\n    itemset = ['X', 'Y', 'Z']\n    candidates = [['X', 'Y'], ['X', 'Z'], ['Y', 'Z']]\n    length = 2\n    expected = [['X', 'Y'], ['X', 'Z'], ['Y', 'Z']]\n    result = prune(itemset, candidates, length)\n    assert result == expected\n\ndef test_prune_returns_empty_list_when_subset_is_missing():\n    \"\"\"\n    Tests prune when a candidate itemset is not a valid subsequence\n    (i.e., one of its required subsets is missing or infrequent).\n    Based on doctest: itemset = ['1', '2', '3', '4'], candidates = ['1', '2', '4'], length = 3 -> []\n    \"\"\"\n    itemset = ['1', '2', '3', '4']\n    candidates = ['1', '2', '4']\n    length = 3\n    expected = []\n    result = prune(itemset, candidates, length)\n    assert result == expected\n\ndef test_prune_with_single_item_itemset():\n    \"\"\"\n    Tests prune behavior when the initial itemset is small.\n    \"\"\"\n    itemset = ['A', 'B']\n    candidates = [['A'], ['B']]\n    length = 2\n    # For length=2, we need subsets of size 1 to be present with count >= 1\n    expected = [['A'], ['B']]\n    result = prune(itemset, candidates, length)\n    assert result == expected\n\ndef test_apriori_with_known_example_case_min_support_2():\n    \"\"\"\n    Tests apriori with the first doctest example data and min_support=2.\n    data = [['A', 'B', 'C'], ['A', 'B'], ['A', 'C'], ['A', 'D'], ['B', 'C']]\n    Expected: [(['A', 'B'], 1), (['A', 'C'], 2), (['B', 'C'], 2)]\n    Note: The expected output in the doctest seems to imply that the support count is the count of transactions containing the itemset, not the count of transactions supporting the itemset in the current iteration.\n    Let's re-evaluate the expected output based on the code logic:\n    Data: T1={A,B,C}, T2={A,B}, T3={A,C}, T4={A,D}, T5={B,C}\n    L=1: {A}: 3, {B}: 3, {C}: 3, {D}: 1. Frequent (min_support=2): {A}, {B}, {C}.\n    Frequent Itemsets (L=1): (['A'], 3), (['B'], 3), (['C'], 3) (Order depends on iteration, but sorting inside apriori handles this).\n    L=2 Candidates: {A,B}, {A,C}, {B,C}.\n    Support({A,B}): 1 (T1, T2)\n    Support({A,C}): 2 (T1, T3)\n    Support({B,C}): 2 (T1, T5)\n    Frequent Itemsets (L=2): (['A', 'B'], 1), (['A', 'C'], 2), (['B', 'C'], 2) (Order depends on sorting).\n    The doctest expects: [(['A', 'B'], 1), (['A', 'C'], 2), (['B', 'C'], 2)]\n    \"\"\"\n    data = [['A', 'B', 'C'], ['A', 'B'], ['A', 'C'], ['A', 'D'], ['B', 'C']]\n    min_support = 2\n    expected = [(['",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 5,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_load_data_returns_sample_dataset",
+              "test_prune_returns_candidates_when_all_subsets_are_present",
+              "test_prune_returns_empty_list_when_subset_is_missing",
+              "test_prune_with_single_item_itemset",
+              "test_apriori_with_known_example_case_min_support_2"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 54.55,
+            "branch_coverage": 44.44,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp68o_zgoq\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_load_data_returns_sample_dataset PASSED          [ 20%]\ntest_generated.py::test_prune_returns_candidates_when_all_subsets_are_present PASSED [ 40%]\ntest_generated.py::test_prune_returns_empty_list_when_subset_is_missing PASSED [ 60%]\ntest_generated.py::test_prune_with_single_item_itemset PASSED            [ 80%]\ntest_generated.py::test_apriori_with_known_example_case_min_support_2 PASSED [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written t",
+            "assertion_errors": "",
+            "missing_lines": [
+              77,
+              78,
+              79,
+              81,
+              83,
+              84,
+              85,
+              86,
+              87,
+              90,
+              93,
+              94,
+              96,
+              97,
+              99
+            ],
+            "missing_branches": [
+              "81->83",
+              "81->99",
+              "84->85",
+              "84->90",
+              "85->84",
+              "85->86",
+              "86->85",
+              "86->87",
+              "93->94",
+              "93->96"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 50.0,
+            "killed": 19,
+            "survived": 19,
+            "timeout": 0,
+            "total_mutants": 38
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from itertools import combinations\nfrom collections import Counter\nimport pytest\nfrom source_module import load_data, prune, apriori\n\ndef test_load_data_returns_sample_dataset():\n    \"\"\"\n    Tests that load_data returns the predefined sample transaction dataset.\n    \"\"\"\n    expected_data = [[\"milk\"], [\"milk\", \"butter\"], [\"milk\", \"bread\"], [\"milk\", \"bread\", \"chips\"]]\n    assert load_data() == expected_data\n\ndef test_prune_returns_candidates_when_all_subsets_are_present():\n    \"\"\"\n    Tests prune when all subsets of candidates are present in the itemset counter\n    with sufficient frequency (length - 1).\n    \"\"\"\n    itemset = ['X', 'Y', 'Z']\n    candidates = [['X', 'Y'], ['X', 'Z'], ['Y', 'Z']]\n    length = 2\n    expected = [['X', 'Y'], ['X', 'Z'], ['Y', 'Z']]\n    result = prune(itemset, candidates, length)\n    assert result == expected\n\ndef test_prune_returns_empty_list_when_subset_is_missing():\n    \"\"\"\n    Tests prune when a candidate itemset is not a valid subsequence\n    (i.e., one of its required subsets is missing or infrequent).\n    Based on doctest: itemset = ['1', '2', '3', '4'], candidates = ['1', '2', '4'], length = 3 -> []\n    \"\"\"\n    itemset = ['1', '2', '3', '4']\n    candidates = ['1', '2', '4']\n    length = 3\n    expected = []\n    result = prune(itemset, candidates, length)\n    assert result == expected\n\ndef test_prune_with_single_item_itemset():\n    \"\"\"\n    Tests prune behavior when the initial itemset is small.\n    \"\"\"\n    itemset = ['A', 'B']\n    candidates = [['A'], ['B']]\n    length = 2\n    # For length=2, we need subsets of size 1 to be present with count >= 1\n    expected = [['A'], ['B']]\n    result = prune(itemset, candidates, length)\n    assert result == expected\n\ndef test_apriori_with_known_example_case_min_support_2():\n    \"\"\"\n    Tests apriori with the first doctest example data and min_support=2.\n    data = [['A', 'B', 'C'], ['A', 'B'], ['A', 'C'], ['A', 'D'], ['B', 'C']]\n    Expected: [(['A', 'B'], 1), (['A', 'C'], 2), (['B', 'C'], 2)]\n    Note: The expected output in the doctest seems to imply that the support count is the count of transactions containing the itemset, not the count of transactions supporting the itemset in the current iteration.\n    Let's re-evaluate the expected output based on the code logic:\n    Data: T1={A,B,C}, T2={A,B}, T3={A,C}, T4={A,D}, T5={B,C}\n    L=1: {A}: 3, {B}: 3, {C}: 3, {D}: 1. Frequent (min_support=2): {A}, {B}, {C}.\n    Frequent Itemsets (L=1): (['A'], 3), (['B'], 3), (['C'], 3) (Order depends on iteration, but sorting inside apriori handles this).\n    L=2 Candidates: {A,B}, {A,C}, {B,C}.\n    Support({A,B}): 1 (T1, T2)\n    Support({A,C}): 2 (T1, T3)\n    Support({B,C}): 2 (T1, T5)\n    Frequent Itemsets (L=2): (['A', 'B'], 1), (['A', 'C'], 2), (['B', 'C'], 2) (Order depends on sorting).\n    The doctest expects: [(['A', 'B'], 1), (['A', 'C'], 2), (['B', 'C'], 2)]\n    \"\"\"\n    data = [['A', 'B', 'C'], ['A', 'B'], ['A', 'C'], ['A', 'D'], ['B', 'C']]\n    min_support = 2\n\n# --- New tests from Iteration 2 ---\nfrom itertools import combinations\nfrom collections import Counter\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import load_data, prune, apriori\n\ndef test_apriori_data_example_case_min_support_2():\n    \"\"\"\n    Test the apriori function with the first doctest example to ensure correct frequent itemset calculation.\n    This test is kept as it was passing, but serves as a baseline.\n    \"\"\"\n    data = [['A', 'B', 'C'], ['A', 'B'], ['A', 'C'], ['A', 'D'], ['B', 'C']]\n    expected = [(['A', 'B'], 1), (['A', 'C'], 2), (['B', 'C'], 2)]\n    assert apriori(data, 2) == expected\n\ndef test_apriori_data_example_case_min_support_3():\n    \"\"\"\n    Test the apriori function with the second doctest example to ensure correct handling of higher min_support.\n    This test is kept as it was passing, but serves as a baseline.\n    \"\"\"\n    data = [['1', '2', '3'], ['1', '2'], ['1', '3'], ['1', '4'], ['2', '3']]\n    expected = []\n    assert apriori(data, 3) == expected\n\ndef test_prune_itemset_and_candidates_match_doctest():\n    \"\"\"\n    Test the prune function using the first doctest example to verify correct pruning logic when all subsets are present.\n    \"\"\"\n    itemset = ['X', 'Y', 'Z']\n    candidates = [['X', 'Y'], ['X', 'Z'], ['Y', 'Z']]\n    expected = [['X', 'Y'], ['X', 'Z'], ['Y', 'Z']]\n    assert prune(itemset, candidates, 2) == expected\n\ndef test_prune_itemset_and_candidates_prune_empty_result_doctest():\n    \"\"\"\n    Test the prune function using the second doctest example to verify correct pruning logic when a candidate is infrequent.\n    \"\"\"\n    itemset = ['1', '2', '3', '4']\n    candidates = ['1', '2', '4']\n    expected = []\n    assert prune(itemset, candidates, 3) == expected\n\n# FIX: Test the uncovered path related to the internal loop structure in prune (lines 77-87).\n# This test specifically targets the logic where itemset_counter checks for presence and frequency.\ndef test_prune_internal_logic_frequency_check():\n    \"\"\"\n    Test the internal logic of prune where frequency checks (itemset_counter[item_tuple] < length - 1)\n    determine if a candidate should be pruned.\n    We simulate a scenario where one required subset is missing or has insufficient support.\n    \"\"\"\n    # itemset = ['A', 'B', 'C'] (k=3)\n    # length = 3 (we check for subsets of size 2, so length-1 = 2)\n    itemset = ['A', 'B', 'C']\n    # Candidate ['A', 'C'] requires subsets {'A', 'B'} and {'B', 'C'} to be frequent (length-1=2)\n    candidates = [['A', 'C']]\n    \n    # Setup itemset_counter to simulate that {'A', 'B'} is frequent (count >= 2) but {'B', 'C'} is infrequent (count < 2)\n    # We need to ensure the logic correctly sets is_subsequence = False.\n    itemset_counter = {\n        ('A', 'B'): 2,  # Frequent subset\n        ('B', 'C'): 1   # Infrequent subset (less than length - 1 = 2)\n    }\n    \n    # The logic checks if all items in candidate are in itemset_counter AND count >= length - 1\n    # For candidate ['A', 'C']:\n    # 1. Check 'A': ('A',) must be in counter and count >= 2. (Assuming single items are implicitly frequent if they are in itemset, but the code checks item_tuple in itemset_counter)\n    # NOTE: The source code uses item_tuple = tuple(item) for item in candidate. If candidate is [['A', 'C']], item is 'A' then item_tuple is 'A'.\n    # The logic seems flawed if itemset_counter only stores itemsets of size >= 2, but we must test what is written.",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import load_data, prune, apriori\n\ndef test_apriori_data_example_case_min_support_2():\n    \"\"\"\n    Test the apriori function with the first doctest example to ensure correct frequent itemset calculation.\n    This test is kept as it was passing, but serves as a baseline.\n    \"\"\"\n    data = [['A', 'B', 'C'], ['A', 'B'], ['A', 'C'], ['A', 'D'], ['B', 'C']]\n    expected = [(['A', 'B'], 1), (['A', 'C'], 2), (['B', 'C'], 2)]\n    assert apriori(data, 2) == expected\n\ndef test_apriori_data_example_case_min_support_3():\n    \"\"\"\n    Test the apriori function with the second doctest example to ensure correct handling of higher min_support.\n    This test is kept as it was passing, but serves as a baseline.\n    \"\"\"\n    data = [['1', '2', '3'], ['1', '2'], ['1', '3'], ['1', '4'], ['2', '3']]\n    expected = []\n    assert apriori(data, 3) == expected\n\ndef test_prune_itemset_and_candidates_match_doctest():\n    \"\"\"\n    Test the prune function using the first doctest example to verify correct pruning logic when all subsets are present.\n    \"\"\"\n    itemset = ['X', 'Y', 'Z']\n    candidates = [['X', 'Y'], ['X', 'Z'], ['Y', 'Z']]\n    expected = [['X', 'Y'], ['X', 'Z'], ['Y', 'Z']]\n    assert prune(itemset, candidates, 2) == expected\n\ndef test_prune_itemset_and_candidates_prune_empty_result_doctest():\n    \"\"\"\n    Test the prune function using the second doctest example to verify correct pruning logic when a candidate is infrequent.\n    \"\"\"\n    itemset = ['1', '2', '3', '4']\n    candidates = ['1', '2', '4']\n    expected = []\n    assert prune(itemset, candidates, 3) == expected\n\n# FIX: Test the uncovered path related to the internal loop structure in prune (lines 77-87).\n# This test specifically targets the logic where itemset_counter checks for presence and frequency.\ndef test_prune_internal_logic_frequency_check():\n    \"\"\"\n    Test the internal logic of prune where frequency checks (itemset_counter[item_tuple] < length - 1)\n    determine if a candidate should be pruned.\n    We simulate a scenario where one required subset is missing or has insufficient support.\n    \"\"\"\n    # itemset = ['A', 'B', 'C'] (k=3)\n    # length = 3 (we check for subsets of size 2, so length-1 = 2)\n    itemset = ['A', 'B', 'C']\n    # Candidate ['A', 'C'] requires subsets {'A', 'B'} and {'B', 'C'} to be frequent (length-1=2)\n    candidates = [['A', 'C']]\n    \n    # Setup itemset_counter to simulate that {'A', 'B'} is frequent (count >= 2) but {'B', 'C'} is infrequent (count < 2)\n    # We need to ensure the logic correctly sets is_subsequence = False.\n    itemset_counter = {\n        ('A', 'B'): 2,  # Frequent subset\n        ('B', 'C'): 1   # Infrequent subset (less than length - 1 = 2)\n    }\n    \n    # The logic checks if all items in candidate are in itemset_counter AND count >= length - 1\n    # For candidate ['A', 'C']:\n    # 1. Check 'A': ('A',) must be in counter and count >= 2. (Assuming single items are implicitly frequent if they are in itemset, but the code checks item_tuple in itemset_counter)\n    # NOTE: The source code uses item_tuple = tuple(item) for item in candidate. If candidate is [['A', 'C']], item is 'A' then item_tuple is 'A'.\n    # The logic seems flawed if itemset_counter only stores itemsets of size >= 2, but we must test what is written.\n    ",
+          "metrics": {
+            "tests_run": 10,
+            "tests_passed": 10,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_load_data_returns_sample_dataset",
+              "test_prune_returns_candidates_when_all_subsets_are_present",
+              "test_prune_returns_empty_list_when_subset_is_missing",
+              "test_prune_with_single_item_itemset",
+              "test_apriori_with_known_example_case_min_support_2",
+              "test_apriori_data_example_case_min_support_2",
+              "test_apriori_data_example_case_min_support_3",
+              "test_prune_itemset_and_candidates_match_doctest",
+              "test_prune_itemset_and_candidates_prune_empty_result_doctest",
+              "test_prune_internal_logic_frequency_check"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpc2rtvbtn\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 10 items\n\ntest_generated.py::test_load_data_returns_sample_dataset PASSED          [ 10%]\ntest_generated.py::test_prune_returns_candidates_when_all_subsets_are_present PASSED [ 20%]\ntest_generated.py::test_prune_returns_empty_list_when_subset_is_missing PASSED [ 30%]\ntest_generated.py::test_prune_with_single_item_itemset PASSED            [ 40%]\ntest_generated.py::test_apriori_with_known_example_case_min_support_2 PASSED [ 50%]\ntest_generated.py::test_apriori_data_example_case_min_support_2 PASSED   [ 60%]\ntest_generated.py::test_apriori_data_example_case_min_support_3 PASSED   [ 70%]\ntest_generated.py::test_pr",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 84.21,
+            "killed": 32,
+            "survived": 6,
+            "timeout": 0,
+            "total_mutants": 38
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 54.55,
+          "cov_current": 54.55,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 10,
+          "cur_tests_passed": 10,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 5,
+          "cov_it1": 54.55,
+          "cov_current": 100.0,
+          "cov_improvement": 45.45
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from itertools import combinations\nfrom collections import Counter\nimport pytest\nfrom source_module import load_data, prune, apriori\n\ndef test_load_data_returns_correct_sample():\n    \"\"\"Tests that load_data returns the predefined sample transaction dataset.\"\"\"\n    expected = [['milk'], ['milk', 'butter'], ['milk', 'bread'], ['milk', 'bread', 'chips']]\n    assert load_data() == expected\n\ndef test_prune_returns_candidates_when_all_subsets_are_present():\n    \"\"\"Tests prune when all subsets of candidates are present in the itemset counter.\"\"\"\n    itemset = ['X', 'Y', 'Z']\n    candidates = [['X', 'Y'], ['X', 'Z'], ['Y', 'Z']]\n    expected = [['X', 'Y'], ['X', 'Z'], ['Y', 'Z']]\n    result = prune(itemset, candidates, 2)\n    assert result == expected\n\ndef test_prune_returns_empty_when_candidate_is_not_subsequence():\n    \"\"\"Tests prune when a candidate is not a valid subsequence based on itemset frequency.\"\"\"\n    itemset = ['1', '2', '3', '4']\n    candidates = ['1', '2', '4']\n    # Based on documentation: prune(itemset, candidates, 3) -> []\n    expected = []\n    result = prune(itemset, candidates, 3)\n    assert result == expected\n\ndef test_prune_with_different_length():\n    \"\"\"Tests prune with different length parameters.\"\"\"\n    # Test case derived from documentation: itemset = ['1', '2', '3', '4'], candidates = ['1', '2', '4'], length = 3\n    itemset = ['1', '2', '3', '4']\n    candidates = ['1', '2', '4']\n    expected = []\n    result = prune(itemset, candidates, 3)\n    assert result == expected\n\ndef test_prune_with_length_one_candidate():\n    \"\"\"Tests prune behavior when length is 1 (though combinations logic might handle this edge case).\"\"\"\n    # itemset_counter for ['A', 'B'] (length=2)\n    itemset = ['A', 'B']\n    # Candidate is ['A'] (length=1). The check inside prune looks for length-1 subsets.\n    # If length=1, length-1=0. The logic checks if all 0 subsets are present. This should pass if candidates are single items.\n    candidates = [['A'], ['B']]\n    # itemset_counter for ['A', 'B'] means 'A' count >= 1, 'B' count >= 1.\n    expected = [['A'], ['B']]\n    result = prune(itemset, candidates, 1)\n    assert result == expected\n\ndef test_apriori_with_known_data_and_min_support_2():\n    \"\"\"Tests apriori with the first documented example data and min_support=2.\"\"\"\n    data = [['A', 'B', 'C'], ['A', 'B'], ['A', 'C'], ['A', 'D'], ['B', 'C']]\n    # Expected: [(['A', 'B'], 1), (['A', 'C'], 2), (['B', 'C'], 2)]\n    expected = [(['A', 'B'], 1), (['A', 'C'], 2), (['B', 'C'], 2)]\n    result = apriori(data, 2)\n    \n    # Note: The order of itemsets might depend on internal sorting/iteration, \n    # but we check for set equality of the resulting list of tuples.\n    assert len(result) == len(expected)\n    \n    # Since the internal implementation sorts the itemsets, we compare sorted versions for robustness\n    sorted_result = sorted([tuple(sorted(itemset)) for itemset, count in result])\n    sorted_expected = sorted([tuple(sorted(itemset)) for itemset, count in expected])\n    assert sorted_result == sorted_expected\n\ndef test_apriori_with_known_data_and_min_support_3():\n    \"\"\"Tests apriori with the second documented example data and min_support=3.\"\"\"\n    data = [['1', '2', '3'], ['1', '2'], ['1', '3'], ['1', '4'], ['2', '3']]\n    # Expected: []\n    expected = []\n    result = apriori(data, 3)",
+          "raw_output": "```python\nimport pytest\nfrom source_module import load_data, prune, apriori\n\ndef test_load_data_returns_correct_sample():\n    \"\"\"Tests that load_data returns the predefined sample transaction dataset.\"\"\"\n    expected = [['milk'], ['milk', 'butter'], ['milk', 'bread'], ['milk', 'bread', 'chips']]\n    assert load_data() == expected\n\ndef test_prune_returns_candidates_when_all_subsets_are_present():\n    \"\"\"Tests prune when all subsets of candidates are present in the itemset counter.\"\"\"\n    itemset = ['X', 'Y', 'Z']\n    candidates = [['X', 'Y'], ['X', 'Z'], ['Y', 'Z']]\n    expected = [['X', 'Y'], ['X', 'Z'], ['Y', 'Z']]\n    result = prune(itemset, candidates, 2)\n    assert result == expected\n\ndef test_prune_returns_empty_when_candidate_is_not_subsequence():\n    \"\"\"Tests prune when a candidate is not a valid subsequence based on itemset frequency.\"\"\"\n    itemset = ['1', '2', '3', '4']\n    candidates = ['1', '2', '4']\n    # Based on documentation: prune(itemset, candidates, 3) -> []\n    expected = []\n    result = prune(itemset, candidates, 3)\n    assert result == expected\n\ndef test_prune_with_different_length():\n    \"\"\"Tests prune with different length parameters.\"\"\"\n    # Test case derived from documentation: itemset = ['1', '2', '3', '4'], candidates = ['1', '2', '4'], length = 3\n    itemset = ['1', '2', '3', '4']\n    candidates = ['1', '2', '4']\n    expected = []\n    result = prune(itemset, candidates, 3)\n    assert result == expected\n\ndef test_prune_with_length_one_candidate():\n    \"\"\"Tests prune behavior when length is 1 (though combinations logic might handle this edge case).\"\"\"\n    # itemset_counter for ['A', 'B'] (length=2)\n    itemset = ['A', 'B']\n    # Candidate is ['A'] (length=1). The check inside prune looks for length-1 subsets.\n    # If length=1, length-1=0. The logic checks if all 0 subsets are present. This should pass if candidates are single items.\n    candidates = [['A'], ['B']]\n    # itemset_counter for ['A', 'B'] means 'A' count >= 1, 'B' count >= 1.\n    expected = [['A'], ['B']]\n    result = prune(itemset, candidates, 1)\n    assert result == expected\n\ndef test_apriori_with_known_data_and_min_support_2():\n    \"\"\"Tests apriori with the first documented example data and min_support=2.\"\"\"\n    data = [['A', 'B', 'C'], ['A', 'B'], ['A', 'C'], ['A', 'D'], ['B', 'C']]\n    # Expected: [(['A', 'B'], 1), (['A', 'C'], 2), (['B', 'C'], 2)]\n    expected = [(['A', 'B'], 1), (['A', 'C'], 2), (['B', 'C'], 2)]\n    result = apriori(data, 2)\n    \n    # Note: The order of itemsets might depend on internal sorting/iteration, \n    # but we check for set equality of the resulting list of tuples.\n    assert len(result) == len(expected)\n    \n    # Since the internal implementation sorts the itemsets, we compare sorted versions for robustness\n    sorted_result = sorted([tuple(sorted(itemset)) for itemset, count in result])\n    sorted_expected = sorted([tuple(sorted(itemset)) for itemset, count in expected])\n    assert sorted_result == sorted_expected\n\ndef test_apriori_with_known_data_and_min_support_3():\n    \"\"\"Tests apriori with the second documented example data and min_support=3.\"\"\"\n    data = [['1', '2', '3'], ['1', '2'], ['1', '3'], ['1', '4'], ['2', '3']]\n    # Expected: []\n    expected = []\n    result = apriori(data, 3)\n    assert",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 7,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_load_data_returns_correct_sample",
+              "test_prune_returns_candidates_when_all_subsets_are_present",
+              "test_prune_returns_empty_when_candidate_is_not_subsequence",
+              "test_prune_with_different_length",
+              "test_prune_with_length_one_candidate",
+              "test_apriori_with_known_data_and_min_support_2",
+              "test_apriori_with_known_data_and_min_support_3"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpcgjcdx3c\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_load_data_returns_correct_sample PASSED          [ 14%]\ntest_generated.py::test_prune_returns_candidates_when_all_subsets_are_present PASSED [ 28%]\ntest_generated.py::test_prune_returns_empty_when_candidate_is_not_subsequence PASSED [ 42%]\ntest_generated.py::test_prune_with_different_length PASSED               [ 57%]\ntest_generated.py::test_prune_with_length_one_candidate PASSED           [ 71%]\ntest_generated.py::test_apriori_with_known_data_and_min_support_2 PASSED [ 85%]\ntest_generated.py::test_apriori_with_known_data_and_min_support_3 PASSED [100%]\n\n========================",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 84.21,
+            "killed": 32,
+            "survived": 6,
+            "timeout": 0,
+            "total_mutants": 38
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_early_stop_pad",
+          "generated_tests": "from itertools import combinations\nfrom collections import Counter\nimport pytest\nfrom source_module import load_data, prune, apriori\n\ndef test_load_data_returns_correct_sample():\n    \"\"\"Tests that load_data returns the predefined sample transaction dataset.\"\"\"\n    expected = [['milk'], ['milk', 'butter'], ['milk', 'bread'], ['milk', 'bread', 'chips']]\n    assert load_data() == expected\n\ndef test_prune_returns_candidates_when_all_subsets_are_present():\n    \"\"\"Tests prune when all subsets of candidates are present in the itemset counter.\"\"\"\n    itemset = ['X', 'Y', 'Z']\n    candidates = [['X', 'Y'], ['X', 'Z'], ['Y', 'Z']]\n    expected = [['X', 'Y'], ['X', 'Z'], ['Y', 'Z']]\n    result = prune(itemset, candidates, 2)\n    assert result == expected\n\ndef test_prune_returns_empty_when_candidate_is_not_subsequence():\n    \"\"\"Tests prune when a candidate is not a valid subsequence based on itemset frequency.\"\"\"\n    itemset = ['1', '2', '3', '4']\n    candidates = ['1', '2', '4']\n    # Based on documentation: prune(itemset, candidates, 3) -> []\n    expected = []\n    result = prune(itemset, candidates, 3)\n    assert result == expected\n\ndef test_prune_with_different_length():\n    \"\"\"Tests prune with different length parameters.\"\"\"\n    # Test case derived from documentation: itemset = ['1', '2', '3', '4'], candidates = ['1', '2', '4'], length = 3\n    itemset = ['1', '2', '3', '4']\n    candidates = ['1', '2', '4']\n    expected = []\n    result = prune(itemset, candidates, 3)\n    assert result == expected\n\ndef test_prune_with_length_one_candidate():\n    \"\"\"Tests prune behavior when length is 1 (though combinations logic might handle this edge case).\"\"\"\n    # itemset_counter for ['A', 'B'] (length=2)\n    itemset = ['A', 'B']\n    # Candidate is ['A'] (length=1). The check inside prune looks for length-1 subsets.\n    # If length=1, length-1=0. The logic checks if all 0 subsets are present. This should pass if candidates are single items.\n    candidates = [['A'], ['B']]\n    # itemset_counter for ['A', 'B'] means 'A' count >= 1, 'B' count >= 1.\n    expected = [['A'], ['B']]\n    result = prune(itemset, candidates, 1)\n    assert result == expected\n\ndef test_apriori_with_known_data_and_min_support_2():\n    \"\"\"Tests apriori with the first documented example data and min_support=2.\"\"\"\n    data = [['A', 'B', 'C'], ['A', 'B'], ['A', 'C'], ['A', 'D'], ['B', 'C']]\n    # Expected: [(['A', 'B'], 1), (['A', 'C'], 2), (['B', 'C'], 2)]\n    expected = [(['A', 'B'], 1), (['A', 'C'], 2), (['B', 'C'], 2)]\n    result = apriori(data, 2)\n    \n    # Note: The order of itemsets might depend on internal sorting/iteration, \n    # but we check for set equality of the resulting list of tuples.\n    assert len(result) == len(expected)\n    \n    # Since the internal implementation sorts the itemsets, we compare sorted versions for robustness\n    sorted_result = sorted([tuple(sorted(itemset)) for itemset, count in result])\n    sorted_expected = sorted([tuple(sorted(itemset)) for itemset, count in expected])\n    assert sorted_result == sorted_expected\n\ndef test_apriori_with_known_data_and_min_support_3():\n    \"\"\"Tests apriori with the second documented example data and min_support=3.\"\"\"\n    data = [['1', '2', '3'], ['1', '2'], ['1', '3'], ['1', '4'], ['2', '3']]\n    # Expected: []\n    expected = []\n    result = apriori(data, 3)",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 7,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_load_data_returns_correct_sample",
+              "test_prune_returns_candidates_when_all_subsets_are_present",
+              "test_prune_returns_empty_when_candidate_is_not_subsequence",
+              "test_prune_with_different_length",
+              "test_prune_with_length_one_candidate",
+              "test_apriori_with_known_data_and_min_support_2",
+              "test_apriori_with_known_data_and_min_support_3"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpcgjcdx3c\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_load_data_returns_correct_sample PASSED          [ 14%]\ntest_generated.py::test_prune_returns_candidates_when_all_subsets_are_present PASSED [ 28%]\ntest_generated.py::test_prune_returns_empty_when_candidate_is_not_subsequence PASSED [ 42%]\ntest_generated.py::test_prune_with_different_length PASSED               [ 57%]\ntest_generated.py::test_prune_with_length_one_candidate PASSED           [ 71%]\ntest_generated.py::test_apriori_with_known_data_and_min_support_2 PASSED [ 85%]\ntest_generated.py::test_apriori_with_known_data_and_min_support_3 PASSED [100%]\n\n========================",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 84.21,
+            "killed": 32,
+            "survived": 6,
+            "timeout": 0,
+            "total_mutants": 38
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 7,
+          "cur_tests_passed": 7,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

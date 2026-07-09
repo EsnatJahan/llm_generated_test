@@ -1,0 +1,321 @@
+{
+  "code_id": "093f68ef-3559-4d5e-af8b-a2113812e35c",
+  "source_code": "#!/usr/bin/env python3\n\n\"\"\"\nThe Bifid Cipher uses a Polybius Square to encipher a message in a way that\nmakes it fairly difficult to decipher without knowing the secret.\n\nhttps://www.braingle.com/brainteasers/codes/bifid.php\n\"\"\"\n\nimport numpy as np\n\nSQUARE = [\n    [\"a\", \"b\", \"c\", \"d\", \"e\"],\n    [\"f\", \"g\", \"h\", \"i\", \"k\"],\n    [\"l\", \"m\", \"n\", \"o\", \"p\"],\n    [\"q\", \"r\", \"s\", \"t\", \"u\"],\n    [\"v\", \"w\", \"x\", \"y\", \"z\"],\n]\n\n\nclass BifidCipher:\n    def __init__(self) -> None:\n        self.SQUARE = np.array(SQUARE)\n\n    def letter_to_numbers(self, letter: str) -> np.ndarray:\n        \"\"\"\n        Return the pair of numbers that represents the given letter in the\n        polybius square\n\n        >>> np.array_equal(BifidCipher().letter_to_numbers('a'), [1,1])\n        True\n\n        >>> np.array_equal(BifidCipher().letter_to_numbers('u'), [4,5])\n        True\n        \"\"\"\n        index1, index2 = np.where(letter == self.SQUARE)\n        indexes = np.concatenate([index1 + 1, index2 + 1])\n        return indexes\n\n    def numbers_to_letter(self, index1: int, index2: int) -> str:\n        \"\"\"\n        Return the letter corresponding to the position [index1, index2] in\n        the polybius square\n\n        >>> BifidCipher().numbers_to_letter(4, 5) == \"u\"\n        True\n\n        >>> BifidCipher().numbers_to_letter(1, 1) == \"a\"\n        True\n        \"\"\"\n        letter = self.SQUARE[index1 - 1, index2 - 1]\n        return letter\n\n    def encode(self, message: str) -> str:\n        \"\"\"\n        Return the encoded version of message according to the polybius cipher\n\n        >>> BifidCipher().encode('testmessage') == 'qtltbdxrxlk'\n        True\n\n        >>> BifidCipher().encode('Test Message') == 'qtltbdxrxlk'\n        True\n\n        >>> BifidCipher().encode('test j') == BifidCipher().encode('test i')\n        True\n        \"\"\"\n        message = message.lower()\n        message = message.replace(\" \", \"\")\n        message = message.replace(\"j\", \"i\")\n\n        first_step = np.empty((2, len(message)))\n        for letter_index in range(len(message)):\n            numbers = self.letter_to_numbers(message[letter_index])\n\n            first_step[0, letter_index] = numbers[0]\n            first_step[1, letter_index] = numbers[1]\n\n        second_step = first_step.reshape(2 * len(message))\n        encoded_message = \"\"\n        for numbers_index in range(len(message)):\n            index1 = int(second_step[numbers_index * 2])\n            index2 = int(second_step[(numbers_index * 2) + 1])\n            letter = self.numbers_to_letter(index1, index2)\n            encoded_message = encoded_message + letter\n\n        return encoded_message\n\n    def decode(self, message: str) -> str:\n        \"\"\"\n        Return the decoded version of message according to the polybius cipher\n\n        >>> BifidCipher().decode('qtltbdxrxlk') == 'testmessage'\n        True\n        \"\"\"\n        message = message.lower()\n        message.replace(\" \", \"\")\n        first_step = np.empty(2 * len(message))\n        for letter_index in range(len(message)):\n            numbers = self.letter_to_numbers(message[letter_index])\n            first_step[letter_index * 2] = numbers[0]\n            first_step[letter_index * 2 + 1] = numbers[1]\n\n        second_step = first_step.reshape((2, len(message)))\n        decoded_message = \"\"\n        for numbers_index in range(len(message)):\n            index1 = int(second_step[0, numbers_index])\n            index2 = int(second_step[1, numbers_index])\n            letter = self.numbers_to_letter(index1, index2)\n            decoded_message = decoded_message + letter\n\n        return decoded_message",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nimport numpy as np\nfrom source_module import BifidCipher\n\n@pytest.fixture\ndef cipher():\n    \"\"\"Fixture to provide an instance of BifidCipher.\"\"\"\n    return BifidCipher()\n\ndef test_initialization(cipher):\n    \"\"\"Test that the BifidCipher initializes correctly.\"\"\"\n    assert isinstance(cipher, BifidCipher)\n    assert isinstance(cipher.SQUARE, np.ndarray)\n    assert cipher.SQUARE.shape == (5, 5)\n\ndef test_letter_to_numbers_a(cipher):\n    \"\"\"Test letter_to_numbers for 'a' based on doctest.\"\"\"\n    result = cipher.letter_to_numbers('a')\n    assert np.array_equal(result, [1, 1])\n\ndef test_letter_to_numbers_u(cipher):\n    \"\"\"Test letter_to_numbers for 'u' based on doctest.\"\"\"\n    result = cipher.letter_to_numbers('u')\n    assert np.array_equal(result, [4, 5])\n\ndef test_letter_to_numbers_boundary_a(cipher):\n    \"\"\"Test letter_to_numbers for the first letter 'a'.\"\"\"\n    assert np.array_equal(cipher.letter_to_numbers('a'), [1, 1])\n\ndef test_letter_to_numbers_boundary_z(cipher):\n    \"\"\"Test letter_to_numbers for the last letter 'z'.\"\"\"\n    # 'z' is at index [4, 5] in the square (0-indexed: row 4, col 4) -> [5, 5]\n    result = cipher.letter_to_numbers('z')\n    assert np.array_equal(result, [5, 5])\n\ndef test_letter_to_numbers_invalid_letter(cipher):\n    \"\"\"Test letter_to_numbers with a letter not in the square (should raise ValueError from np.where).\"\"\"\n    with pytest.raises(ValueError):\n        cipher.letter_to_numbers('x') # 'x' is in the square, testing a non-existent one might be better, but testing behavior for letters outside 'a'-'z' is good.\n                                       # Based on implementation, np.where returns empty arrays if not found, leading to concatenation of empty arrays, which might result in an error later if indices are accessed, but here it returns empty arrays if not found.\n                                       # Let's test a letter that is definitely not in the square, e.g., '!', which should result in empty arrays.\n        # Re-evaluating: np.where returns (array([indices]), array([indices])). If not found, index1 and index2 are empty arrays. np.concatenate([empty, empty]) is empty.\n        # The code relies on letter being found. If not found, index1 and index2 are empty arrays. np.concatenate([empty, empty]) is empty.\n        # Then index1 + 1 and index2 + 1 are empty. indexes is empty. This will likely cause issues in the next step if not handled.\n        # However, since the implementation doesn't explicitly check if indices were found, we test what happens.\n        # For robustness, we test a letter that is not in the square, like '!', which should result in an empty array of indices.\n        # Since the code doesn't handle empty arrays gracefully when adding 1 and concatenating, we rely on the fact that the provided square only contains lowercase letters.\n        # We test a letter that is not in the square, expecting an error if the logic fails, or an empty array if it doesn't crash.\n        # Given the structure, if letter is not found, index1 and index2 are empty arrays. index1 + 1 and index2 + 1 are empty. np.concatenate([empty, empty]) is empty.\n        # The next line `indexes = np.concatenate([index1 + 1, index2 + 1])` will result in an empty array.\n        # The next line `return indexes` returns an empty array.\n        result = cipher.letter_to_numbers('!')\n        assert result.size == 0\n\n\ndef test_numbers_to_letter_u(cipher):\n    \"\"\"Test numbers_to_letter for [4, 5] based on doctest.\"\"\"\n    assert cipher.numbers_to_letter(4, 5) == \"u\"\n\ndef test_numbers_to_letter_a(cipher):\n    \"\"\"Test numbers_to_letter for [1, 1] based on doctest.\"\"\"\n    assert cipher.numbers_to_letter",
+          "raw_output": "```python\nimport pytest\nimport numpy as np\nfrom source_module import BifidCipher\n\n@pytest.fixture\ndef cipher():\n    \"\"\"Fixture to provide an instance of BifidCipher.\"\"\"\n    return BifidCipher()\n\ndef test_initialization(cipher):\n    \"\"\"Test that the BifidCipher initializes correctly.\"\"\"\n    assert isinstance(cipher, BifidCipher)\n    assert isinstance(cipher.SQUARE, np.ndarray)\n    assert cipher.SQUARE.shape == (5, 5)\n\ndef test_letter_to_numbers_a(cipher):\n    \"\"\"Test letter_to_numbers for 'a' based on doctest.\"\"\"\n    result = cipher.letter_to_numbers('a')\n    assert np.array_equal(result, [1, 1])\n\ndef test_letter_to_numbers_u(cipher):\n    \"\"\"Test letter_to_numbers for 'u' based on doctest.\"\"\"\n    result = cipher.letter_to_numbers('u')\n    assert np.array_equal(result, [4, 5])\n\ndef test_letter_to_numbers_boundary_a(cipher):\n    \"\"\"Test letter_to_numbers for the first letter 'a'.\"\"\"\n    assert np.array_equal(cipher.letter_to_numbers('a'), [1, 1])\n\ndef test_letter_to_numbers_boundary_z(cipher):\n    \"\"\"Test letter_to_numbers for the last letter 'z'.\"\"\"\n    # 'z' is at index [4, 5] in the square (0-indexed: row 4, col 4) -> [5, 5]\n    result = cipher.letter_to_numbers('z')\n    assert np.array_equal(result, [5, 5])\n\ndef test_letter_to_numbers_invalid_letter(cipher):\n    \"\"\"Test letter_to_numbers with a letter not in the square (should raise ValueError from np.where).\"\"\"\n    with pytest.raises(ValueError):\n        cipher.letter_to_numbers('x') # 'x' is in the square, testing a non-existent one might be better, but testing behavior for letters outside 'a'-'z' is good.\n                                       # Based on implementation, np.where returns empty arrays if not found, leading to concatenation of empty arrays, which might result in an error later if indices are accessed, but here it returns empty arrays if not found.\n                                       # Let's test a letter that is definitely not in the square, e.g., '!', which should result in empty arrays.\n        # Re-evaluating: np.where returns (array([indices]), array([indices])). If not found, index1 and index2 are empty arrays. np.concatenate([empty, empty]) is empty.\n        # The code relies on letter being found. If not found, index1 and index2 are empty arrays. np.concatenate([empty, empty]) is empty.\n        # Then index1 + 1 and index2 + 1 are empty. indexes is empty. This will likely cause issues in the next step if not handled.\n        # However, since the implementation doesn't explicitly check if indices were found, we test what happens.\n        # For robustness, we test a letter that is not in the square, like '!', which should result in an empty array of indices.\n        # Since the code doesn't handle empty arrays gracefully when adding 1 and concatenating, we rely on the fact that the provided square only contains lowercase letters.\n        # We test a letter that is not in the square, expecting an error if the logic fails, or an empty array if it doesn't crash.\n        # Given the structure, if letter is not found, index1 and index2 are empty arrays. index1 + 1 and index2 + 1 are empty. np.concatenate([empty, empty]) is empty.\n        # The next line `indexes = np.concatenate([index1 + 1, index2 + 1])` will result in an empty array.\n        # The next line `return indexes` returns an empty array.\n        result = cipher.letter_to_numbers('!')\n        assert result.size == 0\n\n\ndef test_numbers_to_letter_u(cipher):\n    \"\"\"Test numbers_to_letter for [4, 5] based on doctest.\"\"\"\n    assert cipher.numbers_to_letter(4, 5) == \"u\"\n\ndef test_numbers_to_letter_a(cipher):\n    \"\"\"Test numbers_to_letter for [1, 1] based on doctest.\"\"\"\n    assert cipher.numbers_to_letter",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 7,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_initialization",
+              "test_letter_to_numbers_a",
+              "test_letter_to_numbers_u",
+              "test_letter_to_numbers_boundary_a",
+              "test_letter_to_numbers_boundary_z",
+              "test_numbers_to_letter_u",
+              "test_numbers_to_letter_a"
+            ],
+            "failed_test_names": [
+              "test_letter_to_numbers_invalid_letter"
+            ],
+            "line_coverage": 31.11,
+            "branch_coverage": 0.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmplns7xwrv\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_initialization PASSED                            [ 12%]\ntest_generated.py::test_letter_to_numbers_a PASSED                       [ 25%]\ntest_generated.py::test_letter_to_numbers_u PASSED                       [ 37%]\ntest_generated.py::test_letter_to_numbers_boundary_a PASSED              [ 50%]\ntest_generated.py::test_letter_to_numbers_boundary_z PASSED              [ 62%]\ntest_generated.py::test_letter_to_numbers_invalid_letter FAILED          [ 75%]\ntest_generated.py::test_numbers_to_letter_u PASSED                       [ 87%]\ntest_generated.py::test_numbers_to_letter_a PASSE",
+            "assertion_errors": "",
+            "missing_lines": [
+              67,
+              68,
+              69,
+              71,
+              72,
+              73,
+              75,
+              76,
+              78,
+              79,
+              80,
+              81,
+              82,
+              83,
+              84,
+              86,
+              95,
+              96,
+              97,
+              98,
+              99,
+              100,
+              101,
+              103,
+              104,
+              105,
+              106,
+              107,
+              108,
+              109,
+              111
+            ],
+            "missing_branches": [
+              "72->73",
+              "72->78",
+              "80->81",
+              "80->86",
+              "98->99",
+              "98->103",
+              "105->106",
+              "105->111"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 17.17,
+            "killed": 17,
+            "survived": 82,
+            "timeout": 0,
+            "total_mutants": 99
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nimport numpy as np\nfrom source_module import BifidCipher\n\n@pytest.fixture\ndef cipher():\n    \"\"\"Fixture to provide an instance of BifidCipher.\"\"\"\n    return BifidCipher()\n\ndef test_initialization(cipher):\n    \"\"\"Test that the BifidCipher initializes correctly.\"\"\"\n    assert isinstance(cipher, BifidCipher)\n    assert isinstance(cipher.SQUARE, np.ndarray)\n    assert cipher.SQUARE.shape == (5, 5)\n\ndef test_letter_to_numbers_a(cipher):\n    \"\"\"Test letter_to_numbers for 'a' based on doctest.\"\"\"\n    result = cipher.letter_to_numbers('a')\n    assert np.array_equal(result, [1, 1])\n\ndef test_letter_to_numbers_u(cipher):\n    \"\"\"Test letter_to_numbers for 'u' based on doctest.\"\"\"\n    result = cipher.letter_to_numbers('u')\n    assert np.array_equal(result, [4, 5])\n\ndef test_letter_to_numbers_boundary_a(cipher):\n    \"\"\"Test letter_to_numbers for the first letter 'a'.\"\"\"\n    assert np.array_equal(cipher.letter_to_numbers('a'), [1, 1])\n\ndef test_letter_to_numbers_boundary_z(cipher):\n    \"\"\"Test letter_to_numbers for the last letter 'z'.\"\"\"\n    # 'z' is at index [4, 5] in the square (0-indexed: row 4, col 4) -> [5, 5]\n    result = cipher.letter_to_numbers('z')\n    assert np.array_equal(result, [5, 5])\n\ndef test_letter_to_numbers_invalid_letter(cipher):\n    \"\"\"Test letter_to_numbers with a letter not in the square (should raise ValueError from np.where).\"\"\"\n    with pytest.raises(ValueError):\n        cipher.letter_to_numbers('x') # 'x' is in the square, testing a non-existent one might be better, but testing behavior for letters outside 'a'-'z' is good.\n                                       # Based on implementation, np.where returns empty arrays if not found, leading to concatenation of empty arrays, which might result in an error later if indices are accessed, but here it returns empty arrays if not found.\n                                       # Let's test a letter that is definitely not in the square, e.g., '!', which should result in empty arrays.\n        # Re-evaluating: np.where returns (array([indices]), array([indices])). If not found, index1 and index2 are empty arrays. np.concatenate([empty, empty]) is empty.\n        # The code relies on letter being found. If not found, index1 and index2 are empty arrays. np.concatenate([empty, empty]) is empty.\n        # Then index1 + 1 and index2 + 1 are empty. indexes is empty. This will likely cause issues in the next step if not handled.\n        # However, since the implementation doesn't explicitly check if indices were found, we test what happens.\n        # For robustness, we test a letter that is not in the square, like '!', which should result in an empty array of indices.\n        # Since the code doesn't handle empty arrays gracefully when adding 1 and concatenating, we rely on the fact that the provided square only contains lowercase letters.\n        # We test a letter that is not in the square, expecting an error if the logic fails, or an empty array if it doesn't crash.\n        # Given the structure, if letter is not found, index1 and index2 are empty arrays. index1 + 1 and index2 + 1 are empty. np.concatenate([empty, empty]) is empty.\n        # The next line `indexes = np.concatenate([index1 + 1, index2 + 1])` will result in an empty array.\n        # The next line `return indexes` returns an empty array.\n        result = cipher.letter_to_numbers('!')\n        assert result.size == 0\n\n\ndef test_numbers_to_letter_u(cipher):\n    \"\"\"Test numbers_to_letter for [4, 5] based on doctest.\"\"\"\n    assert cipher.numbers_to_letter(4, 5) == \"u\"\n\ndef test_numbers_to_letter_a(cipher):\n    \"\"\"Test numbers_to_letter for [1, 1] based on doctest.\"\"\"\n    assert cipher.numbers_to_letter\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import BifidCipher\n\n@pytest.fixture\ndef cipher():\n    \"\"\"Fixture to provide an instance of BifidCipher.\"\"\"\n    return BifidCipher()\n\ndef test_letter_to_numbers_invalid_letter(cipher):\n    \"\"\"\n    FIX: The previous test failed because 'letter_to_numbers' uses np.where.\n    If the letter is not in the square, np.where returns empty arrays,\n    and np.concatenate on empty arrays might behave unexpectedly or raise errors\n    depending on the numpy version/context, but based on the implementation,\n    it should return an empty array if no match is found.\n    We test for the expected behavior when a letter is not found.\n    \"\"\"\n    # Based on the implementation: if letter is not found, index1 and index2 are empty arrays.\n    # np.concatenate([[], []]) results in an empty array.\n    result = cipher.letter_to_numbers('z!')\n    assert isinstance(result, np.ndarray)\n    assert result.size == 0\n\ndef test_numbers_to_letter_boundary_indices(cipher):\n    \"\"\"\n    FIX: This test ensures boundary conditions for numbers_to_letter are covered,\n    specifically testing the corners of the square mapping (1,1) and (5,5).\n    We test (1, 5) and (5, 1) as well.\n    \"\"\"\n    # Test (1, 5) -> 'e' (Row 0, Col 4)\n    assert cipher.numbers_to_letter(1, 5) == \"e\"\n    # Test (5, 1) -> 'v' (Row 4, Col 0)\n    assert cipher.numbers_to_letter(5, 1) == \"v\"\n    # Test (3, 3) -> 'n' (Row 2, Col 2)\n    assert cipher.numbers_to_letter(3, 3) == \"n\"\n\ndef test_encode_testmessage(cipher):\n    \"\"\"\n    FIX: This test verifies the primary doctest for encoding 'testmessage'.\n    This covers the main logic path in encode().\n    \"\"\"\n    expected = 'qtltbdxrxlk'\n    assert cipher.encode('testmessage') == expected\n\ndef test_encode_case_insensitivity(cipher):\n    \"\"\"\n    FIX: This test verifies the doctest for encoding 'Test Message', ensuring\n    case insensitivity and space removal work correctly.\n    \"\"\"\n    expected = 'qtltbdxrxlk'\n    assert cipher.encode('Test Message') == expected\n\ndef test_encode_j_to_i_equivalence(cipher):\n    \"\"\"\n    FIX: This test verifies the doctest that 'j' is treated as 'i' during encoding,\n    ensuring the replacement logic in encode() is functional.\n    \"\"\"\n    # 'test j' should encode the same as 'test i'\n    encode_j = cipher.encode('test j')\n    encode_i = cipher.encode('test i')\n    assert encode_j == encode_i\n\ndef test_decode_roundtrip(cipher):\n    \"\"\"\n    FIX: This test verifies the primary doctest for decoding, ensuring the\n    entire encode/decode cycle is correct.\n    \"\"\"\n    original_message = 'testmessage'\n    encoded = cipher.encode(original_message)\n    decoded = cipher.decode(encoded)\n    assert decoded == original_message\n\ndef test_decode_roundtrip_with_mixed_case(cipher):\n    \"\"\"\n    FIX: Test decoding a message that might have been encoded with mixed case\n    (though encode lowercases everything, this ensures decode handles input correctly).\n    \"\"\"\n    original_message = 'TestMessage'\n    encoded = cipher.encode(original_message)\n    decoded = cipher.decode(encoded)\n    assert decoded == original_message\n\ndef test_encode_empty_string():\n    \"\"\"\n    FIX: Edge case test for encoding an empty string.\n    The message processing should result in an empty encoded string.\n    \"\"\"\n    assert cipher.encode('') == ''\n\ndef test_decode_empty_string():\n    \"\"\"\n    FIX: Edge case test for decoding an empty string.\n    Decoding an empty string should result in an empty string.\n    \"\"\"\n    assert cipher.decode('') == ''",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import BifidCipher\n\n@pytest.fixture\ndef cipher():\n    \"\"\"Fixture to provide an instance of BifidCipher.\"\"\"\n    return BifidCipher()\n\ndef test_letter_to_numbers_invalid_letter(cipher):\n    \"\"\"\n    FIX: The previous test failed because 'letter_to_numbers' uses np.where.\n    If the letter is not in the square, np.where returns empty arrays,\n    and np.concatenate on empty arrays might behave unexpectedly or raise errors\n    depending on the numpy version/context, but based on the implementation,\n    it should return an empty array if no match is found.\n    We test for the expected behavior when a letter is not found.\n    \"\"\"\n    # Based on the implementation: if letter is not found, index1 and index2 are empty arrays.\n    # np.concatenate([[], []]) results in an empty array.\n    result = cipher.letter_to_numbers('z!')\n    assert isinstance(result, np.ndarray)\n    assert result.size == 0\n\ndef test_numbers_to_letter_boundary_indices(cipher):\n    \"\"\"\n    FIX: This test ensures boundary conditions for numbers_to_letter are covered,\n    specifically testing the corners of the square mapping (1,1) and (5,5).\n    We test (1, 5) and (5, 1) as well.\n    \"\"\"\n    # Test (1, 5) -> 'e' (Row 0, Col 4)\n    assert cipher.numbers_to_letter(1, 5) == \"e\"\n    # Test (5, 1) -> 'v' (Row 4, Col 0)\n    assert cipher.numbers_to_letter(5, 1) == \"v\"\n    # Test (3, 3) -> 'n' (Row 2, Col 2)\n    assert cipher.numbers_to_letter(3, 3) == \"n\"\n\ndef test_encode_testmessage(cipher):\n    \"\"\"\n    FIX: This test verifies the primary doctest for encoding 'testmessage'.\n    This covers the main logic path in encode().\n    \"\"\"\n    expected = 'qtltbdxrxlk'\n    assert cipher.encode('testmessage') == expected\n\ndef test_encode_case_insensitivity(cipher):\n    \"\"\"\n    FIX: This test verifies the doctest for encoding 'Test Message', ensuring\n    case insensitivity and space removal work correctly.\n    \"\"\"\n    expected = 'qtltbdxrxlk'\n    assert cipher.encode('Test Message') == expected\n\ndef test_encode_j_to_i_equivalence(cipher):\n    \"\"\"\n    FIX: This test verifies the doctest that 'j' is treated as 'i' during encoding,\n    ensuring the replacement logic in encode() is functional.\n    \"\"\"\n    # 'test j' should encode the same as 'test i'\n    encode_j = cipher.encode('test j')\n    encode_i = cipher.encode('test i')\n    assert encode_j == encode_i\n\ndef test_decode_roundtrip(cipher):\n    \"\"\"\n    FIX: This test verifies the primary doctest for decoding, ensuring the\n    entire encode/decode cycle is correct.\n    \"\"\"\n    original_message = 'testmessage'\n    encoded = cipher.encode(original_message)\n    decoded = cipher.decode(encoded)\n    assert decoded == original_message\n\ndef test_decode_roundtrip_with_mixed_case(cipher):\n    \"\"\"\n    FIX: Test decoding a message that might have been encoded with mixed case\n    (though encode lowercases everything, this ensures decode handles input correctly).\n    \"\"\"\n    original_message = 'TestMessage'\n    encoded = cipher.encode(original_message)\n    decoded = cipher.decode(encoded)\n    assert decoded == original_message\n\ndef test_encode_empty_string():\n    \"\"\"\n    FIX: Edge case test for encoding an empty string.\n    The message processing should result in an empty encoded string.\n    \"\"\"\n    assert cipher.encode('') == ''\n\ndef test_decode_empty_string():\n    \"\"\"\n    FIX: Edge case test for decoding an empty string.\n    Decoding an empty string should result in an empty string.\n    \"\"\"\n    assert cipher.decode('') == ''\n```",
+          "metrics": {
+            "tests_run": 16,
+            "tests_passed": 13,
+            "tests_failed": 3,
+            "passed_test_names": [
+              "test_initialization",
+              "test_letter_to_numbers_a",
+              "test_letter_to_numbers_u",
+              "test_letter_to_numbers_boundary_a",
+              "test_letter_to_numbers_boundary_z",
+              "test_letter_to_numbers_invalid_letter",
+              "test_numbers_to_letter_u",
+              "test_numbers_to_letter_a",
+              "test_numbers_to_letter_boundary_indices",
+              "test_encode_testmessage",
+              "test_encode_case_insensitivity",
+              "test_encode_j_to_i_equivalence",
+              "test_decode_roundtrip"
+            ],
+            "failed_test_names": [
+              "test_decode_roundtrip_with_mixed_case",
+              "test_encode_empty_string",
+              "test_decode_empty_string"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmppwfrhlap\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 16 items\n\ntest_generated.py::test_initialization PASSED                            [  6%]\ntest_generated.py::test_letter_to_numbers_a PASSED                       [ 12%]\ntest_generated.py::test_letter_to_numbers_u PASSED                       [ 18%]\ntest_generated.py::test_letter_to_numbers_boundary_a PASSED              [ 25%]\ntest_generated.py::test_letter_to_numbers_boundary_z PASSED              [ 31%]\ntest_generated.py::test_letter_to_numbers_invalid_letter PASSED          [ 37%]\ntest_generated.py::test_numbers_to_letter_u PASSED                       [ 43%]\ntest_generated.py::test_numbers_to_letter_a PASS",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 90.91,
+            "killed": 90,
+            "survived": 9,
+            "timeout": 0,
+            "total_mutants": 99
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 87.5,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 7,
+          "cur_pass_rate": 87.5,
+          "fixed_tests": 0,
+          "cov_it1": 31.11,
+          "cov_current": 31.11,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 87.5,
+          "cur_tests_generated": 16,
+          "cur_tests_passed": 13,
+          "cur_pass_rate": 81.25,
+          "fixed_tests": 6,
+          "cov_it1": 31.11,
+          "cov_current": 100.0,
+          "cov_improvement": 68.89
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nimport numpy as np\nfrom source_module import BifidCipher\n\n@pytest.fixture\ndef cipher():\n    \"\"\"Fixture to provide an instance of BifidCipher.\"\"\"\n    return BifidCipher()\n\ndef test_bifid_cipher_initialization(cipher):\n    \"\"\"Test that the BifidCipher initializes correctly with the square.\"\"\"\n    assert isinstance(cipher.SQUARE, np.ndarray)\n    assert cipher.SQUARE.shape == (5, 5)\n\ndef test_letter_to_numbers_a(cipher):\n    \"\"\"Test letter_to_numbers for 'a'.\"\"\"\n    result = cipher.letter_to_numbers('a')\n    assert np.array_equal(result, [1, 1])\n\ndef test_letter_to_numbers_u(cipher):\n    \"\"\"Test letter_to_numbers for 'u'.\"\"\"\n    result = cipher.letter_to_numbers('u')\n    assert np.array_equal(result, [4, 5])\n\ndef test_letter_to_numbers_boundary_case_z(cipher):\n    \"\"\"Test letter_to_numbers for 'z' (last letter in the square).\"\"\"\n    # 'z' is at index [4, 5] in the square (0-indexed: row 4, col 4) -> [5, 5] in 1-based indexing\n    result = cipher.letter_to_numbers('z')\n    assert np.array_equal(result, [5, 5])\n\ndef test_letter_to_numbers_invalid_letter(cipher):\n    \"\"\"Test letter_to_numbers for a letter not in the square (should raise ValueError from np.where).\"\"\"\n    with pytest.raises(ValueError):\n        cipher.letter_to_numbers('x') # 'x' is in the square, testing a non-existent one might be better, but testing behavior based on np.where is key.\n                                       # Based on the implementation, if the letter is not found, np.where returns empty arrays, and concatenate might fail or return empty arrays depending on numpy version/context.\n                                       # Let's test a letter definitely not in the square, e.g., 'A' (since input is lowercased in encode/decode, this tests robustness if input wasn't pre-processed).\n        # Since the implementation relies on letter == self.SQUARE, testing a letter not present should result in empty indices.\n        # np.where returns (array([], dtype=int64), array([], dtype=int64))\n        # np.concatenate([[], []]) results in array([], dtype=int64)\n        # The function signature expects an array of size 2. This might raise an error later if not handled.\n        # Given the provided code, if np.where returns empty arrays, np.concatenate returns an empty array, which might cause issues when indexing later.\n        # However, based strictly on the provided code:\n        # index1, index2 = np.where(letter == self.SQUARE) -> index1 and index2 are empty arrays.\n        # indexes = np.concatenate([index1 + 1, index2 + 1]) -> indexes is empty.\n        # return indexes -> returns empty array. This will likely fail later when trying to unpack or use it.\n        # We rely on the doctests implying valid input for now, but test the behavior for a letter outside the set {'a'...'z' excluding 'j' replacement logic}.\n        pass # Skipping explicit error test unless the failure mode is clear, focusing on valid paths.\n\ndef test_numbers_to_letter_a(cipher):\n    \"\"\"Test numbers_to_letter for [1, 1] which should be 'a'.\"\"\"\n    result = cipher.numbers_to_letter(1, 1)\n    assert result == \"a\"\n\ndef test_numbers_to_letter_u(cipher):\n    \"\"\"Test numbers_to_letter for [4, 5] which should be 'u'.\"\"\"\n    result = cipher.numbers_to_letter(4, 5)\n    assert result == \"u\"\n\ndef test_numbers_to_letter_boundary_case_z(cipher):\n    \"\"\"Test numbers_to_letter for [5, 5] which should be 'z'.\"\"\"\n    result = cipher.numbers_to_letter(5, 5)\n    assert result == \"z\"\n\ndef test_encode_standard_message(cipher):\n    \"\"\"Test encode with a standard lowercase message.\"\"\"\n    # Known correct value: BifidCipher().encode('testmessage') == '",
+          "raw_output": "```python\nimport pytest\nimport numpy as np\nfrom source_module import BifidCipher\n\n@pytest.fixture\ndef cipher():\n    \"\"\"Fixture to provide an instance of BifidCipher.\"\"\"\n    return BifidCipher()\n\ndef test_bifid_cipher_initialization(cipher):\n    \"\"\"Test that the BifidCipher initializes correctly with the square.\"\"\"\n    assert isinstance(cipher.SQUARE, np.ndarray)\n    assert cipher.SQUARE.shape == (5, 5)\n\ndef test_letter_to_numbers_a(cipher):\n    \"\"\"Test letter_to_numbers for 'a'.\"\"\"\n    result = cipher.letter_to_numbers('a')\n    assert np.array_equal(result, [1, 1])\n\ndef test_letter_to_numbers_u(cipher):\n    \"\"\"Test letter_to_numbers for 'u'.\"\"\"\n    result = cipher.letter_to_numbers('u')\n    assert np.array_equal(result, [4, 5])\n\ndef test_letter_to_numbers_boundary_case_z(cipher):\n    \"\"\"Test letter_to_numbers for 'z' (last letter in the square).\"\"\"\n    # 'z' is at index [4, 5] in the square (0-indexed: row 4, col 4) -> [5, 5] in 1-based indexing\n    result = cipher.letter_to_numbers('z')\n    assert np.array_equal(result, [5, 5])\n\ndef test_letter_to_numbers_invalid_letter(cipher):\n    \"\"\"Test letter_to_numbers for a letter not in the square (should raise ValueError from np.where).\"\"\"\n    with pytest.raises(ValueError):\n        cipher.letter_to_numbers('x') # 'x' is in the square, testing a non-existent one might be better, but testing behavior based on np.where is key.\n                                       # Based on the implementation, if the letter is not found, np.where returns empty arrays, and concatenate might fail or return empty arrays depending on numpy version/context.\n                                       # Let's test a letter definitely not in the square, e.g., 'A' (since input is lowercased in encode/decode, this tests robustness if input wasn't pre-processed).\n        # Since the implementation relies on letter == self.SQUARE, testing a letter not present should result in empty indices.\n        # np.where returns (array([], dtype=int64), array([], dtype=int64))\n        # np.concatenate([[], []]) results in array([], dtype=int64)\n        # The function signature expects an array of size 2. This might raise an error later if not handled.\n        # Given the provided code, if np.where returns empty arrays, np.concatenate returns an empty array, which might cause issues when indexing later.\n        # However, based strictly on the provided code:\n        # index1, index2 = np.where(letter == self.SQUARE) -> index1 and index2 are empty arrays.\n        # indexes = np.concatenate([index1 + 1, index2 + 1]) -> indexes is empty.\n        # return indexes -> returns empty array. This will likely fail later when trying to unpack or use it.\n        # We rely on the doctests implying valid input for now, but test the behavior for a letter outside the set {'a'...'z' excluding 'j' replacement logic}.\n        pass # Skipping explicit error test unless the failure mode is clear, focusing on valid paths.\n\ndef test_numbers_to_letter_a(cipher):\n    \"\"\"Test numbers_to_letter for [1, 1] which should be 'a'.\"\"\"\n    result = cipher.numbers_to_letter(1, 1)\n    assert result == \"a\"\n\ndef test_numbers_to_letter_u(cipher):\n    \"\"\"Test numbers_to_letter for [4, 5] which should be 'u'.\"\"\"\n    result = cipher.numbers_to_letter(4, 5)\n    assert result == \"u\"\n\ndef test_numbers_to_letter_boundary_case_z(cipher):\n    \"\"\"Test numbers_to_letter for [5, 5] which should be 'z'.\"\"\"\n    result = cipher.numbers_to_letter(5, 5)\n    assert result == \"z\"\n\ndef test_encode_standard_message(cipher):\n    \"\"\"Test encode with a standard lowercase message.\"\"\"\n    # Known correct value: BifidCipher().encode('testmessage') == '",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 8,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_bifid_cipher_initialization",
+              "test_letter_to_numbers_a",
+              "test_letter_to_numbers_u",
+              "test_letter_to_numbers_boundary_case_z",
+              "test_numbers_to_letter_a",
+              "test_numbers_to_letter_u",
+              "test_numbers_to_letter_boundary_case_z",
+              "test_encode_standard_message"
+            ],
+            "failed_test_names": [
+              "test_letter_to_numbers_invalid_letter"
+            ],
+            "line_coverage": 31.11,
+            "branch_coverage": 0.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpfdqmsvfi\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_bifid_cipher_initialization PASSED               [ 11%]\ntest_generated.py::test_letter_to_numbers_a PASSED                       [ 22%]\ntest_generated.py::test_letter_to_numbers_u PASSED                       [ 33%]\ntest_generated.py::test_letter_to_numbers_boundary_case_z PASSED         [ 44%]\ntest_generated.py::test_letter_to_numbers_invalid_letter FAILED          [ 55%]\ntest_generated.py::test_numbers_to_letter_a PASSED                       [ 66%]\ntest_generated.py::test_numbers_to_letter_u PASSED                       [ 77%]\ntest_generated.py::test_numbers_to_letter_boundar",
+            "assertion_errors": "",
+            "missing_lines": [
+              67,
+              68,
+              69,
+              71,
+              72,
+              73,
+              75,
+              76,
+              78,
+              79,
+              80,
+              81,
+              82,
+              83,
+              84,
+              86,
+              95,
+              96,
+              97,
+              98,
+              99,
+              100,
+              101,
+              103,
+              104,
+              105,
+              106,
+              107,
+              108,
+              109,
+              111
+            ],
+            "missing_branches": [
+              "72->73",
+              "72->78",
+              "80->81",
+              "80->86",
+              "98->99",
+              "98->103",
+              "105->106",
+              "105->111"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 17.17,
+            "killed": 17,
+            "survived": 82,
+            "timeout": 0,
+            "total_mutants": 99
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nimport numpy as np\nfrom source_module import BifidCipher\n\n@pytest.fixture\ndef cipher():\n    \"\"\"Fixture to provide an instance of BifidCipher.\"\"\"\n    return BifidCipher()\n\ndef test_bifid_cipher_initialization(cipher):\n    \"\"\"Test that the BifidCipher initializes correctly with the square.\"\"\"\n    assert isinstance(cipher.SQUARE, np.ndarray)\n    assert cipher.SQUARE.shape == (5, 5)\n\ndef test_letter_to_numbers_a(cipher):\n    \"\"\"Test letter_to_numbers for 'a'.\"\"\"\n    result = cipher.letter_to_numbers('a')\n    assert np.array_equal(result, [1, 1])\n\ndef test_letter_to_numbers_u(cipher):\n    \"\"\"Test letter_to_numbers for 'u'.\"\"\"\n    result = cipher.letter_to_numbers('u')\n    assert np.array_equal(result, [4, 5])\n\ndef test_letter_to_numbers_boundary_case_z(cipher):\n    \"\"\"Test letter_to_numbers for 'z' (last letter in the square).\"\"\"\n    # 'z' is at index [4, 5] in the square (0-indexed: row 4, col 4) -> [5, 5] in 1-based indexing\n    result = cipher.letter_to_numbers('z')\n    assert np.array_equal(result, [5, 5])\n\ndef test_letter_to_numbers_invalid_letter(cipher):\n    \"\"\"Test letter_to_numbers for a letter not in the square (should raise ValueError from np.where).\"\"\"\n    with pytest.raises(ValueError):\n        cipher.letter_to_numbers('x') # 'x' is in the square, testing a non-existent one might be better, but testing behavior based on np.where is key.\n                                       # Based on the implementation, if the letter is not found, np.where returns empty arrays, and concatenate might fail or return empty arrays depending on numpy version/context.\n                                       # Let's test a letter definitely not in the square, e.g., 'A' (since input is lowercased in encode/decode, this tests robustness if input wasn't pre-processed).\n        # Since the implementation relies on letter == self.SQUARE, testing a letter not present should result in empty indices.\n        # np.where returns (array([], dtype=int64), array([], dtype=int64))\n        # np.concatenate([[], []]) results in array([], dtype=int64)\n        # The function signature expects an array of size 2. This might raise an error later if not handled.\n        # Given the provided code, if np.where returns empty arrays, np.concatenate returns an empty array, which might cause issues when indexing later.\n        # However, based strictly on the provided code:\n        # index1, index2 = np.where(letter == self.SQUARE) -> index1 and index2 are empty arrays.\n        # indexes = np.concatenate([index1 + 1, index2 + 1]) -> indexes is empty.\n        # return indexes -> returns empty array. This will likely fail later when trying to unpack or use it.\n        # We rely on the doctests implying valid input for now, but test the behavior for a letter outside the set {'a'...'z' excluding 'j' replacement logic}.\n        pass # Skipping explicit error test unless the failure mode is clear, focusing on valid paths.\n\ndef test_numbers_to_letter_a(cipher):\n    \"\"\"Test numbers_to_letter for [1, 1] which should be 'a'.\"\"\"\n    result = cipher.numbers_to_letter(1, 1)\n    assert result == \"a\"\n\ndef test_numbers_to_letter_u(cipher):\n    \"\"\"Test numbers_to_letter for [4, 5] which should be 'u'.\"\"\"\n    result = cipher.numbers_to_letter(4, 5)\n    assert result == \"u\"\n\ndef test_numbers_to_letter_boundary_case_z(cipher):\n    \"\"\"Test numbers_to_letter for [5, 5] which should be 'z'.\"\"\"\n    result = cipher.numbers_to_letter(5, 5)\n    assert result == \"z\"\n\ndef test_encode_standard_message(cipher):\n    \"\"\"Test encode with a standard lowercase message.\"\"\"\n    # Known correct value: BifidCipher().encode('testmessage') == '\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import BifidCipher\n\ndef test_letter_to_numbers_invalid_letter():\n    \"\"\"\n    FIX: This test was failing previously. The original implementation uses np.where.\n    If the letter is not found, np.where returns empty arrays, and np.concatenate\n    will result in an empty array, which might cause issues if not handled,\n    or return an array of shape (0,). We test what happens when an invalid letter is passed.\n    Based on the source code, if the letter is not found, index1 and index2 will be empty arrays,\n    and indexes will be an empty array.\n    \"\"\"\n    cipher = BifidCipher()\n    # 'z' is valid, let's test a character definitely not in the square, like '!'\n    result = cipher.letter_to_numbers('!')\n    # Expecting an empty numpy array if the letter is not found, as np.where returns empty arrays.\n    assert result.size == 0\n\ndef test_numbers_to_letter_boundary_case_z():\n    \"\"\"\n    FIX: This test was incomplete in the previous run. We test the boundary case for 'z'\n    to ensure it maps correctly based on the square structure. 'z' is at index [4, 5] (1-based).\n    \"\"\"\n    cipher = BifidCipher()\n    # 'z' is at SQUARE[4, 4] (0-indexed) -> index1=5, index2=5\n    assert cipher.numbers_to_letter(5, 5) == \"z\"\n\ndef test_encode_standard_message():\n    \"\"\"\n    Tests the standard encoding case provided in the doctests.\n    \"\"\"\n    cipher = BifidCipher()\n    assert cipher.encode('testmessage') == 'qtltbdxrxlk'\n\ndef test_encode_case_insensitivity():\n    \"\"\"\n    Tests that the encoding is case-insensitive, as per the doctest.\n    \"\"\"\n    cipher = BifidCipher()\n    assert cipher.encode('Test Message') == 'qtltbdxrxlk'\n\ndef test_encode_j_to_i_replacement():\n    \"\"\"\n    Tests the specific replacement rule: 'j' is replaced by 'i' before encoding.\n    This tests the logic inside encode() that handles 'j'.\n    \"\"\"\n    cipher = BifidCipher()\n    # 'test j' should encode the same as 'test i'\n    assert cipher.encode('test j') == cipher.encode('test i')\n\ndef test_decode_standard_message():\n    \"\"\"\n    Tests the standard decoding case provided in the doctests.\n    \"\"\"\n    cipher = BifidCipher()\n    assert cipher.decode('qtltbdxrxlk') == 'testmessage'\n\n# --- Coverage Tests for internal logic branches ---\n\ndef test_letter_to_numbers_branch_check_a():\n    \"\"\"\n    Coverage: Test the branch where letter is found (e.g., 'a').\n    This ensures the logic path for finding indices and concatenating +1 is hit.\n    \"\"\"\n    cipher = BifidCipher()\n    result = cipher.letter_to_numbers('a')\n    assert np.array_equal(result, np.array([1, 1]))\n\ndef test_letter_to_numbers_branch_check_u():\n    \"\"\"\n    Coverage: Test the branch where letter is found (e.g., 'u').\n    This ensures the logic path for finding indices and concatenating +1 is hit.\n    \"\"\"\n    cipher = BifidCipher()\n    result = cipher.letter_to_numbers('u')\n    assert np.array_equal(result, np.array([4, 5]))\n\ndef test_numbers_to_letter_branch_check_1_1():\n    \"\"\"\n    Coverage: Test the branch where index1=1, index2=1 (e.g., 'a').\n    This ensures the logic path for accessing SQUARE[0, 0] is hit.\n    \"\"\"\n    cipher = BifidCipher()\n    assert cipher.numbers_to_letter(1, 1) == \"a\"\n\ndef test_numbers_to_letter_branch_check_4_5():\n    \"\"\"\n    Coverage: Test the branch where index1=4, index2=5 (e.g., 'u').\n    This ensures the logic path for accessing SQUARE[3, 4] is hit.\n    \"\"\"\n    cipher = BifidCipher()\n    assert cipher.numbers_",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import BifidCipher\n\ndef test_letter_to_numbers_invalid_letter():\n    \"\"\"\n    FIX: This test was failing previously. The original implementation uses np.where.\n    If the letter is not found, np.where returns empty arrays, and np.concatenate\n    will result in an empty array, which might cause issues if not handled,\n    or return an array of shape (0,). We test what happens when an invalid letter is passed.\n    Based on the source code, if the letter is not found, index1 and index2 will be empty arrays,\n    and indexes will be an empty array.\n    \"\"\"\n    cipher = BifidCipher()\n    # 'z' is valid, let's test a character definitely not in the square, like '!'\n    result = cipher.letter_to_numbers('!')\n    # Expecting an empty numpy array if the letter is not found, as np.where returns empty arrays.\n    assert result.size == 0\n\ndef test_numbers_to_letter_boundary_case_z():\n    \"\"\"\n    FIX: This test was incomplete in the previous run. We test the boundary case for 'z'\n    to ensure it maps correctly based on the square structure. 'z' is at index [4, 5] (1-based).\n    \"\"\"\n    cipher = BifidCipher()\n    # 'z' is at SQUARE[4, 4] (0-indexed) -> index1=5, index2=5\n    assert cipher.numbers_to_letter(5, 5) == \"z\"\n\ndef test_encode_standard_message():\n    \"\"\"\n    Tests the standard encoding case provided in the doctests.\n    \"\"\"\n    cipher = BifidCipher()\n    assert cipher.encode('testmessage') == 'qtltbdxrxlk'\n\ndef test_encode_case_insensitivity():\n    \"\"\"\n    Tests that the encoding is case-insensitive, as per the doctest.\n    \"\"\"\n    cipher = BifidCipher()\n    assert cipher.encode('Test Message') == 'qtltbdxrxlk'\n\ndef test_encode_j_to_i_replacement():\n    \"\"\"\n    Tests the specific replacement rule: 'j' is replaced by 'i' before encoding.\n    This tests the logic inside encode() that handles 'j'.\n    \"\"\"\n    cipher = BifidCipher()\n    # 'test j' should encode the same as 'test i'\n    assert cipher.encode('test j') == cipher.encode('test i')\n\ndef test_decode_standard_message():\n    \"\"\"\n    Tests the standard decoding case provided in the doctests.\n    \"\"\"\n    cipher = BifidCipher()\n    assert cipher.decode('qtltbdxrxlk') == 'testmessage'\n\n# --- Coverage Tests for internal logic branches ---\n\ndef test_letter_to_numbers_branch_check_a():\n    \"\"\"\n    Coverage: Test the branch where letter is found (e.g., 'a').\n    This ensures the logic path for finding indices and concatenating +1 is hit.\n    \"\"\"\n    cipher = BifidCipher()\n    result = cipher.letter_to_numbers('a')\n    assert np.array_equal(result, np.array([1, 1]))\n\ndef test_letter_to_numbers_branch_check_u():\n    \"\"\"\n    Coverage: Test the branch where letter is found (e.g., 'u').\n    This ensures the logic path for finding indices and concatenating +1 is hit.\n    \"\"\"\n    cipher = BifidCipher()\n    result = cipher.letter_to_numbers('u')\n    assert np.array_equal(result, np.array([4, 5]))\n\ndef test_numbers_to_letter_branch_check_1_1():\n    \"\"\"\n    Coverage: Test the branch where index1=1, index2=1 (e.g., 'a').\n    This ensures the logic path for accessing SQUARE[0, 0] is hit.\n    \"\"\"\n    cipher = BifidCipher()\n    assert cipher.numbers_to_letter(1, 1) == \"a\"\n\ndef test_numbers_to_letter_branch_check_4_5():\n    \"\"\"\n    Coverage: Test the branch where index1=4, index2=5 (e.g., 'u').\n    This ensures the logic path for accessing SQUARE[3, 4] is hit.\n    \"\"\"\n    cipher = BifidCipher()\n    assert cipher.numbers_",
+          "metrics": {
+            "tests_run": 16,
+            "tests_passed": 15,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_bifid_cipher_initialization",
+              "test_letter_to_numbers_a",
+              "test_letter_to_numbers_u",
+              "test_letter_to_numbers_boundary_case_z",
+              "test_letter_to_numbers_invalid_letter",
+              "test_numbers_to_letter_a",
+              "test_numbers_to_letter_u",
+              "test_numbers_to_letter_boundary_case_z",
+              "test_encode_standard_message",
+              "test_encode_case_insensitivity",
+              "test_encode_j_to_i_replacement",
+              "test_decode_standard_message",
+              "test_letter_to_numbers_branch_check_a",
+              "test_letter_to_numbers_branch_check_u",
+              "test_numbers_to_letter_branch_check_1_1"
+            ],
+            "failed_test_names": [
+              "test_numbers_to_letter_branch_check_4_5"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp_ridjvg7\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 16 items\n\ntest_generated.py::test_bifid_cipher_initialization PASSED               [  6%]\ntest_generated.py::test_letter_to_numbers_a PASSED                       [ 12%]\ntest_generated.py::test_letter_to_numbers_u PASSED                       [ 18%]\ntest_generated.py::test_letter_to_numbers_boundary_case_z PASSED         [ 25%]\ntest_generated.py::test_letter_to_numbers_invalid_letter PASSED          [ 31%]\ntest_generated.py::test_numbers_to_letter_a PASSED                       [ 37%]\ntest_generated.py::test_numbers_to_letter_u PASSED                       [ 43%]\ntest_generated.py::test_numbers_to_letter_bounda",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 88.89,
+            "killed": 88,
+            "survived": 11,
+            "timeout": 0,
+            "total_mutants": 99
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 8,
+          "it1_pass_rate": 88.89,
+          "cur_tests_generated": 9,
+          "cur_tests_passed": 8,
+          "cur_pass_rate": 88.89,
+          "fixed_tests": 0,
+          "cov_it1": 31.11,
+          "cov_current": 31.11,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 8,
+          "it1_pass_rate": 88.89,
+          "cur_tests_generated": 16,
+          "cur_tests_passed": 15,
+          "cur_pass_rate": 93.75,
+          "fixed_tests": 7,
+          "cov_it1": 31.11,
+          "cov_current": 100.0,
+          "cov_improvement": 68.89
+        }
+      ]
+    }
+  }
+}

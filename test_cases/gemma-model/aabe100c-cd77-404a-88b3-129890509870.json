@@ -1,0 +1,196 @@
+{
+  "code_id": "aabe100c-cd77-404a-88b3-129890509870",
+  "source_code": "\"\"\"\nIn a multi-threaded download, this algorithm could be used to provide\neach worker thread with a block of non-overlapping bytes to download.\nFor example:\n    for i in allocation_list:\n        requests.get(url,headers={'Range':f'bytes={i}'})\n\"\"\"\n\nfrom __future__ import annotations\n\n\ndef allocation_num(number_of_bytes: int, partitions: int) -> list[str]:\n    \"\"\"\n    Divide a number of bytes into x partitions.\n    :param number_of_bytes: the total of bytes.\n    :param partitions: the number of partition need to be allocated.\n    :return: list of bytes to be assigned to each worker thread\n\n    >>> allocation_num(16647, 4)\n    ['1-4161', '4162-8322', '8323-12483', '12484-16647']\n    >>> allocation_num(50000, 5)\n    ['1-10000', '10001-20000', '20001-30000', '30001-40000', '40001-50000']\n    >>> allocation_num(888, 999)\n    Traceback (most recent call last):\n        ...\n    ValueError: partitions can not > number_of_bytes!\n    >>> allocation_num(888, -4)\n    Traceback (most recent call last):\n        ...\n    ValueError: partitions must be a positive number!\n    \"\"\"\n    if partitions <= 0:\n        raise ValueError(\"partitions must be a positive number!\")\n    if partitions > number_of_bytes:\n        raise ValueError(\"partitions can not > number_of_bytes!\")\n    bytes_per_partition = number_of_bytes // partitions\n    allocation_list = []\n    for i in range(partitions):\n        start_bytes = i * bytes_per_partition + 1\n        end_bytes = (\n            number_of_bytes if i == partitions - 1 else (i + 1) * bytes_per_partition\n        )\n        allocation_list.append(f\"{start_bytes}-{end_bytes}\")\n    return allocation_list",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import allocation_num\n\ndef test_allocation_num_normal_case_1():\n    \"\"\"Test allocation_num with inputs matching the first doctest example.\"\"\"\n    number_of_bytes = 16647\n    partitions = 4\n    expected = ['1-4161', '4162-8322', '8323-12483', '12484-16647']\n    assert allocation_num(number_of_bytes, partitions) == expected\n\ndef test_allocation_num_normal_case_2():\n    \"\"\"Test allocation_num with inputs matching the second doctest example.\"\"\"\n    number_of_bytes = 50000\n    partitions = 5\n    expected = ['1-10000', '10001-20000', '20001-30000', '30001-40000', '40001-50000']\n    assert allocation_num(number_of_bytes, partitions) == expected\n\ndef test_allocation_num_edge_case_small_partitions():\n    \"\"\"Test allocation_num where partitions is small relative to bytes.\"\"\"\n    number_of_bytes = 100\n    partitions = 2\n    # 100 // 2 = 50. Partition 1: 1-50. Partition 2: 51-100\n    expected = ['1-50', '51-100']\n    assert allocation_num(number_of_bytes, partitions) == expected\n\ndef test_allocation_num_edge_case_remainder():\n    \"\"\"Test allocation_num where there is a remainder (non-perfect division).\"\"\"\n    number_of_bytes = 101\n    partitions = 3\n    # 101 // 3 = 33.\n    # i=0: start=1, end=33\n    # i=1: start=34, end=66\n    # i=2 (last): start=67, end=101\n    expected = ['1-33', '34-66', '67-101']\n    assert allocation_num(number_of_bytes, partitions) == expected\n\ndef test_allocation_num_boundary_case_partitions_equals_bytes():\n    \"\"\"Test allocation_num where partitions equals number_of_bytes.\"\"\"\n    number_of_bytes = 10\n    partitions = 10\n    # bytes_per_partition = 1. Each partition should be 1-1.\n    expected = ['1-1', '2-2', '3-3', '4-4', '5-5', '6-6', '7-7', '8-8', '9-9', '10-10']\n    assert allocation_num(number_of_bytes, partitions) == expected\n\ndef test_allocation_num_boundary_case_partitions_one():\n    \"\"\"Test allocation_num when partitions is 1.\"\"\"\n    number_of_bytes = 50\n    partitions = 1\n    expected = ['1-50']\n    assert allocation_num(number_of_bytes, partitions) == expected\n\ndef test_allocation_num_error_partitions_greater_than_bytes():\n    \"\"\"Test that ValueError is raised when partitions > number_of_bytes.\"\"\"\n    number_of_bytes = 888\n    partitions = 999\n    with pytest.raises(ValueError) as excinfo:\n        allocation_num(number_of_bytes, partitions)\n    assert \"partitions can not > number_of_bytes!\" in str(excinfo.value)\n\ndef test_allocation_num_error_partitions_is_zero():\n    \"\"\"Test that ValueError is raised when partitions is zero.\"\"\"\n    number_of_bytes = 100\n    partitions = 0\n    with pytest.raises(ValueError) as excinfo:\n        allocation_num(number_of_bytes, partitions)\n    assert \"partitions must be a positive number!\" in str(excinfo.value)\n\ndef test_allocation_num_error_partitions_is_negative():\n    \"\"\"Test that ValueError is raised when partitions is negative.\"\"\"\n    number_of_bytes = 100\n    partitions = -4",
+          "raw_output": "```python\nimport pytest\nfrom source_module import allocation_num\n\ndef test_allocation_num_normal_case_1():\n    \"\"\"Test allocation_num with inputs matching the first doctest example.\"\"\"\n    number_of_bytes = 16647\n    partitions = 4\n    expected = ['1-4161', '4162-8322', '8323-12483', '12484-16647']\n    assert allocation_num(number_of_bytes, partitions) == expected\n\ndef test_allocation_num_normal_case_2():\n    \"\"\"Test allocation_num with inputs matching the second doctest example.\"\"\"\n    number_of_bytes = 50000\n    partitions = 5\n    expected = ['1-10000', '10001-20000', '20001-30000', '30001-40000', '40001-50000']\n    assert allocation_num(number_of_bytes, partitions) == expected\n\ndef test_allocation_num_edge_case_small_partitions():\n    \"\"\"Test allocation_num where partitions is small relative to bytes.\"\"\"\n    number_of_bytes = 100\n    partitions = 2\n    # 100 // 2 = 50. Partition 1: 1-50. Partition 2: 51-100\n    expected = ['1-50', '51-100']\n    assert allocation_num(number_of_bytes, partitions) == expected\n\ndef test_allocation_num_edge_case_remainder():\n    \"\"\"Test allocation_num where there is a remainder (non-perfect division).\"\"\"\n    number_of_bytes = 101\n    partitions = 3\n    # 101 // 3 = 33.\n    # i=0: start=1, end=33\n    # i=1: start=34, end=66\n    # i=2 (last): start=67, end=101\n    expected = ['1-33', '34-66', '67-101']\n    assert allocation_num(number_of_bytes, partitions) == expected\n\ndef test_allocation_num_boundary_case_partitions_equals_bytes():\n    \"\"\"Test allocation_num where partitions equals number_of_bytes.\"\"\"\n    number_of_bytes = 10\n    partitions = 10\n    # bytes_per_partition = 1. Each partition should be 1-1.\n    expected = ['1-1', '2-2', '3-3', '4-4', '5-5', '6-6', '7-7', '8-8', '9-9', '10-10']\n    assert allocation_num(number_of_bytes, partitions) == expected\n\ndef test_allocation_num_boundary_case_partitions_one():\n    \"\"\"Test allocation_num when partitions is 1.\"\"\"\n    number_of_bytes = 50\n    partitions = 1\n    expected = ['1-50']\n    assert allocation_num(number_of_bytes, partitions) == expected\n\ndef test_allocation_num_error_partitions_greater_than_bytes():\n    \"\"\"Test that ValueError is raised when partitions > number_of_bytes.\"\"\"\n    number_of_bytes = 888\n    partitions = 999\n    with pytest.raises(ValueError) as excinfo:\n        allocation_num(number_of_bytes, partitions)\n    assert \"partitions can not > number_of_bytes!\" in str(excinfo.value)\n\ndef test_allocation_num_error_partitions_is_zero():\n    \"\"\"Test that ValueError is raised when partitions is zero.\"\"\"\n    number_of_bytes = 100\n    partitions = 0\n    with pytest.raises(ValueError) as excinfo:\n        allocation_num(number_of_bytes, partitions)\n    assert \"partitions must be a positive number!\" in str(excinfo.value)\n\ndef test_allocation_num_error_partitions_is_negative():\n    \"\"\"Test that ValueError is raised when partitions is negative.\"\"\"\n    number_of_bytes = 100\n    partitions = -4\n    with pytest.raises(ValueError) as excinfo:\n        allocation_num(number_of",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 9,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_allocation_num_normal_case_1",
+              "test_allocation_num_normal_case_2",
+              "test_allocation_num_edge_case_small_partitions",
+              "test_allocation_num_edge_case_remainder",
+              "test_allocation_num_boundary_case_partitions_equals_bytes",
+              "test_allocation_num_boundary_case_partitions_one",
+              "test_allocation_num_error_partitions_greater_than_bytes",
+              "test_allocation_num_error_partitions_is_zero",
+              "test_allocation_num_error_partitions_is_negative"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp1hsgfyo5\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_allocation_num_normal_case_1 PASSED              [ 11%]\ntest_generated.py::test_allocation_num_normal_case_2 PASSED              [ 22%]\ntest_generated.py::test_allocation_num_edge_case_small_partitions PASSED [ 33%]\ntest_generated.py::test_allocation_num_edge_case_remainder PASSED        [ 44%]\ntest_generated.py::test_allocation_num_boundary_case_partitions_equals_bytes PASSED [ 55%]\ntest_generated.py::test_allocation_num_boundary_case_partitions_one PASSED [ 66%]\ntest_generated.py::test_allocation_num_error_partitions_greater_than_bytes PASSED [ 77%]\ntest_generated.py::test_all",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 90.0,
+            "killed": 18,
+            "survived": 2,
+            "timeout": 0,
+            "total_mutants": 20
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_early_stop_pad",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import allocation_num\n\ndef test_allocation_num_normal_case_1():\n    \"\"\"Test allocation_num with inputs matching the first doctest example.\"\"\"\n    number_of_bytes = 16647\n    partitions = 4\n    expected = ['1-4161', '4162-8322', '8323-12483', '12484-16647']\n    assert allocation_num(number_of_bytes, partitions) == expected\n\ndef test_allocation_num_normal_case_2():\n    \"\"\"Test allocation_num with inputs matching the second doctest example.\"\"\"\n    number_of_bytes = 50000\n    partitions = 5\n    expected = ['1-10000', '10001-20000', '20001-30000', '30001-40000', '40001-50000']\n    assert allocation_num(number_of_bytes, partitions) == expected\n\ndef test_allocation_num_edge_case_small_partitions():\n    \"\"\"Test allocation_num where partitions is small relative to bytes.\"\"\"\n    number_of_bytes = 100\n    partitions = 2\n    # 100 // 2 = 50. Partition 1: 1-50. Partition 2: 51-100\n    expected = ['1-50', '51-100']\n    assert allocation_num(number_of_bytes, partitions) == expected\n\ndef test_allocation_num_edge_case_remainder():\n    \"\"\"Test allocation_num where there is a remainder (non-perfect division).\"\"\"\n    number_of_bytes = 101\n    partitions = 3\n    # 101 // 3 = 33.\n    # i=0: start=1, end=33\n    # i=1: start=34, end=66\n    # i=2 (last): start=67, end=101\n    expected = ['1-33', '34-66', '67-101']\n    assert allocation_num(number_of_bytes, partitions) == expected\n\ndef test_allocation_num_boundary_case_partitions_equals_bytes():\n    \"\"\"Test allocation_num where partitions equals number_of_bytes.\"\"\"\n    number_of_bytes = 10\n    partitions = 10\n    # bytes_per_partition = 1. Each partition should be 1-1.\n    expected = ['1-1', '2-2', '3-3', '4-4', '5-5', '6-6', '7-7', '8-8', '9-9', '10-10']\n    assert allocation_num(number_of_bytes, partitions) == expected\n\ndef test_allocation_num_boundary_case_partitions_one():\n    \"\"\"Test allocation_num when partitions is 1.\"\"\"\n    number_of_bytes = 50\n    partitions = 1\n    expected = ['1-50']\n    assert allocation_num(number_of_bytes, partitions) == expected\n\ndef test_allocation_num_error_partitions_greater_than_bytes():\n    \"\"\"Test that ValueError is raised when partitions > number_of_bytes.\"\"\"\n    number_of_bytes = 888\n    partitions = 999\n    with pytest.raises(ValueError) as excinfo:\n        allocation_num(number_of_bytes, partitions)\n    assert \"partitions can not > number_of_bytes!\" in str(excinfo.value)\n\ndef test_allocation_num_error_partitions_is_zero():\n    \"\"\"Test that ValueError is raised when partitions is zero.\"\"\"\n    number_of_bytes = 100\n    partitions = 0\n    with pytest.raises(ValueError) as excinfo:\n        allocation_num(number_of_bytes, partitions)\n    assert \"partitions must be a positive number!\" in str(excinfo.value)\n\ndef test_allocation_num_error_partitions_is_negative():\n    \"\"\"Test that ValueError is raised when partitions is negative.\"\"\"\n    number_of_bytes = 100\n    partitions = -4",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 9,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_allocation_num_normal_case_1",
+              "test_allocation_num_normal_case_2",
+              "test_allocation_num_edge_case_small_partitions",
+              "test_allocation_num_edge_case_remainder",
+              "test_allocation_num_boundary_case_partitions_equals_bytes",
+              "test_allocation_num_boundary_case_partitions_one",
+              "test_allocation_num_error_partitions_greater_than_bytes",
+              "test_allocation_num_error_partitions_is_zero",
+              "test_allocation_num_error_partitions_is_negative"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp1hsgfyo5\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_allocation_num_normal_case_1 PASSED              [ 11%]\ntest_generated.py::test_allocation_num_normal_case_2 PASSED              [ 22%]\ntest_generated.py::test_allocation_num_edge_case_small_partitions PASSED [ 33%]\ntest_generated.py::test_allocation_num_edge_case_remainder PASSED        [ 44%]\ntest_generated.py::test_allocation_num_boundary_case_partitions_equals_bytes PASSED [ 55%]\ntest_generated.py::test_allocation_num_boundary_case_partitions_one PASSED [ 66%]\ntest_generated.py::test_allocation_num_error_partitions_greater_than_bytes PASSED [ 77%]\ntest_generated.py::test_all",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 90.0,
+            "killed": 18,
+            "survived": 2,
+            "timeout": 0,
+            "total_mutants": 20
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 9,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 9,
+          "cur_tests_passed": 9,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import allocation_num\n\ndef test_allocation_num_normal_case_1():\n    \"\"\"Test allocation_num with known correct values for 16647 bytes and 4 partitions.\"\"\"\n    expected = ['1-4161', '4162-8322', '8323-12483', '12484-16647']\n    assert allocation_num(16647, 4) == expected\n\ndef test_allocation_num_normal_case_2():\n    \"\"\"Test allocation_num with known correct values for 50000 bytes and 5 partitions.\"\"\"\n    expected = ['1-10000', '10001-20000', '20001-30000', '30001-40000', '40001-50000']\n    assert allocation_num(50000, 5) == expected\n\ndef test_allocation_num_edge_case_small_partitions():\n    \"\"\"Test allocation_num where partitions is small relative to bytes.\"\"\"\n    # 10 bytes, 2 partitions. 10 // 2 = 5.\n    # P1: 1-5, P2: 6-10\n    assert allocation_num(10, 2) == ['1-5', '6-10']\n\ndef test_allocation_num_edge_case_large_partitions_exact_division():\n    \"\"\"Test allocation_num where number_of_bytes is perfectly divisible by partitions.\"\"\"\n    # 100 bytes, 10 partitions. 100 // 10 = 10.\n    # Each partition should be 10 bytes.\n    expected = [f\"{i*10 + 1}-{i*10 + 10}\" for i in range(10)]\n    assert allocation_num(100, 10) == expected\n\ndef test_allocation_num_edge_case_large_partitions_remainder():\n    \"\"\"Test allocation_num where there is a remainder (non-exact division).\"\"\"\n    # 101 bytes, 3 partitions. 101 // 3 = 33.\n    # P1: 1-33, P2: 34-66, P3: 67-101\n    expected = ['1-33', '34-66', '67-101']\n    assert allocation_num(101, 3) == expected\n\ndef test_allocation_num_boundary_condition_partitions_equals_bytes():\n    \"\"\"Test boundary condition where partitions equals number_of_bytes.\"\"\"\n    # 10 bytes, 10 partitions. 10 // 10 = 1.\n    # Each partition should be 1 byte.\n    expected = [f\"{i*1 + 1}-{i*1 + 1}\" for i in range(10)]\n    assert allocation_num(10, 10) == expected\n\ndef test_allocation_num_error_case_partitions_greater_than_bytes():\n    \"\"\"Test ValueError when partitions > number_of_bytes (as per doctest).\"\"\"\n    with pytest.raises(ValueError, match=\"partitions can not > number_of_bytes!\"):\n        allocation_num(888, 999)\n\ndef test_allocation_num_error_case_partitions_is_zero():\n    \"\"\"Test ValueError when partitions is zero (as per doctest).\"\"\"\n    with pytest.raises(ValueError, match=\"partitions must be a positive number!\"):\n        allocation_num(100, 0)\n\ndef test_allocation_num_error_case_partitions_is_negative():\n    \"\"\"Test ValueError when partitions is negative (as per doctest).\"\"\"\n    with pytest.raises(ValueError, match=\"partitions must be a positive number!\"):\n        allocation_num(888, -4)",
+          "raw_output": "```python\nimport pytest\nfrom source_module import allocation_num\n\ndef test_allocation_num_normal_case_1():\n    \"\"\"Test allocation_num with known correct values for 16647 bytes and 4 partitions.\"\"\"\n    expected = ['1-4161', '4162-8322', '8323-12483', '12484-16647']\n    assert allocation_num(16647, 4) == expected\n\ndef test_allocation_num_normal_case_2():\n    \"\"\"Test allocation_num with known correct values for 50000 bytes and 5 partitions.\"\"\"\n    expected = ['1-10000', '10001-20000', '20001-30000', '30001-40000', '40001-50000']\n    assert allocation_num(50000, 5) == expected\n\ndef test_allocation_num_edge_case_small_partitions():\n    \"\"\"Test allocation_num where partitions is small relative to bytes.\"\"\"\n    # 10 bytes, 2 partitions. 10 // 2 = 5.\n    # P1: 1-5, P2: 6-10\n    assert allocation_num(10, 2) == ['1-5', '6-10']\n\ndef test_allocation_num_edge_case_large_partitions_exact_division():\n    \"\"\"Test allocation_num where number_of_bytes is perfectly divisible by partitions.\"\"\"\n    # 100 bytes, 10 partitions. 100 // 10 = 10.\n    # Each partition should be 10 bytes.\n    expected = [f\"{i*10 + 1}-{i*10 + 10}\" for i in range(10)]\n    assert allocation_num(100, 10) == expected\n\ndef test_allocation_num_edge_case_large_partitions_remainder():\n    \"\"\"Test allocation_num where there is a remainder (non-exact division).\"\"\"\n    # 101 bytes, 3 partitions. 101 // 3 = 33.\n    # P1: 1-33, P2: 34-66, P3: 67-101\n    expected = ['1-33', '34-66', '67-101']\n    assert allocation_num(101, 3) == expected\n\ndef test_allocation_num_boundary_condition_partitions_equals_bytes():\n    \"\"\"Test boundary condition where partitions equals number_of_bytes.\"\"\"\n    # 10 bytes, 10 partitions. 10 // 10 = 1.\n    # Each partition should be 1 byte.\n    expected = [f\"{i*1 + 1}-{i*1 + 1}\" for i in range(10)]\n    assert allocation_num(10, 10) == expected\n\ndef test_allocation_num_error_case_partitions_greater_than_bytes():\n    \"\"\"Test ValueError when partitions > number_of_bytes (as per doctest).\"\"\"\n    with pytest.raises(ValueError, match=\"partitions can not > number_of_bytes!\"):\n        allocation_num(888, 999)\n\ndef test_allocation_num_error_case_partitions_is_zero():\n    \"\"\"Test ValueError when partitions is zero (as per doctest).\"\"\"\n    with pytest.raises(ValueError, match=\"partitions must be a positive number!\"):\n        allocation_num(100, 0)\n\ndef test_allocation_num_error_case_partitions_is_negative():\n    \"\"\"Test ValueError when partitions is negative (as per doctest).\"\"\"\n    with pytest.raises(ValueError, match=\"partitions must be a positive number!\"):\n        allocation_num(888, -4)\n```",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 9,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_allocation_num_normal_case_1",
+              "test_allocation_num_normal_case_2",
+              "test_allocation_num_edge_case_small_partitions",
+              "test_allocation_num_edge_case_large_partitions_exact_division",
+              "test_allocation_num_edge_case_large_partitions_remainder",
+              "test_allocation_num_boundary_condition_partitions_equals_bytes",
+              "test_allocation_num_error_case_partitions_greater_than_bytes",
+              "test_allocation_num_error_case_partitions_is_zero",
+              "test_allocation_num_error_case_partitions_is_negative"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp4ix2otxy\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_allocation_num_normal_case_1 PASSED              [ 11%]\ntest_generated.py::test_allocation_num_normal_case_2 PASSED              [ 22%]\ntest_generated.py::test_allocation_num_edge_case_small_partitions PASSED [ 33%]\ntest_generated.py::test_allocation_num_edge_case_large_partitions_exact_division PASSED [ 44%]\ntest_generated.py::test_allocation_num_edge_case_large_partitions_remainder PASSED [ 55%]\ntest_generated.py::test_allocation_num_boundary_condition_partitions_equals_bytes PASSED [ 66%]\ntest_generated.py::test_allocation_num_error_case_partitions_greater_than_bytes PASSED [",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 85.0,
+            "killed": 17,
+            "survived": 3,
+            "timeout": 0,
+            "total_mutants": 20
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_early_stop_pad",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import allocation_num\n\ndef test_allocation_num_normal_case_1():\n    \"\"\"Test allocation_num with known correct values for 16647 bytes and 4 partitions.\"\"\"\n    expected = ['1-4161', '4162-8322', '8323-12483', '12484-16647']\n    assert allocation_num(16647, 4) == expected\n\ndef test_allocation_num_normal_case_2():\n    \"\"\"Test allocation_num with known correct values for 50000 bytes and 5 partitions.\"\"\"\n    expected = ['1-10000', '10001-20000', '20001-30000', '30001-40000', '40001-50000']\n    assert allocation_num(50000, 5) == expected\n\ndef test_allocation_num_edge_case_small_partitions():\n    \"\"\"Test allocation_num where partitions is small relative to bytes.\"\"\"\n    # 10 bytes, 2 partitions. 10 // 2 = 5.\n    # P1: 1-5, P2: 6-10\n    assert allocation_num(10, 2) == ['1-5', '6-10']\n\ndef test_allocation_num_edge_case_large_partitions_exact_division():\n    \"\"\"Test allocation_num where number_of_bytes is perfectly divisible by partitions.\"\"\"\n    # 100 bytes, 10 partitions. 100 // 10 = 10.\n    # Each partition should be 10 bytes.\n    expected = [f\"{i*10 + 1}-{i*10 + 10}\" for i in range(10)]\n    assert allocation_num(100, 10) == expected\n\ndef test_allocation_num_edge_case_large_partitions_remainder():\n    \"\"\"Test allocation_num where there is a remainder (non-exact division).\"\"\"\n    # 101 bytes, 3 partitions. 101 // 3 = 33.\n    # P1: 1-33, P2: 34-66, P3: 67-101\n    expected = ['1-33', '34-66', '67-101']\n    assert allocation_num(101, 3) == expected\n\ndef test_allocation_num_boundary_condition_partitions_equals_bytes():\n    \"\"\"Test boundary condition where partitions equals number_of_bytes.\"\"\"\n    # 10 bytes, 10 partitions. 10 // 10 = 1.\n    # Each partition should be 1 byte.\n    expected = [f\"{i*1 + 1}-{i*1 + 1}\" for i in range(10)]\n    assert allocation_num(10, 10) == expected\n\ndef test_allocation_num_error_case_partitions_greater_than_bytes():\n    \"\"\"Test ValueError when partitions > number_of_bytes (as per doctest).\"\"\"\n    with pytest.raises(ValueError, match=\"partitions can not > number_of_bytes!\"):\n        allocation_num(888, 999)\n\ndef test_allocation_num_error_case_partitions_is_zero():\n    \"\"\"Test ValueError when partitions is zero (as per doctest).\"\"\"\n    with pytest.raises(ValueError, match=\"partitions must be a positive number!\"):\n        allocation_num(100, 0)\n\ndef test_allocation_num_error_case_partitions_is_negative():\n    \"\"\"Test ValueError when partitions is negative (as per doctest).\"\"\"\n    with pytest.raises(ValueError, match=\"partitions must be a positive number!\"):\n        allocation_num(888, -4)",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 9,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_allocation_num_normal_case_1",
+              "test_allocation_num_normal_case_2",
+              "test_allocation_num_edge_case_small_partitions",
+              "test_allocation_num_edge_case_large_partitions_exact_division",
+              "test_allocation_num_edge_case_large_partitions_remainder",
+              "test_allocation_num_boundary_condition_partitions_equals_bytes",
+              "test_allocation_num_error_case_partitions_greater_than_bytes",
+              "test_allocation_num_error_case_partitions_is_zero",
+              "test_allocation_num_error_case_partitions_is_negative"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp4ix2otxy\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_allocation_num_normal_case_1 PASSED              [ 11%]\ntest_generated.py::test_allocation_num_normal_case_2 PASSED              [ 22%]\ntest_generated.py::test_allocation_num_edge_case_small_partitions PASSED [ 33%]\ntest_generated.py::test_allocation_num_edge_case_large_partitions_exact_division PASSED [ 44%]\ntest_generated.py::test_allocation_num_edge_case_large_partitions_remainder PASSED [ 55%]\ntest_generated.py::test_allocation_num_boundary_condition_partitions_equals_bytes PASSED [ 66%]\ntest_generated.py::test_allocation_num_error_case_partitions_greater_than_bytes PASSED [",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 85.0,
+            "killed": 17,
+            "survived": 3,
+            "timeout": 0,
+            "total_mutants": 20
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 9,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 9,
+          "cur_tests_passed": 9,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

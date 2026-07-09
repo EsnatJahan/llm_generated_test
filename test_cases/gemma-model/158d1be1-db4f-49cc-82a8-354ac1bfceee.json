@@ -1,0 +1,204 @@
+{
+  "code_id": "158d1be1-db4f-49cc-82a8-354ac1bfceee",
+  "source_code": "\"\"\"\nTitle : Calculate altitude using Pressure\n\nDescription :\n    The below algorithm approximates the altitude using Barometric formula\n\n\n\"\"\"\n\n\ndef get_altitude_at_pressure(pressure: float) -> float:\n    \"\"\"\n    This method calculates the altitude from Pressure wrt to\n    Sea level pressure as reference .Pressure is in Pascals\n    https://en.wikipedia.org/wiki/Pressure_altitude\n    https://community.bosch-sensortec.com/t5/Question-and-answers/How-to-calculate-the-altitude-from-the-pressure-sensor-data/qaq-p/5702\n\n    H = 44330 * [1 - (P/p0)^(1/5.255) ]\n\n    Where :\n    H = altitude (m)\n    P = measured pressure\n    p0 = reference pressure at sea level 101325 Pa\n\n    Examples:\n    >>> get_altitude_at_pressure(pressure=100_000)\n    105.47836610778828\n    >>> get_altitude_at_pressure(pressure=101_325)\n    0.0\n    >>> get_altitude_at_pressure(pressure=80_000)\n    1855.873388064995\n    >>> get_altitude_at_pressure(pressure=201_325)\n    Traceback (most recent call last):\n      ...\n    ValueError: Value Higher than Pressure at Sea Level !\n    >>> get_altitude_at_pressure(pressure=-80_000)\n    Traceback (most recent call last):\n      ...\n    ValueError: Atmospheric Pressure can not be negative !\n    \"\"\"\n\n    if pressure > 101325:\n        raise ValueError(\"Value Higher than Pressure at Sea Level !\")\n    if pressure < 0:\n        raise ValueError(\"Atmospheric Pressure can not be negative !\")\n    return 44_330 * (1 - (pressure / 101_325) ** (1 / 5.5255))",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import get_altitude_at_pressure\n\ndef test_get_altitude_at_pressure_standard_case_1() -> None:\n    \"\"\"\n    Tests the altitude calculation for a pressure of 100,000 Pa,\n    matching the documented example.\n    \"\"\"\n    expected_altitude = 105.47836610778828\n    actual_altitude = get_altitude_at_pressure(100_000)\n    assert actual_altitude == pytest.approx(expected_altitude)\n\ndef test_get_altitude_at_pressure_sea_level_pressure() -> None:\n    \"\"\"\n    Tests the altitude calculation when the pressure is exactly the sea level pressure (101325 Pa),\n    which should result in 0.0 altitude.\n    \"\"\"\n    expected_altitude = 0.0\n    actual_altitude = get_altitude_at_pressure(101_325)\n    assert actual_altitude == expected_altitude\n\ndef test_get_altitude_at_pressure_standard_case_2() -> None:\n    \"\"\"\n    Tests the altitude calculation for a pressure of 80,000 Pa,\n    matching the documented example.\n    \"\"\"\n    expected_altitude = 1855.873388064995\n    actual_altitude = get_altitude_at_pressure(80_000)\n    assert actual_altitude == pytest.approx(expected_altitude)\n\ndef test_get_altitude_at_pressure_boundary_case_just_below_limit() -> None:\n    \"\"\"\n    Tests a pressure slightly below the sea level pressure to ensure a positive altitude is calculated.\n    \"\"\"\n    pressure = 101_324.9\n    # Since the formula is continuous and the result should be very close to 0, we check if it's near 0.\n    actual_altitude = get_altitude_at_pressure(pressure)\n    assert actual_altitude > 0.0\n    assert actual_altitude < 1e-9 # Should be very close to zero\n\ndef test_get_altitude_at_pressure_boundary_case_just_above_limit_raises_value_error() -> None:\n    \"\"\"\n    Tests that a pressure strictly greater than the sea level pressure (101325 Pa) raises a ValueError.\n    \"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        get_altitude_at_pressure(101_325.0001)\n    assert \"Value Higher than Pressure at Sea Level !\" in str(excinfo.value)\n\ndef test_get_altitude_at_pressure_negative_pressure_raises_value_error() -> None:\n    \"\"\"\n    Tests that a negative pressure input raises a ValueError, as atmospheric pressure cannot be negative.\n    \"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        get_altitude_at_pressure(-80_000)\n    assert \"Atmospheric Pressure can not be negative !\" in str(excinfo.value)",
+          "raw_output": "```python\nimport pytest\nfrom source_module import get_altitude_at_pressure\n\ndef test_get_altitude_at_pressure_standard_case_1() -> None:\n    \"\"\"\n    Tests the altitude calculation for a pressure of 100,000 Pa,\n    matching the documented example.\n    \"\"\"\n    expected_altitude = 105.47836610778828\n    actual_altitude = get_altitude_at_pressure(100_000)\n    assert actual_altitude == pytest.approx(expected_altitude)\n\ndef test_get_altitude_at_pressure_sea_level_pressure() -> None:\n    \"\"\"\n    Tests the altitude calculation when the pressure is exactly the sea level pressure (101325 Pa),\n    which should result in 0.0 altitude.\n    \"\"\"\n    expected_altitude = 0.0\n    actual_altitude = get_altitude_at_pressure(101_325)\n    assert actual_altitude == expected_altitude\n\ndef test_get_altitude_at_pressure_standard_case_2() -> None:\n    \"\"\"\n    Tests the altitude calculation for a pressure of 80,000 Pa,\n    matching the documented example.\n    \"\"\"\n    expected_altitude = 1855.873388064995\n    actual_altitude = get_altitude_at_pressure(80_000)\n    assert actual_altitude == pytest.approx(expected_altitude)\n\ndef test_get_altitude_at_pressure_boundary_case_just_below_limit() -> None:\n    \"\"\"\n    Tests a pressure slightly below the sea level pressure to ensure a positive altitude is calculated.\n    \"\"\"\n    pressure = 101_324.9\n    # Since the formula is continuous and the result should be very close to 0, we check if it's near 0.\n    actual_altitude = get_altitude_at_pressure(pressure)\n    assert actual_altitude > 0.0\n    assert actual_altitude < 1e-9 # Should be very close to zero\n\ndef test_get_altitude_at_pressure_boundary_case_just_above_limit_raises_value_error() -> None:\n    \"\"\"\n    Tests that a pressure strictly greater than the sea level pressure (101325 Pa) raises a ValueError.\n    \"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        get_altitude_at_pressure(101_325.0001)\n    assert \"Value Higher than Pressure at Sea Level !\" in str(excinfo.value)\n\ndef test_get_altitude_at_pressure_negative_pressure_raises_value_error() -> None:\n    \"\"\"\n    Tests that a negative pressure input raises a ValueError, as atmospheric pressure cannot be negative.\n    \"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        get_altitude_at_pressure(-80_000)\n    assert \"Atmospheric Pressure can not be negative !\" in str(excinfo.value)\n```",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 5,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_get_altitude_at_pressure_standard_case_1",
+              "test_get_altitude_at_pressure_sea_level_pressure",
+              "test_get_altitude_at_pressure_standard_case_2",
+              "test_get_altitude_at_pressure_boundary_case_just_above_limit_raises_value_error",
+              "test_get_altitude_at_pressure_negative_pressure_raises_value_error"
+            ],
+            "failed_test_names": [
+              "test_get_altitude_at_pressure_boundary_case_just_below_limit"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp779ycrsx\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_get_altitude_at_pressure_standard_case_1 PASSED  [ 16%]\ntest_generated.py::test_get_altitude_at_pressure_sea_level_pressure PASSED [ 33%]\ntest_generated.py::test_get_altitude_at_pressure_standard_case_2 PASSED  [ 50%]\ntest_generated.py::test_get_altitude_at_pressure_boundary_case_just_below_limit FAILED [ 66%]\ntest_generated.py::test_get_altitude_at_pressure_boundary_case_just_above_limit_raises_value_error PASSED [ 83%]\ntest_generated.py::test_get_altitude_at_pressure_negative_pressure_raises_value_error PASSED [100%]\n\n=================================== FAILURES ==============",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 75.0,
+            "killed": 12,
+            "survived": 4,
+            "timeout": 0,
+            "total_mutants": 16
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import get_altitude_at_pressure\n\ndef test_get_altitude_at_pressure_standard_case_1() -> None:\n    \"\"\"\n    Tests the altitude calculation for a pressure of 100,000 Pa,\n    matching the documented example.\n    \"\"\"\n    expected_altitude = 105.47836610778828\n    actual_altitude = get_altitude_at_pressure(100_000)\n    assert actual_altitude == pytest.approx(expected_altitude)\n\ndef test_get_altitude_at_pressure_sea_level_pressure() -> None:\n    \"\"\"\n    Tests the altitude calculation when the pressure is exactly the sea level pressure (101325 Pa),\n    which should result in 0.0 altitude.\n    \"\"\"\n    expected_altitude = 0.0\n    actual_altitude = get_altitude_at_pressure(101_325)\n    assert actual_altitude == expected_altitude\n\ndef test_get_altitude_at_pressure_standard_case_2() -> None:\n    \"\"\"\n    Tests the altitude calculation for a pressure of 80,000 Pa,\n    matching the documented example.\n    \"\"\"\n    expected_altitude = 1855.873388064995\n    actual_altitude = get_altitude_at_pressure(80_000)\n    assert actual_altitude == pytest.approx(expected_altitude)\n\ndef test_get_altitude_at_pressure_boundary_case_just_below_limit() -> None:\n    \"\"\"\n    Tests a pressure slightly below the sea level pressure to ensure a positive altitude is calculated.\n    \"\"\"\n    pressure = 101_324.9\n    # Since the formula is continuous and the result should be very close to 0, we check if it's near 0.\n    actual_altitude = get_altitude_at_pressure(pressure)\n    assert actual_altitude > 0.0\n    assert actual_altitude < 1e-9 # Should be very close to zero\n\ndef test_get_altitude_at_pressure_boundary_case_just_above_limit_raises_value_error() -> None:\n    \"\"\"\n    Tests that a pressure strictly greater than the sea level pressure (101325 Pa) raises a ValueError.\n    \"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        get_altitude_at_pressure(101_325.0001)\n    assert \"Value Higher than Pressure at Sea Level !\" in str(excinfo.value)\n\ndef test_get_altitude_at_pressure_negative_pressure_raises_value_error() -> None:\n    \"\"\"\n    Tests that a negative pressure input raises a ValueError, as atmospheric pressure cannot be negative.\n    \"\"\"\n    with pytest.raises(ValueError) as excinfo:\n        get_altitude_at_pressure(-80_000)\n    assert \"Atmospheric Pressure can not be negative !\" in str(excinfo.value)\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import get_altitude_at_pressure\n\ndef test_get_altitude_at_pressure_doc_example_1():\n    \"\"\"\n    Test case based on the first doctest example: pressure=100_000.\n    Expected result is 105.47836610778828.\n    \"\"\"\n    expected = 105.47836610778828\n    result = get_altitude_at_pressure(pressure=100_000)\n    assert result == pytest.approx(expected)\n\ndef test_get_altitude_at_pressure_doc_example_2_sea_level():\n    \"\"\"\n    Test case based on the second doctest example: pressure=101_325 (sea level pressure).\n    Expected result is 0.0.\n    \"\"\"\n    expected = 0.0\n    result = get_altitude_at_pressure(pressure=101_325)\n    assert result == pytest.approx(expected)\n\ndef test_get_altitude_at_pressure_doc_example_3():\n    \"\"\"\n    Test case based on the third doctest example: pressure=80_000.\n    Expected result is 1855.873388064995.\n    \"\"\"\n    expected = 1855.873388064995\n    result = get_altitude_at_pressure(pressure=80_000)\n    assert result == pytest.approx(expected)\n\ndef test_get_altitude_at_pressure_boundary_just_below_limit():\n    \"\"\"\n    Test case for the boundary condition just below the maximum allowed pressure (101325 Pa).\n    This tests the calculation path without raising an error.\n    \"\"\"\n    pressure = 101324.999\n    # Calculate expected value using the formula: 44330 * (1 - (P/101325)**(1/5.5255))\n    expected = 44330 * (1 - (101324.999 / 101325) ** (1 / 5.5255))\n    result = get_altitude_at_pressure(pressure=pressure)\n    assert result == pytest.approx(expected)\n\ndef test_get_altitude_at_pressure_boundary_just_above_limit_raises_value_error():\n    \"\"\"\n    Test case for the boundary condition just above the maximum allowed pressure (101325 Pa).\n    This should raise a ValueError as per the docstring.\n    \"\"\"\n    pressure = 101325.001\n    with pytest.raises(ValueError, match=\"Value Higher than Pressure at Sea Level !\"):\n        get_altitude_at_pressure(pressure=pressure)\n\ndef test_get_altitude_at_pressure_negative_pressure_raises_value_error():\n    \"\"\"\n    Test case for the boundary condition of negative pressure.\n    This should raise a ValueError as per the docstring.\n    \"\"\"\n    pressure = -1.0\n    with pytest.raises(ValueError, match=\"Atmospheric Pressure can not be negative !\"):\n        get_altitude_at_pressure(pressure=pressure)\n\ndef test_get_altitude_at_pressure_zero_pressure_raises_value_error():\n    \"\"\"\n    Test case for zero pressure, which is negative and should raise an error.\n    This ensures the negative check handles zero correctly (as it's < 0).\n    \"\"\"\n    pressure = 0.0\n    with pytest.raises(ValueError, match=\"Atmospheric Pressure can not be negative !\"):\n        get_altitude_at_pressure(pressure=pressure)\n\ndef test_get_altitude_at_pressure_very_low_positive_pressure():\n    \"\"\"\n    Test case for a very low positive pressure (e.g., near vacuum, but positive).\n    This tests the calculation path for small positive inputs.\n    \"\"\"\n    pressure = 1.0\n    # Calculate expected value using the formula\n    expected = 44330 * (1 - (1.0 / 101325) ** (1 / 5.5255))\n    result = get_altitude_at_pressure(pressure=pressure)\n    assert result == pytest",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import get_altitude_at_pressure\n\ndef test_get_altitude_at_pressure_doc_example_1():\n    \"\"\"\n    Test case based on the first doctest example: pressure=100_000.\n    Expected result is 105.47836610778828.\n    \"\"\"\n    expected = 105.47836610778828\n    result = get_altitude_at_pressure(pressure=100_000)\n    assert result == pytest.approx(expected)\n\ndef test_get_altitude_at_pressure_doc_example_2_sea_level():\n    \"\"\"\n    Test case based on the second doctest example: pressure=101_325 (sea level pressure).\n    Expected result is 0.0.\n    \"\"\"\n    expected = 0.0\n    result = get_altitude_at_pressure(pressure=101_325)\n    assert result == pytest.approx(expected)\n\ndef test_get_altitude_at_pressure_doc_example_3():\n    \"\"\"\n    Test case based on the third doctest example: pressure=80_000.\n    Expected result is 1855.873388064995.\n    \"\"\"\n    expected = 1855.873388064995\n    result = get_altitude_at_pressure(pressure=80_000)\n    assert result == pytest.approx(expected)\n\ndef test_get_altitude_at_pressure_boundary_just_below_limit():\n    \"\"\"\n    Test case for the boundary condition just below the maximum allowed pressure (101325 Pa).\n    This tests the calculation path without raising an error.\n    \"\"\"\n    pressure = 101324.999\n    # Calculate expected value using the formula: 44330 * (1 - (P/101325)**(1/5.5255))\n    expected = 44330 * (1 - (101324.999 / 101325) ** (1 / 5.5255))\n    result = get_altitude_at_pressure(pressure=pressure)\n    assert result == pytest.approx(expected)\n\ndef test_get_altitude_at_pressure_boundary_just_above_limit_raises_value_error():\n    \"\"\"\n    Test case for the boundary condition just above the maximum allowed pressure (101325 Pa).\n    This should raise a ValueError as per the docstring.\n    \"\"\"\n    pressure = 101325.001\n    with pytest.raises(ValueError, match=\"Value Higher than Pressure at Sea Level !\"):\n        get_altitude_at_pressure(pressure=pressure)\n\ndef test_get_altitude_at_pressure_negative_pressure_raises_value_error():\n    \"\"\"\n    Test case for the boundary condition of negative pressure.\n    This should raise a ValueError as per the docstring.\n    \"\"\"\n    pressure = -1.0\n    with pytest.raises(ValueError, match=\"Atmospheric Pressure can not be negative !\"):\n        get_altitude_at_pressure(pressure=pressure)\n\ndef test_get_altitude_at_pressure_zero_pressure_raises_value_error():\n    \"\"\"\n    Test case for zero pressure, which is negative and should raise an error.\n    This ensures the negative check handles zero correctly (as it's < 0).\n    \"\"\"\n    pressure = 0.0\n    with pytest.raises(ValueError, match=\"Atmospheric Pressure can not be negative !\"):\n        get_altitude_at_pressure(pressure=pressure)\n\ndef test_get_altitude_at_pressure_very_low_positive_pressure():\n    \"\"\"\n    Test case for a very low positive pressure (e.g., near vacuum, but positive).\n    This tests the calculation path for small positive inputs.\n    \"\"\"\n    pressure = 1.0\n    # Calculate expected value using the formula\n    expected = 44330 * (1 - (1.0 / 101325) ** (1 / 5.5255))\n    result = get_altitude_at_pressure(pressure=pressure)\n    assert result == pytest",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 10,
+            "tests_failed": 3,
+            "passed_test_names": [
+              "test_get_altitude_at_pressure_standard_case_1",
+              "test_get_altitude_at_pressure_sea_level_pressure",
+              "test_get_altitude_at_pressure_standard_case_2",
+              "test_get_altitude_at_pressure_boundary_case_just_above_limit_raises_value_error",
+              "test_get_altitude_at_pressure_negative_pressure_raises_value_error",
+              "test_get_altitude_at_pressure_doc_example_1",
+              "test_get_altitude_at_pressure_doc_example_2_sea_level",
+              "test_get_altitude_at_pressure_doc_example_3",
+              "test_get_altitude_at_pressure_boundary_just_below_limit",
+              "test_get_altitude_at_pressure_boundary_just_above_limit_raises_value_error"
+            ],
+            "failed_test_names": [
+              "test_get_altitude_at_pressure_boundary_case_just_below_limit",
+              "test_get_altitude_at_pressure_zero_pressure_raises_value_error",
+              "test_get_altitude_at_pressure_very_low_positive_pressure",
+              "test_get_altitude_at_pressure_boundary_case_just_below_limit",
+              "test_get_altitude_at_pressure_zero_pressure_raises_value_error"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpp9adrbtn\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_get_altitude_at_pressure_standard_case_1 PASSED  [  7%]\ntest_generated.py::test_get_altitude_at_pressure_sea_level_pressure PASSED [ 15%]\ntest_generated.py::test_get_altitude_at_pressure_standard_case_2 PASSED  [ 23%]\ntest_generated.py::test_get_altitude_at_pressure_boundary_case_just_below_limit FAILED [ 30%]\ntest_generated.py::test_get_altitude_at_pressure_boundary_case_just_above_limit_raises_value_error PASSED [ 38%]\ntest_generated.py::test_get_altitude_at_pressure_negative_pressure_raises_value_error PASSED [ 46%]\ntest_generated.py::test_get_altitude_at_pressure_doc_exampl",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 75.0,
+            "killed": 12,
+            "survived": 4,
+            "timeout": 0,
+            "total_mutants": 16
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 83.33,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 83.33,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 83.33,
+          "cur_tests_generated": 13,
+          "cur_tests_passed": 10,
+          "cur_pass_rate": 76.92,
+          "fixed_tests": 5,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import get_altitude_at_pressure\n\ndef test_get_altitude_at_pressure_known_values():\n    \"\"\"Tests the function against known correct values provided in documentation.\"\"\"\n    # Test case 1: Pressure = 100,000 Pa\n    expected_1 = 105.47836610778828\n    assert get_altitude_at_pressure(100_000) == pytest.approx(expected_1)\n\n    # Test case 2: Pressure = 101,325 Pa (Sea level pressure)\n    expected_2 = 0.0\n    assert get_altitude_at_pressure(101_325) == expected_2\n\n    # Test case 3: Pressure = 80,000 Pa\n    expected_3 = 1855.873388064995\n    assert get_altitude_at_pressure(80_000) == pytest.approx(expected_3)\n\ndef test_get_altitude_at_pressure_boundary_conditions():\n    \"\"\"Tests boundary conditions around the sea level pressure (101325 Pa).\"\"\"\n    # Test case: Pressure exactly at sea level\n    assert get_altitude_at_pressure(101_325) == 0.0\n\ndef test_get_altitude_at_pressure_above_sea_level_raises_value_error():\n    \"\"\"Tests that a pressure value greater than sea level pressure raises a ValueError.\"\"\"\n    pressure_too_high = 101_325 + 1.0\n    with pytest.raises(ValueError, match=\"Value Higher than Pressure at Sea Level !\"):\n        get_altitude_at_pressure(pressure_too_high)\n\ndef test_get_altitude_at_pressure_negative_pressure_raises_value_error():\n    \"\"\"Tests that a negative pressure value raises a ValueError.\"\"\"\n    pressure_negative = -80_000.0\n    with pytest.raises(ValueError, match=\"Atmospheric Pressure can not be negative !\"):\n        get_altitude_at_pressure(pressure_negative)",
+          "raw_output": "```python\nimport pytest\nfrom source_module import get_altitude_at_pressure\n\ndef test_get_altitude_at_pressure_known_values():\n    \"\"\"Tests the function against known correct values provided in documentation.\"\"\"\n    # Test case 1: Pressure = 100,000 Pa\n    expected_1 = 105.47836610778828\n    assert get_altitude_at_pressure(100_000) == pytest.approx(expected_1)\n\n    # Test case 2: Pressure = 101,325 Pa (Sea level pressure)\n    expected_2 = 0.0\n    assert get_altitude_at_pressure(101_325) == expected_2\n\n    # Test case 3: Pressure = 80,000 Pa\n    expected_3 = 1855.873388064995\n    assert get_altitude_at_pressure(80_000) == pytest.approx(expected_3)\n\ndef test_get_altitude_at_pressure_boundary_conditions():\n    \"\"\"Tests boundary conditions around the sea level pressure (101325 Pa).\"\"\"\n    # Test case: Pressure exactly at sea level\n    assert get_altitude_at_pressure(101_325) == 0.0\n\ndef test_get_altitude_at_pressure_above_sea_level_raises_value_error():\n    \"\"\"Tests that a pressure value greater than sea level pressure raises a ValueError.\"\"\"\n    pressure_too_high = 101_325 + 1.0\n    with pytest.raises(ValueError, match=\"Value Higher than Pressure at Sea Level !\"):\n        get_altitude_at_pressure(pressure_too_high)\n\ndef test_get_altitude_at_pressure_negative_pressure_raises_value_error():\n    \"\"\"Tests that a negative pressure value raises a ValueError.\"\"\"\n    pressure_negative = -80_000.0\n    with pytest.raises(ValueError, match=\"Atmospheric Pressure can not be negative !\"):\n        get_altitude_at_pressure(pressure_negative)\n```",
+          "metrics": {
+            "tests_run": 4,
+            "tests_passed": 4,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_get_altitude_at_pressure_known_values",
+              "test_get_altitude_at_pressure_boundary_conditions",
+              "test_get_altitude_at_pressure_above_sea_level_raises_value_error",
+              "test_get_altitude_at_pressure_negative_pressure_raises_value_error"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpo9xxi0i8\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 4 items\n\ntest_generated.py::test_get_altitude_at_pressure_known_values PASSED     [ 25%]\ntest_generated.py::test_get_altitude_at_pressure_boundary_conditions PASSED [ 50%]\ntest_generated.py::test_get_altitude_at_pressure_above_sea_level_raises_value_error PASSED [ 75%]\ntest_generated.py::test_get_altitude_at_pressure_negative_pressure_raises_value_error PASSED [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n============================== 4 passed ",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 75.0,
+            "killed": 12,
+            "survived": 4,
+            "timeout": 0,
+            "total_mutants": 16
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_early_stop_pad",
+          "generated_tests": "import pytest\nfrom source_module import get_altitude_at_pressure\n\ndef test_get_altitude_at_pressure_known_values():\n    \"\"\"Tests the function against known correct values provided in documentation.\"\"\"\n    # Test case 1: Pressure = 100,000 Pa\n    expected_1 = 105.47836610778828\n    assert get_altitude_at_pressure(100_000) == pytest.approx(expected_1)\n\n    # Test case 2: Pressure = 101,325 Pa (Sea level pressure)\n    expected_2 = 0.0\n    assert get_altitude_at_pressure(101_325) == expected_2\n\n    # Test case 3: Pressure = 80,000 Pa\n    expected_3 = 1855.873388064995\n    assert get_altitude_at_pressure(80_000) == pytest.approx(expected_3)\n\ndef test_get_altitude_at_pressure_boundary_conditions():\n    \"\"\"Tests boundary conditions around the sea level pressure (101325 Pa).\"\"\"\n    # Test case: Pressure exactly at sea level\n    assert get_altitude_at_pressure(101_325) == 0.0\n\ndef test_get_altitude_at_pressure_above_sea_level_raises_value_error():\n    \"\"\"Tests that a pressure value greater than sea level pressure raises a ValueError.\"\"\"\n    pressure_too_high = 101_325 + 1.0\n    with pytest.raises(ValueError, match=\"Value Higher than Pressure at Sea Level !\"):\n        get_altitude_at_pressure(pressure_too_high)\n\ndef test_get_altitude_at_pressure_negative_pressure_raises_value_error():\n    \"\"\"Tests that a negative pressure value raises a ValueError.\"\"\"\n    pressure_negative = -80_000.0\n    with pytest.raises(ValueError, match=\"Atmospheric Pressure can not be negative !\"):\n        get_altitude_at_pressure(pressure_negative)",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 4,
+            "tests_passed": 4,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_get_altitude_at_pressure_known_values",
+              "test_get_altitude_at_pressure_boundary_conditions",
+              "test_get_altitude_at_pressure_above_sea_level_raises_value_error",
+              "test_get_altitude_at_pressure_negative_pressure_raises_value_error"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpo9xxi0i8\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 4 items\n\ntest_generated.py::test_get_altitude_at_pressure_known_values PASSED     [ 25%]\ntest_generated.py::test_get_altitude_at_pressure_boundary_conditions PASSED [ 50%]\ntest_generated.py::test_get_altitude_at_pressure_above_sea_level_raises_value_error PASSED [ 75%]\ntest_generated.py::test_get_altitude_at_pressure_negative_pressure_raises_value_error PASSED [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n============================== 4 passed ",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 75.0,
+            "killed": 12,
+            "survived": 4,
+            "timeout": 0,
+            "total_mutants": 16
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 4,
+          "it1_tests_passed": 4,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 4,
+          "cur_tests_passed": 4,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,284 @@
+{
+  "code_id": "ab477c97-7f16-47dc-8cfc-5124f33410d7",
+  "source_code": "\"\"\"\nSegment_tree creates a segment tree with a given array and function,\nallowing queries to be done later in log(N) time\nfunction takes 2 values and returns a same type value\n\"\"\"\n\nfrom collections.abc import Sequence\nfrom queue import Queue\n\n\nclass SegmentTreeNode:\n    def __init__(self, start, end, val, left=None, right=None):\n        self.start = start\n        self.end = end\n        self.val = val\n        self.mid = (start + end) // 2\n        self.left = left\n        self.right = right\n\n    def __repr__(self):\n        return f\"SegmentTreeNode(start={self.start}, end={self.end}, val={self.val})\"\n\n\nclass SegmentTree:\n    \"\"\"\n    >>> import operator\n    >>> num_arr = SegmentTree([2, 1, 5, 3, 4], operator.add)\n    >>> tuple(num_arr.traverse())  # doctest: +NORMALIZE_WHITESPACE\n    (SegmentTreeNode(start=0, end=4, val=15),\n        SegmentTreeNode(start=0, end=2, val=8),\n        SegmentTreeNode(start=3, end=4, val=7),\n        SegmentTreeNode(start=0, end=1, val=3),\n        SegmentTreeNode(start=2, end=2, val=5),\n        SegmentTreeNode(start=3, end=3, val=3),\n        SegmentTreeNode(start=4, end=4, val=4),\n        SegmentTreeNode(start=0, end=0, val=2),\n        SegmentTreeNode(start=1, end=1, val=1))\n    >>>\n    >>> num_arr.update(1, 5)\n    >>> tuple(num_arr.traverse())  # doctest: +NORMALIZE_WHITESPACE\n    (SegmentTreeNode(start=0, end=4, val=19),\n        SegmentTreeNode(start=0, end=2, val=12),\n        SegmentTreeNode(start=3, end=4, val=7),\n        SegmentTreeNode(start=0, end=1, val=7),\n        SegmentTreeNode(start=2, end=2, val=5),\n        SegmentTreeNode(start=3, end=3, val=3),\n        SegmentTreeNode(start=4, end=4, val=4),\n        SegmentTreeNode(start=0, end=0, val=2),\n        SegmentTreeNode(start=1, end=1, val=5))\n    >>>\n    >>> num_arr.query_range(3, 4)\n    7\n    >>> num_arr.query_range(2, 2)\n    5\n    >>> num_arr.query_range(1, 3)\n    13\n    >>>\n    >>> max_arr = SegmentTree([2, 1, 5, 3, 4], max)\n    >>> for node in max_arr.traverse():\n    ...     print(node)\n    ...\n    SegmentTreeNode(start=0, end=4, val=5)\n    SegmentTreeNode(start=0, end=2, val=5)\n    SegmentTreeNode(start=3, end=4, val=4)\n    SegmentTreeNode(start=0, end=1, val=2)\n    SegmentTreeNode(start=2, end=2, val=5)\n    SegmentTreeNode(start=3, end=3, val=3)\n    SegmentTreeNode(start=4, end=4, val=4)\n    SegmentTreeNode(start=0, end=0, val=2)\n    SegmentTreeNode(start=1, end=1, val=1)\n    >>>\n    >>> max_arr.update(1, 5)\n    >>> for node in max_arr.traverse():\n    ...     print(node)\n    ...\n    SegmentTreeNode(start=0, end=4, val=5)\n    SegmentTreeNode(start=0, end=2, val=5)\n    SegmentTreeNode(start=3, end=4, val=4)\n    SegmentTreeNode(start=0, end=1, val=5)\n    SegmentTreeNode(start=2, end=2, val=5)\n    SegmentTreeNode(start=3, end=3, val=3)\n    SegmentTreeNode(start=4, end=4, val=4)\n    SegmentTreeNode(start=0, end=0, val=2)\n    SegmentTreeNode(start=1, end=1, val=5)\n    >>>\n    >>> max_arr.query_range(3, 4)\n    4\n    >>> max_arr.query_range(2, 2)\n    5\n    >>> max_arr.query_range(1, 3)\n    5\n    >>>\n    >>> min_arr = SegmentTree([2, 1, 5, 3, 4], min)\n    >>> for node in min_arr.traverse():\n    ...     print(node)\n    ...\n    SegmentTreeNode(start=0, end=4, val=1)\n    SegmentTreeNode(start=0, end=2, val=1)\n    SegmentTreeNode(start=3, end=4, val=3)\n    SegmentTreeNode(start=0, end=1, val=1)\n    SegmentTreeNode(start=2, end=2, val=5)\n    SegmentTreeNode(start=3, end=3, val=3)\n    SegmentTreeNode(start=4, end=4, val=4)\n    SegmentTreeNode(start=0, end=0, val=2)\n    SegmentTreeNode(start=1, end=1, val=1)\n    >>>\n    >>> min_arr.update(1, 5)\n    >>> for node in min_arr.traverse():\n    ...     print(node)\n    ...\n    SegmentTreeNode(start=0, end=4, val=2)\n    SegmentTreeNode(start=0, end=2, val=2)\n    SegmentTreeNode(start=3, end=4, val=3)\n    SegmentTreeNode(start=0, end=1, val=2)\n    SegmentTreeNode(start=2, end=2, val=5)\n    SegmentTreeNode(start=3, end=3, val=3)\n    SegmentTreeNode(start=4, end=4, val=4)\n    SegmentTreeNode(start=0, end=0, val=2)\n    SegmentTreeNode(start=1, end=1, val=5)\n    >>>\n    >>> min_arr.query_range(3, 4)\n    3\n    >>> min_arr.query_range(2, 2)\n    5\n    >>> min_arr.query_range(1, 3)\n    3\n    >>>\n    \"\"\"\n\n    def __init__(self, collection: Sequence, function):\n        self.collection = collection\n        self.fn = function\n        if self.collection:\n            self.root = self._build_tree(0, len(collection) - 1)\n\n    def update(self, i, val):\n        \"\"\"\n        Update an element in log(N) time\n        :param i: position to be update\n        :param val: new value\n        >>> import operator\n        >>> num_arr = SegmentTree([2, 1, 5, 3, 4], operator.add)\n        >>> num_arr.update(1, 5)\n        >>> num_arr.query_range(1, 3)\n        13\n        \"\"\"\n        self._update_tree(self.root, i, val)\n\n    def query_range(self, i, j):\n        \"\"\"\n        Get range query value in log(N) time\n        :param i: left element index\n        :param j: right element index\n        :return: element combined in the range [i, j]\n        >>> import operator\n        >>> num_arr = SegmentTree([2, 1, 5, 3, 4], operator.add)\n        >>> num_arr.update(1, 5)\n        >>> num_arr.query_range(3, 4)\n        7\n        >>> num_arr.query_range(2, 2)\n        5\n        >>> num_arr.query_range(1, 3)\n        13\n        >>>\n        \"\"\"\n        return self._query_range(self.root, i, j)\n\n    def _build_tree(self, start, end):\n        if start == end:\n            return SegmentTreeNode(start, end, self.collection[start])\n        mid = (start + end) // 2\n        left = self._build_tree(start, mid)\n        right = self._build_tree(mid + 1, end)\n        return SegmentTreeNode(start, end, self.fn(left.val, right.val), left, right)\n\n    def _update_tree(self, node, i, val):\n        if node.start == i and node.end == i:\n            node.val = val\n            return\n        if i <= node.mid:\n            self._update_tree(node.left, i, val)\n        else:\n            self._update_tree(node.right, i, val)\n        node.val = self.fn(node.left.val, node.right.val)\n\n    def _query_range(self, node, i, j):\n        if node.start == i and node.end == j:\n            return node.val\n\n        if i <= node.mid:\n            if j <= node.mid:\n                # range in left child tree\n                return self._query_range(node.left, i, j)\n            else:\n                # range in left child tree and right child tree\n                return self.fn(\n                    self._query_range(node.left, i, node.mid),\n                    self._query_range(node.right, node.mid + 1, j),\n                )\n        else:\n            # range in right child tree\n            return self._query_range(node.right, i, j)\n\n    def traverse(self):\n        if self.root is not None:\n            queue = Queue()\n            queue.put(self.root)\n            while not queue.empty():\n                node = queue.get()\n                yield node\n\n                if node.left is not None:\n                    queue.put(node.left)\n\n                if node.right is not None:\n                    queue.put(node.right)",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from queue import Queue\nfrom collections.abc import Sequence\nimport pytest\nimport operator\nfrom source_module import SegmentTreeNode, SegmentTree\n\nclass TestSegmentTreeNode:\n    \"\"\"Tests for the SegmentTreeNode class.\"\"\"\n\n    def test_segment_tree_node_initialization(self):\n        \"\"\"Tests if SegmentTreeNode initializes correctly with start, end, val, and calculated mid.\"\"\"\n        node = SegmentTreeNode(start=1, end=4, val=10)\n        assert node.start == 1\n        assert node.end == 4\n        assert node.val == 10\n        assert node.mid == (1 + 4) // 2  # mid should be 2\n        assert node.left is None\n        assert node.right is None\n\n        node_with_children = SegmentTreeNode(start=0, end=3, val=100, left=SegmentTreeNode(0, 1, 50), right=SegmentTreeNode(2, 3, 75))\n        assert node_with_children.start == 0\n        assert node_with_children.end == 3\n        assert node_with_children.val == 125  # 50 + 75\n        assert node_with_children.mid == 1\n\n    def test_segment_tree_node_repr(self):\n        \"\"\"Tests the __repr__ method of SegmentTreeNode.\"\"\"\n        node = SegmentTreeNode(0, 0, 5)\n        assert repr(node) == \"SegmentTreeNode(start=0, end=0, val=5)\"\n\nclass TestSegmentTree:\n    \"\"\"Tests for the SegmentTree class.\"\"\"\n\n    def test_initialization_and_build_add(self):\n        \"\"\"Tests initialization with an array and operator.add function, verifying the initial tree structure.\"\"\"\n        collection = [2, 1, 5, 3, 4]\n        st = SegmentTree(collection, operator.add)\n\n        # Check root value (2+1+5+3+4 = 15)\n        assert st.root.val == 15\n        assert st.root.start == 0\n        assert st.root.end == 4\n\n        # Check leaf nodes\n        assert st.root.left.val == 3  # 2 + 1\n        assert st.root.right.val == 7  # 5 + 3\n\n        # Check structure integrity (based on doctest traversal)\n        expected_nodes = [\n            SegmentTreeNode(start=0, end=4, val=15),\n            SegmentTreeNode(start=0, end=2, val=8),\n            SegmentTreeNode(start=3, end=4, val=7),\n            SegmentTreeNode(start=0, end=1, val=3),\n            SegmentTreeNode(start=2, end=2, val=5),\n            SegmentTreeNode(start=3, end=3, val=3),\n            SegmentTreeNode(start=4, end=4, val=4),\n            SegmentTreeNode(start=0, end=0, val=2),\n            SegmentTreeNode(start=1, end=1, val=1)\n        ]\n        assert tuple(st.traverse()) == tuple(expected_nodes)\n\n    def test_initialization_and_build_max(self):\n        \"\"\"Tests initialization with an array and operator.max function.\"\"\"\n        collection = [2, 1, 5, 3, 4]\n        st = SegmentTree(collection, max)\n\n        # Check root value (max of [2, 1, 5, 3, 4] = 5)\n        assert st.root.val == 5\n\n        # Check structure integrity (based on doctest traversal for max)\n        expected_nodes = [\n            SegmentTreeNode(start=0, end=4, val=5),\n            SegmentTreeNode(start=0, end=2, val=5),\n            SegmentTreeNode(start=3, end=4, val=4),\n            SegmentTreeNode(start=0, end=1, val=2),\n            SegmentTreeNode(start=2, end=2, val=5),\n            SegmentTreeNode(start=3, end=3, val=3),\n            SegmentTreeNode(start=4, end=4, val=4),\n            SegmentTreeNode(start=0, end=0, val=2),\n            SegmentTreeNode(start=1, end=1, val=1)\n        ]\n        assert tuple(st.traverse()) == tuple(expected_nodes)",
+          "raw_output": "```python\nimport pytest\nimport operator\nfrom source_module import SegmentTreeNode, SegmentTree\n\nclass TestSegmentTreeNode:\n    \"\"\"Tests for the SegmentTreeNode class.\"\"\"\n\n    def test_segment_tree_node_initialization(self):\n        \"\"\"Tests if SegmentTreeNode initializes correctly with start, end, val, and calculated mid.\"\"\"\n        node = SegmentTreeNode(start=1, end=4, val=10)\n        assert node.start == 1\n        assert node.end == 4\n        assert node.val == 10\n        assert node.mid == (1 + 4) // 2  # mid should be 2\n        assert node.left is None\n        assert node.right is None\n\n        node_with_children = SegmentTreeNode(start=0, end=3, val=100, left=SegmentTreeNode(0, 1, 50), right=SegmentTreeNode(2, 3, 75))\n        assert node_with_children.start == 0\n        assert node_with_children.end == 3\n        assert node_with_children.val == 125  # 50 + 75\n        assert node_with_children.mid == 1\n\n    def test_segment_tree_node_repr(self):\n        \"\"\"Tests the __repr__ method of SegmentTreeNode.\"\"\"\n        node = SegmentTreeNode(0, 0, 5)\n        assert repr(node) == \"SegmentTreeNode(start=0, end=0, val=5)\"\n\nclass TestSegmentTree:\n    \"\"\"Tests for the SegmentTree class.\"\"\"\n\n    def test_initialization_and_build_add(self):\n        \"\"\"Tests initialization with an array and operator.add function, verifying the initial tree structure.\"\"\"\n        collection = [2, 1, 5, 3, 4]\n        st = SegmentTree(collection, operator.add)\n\n        # Check root value (2+1+5+3+4 = 15)\n        assert st.root.val == 15\n        assert st.root.start == 0\n        assert st.root.end == 4\n\n        # Check leaf nodes\n        assert st.root.left.val == 3  # 2 + 1\n        assert st.root.right.val == 7  # 5 + 3\n\n        # Check structure integrity (based on doctest traversal)\n        expected_nodes = [\n            SegmentTreeNode(start=0, end=4, val=15),\n            SegmentTreeNode(start=0, end=2, val=8),\n            SegmentTreeNode(start=3, end=4, val=7),\n            SegmentTreeNode(start=0, end=1, val=3),\n            SegmentTreeNode(start=2, end=2, val=5),\n            SegmentTreeNode(start=3, end=3, val=3),\n            SegmentTreeNode(start=4, end=4, val=4),\n            SegmentTreeNode(start=0, end=0, val=2),\n            SegmentTreeNode(start=1, end=1, val=1)\n        ]\n        assert tuple(st.traverse()) == tuple(expected_nodes)\n\n    def test_initialization_and_build_max(self):\n        \"\"\"Tests initialization with an array and operator.max function.\"\"\"\n        collection = [2, 1, 5, 3, 4]\n        st = SegmentTree(collection, max)\n\n        # Check root value (max of [2, 1, 5, 3, 4] = 5)\n        assert st.root.val == 5\n\n        # Check structure integrity (based on doctest traversal for max)\n        expected_nodes = [\n            SegmentTreeNode(start=0, end=4, val=5),\n            SegmentTreeNode(start=0, end=2, val=5),\n            SegmentTreeNode(start=3, end=4, val=4),\n            SegmentTreeNode(start=0, end=1, val=2),\n            SegmentTreeNode(start=2, end=2, val=5),\n            SegmentTreeNode(start=3, end=3, val=3),\n            SegmentTreeNode(start=4, end=4, val=4),\n            SegmentTreeNode(start=0, end=0, val=2),\n            SegmentTreeNode(start=1, end=1, val=1)\n        ]\n        assert tuple(st.traverse()) == tuple(expected_nodes)\n\n    def test_update_and_query_add",
+          "metrics": {
+            "tests_run": 4,
+            "tests_passed": 1,
+            "tests_failed": 3,
+            "passed_test_names": [
+              "TestSegmentTreeNode::test_segment_tree_node_repr"
+            ],
+            "failed_test_names": [
+              "TestSegmentTreeNode::test_segment_tree_node_initialization",
+              "TestSegmentTree::test_initialization_and_build_add",
+              "TestSegmentTree::test_initialization_and_build_max",
+              "TestSegmentTreeNode::test_segment_tree_node_initialization",
+              "TestSegmentTree::test_initialization_and_build_add"
+            ],
+            "line_coverage": 71.43,
+            "branch_coverage": 45.45,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpt9nrjaa4\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 4 items\n\ntest_generated.py::TestSegmentTreeNode::test_segment_tree_node_initialization FAILED [ 25%]\ntest_generated.py::TestSegmentTreeNode::test_segment_tree_node_repr PASSED [ 50%]\ntest_generated.py::TestSegmentTree::test_initialization_and_build_add FAILED [ 75%]\ntest_generated.py::TestSegmentTree::test_initialization_and_build_max FAILED [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpt9nrjaa4/test_generated.py:23: assert 100 == 125\n/tmp/tmpt9nrjaa4/test_generated.py:45: assert 8 == 3\n/tmp/tmpt9nrjaa4/test_generated.py:82: AssertionError: assert (SegmentTreeN",
+            "assertion_errors": "",
+            "missing_lines": [
+              147,
+              166,
+              177,
+              178,
+              179,
+              180,
+              181,
+              183,
+              184,
+              187,
+              188,
+              190,
+              191,
+              193,
+              196,
+              202
+            ],
+            "missing_branches": [
+              "133->-130",
+              "177->178",
+              "177->180",
+              "180->181",
+              "180->183",
+              "187->188",
+              "187->190",
+              "190->191",
+              "190->202",
+              "191->193",
+              "191->196",
+              "205->-204"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from queue import Queue\nfrom collections.abc import Sequence\nimport pytest\nimport operator\nfrom source_module import SegmentTreeNode, SegmentTree\n\nclass TestSegmentTreeNode:\n    \"\"\"Tests for the SegmentTreeNode class.\"\"\"\n\n    def test_segment_tree_node_initialization(self):\n        \"\"\"Tests if SegmentTreeNode initializes correctly with start, end, val, and calculated mid.\"\"\"\n        node = SegmentTreeNode(start=1, end=4, val=10)\n        assert node.start == 1\n        assert node.end == 4\n        assert node.val == 10\n        assert node.mid == (1 + 4) // 2  # mid should be 2\n        assert node.left is None\n        assert node.right is None\n\n        node_with_children = SegmentTreeNode(start=0, end=3, val=100, left=SegmentTreeNode(0, 1, 50), right=SegmentTreeNode(2, 3, 75))\n        assert node_with_children.start == 0\n        assert node_with_children.end == 3\n        assert node_with_children.val == 125  # 50 + 75\n        assert node_with_children.mid == 1\n\n    def test_segment_tree_node_repr(self):\n        \"\"\"Tests the __repr__ method of SegmentTreeNode.\"\"\"\n        node = SegmentTreeNode(0, 0, 5)\n        assert repr(node) == \"SegmentTreeNode(start=0, end=0, val=5)\"\n\nclass TestSegmentTree:\n    \"\"\"Tests for the SegmentTree class.\"\"\"\n\n    def test_initialization_and_build_add(self):\n        \"\"\"Tests initialization with an array and operator.add function, verifying the initial tree structure.\"\"\"\n        collection = [2, 1, 5, 3, 4]\n        st = SegmentTree(collection, operator.add)\n\n        # Check root value (2+1+5+3+4 = 15)\n        assert st.root.val == 15\n        assert st.root.start == 0\n        assert st.root.end == 4\n\n        # Check leaf nodes\n        assert st.root.left.val == 3  # 2 + 1\n        assert st.root.right.val == 7  # 5 + 3\n\n        # Check structure integrity (based on doctest traversal)\n        expected_nodes = [\n            SegmentTreeNode(start=0, end=4, val=15),\n            SegmentTreeNode(start=0, end=2, val=8),\n            SegmentTreeNode(start=3, end=4, val=7),\n            SegmentTreeNode(start=0, end=1, val=3),\n            SegmentTreeNode(start=2, end=2, val=5),\n            SegmentTreeNode(start=3, end=3, val=3),\n            SegmentTreeNode(start=4, end=4, val=4),\n            SegmentTreeNode(start=0, end=0, val=2),\n            SegmentTreeNode(start=1, end=1, val=1)\n        ]\n        assert tuple(st.traverse()) == tuple(expected_nodes)\n\n    def test_initialization_and_build_max(self):\n        \"\"\"Tests initialization with an array and operator.max function.\"\"\"\n        collection = [2, 1, 5, 3, 4]\n        st = SegmentTree(collection, max)\n\n        # Check root value (max of [2, 1, 5, 3, 4] = 5)\n        assert st.root.val == 5\n\n        # Check structure integrity (based on doctest traversal for max)\n        expected_nodes = [\n            SegmentTreeNode(start=0, end=4, val=5),\n            SegmentTreeNode(start=0, end=2, val=5),\n            SegmentTreeNode(start=3, end=4, val=4),\n            SegmentTreeNode(start=0, end=1, val=2),\n            SegmentTreeNode(start=2, end=2, val=5),\n            SegmentTreeNode(start=3, end=3, val=3),\n            SegmentTreeNode(start=4, end=4, val=4),\n            SegmentTreeNode(start=0, end=0, val=2),\n            SegmentTreeNode(start=1, end=1, val=1)\n        ]\n        assert tuple(st.traverse()) == tuple(expected_nodes)\n\n# --- New tests from Iteration 2 ---\nfrom queue import Queue\nfrom collections.abc import Sequence\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import SegmentTree, SegmentTreeNode\n\n# Helper function to check the structure of the tree traversal for verification\ndef get_traverse_values(tree):\n    \"\"\"Helper to extract values from a SegmentTree traversal.\"\"\"\n    values = []\n    for node in tree.traverse():\n        values.append((node.start, node.end, node.val))\n    return values\n\nclass TestSegmentTreeNode:\n    \"\"\"Tests for the SegmentTreeNode class.\"\"\"\n\n    def test_segment_tree_node_initialization(self):\n        \"\"\"Test initialization of SegmentTreeNode with children.\"\"\"\n        node = SegmentTreeNode(start=1, end=3, val=10, left=SegmentTreeNode(start=1, end=2, val=5), right=SegmentTreeNode(start=3, end=3, val=3))\n        assert node.start == 1\n        assert node.end == 3\n        assert node.val == 10\n        assert node.mid == 2\n        assert node.left is not None\n        assert node.right is not None\n        assert node.left.start == 1 and node.left.end == 2\n        assert node.right.start == 3 and node.right.end == 3\n\n    def test_segment_tree_node_repr(self):\n        \"\"\"Test the __repr__ method of SegmentTreeNode.\"\"\"\n        node = SegmentTreeNode(start=0, end=4, val=15)\n        assert repr(node) == \"SegmentTreeNode(start=0, end=4, val=15)\"\n\nclass TestSegmentTree:\n    \"\"\"Tests for the SegmentTree class.\"\"\"\n\n    @pytest.fixture\n    def add_tree(self):\n        \"\"\"Fixture for SegmentTree initialized with operator.add.\"\"\"\n        import operator\n        return SegmentTree([2, 1, 5, 3, 4], operator.add)\n\n    @pytest.fixture\n    def max_tree(self):\n        \"\"\"Fixture for SegmentTree initialized with max function.\"\"\"\n        import operator\n        return SegmentTree([2, 1, 5, 3, 4], max)\n\n    @pytest.fixture\n    def min_tree(self):\n        \"\"\"Fixture for SegmentTree initialized with min function.\"\"\"\n        import operator\n        return SegmentTree([2, 1, 5, 3, 4], min)\n\n    def test_initialization_and_build_add(self, add_tree):\n        \"\"\"Test initialization and traversal for addition operation.\"\"\"\n        # Based on doctest: initial sum of [2, 1, 5, 3, 4] is 15\n        tree = add_tree\n        \n        # Check root value (sum of all elements)\n        assert tree.root.val == 15\n        \n        # Check traversal structure and values (derived from doctest)\n        expected_traverse = [\n            SegmentTreeNode(start=0, end=4, val=15),\n            SegmentTreeNode(start=0, end=2, val=8),\n            SegmentTreeNode(start=3, end=4, val=7),\n            SegmentTreeNode(start=0, end=1, val=3),\n            SegmentTreeNode(start=2, end=2, val=5),\n            SegmentTreeNode(start=3, end=3, val=3),\n            SegmentTreeNode(start=4, end=4, val=4),\n            SegmentTreeNode(start=0, end=0, val=2),\n            SegmentTreeNode(start=1, end=1, val=1)\n        ]\n        assert get_traverse_values(tree) == expected_traverse\n\n    def test_update_and_query_add(self, add_tree):\n        \"\"\"Test update operation followed by range query for addition.\"\"\"\n        # Based on doctest: update(1, 5) on [2, 1, 5, 3, 4] -> [2, 6, 5, 3, 4]. Query(1, 3) = 6+5+3 = 14? Wait, doctest says 13.\n        # Original array: [2, 1, 5, 3, 4]. Indices 0, 1, 2, 3, 4.\n        # Update index 1 (value 1) to 5. New array: [2, 5, 5, 3, 4].\n        # Query(1, 3) -> 5 + 5 +",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import SegmentTree, SegmentTreeNode\n\n# Helper function to check the structure of the tree traversal for verification\ndef get_traverse_values(tree):\n    \"\"\"Helper to extract values from a SegmentTree traversal.\"\"\"\n    values = []\n    for node in tree.traverse():\n        values.append((node.start, node.end, node.val))\n    return values\n\nclass TestSegmentTreeNode:\n    \"\"\"Tests for the SegmentTreeNode class.\"\"\"\n\n    def test_segment_tree_node_initialization(self):\n        \"\"\"Test initialization of SegmentTreeNode with children.\"\"\"\n        node = SegmentTreeNode(start=1, end=3, val=10, left=SegmentTreeNode(start=1, end=2, val=5), right=SegmentTreeNode(start=3, end=3, val=3))\n        assert node.start == 1\n        assert node.end == 3\n        assert node.val == 10\n        assert node.mid == 2\n        assert node.left is not None\n        assert node.right is not None\n        assert node.left.start == 1 and node.left.end == 2\n        assert node.right.start == 3 and node.right.end == 3\n\n    def test_segment_tree_node_repr(self):\n        \"\"\"Test the __repr__ method of SegmentTreeNode.\"\"\"\n        node = SegmentTreeNode(start=0, end=4, val=15)\n        assert repr(node) == \"SegmentTreeNode(start=0, end=4, val=15)\"\n\nclass TestSegmentTree:\n    \"\"\"Tests for the SegmentTree class.\"\"\"\n\n    @pytest.fixture\n    def add_tree(self):\n        \"\"\"Fixture for SegmentTree initialized with operator.add.\"\"\"\n        import operator\n        return SegmentTree([2, 1, 5, 3, 4], operator.add)\n\n    @pytest.fixture\n    def max_tree(self):\n        \"\"\"Fixture for SegmentTree initialized with max function.\"\"\"\n        import operator\n        return SegmentTree([2, 1, 5, 3, 4], max)\n\n    @pytest.fixture\n    def min_tree(self):\n        \"\"\"Fixture for SegmentTree initialized with min function.\"\"\"\n        import operator\n        return SegmentTree([2, 1, 5, 3, 4], min)\n\n    def test_initialization_and_build_add(self, add_tree):\n        \"\"\"Test initialization and traversal for addition operation.\"\"\"\n        # Based on doctest: initial sum of [2, 1, 5, 3, 4] is 15\n        tree = add_tree\n        \n        # Check root value (sum of all elements)\n        assert tree.root.val == 15\n        \n        # Check traversal structure and values (derived from doctest)\n        expected_traverse = [\n            SegmentTreeNode(start=0, end=4, val=15),\n            SegmentTreeNode(start=0, end=2, val=8),\n            SegmentTreeNode(start=3, end=4, val=7),\n            SegmentTreeNode(start=0, end=1, val=3),\n            SegmentTreeNode(start=2, end=2, val=5),\n            SegmentTreeNode(start=3, end=3, val=3),\n            SegmentTreeNode(start=4, end=4, val=4),\n            SegmentTreeNode(start=0, end=0, val=2),\n            SegmentTreeNode(start=1, end=1, val=1)\n        ]\n        assert get_traverse_values(tree) == expected_traverse\n\n    def test_update_and_query_add(self, add_tree):\n        \"\"\"Test update operation followed by range query for addition.\"\"\"\n        # Based on doctest: update(1, 5) on [2, 1, 5, 3, 4] -> [2, 6, 5, 3, 4]. Query(1, 3) = 6+5+3 = 14? Wait, doctest says 13.\n        # Original array: [2, 1, 5, 3, 4]. Indices 0, 1, 2, 3, 4.\n        # Update index 1 (value 1) to 5. New array: [2, 5, 5, 3, 4].\n        # Query(1, 3) -> 5 + 5 + ",
+          "metrics": {
+            "tests_run": 4,
+            "tests_passed": 3,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "TestSegmentTreeNode::test_segment_tree_node_initialization",
+              "TestSegmentTreeNode::test_segment_tree_node_repr",
+              "TestSegmentTree::test_update_and_query_add"
+            ],
+            "failed_test_names": [
+              "TestSegmentTree::test_initialization_and_build_add"
+            ],
+            "line_coverage": 71.43,
+            "branch_coverage": 45.45,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpy_cuhzsd\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 4 items\n\ntest_generated.py::TestSegmentTreeNode::test_segment_tree_node_initialization PASSED [ 25%]\ntest_generated.py::TestSegmentTreeNode::test_segment_tree_node_repr PASSED [ 50%]\ntest_generated.py::TestSegmentTree::test_initialization_and_build_add FAILED [ 75%]\ntest_generated.py::TestSegmentTree::test_update_and_query_add PASSED     [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpy_cuhzsd/test_generated.py:160: AssertionError: assert [(0, 4, 15), ...3, 3, 3), ...] == [SegmentTreeN..., val=3), ...]\n================================ tests coverage =============",
+            "assertion_errors": "",
+            "missing_lines": [
+              147,
+              166,
+              177,
+              178,
+              179,
+              180,
+              181,
+              183,
+              184,
+              187,
+              188,
+              190,
+              191,
+              193,
+              196,
+              202
+            ],
+            "missing_branches": [
+              "133->-130",
+              "177->178",
+              "177->180",
+              "180->181",
+              "180->183",
+              "187->188",
+              "187->190",
+              "190->191",
+              "190->202",
+              "191->193",
+              "191->196",
+              "205->-204"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 4,
+          "it1_tests_passed": 1,
+          "it1_pass_rate": 25.0,
+          "cur_tests_generated": 4,
+          "cur_tests_passed": 1,
+          "cur_pass_rate": 25.0,
+          "fixed_tests": 0,
+          "cov_it1": 71.43,
+          "cov_current": 71.43,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 4,
+          "it1_tests_passed": 1,
+          "it1_pass_rate": 25.0,
+          "cur_tests_generated": 4,
+          "cur_tests_passed": 3,
+          "cur_pass_rate": 75.0,
+          "fixed_tests": 2,
+          "cov_it1": 71.43,
+          "cov_current": 71.43,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from queue import Queue\nfrom collections.abc import Sequence\nimport pytest\nimport operator\nfrom source_module import SegmentTree, SegmentTreeNode\n\n@pytest.fixture\ndef add_tree():\n    \"\"\"Fixture for a SegmentTree built with the addition operator.\"\"\"\n    return SegmentTree([2, 1, 5, 3, 4], operator.add)\n\n@pytest.fixture\ndef max_tree():\n    \"\"\"Fixture for a SegmentTree built with the max operator.\"\"\"\n    return SegmentTree([2, 1, 5, 3, 4], max)\n\n@pytest.fixture\ndef min_tree():\n    \"\"\"Fixture for a SegmentTree built with the min operator.\"\"\"\n    return SegmentTree([2, 1, 5, 3, 4], min)\n\ndef test_segment_tree_initialization_and_build(add_tree):\n    \"\"\"Test initialization of SegmentTree and the structure of the root node.\"\"\"\n    tree = add_tree\n    # Initial array: [2, 1, 5, 3, 4]. Sum = 15.\n    root = tree.root\n    assert root.start == 0\n    assert root.end == 4\n    assert root.val == 15\n\ndef test_segment_tree_initialization_empty_collection():\n    \"\"\"Test initialization when an empty collection is provided.\"\"\"\n    tree = SegmentTree([], operator.add)\n    assert tree.root is None\n\ndef test_segment_tree_initialization_single_element():\n    \"\"\"Test initialization with a single element array.\"\"\"\n    tree = SegmentTree([10], operator.add)\n    root = tree.root\n    assert root.start == 0\n    assert root.end == 0\n    assert root.val == 10\n\ndef test_segment_tree_traverse_addition(add_tree):\n    \"\"\"Test the traverse method for the addition segment tree.\"\"\"\n    result = list(add_tree.traverse())\n    # Expected traversal based on doctest for initial state:\n    # (SegmentTreeNode(start=0, end=4, val=15), SegmentTreeNode(start=0, end=2, val=8), SegmentTreeNode(start=3, end=4, val=7), SegmentTreeNode(start=0, end=1, val=3), SegmentTreeNode(start=2, end=2, val=5), SegmentTreeNode(start=3, end=3, val=3), SegmentTreeNode(start=4, end=4, val=4), SegmentTreeNode(start=0, end=0, val=2), SegmentTreeNode(start=1, end=1, val=1))\n    \n    # We check the structure and the final root value (15)\n    assert len(result) == 9\n    assert result[0].val == 15\n    assert result[8].val == 1\n\ndef test_segment_tree_update_and_query_addition(add_tree):\n    \"\"\"Test update operation followed by range queries for addition.\"\"\"\n    tree = add_tree\n    # Initial state: [2, 1, 5, 3, 4], Sum=15\n    \n    # Update index 1 (value 1) to 5. New array conceptually: [2, 5, 5, 3, 4]. New Sum = 19.\n    tree.update(1, 5)\n    \n    # Test query_range(3, 4) -> Should be 3 + 4 = 7\n    assert tree.query_range(3, 4) == 7\n    \n    # Test query_range(2, 2) -> Should be 5 (updated value at index 1 is 5, but index 2 is 5)\n    assert tree.query_range(2, 2) == 5\n    \n    # Test query_range(1, 3) -> Should be 5 + 5 + 3 = 13\n    assert tree.query_range(1, 3) == 13\n\ndef test_segment_tree_update_and_query_max(max_tree):\n    \"\"\"Test update and query operations for the max segment tree.\"\"\"\n    tree = max_tree\n    # Initial array: [2, 1, 5, 3, 4]. Max = 5.\n    \n    # Update index 1 (value 1) to 5. New array conceptually: [2, 5, 5, 3, 4]. New Max = 5.\n    tree.update(1, 5)",
+          "raw_output": "```python\nimport pytest\nimport operator\nfrom source_module import SegmentTree, SegmentTreeNode\n\n@pytest.fixture\ndef add_tree():\n    \"\"\"Fixture for a SegmentTree built with the addition operator.\"\"\"\n    return SegmentTree([2, 1, 5, 3, 4], operator.add)\n\n@pytest.fixture\ndef max_tree():\n    \"\"\"Fixture for a SegmentTree built with the max operator.\"\"\"\n    return SegmentTree([2, 1, 5, 3, 4], max)\n\n@pytest.fixture\ndef min_tree():\n    \"\"\"Fixture for a SegmentTree built with the min operator.\"\"\"\n    return SegmentTree([2, 1, 5, 3, 4], min)\n\ndef test_segment_tree_initialization_and_build(add_tree):\n    \"\"\"Test initialization of SegmentTree and the structure of the root node.\"\"\"\n    tree = add_tree\n    # Initial array: [2, 1, 5, 3, 4]. Sum = 15.\n    root = tree.root\n    assert root.start == 0\n    assert root.end == 4\n    assert root.val == 15\n\ndef test_segment_tree_initialization_empty_collection():\n    \"\"\"Test initialization when an empty collection is provided.\"\"\"\n    tree = SegmentTree([], operator.add)\n    assert tree.root is None\n\ndef test_segment_tree_initialization_single_element():\n    \"\"\"Test initialization with a single element array.\"\"\"\n    tree = SegmentTree([10], operator.add)\n    root = tree.root\n    assert root.start == 0\n    assert root.end == 0\n    assert root.val == 10\n\ndef test_segment_tree_traverse_addition(add_tree):\n    \"\"\"Test the traverse method for the addition segment tree.\"\"\"\n    result = list(add_tree.traverse())\n    # Expected traversal based on doctest for initial state:\n    # (SegmentTreeNode(start=0, end=4, val=15), SegmentTreeNode(start=0, end=2, val=8), SegmentTreeNode(start=3, end=4, val=7), SegmentTreeNode(start=0, end=1, val=3), SegmentTreeNode(start=2, end=2, val=5), SegmentTreeNode(start=3, end=3, val=3), SegmentTreeNode(start=4, end=4, val=4), SegmentTreeNode(start=0, end=0, val=2), SegmentTreeNode(start=1, end=1, val=1))\n    \n    # We check the structure and the final root value (15)\n    assert len(result) == 9\n    assert result[0].val == 15\n    assert result[8].val == 1\n\ndef test_segment_tree_update_and_query_addition(add_tree):\n    \"\"\"Test update operation followed by range queries for addition.\"\"\"\n    tree = add_tree\n    # Initial state: [2, 1, 5, 3, 4], Sum=15\n    \n    # Update index 1 (value 1) to 5. New array conceptually: [2, 5, 5, 3, 4]. New Sum = 19.\n    tree.update(1, 5)\n    \n    # Test query_range(3, 4) -> Should be 3 + 4 = 7\n    assert tree.query_range(3, 4) == 7\n    \n    # Test query_range(2, 2) -> Should be 5 (updated value at index 1 is 5, but index 2 is 5)\n    assert tree.query_range(2, 2) == 5\n    \n    # Test query_range(1, 3) -> Should be 5 + 5 + 3 = 13\n    assert tree.query_range(1, 3) == 13\n\ndef test_segment_tree_update_and_query_max(max_tree):\n    \"\"\"Test update and query operations for the max segment tree.\"\"\"\n    tree = max_tree\n    # Initial array: [2, 1, 5, 3, 4]. Max = 5.\n    \n    # Update index 1 (value 1) to 5. New array conceptually: [2, 5, 5, 3, 4]. New Max = 5.\n    tree.update(1, 5)\n    \n    ",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 5,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_segment_tree_initialization_and_build",
+              "test_segment_tree_initialization_single_element",
+              "test_segment_tree_traverse_addition",
+              "test_segment_tree_update_and_query_addition",
+              "test_segment_tree_update_and_query_max"
+            ],
+            "failed_test_names": [
+              "test_segment_tree_initialization_empty_collection"
+            ],
+            "line_coverage": 98.21,
+            "branch_coverage": 95.45,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpgdjjrllr\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_segment_tree_initialization_and_build PASSED     [ 16%]\ntest_generated.py::test_segment_tree_initialization_empty_collection FAILED [ 33%]\ntest_generated.py::test_segment_tree_initialization_single_element PASSED [ 50%]\ntest_generated.py::test_segment_tree_traverse_addition PASSED            [ 66%]\ntest_generated.py::test_segment_tree_update_and_query_addition PASSED    [ 83%]\ntest_generated.py::test_segment_tree_update_and_query_max PASSED         [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpgdjjrllr/test_generated.py:34: Attr",
+            "assertion_errors": "",
+            "missing_lines": [
+              21
+            ],
+            "missing_branches": [
+              "205->-204"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 93.18,
+            "killed": 41,
+            "survived": 3,
+            "timeout": 0,
+            "total_mutants": 44
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from queue import Queue\nfrom collections.abc import Sequence\nimport pytest\nimport operator\nfrom source_module import SegmentTree, SegmentTreeNode\n\n@pytest.fixture\ndef add_tree():\n    \"\"\"Fixture for a SegmentTree built with the addition operator.\"\"\"\n    return SegmentTree([2, 1, 5, 3, 4], operator.add)\n\n@pytest.fixture\ndef max_tree():\n    \"\"\"Fixture for a SegmentTree built with the max operator.\"\"\"\n    return SegmentTree([2, 1, 5, 3, 4], max)\n\n@pytest.fixture\ndef min_tree():\n    \"\"\"Fixture for a SegmentTree built with the min operator.\"\"\"\n    return SegmentTree([2, 1, 5, 3, 4], min)\n\ndef test_segment_tree_initialization_and_build(add_tree):\n    \"\"\"Test initialization of SegmentTree and the structure of the root node.\"\"\"\n    tree = add_tree\n    # Initial array: [2, 1, 5, 3, 4]. Sum = 15.\n    root = tree.root\n    assert root.start == 0\n    assert root.end == 4\n    assert root.val == 15\n\ndef test_segment_tree_initialization_empty_collection():\n    \"\"\"Test initialization when an empty collection is provided.\"\"\"\n    tree = SegmentTree([], operator.add)\n    assert tree.root is None\n\ndef test_segment_tree_initialization_single_element():\n    \"\"\"Test initialization with a single element array.\"\"\"\n    tree = SegmentTree([10], operator.add)\n    root = tree.root\n    assert root.start == 0\n    assert root.end == 0\n    assert root.val == 10\n\ndef test_segment_tree_traverse_addition(add_tree):\n    \"\"\"Test the traverse method for the addition segment tree.\"\"\"\n    result = list(add_tree.traverse())\n    # Expected traversal based on doctest for initial state:\n    # (SegmentTreeNode(start=0, end=4, val=15), SegmentTreeNode(start=0, end=2, val=8), SegmentTreeNode(start=3, end=4, val=7), SegmentTreeNode(start=0, end=1, val=3), SegmentTreeNode(start=2, end=2, val=5), SegmentTreeNode(start=3, end=3, val=3), SegmentTreeNode(start=4, end=4, val=4), SegmentTreeNode(start=0, end=0, val=2), SegmentTreeNode(start=1, end=1, val=1))\n    \n    # We check the structure and the final root value (15)\n    assert len(result) == 9\n    assert result[0].val == 15\n    assert result[8].val == 1\n\ndef test_segment_tree_update_and_query_addition(add_tree):\n    \"\"\"Test update operation followed by range queries for addition.\"\"\"\n    tree = add_tree\n    # Initial state: [2, 1, 5, 3, 4], Sum=15\n    \n    # Update index 1 (value 1) to 5. New array conceptually: [2, 5, 5, 3, 4]. New Sum = 19.\n    tree.update(1, 5)\n    \n    # Test query_range(3, 4) -> Should be 3 + 4 = 7\n    assert tree.query_range(3, 4) == 7\n    \n    # Test query_range(2, 2) -> Should be 5 (updated value at index 1 is 5, but index 2 is 5)\n    assert tree.query_range(2, 2) == 5\n    \n    # Test query_range(1, 3) -> Should be 5 + 5 + 3 = 13\n    assert tree.query_range(1, 3) == 13\n\ndef test_segment_tree_update_and_query_max(max_tree):\n    \"\"\"Test update and query operations for the max segment tree.\"\"\"\n    tree = max_tree\n    # Initial array: [2, 1, 5, 3, 4]. Max = 5.\n    \n    # Update index 1 (value 1) to 5. New array conceptually: [2, 5, 5, 3, 4]. New Max = 5.\n    tree.update(1, 5)\n\n# --- New tests from Iteration 2 ---\nfrom queue import Queue\nfrom collections.abc import Sequence\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import SegmentTree, SegmentTreeNode\n\n# Helper function to check the structure of the traversal output for verification\ndef check_traverse_structure(result_tuple, expected_nodes):\n    \"\"\"Helper to check if the structure of the traversal matches expectations.\"\"\"\n    assert len(result_tuple) == len(expected_nodes)\n    for actual, expected in zip(result_tuple, expected_nodes):\n        assert actual.start == expected.start\n        assert actual.end == expected.end\n        assert actual.val == expected.val\n\n# Test case derived from doctest for addition operation\ndef test_segment_tree_addition_initialization_and_traverse():\n    \"\"\"\n    Test initialization and traversal for SegmentTree using operator.add.\n    This verifies the complex structure and initial sum calculation.\n    \"\"\"\n    # Setup based on doctest: [2, 1, 5, 3, 4] with addition\n    num_arr = SegmentTree([2, 1, 5, 3, 4], operator.add)\n    \n    # Expected traversal structure derived from doctest\n    expected_nodes = [\n        SegmentTreeNode(start=0, end=4, val=15),\n        SegmentTreeNode(start=0, end=2, val=8),\n        SegmentTreeNode(start=3, end=4, val=7),\n        SegmentTreeNode(start=0, end=1, val=3),\n        SegmentTreeNode(start=2, end=2, val=5),\n        SegmentTreeNode(start=3, end=3, val=3),\n        SegmentTreeNode(start=4, end=4, val=4),\n        SegmentTreeNode(start=0, end=0, val=2),\n        SegmentTreeNode(start=1, end=1, val=1)\n    ]\n    \n    actual_nodes = tuple(num_arr.traverse())\n    assert actual_nodes == tuple(expected_nodes)\n\ndef test_segment_tree_update_and_query_addition():\n    \"\"\"\n    Test the update operation followed by a range query for addition.\n    Verifies the specific doctest case: update(1, 5) on [2, 1, 5, 3, 4] -> query_range(1, 3) == 13.\n    \"\"\"\n    # Setup based on doctest\n    num_arr = SegmentTree([2, 1, 5, 3, 4], operator.add)\n    num_arr.update(1, 5)\n    \n    # Expected result derived from doctest\n    assert num_arr.query_range(1, 3) == 13\n\ndef test_segment_tree_query_range_single_element():\n    \"\"\"\n    Test querying a single element range.\n    Verifies the specific doctest case: query_range(2, 2) == 5.\n    \"\"\"\n    num_arr = SegmentTree([2, 1, 5, 3, 4], operator.add)\n    assert num_arr.query_range(2, 2) == 5\n\ndef test_segment_tree_query_range_multiple_elements():\n    \"\"\"\n    Test querying a range of multiple elements.\n    Verifies the specific doctest case: query_range(1, 3) == 13.\n    \"\"\"\n    num_arr = SegmentTree([2, 1, 5, 3, 4], operator.add)\n    assert num_arr.query_range(1, 3) == 13\n\ndef test_segment_tree_max_initialization_and_traverse():\n    \"\"\"\n    Test initialization and traversal for SegmentTree using max function.\n    Verifies the structure and initial max calculation.\n    \"\"\"\n    # Setup based on doctest\n    max_arr = SegmentTree([2, 1, 5, 3, 4], max)\n    \n    # Expected traversal structure derived from doctest",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import SegmentTree, SegmentTreeNode\n\n# Helper function to check the structure of the traversal output for verification\ndef check_traverse_structure(result_tuple, expected_nodes):\n    \"\"\"Helper to check if the structure of the traversal matches expectations.\"\"\"\n    assert len(result_tuple) == len(expected_nodes)\n    for actual, expected in zip(result_tuple, expected_nodes):\n        assert actual.start == expected.start\n        assert actual.end == expected.end\n        assert actual.val == expected.val\n\n# Test case derived from doctest for addition operation\ndef test_segment_tree_addition_initialization_and_traverse():\n    \"\"\"\n    Test initialization and traversal for SegmentTree using operator.add.\n    This verifies the complex structure and initial sum calculation.\n    \"\"\"\n    # Setup based on doctest: [2, 1, 5, 3, 4] with addition\n    num_arr = SegmentTree([2, 1, 5, 3, 4], operator.add)\n    \n    # Expected traversal structure derived from doctest\n    expected_nodes = [\n        SegmentTreeNode(start=0, end=4, val=15),\n        SegmentTreeNode(start=0, end=2, val=8),\n        SegmentTreeNode(start=3, end=4, val=7),\n        SegmentTreeNode(start=0, end=1, val=3),\n        SegmentTreeNode(start=2, end=2, val=5),\n        SegmentTreeNode(start=3, end=3, val=3),\n        SegmentTreeNode(start=4, end=4, val=4),\n        SegmentTreeNode(start=0, end=0, val=2),\n        SegmentTreeNode(start=1, end=1, val=1)\n    ]\n    \n    actual_nodes = tuple(num_arr.traverse())\n    assert actual_nodes == tuple(expected_nodes)\n\ndef test_segment_tree_update_and_query_addition():\n    \"\"\"\n    Test the update operation followed by a range query for addition.\n    Verifies the specific doctest case: update(1, 5) on [2, 1, 5, 3, 4] -> query_range(1, 3) == 13.\n    \"\"\"\n    # Setup based on doctest\n    num_arr = SegmentTree([2, 1, 5, 3, 4], operator.add)\n    num_arr.update(1, 5)\n    \n    # Expected result derived from doctest\n    assert num_arr.query_range(1, 3) == 13\n\ndef test_segment_tree_query_range_single_element():\n    \"\"\"\n    Test querying a single element range.\n    Verifies the specific doctest case: query_range(2, 2) == 5.\n    \"\"\"\n    num_arr = SegmentTree([2, 1, 5, 3, 4], operator.add)\n    assert num_arr.query_range(2, 2) == 5\n\ndef test_segment_tree_query_range_multiple_elements():\n    \"\"\"\n    Test querying a range of multiple elements.\n    Verifies the specific doctest case: query_range(1, 3) == 13.\n    \"\"\"\n    num_arr = SegmentTree([2, 1, 5, 3, 4], operator.add)\n    assert num_arr.query_range(1, 3) == 13\n\ndef test_segment_tree_max_initialization_and_traverse():\n    \"\"\"\n    Test initialization and traversal for SegmentTree using max function.\n    Verifies the structure and initial max calculation.\n    \"\"\"\n    # Setup based on doctest\n    max_arr = SegmentTree([2, 1, 5, 3, 4], max)\n    \n    # Expected traversal structure derived from doctest\n    expected_nodes = [\n        SegmentTreeNode(start=0, end=4, val=5),\n        SegmentTreeNode(start=0, end=2, val=5),\n        SegmentTreeNode(start=3, end=4, val=4),\n        SegmentTreeNode(start=0, end=1, val=2),\n        SegmentTreeNode(start=2, end=2, val=5),\n        SegmentTreeNode(start=3, end=3, val=3),\n        SegmentTreeNode(start=4",
+          "metrics": {
+            "tests_run": 10,
+            "tests_passed": 7,
+            "tests_failed": 3,
+            "passed_test_names": [
+              "test_segment_tree_initialization_and_build",
+              "test_segment_tree_initialization_single_element",
+              "test_segment_tree_traverse_addition",
+              "test_segment_tree_update_and_query_addition",
+              "test_segment_tree_update_and_query_max",
+              "test_segment_tree_query_range_single_element",
+              "test_segment_tree_max_initialization_and_traverse"
+            ],
+            "failed_test_names": [
+              "test_segment_tree_initialization_empty_collection",
+              "test_segment_tree_addition_initialization_and_traverse",
+              "test_segment_tree_query_range_multiple_elements",
+              "test_segment_tree_initialization_empty_collection",
+              "test_segment_tree_addition_initialization_and_traverse"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 95.45,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpjhcyk70j\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 10 items\n\ntest_generated.py::test_segment_tree_initialization_and_build PASSED     [ 10%]\ntest_generated.py::test_segment_tree_initialization_empty_collection FAILED [ 20%]\ntest_generated.py::test_segment_tree_initialization_single_element PASSED [ 30%]\ntest_generated.py::test_segment_tree_traverse_addition PASSED            [ 40%]\ntest_generated.py::test_segment_tree_update_and_query_addition PASSED    [ 50%]\ntest_generated.py::test_segment_tree_update_and_query_max PASSED         [ 60%]\ntest_generated.py::test_segment_tree_addition_initialization_and_traverse FAILED [ 70%]\ntest_generated.py::test_segment_tree",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [
+              "205->-204"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 93.18,
+            "killed": 41,
+            "survived": 3,
+            "timeout": 0,
+            "total_mutants": 44
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 83.33,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 83.33,
+          "fixed_tests": 0,
+          "cov_it1": 98.21,
+          "cov_current": 98.21,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 83.33,
+          "cur_tests_generated": 10,
+          "cur_tests_passed": 7,
+          "cur_pass_rate": 70.0,
+          "fixed_tests": 2,
+          "cov_it1": 98.21,
+          "cov_current": 100.0,
+          "cov_improvement": 1.79
+        }
+      ]
+    }
+  }
+}

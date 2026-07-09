@@ -1,0 +1,235 @@
+{
+  "code_id": "b349c5db-070a-464b-b6db-c5acb6c6ac04",
+  "source_code": "\"\"\"\nhttps://www.hackerrank.com/challenges/abbr/problem\nYou can perform the following operation on some string, :\n\n1. Capitalize zero or more of 's lowercase letters at some index i\n   (i.e., make them uppercase).\n2. Delete all of the remaining lowercase letters in .\n\nExample:\na=daBcd and b=\"ABC\"\ndaBcd -> capitalize a and c(dABCd) -> remove d (ABC)\n\"\"\"\n\n\ndef abbr(a: str, b: str) -> bool:\n    \"\"\"\n    >>> abbr(\"daBcd\", \"ABC\")\n    True\n    >>> abbr(\"dBcd\", \"ABC\")\n    False\n    \"\"\"\n    n = len(a)\n    m = len(b)\n    dp = [[False for _ in range(m + 1)] for _ in range(n + 1)]\n    dp[0][0] = True\n    for i in range(n):\n        for j in range(m + 1):\n            if dp[i][j]:\n                if j < m and a[i].upper() == b[j]:\n                    dp[i + 1][j + 1] = True\n                if a[i].islower():\n                    dp[i + 1][j] = True\n    return dp[n][m]",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import abbr\n\ndef test_abbr_example_one():\n    \"\"\"Test case based on the first doctest example: abbr(\"daBcd\", \"ABC\") should be True.\"\"\"\n    assert abbr(\"daBcd\", \"ABC\") is True\n\ndef test_abbr_example_two():\n    \"\"\"Test case based on the second doctest example: abbr(\"dBcd\", \"ABC\") should be False.\"\"\"\n    assert abbr(\"dBcd\", \"ABC\") is False\n\ndef test_abbr_empty_strings():\n    \"\"\"Test case where both input strings are empty.\"\"\"\n    assert abbr(\"\", \"\") is True\n\ndef test_abbr_empty_a_non_empty_b():\n    \"\"\"Test case where string a is empty and string b is not.\"\"\"\n    # If a is empty, it can only match an empty b.\n    assert abbr(\"\", \"ABC\") is False\n\ndef test_abbr_non_empty_a_empty_b():\n    \"\"\"Test case where string a is not empty and string b is empty.\"\"\"\n    # If b is empty, a must consist only of lowercase letters that are deleted.\n    assert abbr(\"abc\", \"\") is False\n    assert abbr(\"\", \"\") is True # Already covered, but good for completeness\n\ndef test_abbr_exact_match_case_sensitive():\n    \"\"\"Test case where a matches b exactly (case sensitive).\"\"\"\n    assert abbr(\"ABC\", \"ABC\") is True\n\ndef test_abbr_exact_match_mixed_case_a_matches_b_after_capitalization():\n    \"\"\"Test case where a matches b after capitalizing lowercase letters in a.\"\"\"\n    # a=\"aBc\", b=\"Abc\"\n    # a -> \"ABC\" (capitalize 'a') -> \"ABCbc\"\n    # If we follow the logic:\n    # a[0]='a'.upper()='A'. If 'A' == b[0]='A', dp[1][1]=True.\n    # a[1]='B'.upper()='B'. If 'B' == b[1]='b' (False). If 'B' is not lower, no deletion.\n    # This DP seems to model: can we form b by matching characters in a (either as is or capitalized) and deleting lowercase characters in a.\n\n    # Let's trace \"aBc\", \"Abc\"\n    # i=0, a[0]='a'. dp[0][0]=T. 'a'.upper()='A'. b[0]='A'. dp[1][1]=T. 'a' is lower. dp[1][0]=T.\n    # i=1, a[1]='B'. dp[1][1]=T. 'B'.upper()='B'. b[1]='b'. 'B' != 'b'. 'B' is not lower.\n    #   If dp[1][1] is True:\n    #     j < m and a[1].upper() == b[1] (False)\n    #     a[1].islower() (False)\n    #   dp[2][...] remains False from this path.\n    #   If dp[1][0] is True:\n    #     j < m and a[1].upper() == b[0] ('B' == 'A', False)\n    #     a[1].islower() (False)\n    #   dp[2][...] remains False from this path.\n    # i=2, a[2]='c'. dp[2][...] is False.\n\n    # Based on the DP logic, this should likely be False unless the interpretation of the operation is different.\n    # The operation is: 1. Capitalize zero or more 's lowercase letters at some index i. 2. Delete all remaining lowercase letters.\n    # Example: a=daBcd. Capitalize 'd' (no), 'a' (yes), 'c' (yes). -> dABcd. Delete 'd'. -> ABCd. Wait, example says daBcd -> capitalize a and c (dABCd) -> remove d (ABC). This implies the capitalization happens first, then deletion.\n\n    # Let's stick strictly to the DP logic derived from the code:\n    # dp[i][j] = True if prefix a[:i] can result in prefix b[:j]\n    # 1. Match: if a[i-1].upper() == b[j-1] -> dp[i][j] from dp[i-1][j-1]\n    # 2. Delete: if a[i-1].islower() -> dp[i][j] from dp",
+          "raw_output": "```python\nimport pytest\nfrom source_module import abbr\n\ndef test_abbr_example_one():\n    \"\"\"Test case based on the first doctest example: abbr(\"daBcd\", \"ABC\") should be True.\"\"\"\n    assert abbr(\"daBcd\", \"ABC\") is True\n\ndef test_abbr_example_two():\n    \"\"\"Test case based on the second doctest example: abbr(\"dBcd\", \"ABC\") should be False.\"\"\"\n    assert abbr(\"dBcd\", \"ABC\") is False\n\ndef test_abbr_empty_strings():\n    \"\"\"Test case where both input strings are empty.\"\"\"\n    assert abbr(\"\", \"\") is True\n\ndef test_abbr_empty_a_non_empty_b():\n    \"\"\"Test case where string a is empty and string b is not.\"\"\"\n    # If a is empty, it can only match an empty b.\n    assert abbr(\"\", \"ABC\") is False\n\ndef test_abbr_non_empty_a_empty_b():\n    \"\"\"Test case where string a is not empty and string b is empty.\"\"\"\n    # If b is empty, a must consist only of lowercase letters that are deleted.\n    assert abbr(\"abc\", \"\") is False\n    assert abbr(\"\", \"\") is True # Already covered, but good for completeness\n\ndef test_abbr_exact_match_case_sensitive():\n    \"\"\"Test case where a matches b exactly (case sensitive).\"\"\"\n    assert abbr(\"ABC\", \"ABC\") is True\n\ndef test_abbr_exact_match_mixed_case_a_matches_b_after_capitalization():\n    \"\"\"Test case where a matches b after capitalizing lowercase letters in a.\"\"\"\n    # a=\"aBc\", b=\"Abc\"\n    # a -> \"ABC\" (capitalize 'a') -> \"ABCbc\"\n    # If we follow the logic:\n    # a[0]='a'.upper()='A'. If 'A' == b[0]='A', dp[1][1]=True.\n    # a[1]='B'.upper()='B'. If 'B' == b[1]='b' (False). If 'B' is not lower, no deletion.\n    # This DP seems to model: can we form b by matching characters in a (either as is or capitalized) and deleting lowercase characters in a.\n\n    # Let's trace \"aBc\", \"Abc\"\n    # i=0, a[0]='a'. dp[0][0]=T. 'a'.upper()='A'. b[0]='A'. dp[1][1]=T. 'a' is lower. dp[1][0]=T.\n    # i=1, a[1]='B'. dp[1][1]=T. 'B'.upper()='B'. b[1]='b'. 'B' != 'b'. 'B' is not lower.\n    #   If dp[1][1] is True:\n    #     j < m and a[1].upper() == b[1] (False)\n    #     a[1].islower() (False)\n    #   dp[2][...] remains False from this path.\n    #   If dp[1][0] is True:\n    #     j < m and a[1].upper() == b[0] ('B' == 'A', False)\n    #     a[1].islower() (False)\n    #   dp[2][...] remains False from this path.\n    # i=2, a[2]='c'. dp[2][...] is False.\n\n    # Based on the DP logic, this should likely be False unless the interpretation of the operation is different.\n    # The operation is: 1. Capitalize zero or more 's lowercase letters at some index i. 2. Delete all remaining lowercase letters.\n    # Example: a=daBcd. Capitalize 'd' (no), 'a' (yes), 'c' (yes). -> dABcd. Delete 'd'. -> ABCd. Wait, example says daBcd -> capitalize a and c (dABCd) -> remove d (ABC). This implies the capitalization happens first, then deletion.\n\n    # Let's stick strictly to the DP logic derived from the code:\n    # dp[i][j] = True if prefix a[:i] can result in prefix b[:j]\n    # 1. Match: if a[i-1].upper() == b[j-1] -> dp[i][j] from dp[i-1][j-1]\n    # 2. Delete: if a[i-1].islower() -> dp[i][j] from dp",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 6,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_abbr_example_one",
+              "test_abbr_example_two",
+              "test_abbr_empty_strings",
+              "test_abbr_empty_a_non_empty_b",
+              "test_abbr_exact_match_case_sensitive",
+              "test_abbr_exact_match_mixed_case_a_matches_b_after_capitalization"
+            ],
+            "failed_test_names": [
+              "test_abbr_non_empty_a_empty_b"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpr_cbipsm\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_abbr_example_one PASSED                          [ 14%]\ntest_generated.py::test_abbr_example_two PASSED                          [ 28%]\ntest_generated.py::test_abbr_empty_strings PASSED                        [ 42%]\ntest_generated.py::test_abbr_empty_a_non_empty_b PASSED                  [ 57%]\ntest_generated.py::test_abbr_non_empty_a_empty_b FAILED                  [ 71%]\ntest_generated.py::test_abbr_exact_match_case_sensitive PASSED           [ 85%]\ntest_generated.py::test_abbr_exact_match_mixed_case_a_matches_b_after_capitalization PASSED [100%]\n\n=============================",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 92.59,
+            "killed": 25,
+            "survived": 2,
+            "timeout": 0,
+            "total_mutants": 27
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import abbr\n\ndef test_abbr_example_one():\n    \"\"\"Test case based on the first doctest example: abbr(\"daBcd\", \"ABC\") should be True.\"\"\"\n    assert abbr(\"daBcd\", \"ABC\") is True\n\ndef test_abbr_example_two():\n    \"\"\"Test case based on the second doctest example: abbr(\"dBcd\", \"ABC\") should be False.\"\"\"\n    assert abbr(\"dBcd\", \"ABC\") is False\n\ndef test_abbr_empty_strings():\n    \"\"\"Test case where both input strings are empty.\"\"\"\n    assert abbr(\"\", \"\") is True\n\ndef test_abbr_empty_a_non_empty_b():\n    \"\"\"Test case where string a is empty and string b is not.\"\"\"\n    # If a is empty, it can only match an empty b.\n    assert abbr(\"\", \"ABC\") is False\n\ndef test_abbr_non_empty_a_empty_b():\n    \"\"\"Test case where string a is not empty and string b is empty.\"\"\"\n    # If b is empty, a must consist only of lowercase letters that are deleted.\n    assert abbr(\"abc\", \"\") is False\n    assert abbr(\"\", \"\") is True # Already covered, but good for completeness\n\ndef test_abbr_exact_match_case_sensitive():\n    \"\"\"Test case where a matches b exactly (case sensitive).\"\"\"\n    assert abbr(\"ABC\", \"ABC\") is True\n\ndef test_abbr_exact_match_mixed_case_a_matches_b_after_capitalization():\n    \"\"\"Test case where a matches b after capitalizing lowercase letters in a.\"\"\"\n    # a=\"aBc\", b=\"Abc\"\n    # a -> \"ABC\" (capitalize 'a') -> \"ABCbc\"\n    # If we follow the logic:\n    # a[0]='a'.upper()='A'. If 'A' == b[0]='A', dp[1][1]=True.\n    # a[1]='B'.upper()='B'. If 'B' == b[1]='b' (False). If 'B' is not lower, no deletion.\n    # This DP seems to model: can we form b by matching characters in a (either as is or capitalized) and deleting lowercase characters in a.\n\n    # Let's trace \"aBc\", \"Abc\"\n    # i=0, a[0]='a'. dp[0][0]=T. 'a'.upper()='A'. b[0]='A'. dp[1][1]=T. 'a' is lower. dp[1][0]=T.\n    # i=1, a[1]='B'. dp[1][1]=T. 'B'.upper()='B'. b[1]='b'. 'B' != 'b'. 'B' is not lower.\n    #   If dp[1][1] is True:\n    #     j < m and a[1].upper() == b[1] (False)\n    #     a[1].islower() (False)\n    #   dp[2][...] remains False from this path.\n    #   If dp[1][0] is True:\n    #     j < m and a[1].upper() == b[0] ('B' == 'A', False)\n    #     a[1].islower() (False)\n    #   dp[2][...] remains False from this path.\n    # i=2, a[2]='c'. dp[2][...] is False.\n\n    # Based on the DP logic, this should likely be False unless the interpretation of the operation is different.\n    # The operation is: 1. Capitalize zero or more 's lowercase letters at some index i. 2. Delete all remaining lowercase letters.\n    # Example: a=daBcd. Capitalize 'd' (no), 'a' (yes), 'c' (yes). -> dABcd. Delete 'd'. -> ABCd. Wait, example says daBcd -> capitalize a and c (dABCd) -> remove d (ABC). This implies the capitalization happens first, then deletion.\n\n    # Let's stick strictly to the DP logic derived from the code:\n    # dp[i][j] = True if prefix a[:i] can result in prefix b[:j]\n    # 1. Match: if a[i-1].upper() == b[j-1] -> dp[i][j] from dp[i-1][j-1]\n    # 2. Delete: if a[i-1].islower() -> dp[i][j] from dp\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import abbr\n\ndef test_abbr_doc_example_one():\n    \"\"\"\n    FIX: Testing the first doctest example provided in the source code to ensure correctness.\n    Expected: abbr(\"daBcd\", \"ABC\") should be True.\n    \"\"\"\n    assert abbr(\"daBcd\", \"ABC\") is True\n\ndef test_abbr_doc_example_two():\n    \"\"\"\n    FIX: Testing the second doctest example provided in the source code to ensure correctness.\n    Expected: abbr(\"dBcd\", \"ABC\") should be False.\n    \"\"\"\n    assert abbr(\"dBcd\", \"ABC\") is False\n\ndef test_abbr_empty_strings():\n    \"\"\"\n    FIX: Testing the edge case where both input strings are empty.\n    dp[0][0] starts as True. If n=0, m=0, it should return True.\n    \"\"\"\n    assert abbr(\"\", \"\") is True\n\ndef test_abbr_empty_a_non_empty_b():\n    \"\"\"\n    FIX: Testing the edge case where 'a' is empty but 'b' is not.\n    If a is \"\", n=0. dp[0][0] is True. The loops won't run for i, so dp[0][m] (where m>0) should be False.\n    \"\"\"\n    assert abbr(\"\", \"ABC\") is False\n\ndef test_abbr_non_empty_a_empty_b():\n    \"\"\"\n    FIX: Testing the edge case where 'a' is not empty but 'b' is empty.\n    If b is \"\", m=0. dp[0][0] is True. The inner loop condition j < m will always be false (j < 0 is false).\n    The only way dp[n][0] can be True is if all characters in 'a' are lowercase (a[i].islower() is True) and j remains 0.\n    For \"a\" and \"\", a[0] is 'a' (lowercase). dp[1][0] becomes True.\n    \"\"\"\n    assert abbr(\"a\", \"\") is True\n    assert abbr(\"aa\", \"\") is True\n\ndef test_abbr_exact_match_case_sensitive():\n    \"\"\"\n    FIX: Testing a case where 'a' matches 'b' exactly, but the logic must handle the capitalization rule correctly.\n    If a=\"ABC\" and b=\"ABC\", it should be True.\n    \"\"\"\n    assert abbr(\"ABC\", \"ABC\") is True\n\ndef test_abbr_exact_match_mixed_case_a_matches_b_after_capitalization():\n    \"\"\"\n    FIX: Testing the core logic described in the docstring: 'daBcd' -> capitalize 'a' -> 'daBcd' -> remove lowercase 'd' -> 'ABC'.\n    This tests the transition where a lowercase letter is deleted, and a capital letter matches.\n    \"\"\"\n    assert abbr(\"daBcd\", \"ABC\") is True\n\ndef test_abbr_only_lowercase_in_a():\n    \"\"\"\n    FIX: Testing a string 'a' consisting only of lowercase letters.\n    If a=\"abc\" and b=\"abc\", it should be True (all lowercase letters are deleted, matching is impossible unless b is empty, but here b=\"abc\").\n    If a=\"abc\" and b=\"ABC\", it should be False because no character in 'a' can match 'A', 'B', or 'C' after capitalization, and all 'a's are deleted.\n    \"\"\"\n    assert abbr(\"abc\", \"ABC\") is False\n\ndef test_abbr_only_uppercase_in_a():\n    \"\"\"\n    FIX: Testing a string 'a' consisting only of uppercase letters.\n    If a=\"ABC\" and b=\"ABC\", it should be True.\n    \"\"\"\n    assert abbr(\"ABC\", \"ABC\") is True\n\ndef test_abbr_mismatched_length_and_content():\n    \"\"\"\n    FIX: Testing a case where lengths are mismatched and content doesn't align.\n    a=\"a\", b=\"b\". 'a' becomes 'A'. 'A' != 'b'. Result should be False.\n    \"\"\"\n    assert abbr(\"a\", \"b\") is False\n\ndef test_abbr_a_longer_than_b_with_match():\n    \"\"\"\n    FIX: Testing a case where 'a' is longer than 'b', and a match is found early.\n    a=\"daBcd\", b=\"ABC\". Should still be True.\n    \"\"\"\n    assert abbr(\"daBcd\", \"ABC\") is True",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import abbr\n\ndef test_abbr_doc_example_one():\n    \"\"\"\n    FIX: Testing the first doctest example provided in the source code to ensure correctness.\n    Expected: abbr(\"daBcd\", \"ABC\") should be True.\n    \"\"\"\n    assert abbr(\"daBcd\", \"ABC\") is True\n\ndef test_abbr_doc_example_two():\n    \"\"\"\n    FIX: Testing the second doctest example provided in the source code to ensure correctness.\n    Expected: abbr(\"dBcd\", \"ABC\") should be False.\n    \"\"\"\n    assert abbr(\"dBcd\", \"ABC\") is False\n\ndef test_abbr_empty_strings():\n    \"\"\"\n    FIX: Testing the edge case where both input strings are empty.\n    dp[0][0] starts as True. If n=0, m=0, it should return True.\n    \"\"\"\n    assert abbr(\"\", \"\") is True\n\ndef test_abbr_empty_a_non_empty_b():\n    \"\"\"\n    FIX: Testing the edge case where 'a' is empty but 'b' is not.\n    If a is \"\", n=0. dp[0][0] is True. The loops won't run for i, so dp[0][m] (where m>0) should be False.\n    \"\"\"\n    assert abbr(\"\", \"ABC\") is False\n\ndef test_abbr_non_empty_a_empty_b():\n    \"\"\"\n    FIX: Testing the edge case where 'a' is not empty but 'b' is empty.\n    If b is \"\", m=0. dp[0][0] is True. The inner loop condition j < m will always be false (j < 0 is false).\n    The only way dp[n][0] can be True is if all characters in 'a' are lowercase (a[i].islower() is True) and j remains 0.\n    For \"a\" and \"\", a[0] is 'a' (lowercase). dp[1][0] becomes True.\n    \"\"\"\n    assert abbr(\"a\", \"\") is True\n    assert abbr(\"aa\", \"\") is True\n\ndef test_abbr_exact_match_case_sensitive():\n    \"\"\"\n    FIX: Testing a case where 'a' matches 'b' exactly, but the logic must handle the capitalization rule correctly.\n    If a=\"ABC\" and b=\"ABC\", it should be True.\n    \"\"\"\n    assert abbr(\"ABC\", \"ABC\") is True\n\ndef test_abbr_exact_match_mixed_case_a_matches_b_after_capitalization():\n    \"\"\"\n    FIX: Testing the core logic described in the docstring: 'daBcd' -> capitalize 'a' -> 'daBcd' -> remove lowercase 'd' -> 'ABC'.\n    This tests the transition where a lowercase letter is deleted, and a capital letter matches.\n    \"\"\"\n    assert abbr(\"daBcd\", \"ABC\") is True\n\ndef test_abbr_only_lowercase_in_a():\n    \"\"\"\n    FIX: Testing a string 'a' consisting only of lowercase letters.\n    If a=\"abc\" and b=\"abc\", it should be True (all lowercase letters are deleted, matching is impossible unless b is empty, but here b=\"abc\").\n    If a=\"abc\" and b=\"ABC\", it should be False because no character in 'a' can match 'A', 'B', or 'C' after capitalization, and all 'a's are deleted.\n    \"\"\"\n    assert abbr(\"abc\", \"ABC\") is False\n\ndef test_abbr_only_uppercase_in_a():\n    \"\"\"\n    FIX: Testing a string 'a' consisting only of uppercase letters.\n    If a=\"ABC\" and b=\"ABC\", it should be True.\n    \"\"\"\n    assert abbr(\"ABC\", \"ABC\") is True\n\ndef test_abbr_mismatched_length_and_content():\n    \"\"\"\n    FIX: Testing a case where lengths are mismatched and content doesn't align.\n    a=\"a\", b=\"b\". 'a' becomes 'A'. 'A' != 'b'. Result should be False.\n    \"\"\"\n    assert abbr(\"a\", \"b\") is False\n\ndef test_abbr_a_longer_than_b_with_match():\n    \"\"\"\n    FIX: Testing a case where 'a' is longer than 'b', and a match is found early.\n    a=\"daBcd\", b=\"ABC\". Should still be True.\n    \"\"\"\n    assert abbr(\"daBcd\", \"ABC\") is True",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 12,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_abbr_example_one",
+              "test_abbr_example_two",
+              "test_abbr_empty_strings",
+              "test_abbr_empty_a_non_empty_b",
+              "test_abbr_non_empty_a_empty_b",
+              "test_abbr_exact_match_case_sensitive",
+              "test_abbr_exact_match_mixed_case_a_matches_b_after_capitalization",
+              "test_abbr_doc_example_one",
+              "test_abbr_doc_example_two",
+              "test_abbr_only_uppercase_in_a",
+              "test_abbr_mismatched_length_and_content",
+              "test_abbr_a_longer_than_b_with_match"
+            ],
+            "failed_test_names": [
+              "test_abbr_only_lowercase_in_a"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp8n6svlgg\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_abbr_example_one PASSED                          [  7%]\ntest_generated.py::test_abbr_example_two PASSED                          [ 15%]\ntest_generated.py::test_abbr_empty_strings PASSED                        [ 23%]\ntest_generated.py::test_abbr_empty_a_non_empty_b PASSED                  [ 30%]\ntest_generated.py::test_abbr_non_empty_a_empty_b PASSED                  [ 38%]\ntest_generated.py::test_abbr_exact_match_case_sensitive PASSED           [ 46%]\ntest_generated.py::test_abbr_exact_match_mixed_case_a_matches_b_after_capitalization PASSED [ 53%]\ntest_generated.py::test_abbr_",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 92.59,
+            "killed": 25,
+            "survived": 2,
+            "timeout": 0,
+            "total_mutants": 27
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 85.71,
+          "cur_tests_generated": 7,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 85.71,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 85.71,
+          "cur_tests_generated": 13,
+          "cur_tests_passed": 12,
+          "cur_pass_rate": 92.31,
+          "fixed_tests": 6,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import abbr\n\ndef test_abbr_example_true():\n    \"\"\"Tests the known correct case where the operation results in True.\"\"\"\n    assert abbr(\"daBcd\", \"ABC\") is True\n\ndef test_abbr_example_false():\n    \"\"\"Tests the known correct case where the operation results in False.\"\"\"\n    assert abbr(\"dBcd\", \"ABC\") is False\n\ndef test_abbr_exact_match():\n    \"\"\"Tests a case where the string 'a' exactly matches 'b' after capitalization.\"\"\"\n    # a=\"abc\", b=\"ABC\" -> a becomes \"ABC\", matches \"ABC\"\n    assert abbr(\"abc\", \"ABC\") is True\n\ndef test_abbr_no_match_case_mismatch():\n    \"\"\"Tests a case where no match is possible.\"\"\"\n    # a=\"xyz\", b=\"ABC\"\n    assert abbr(\"xyz\", \"ABC\") is False\n\ndef test_abbr_empty_string_a():\n    \"\"\"Tests behavior when the input string 'a' is empty.\"\"\"\n    # a=\"\", b=\"ABC\" -> dp[0][0] is True. Loop over i doesn't run. dp[0][3] (m=3) will be False unless m=0.\n    assert abbr(\"\", \"ABC\") is False\n\ndef test_abbr_empty_string_b():\n    \"\"\"Tests behavior when the pattern string 'b' is empty.\"\"\"\n    # a=\"abc\", b=\"\" -> dp[n][0] will be True if all chars in 'a' are lowercase (since a[i].islower() sets dp[i+1][0]=True)\n    assert abbr(\"abc\", \"\") is True\n\ndef test_abbr_all_lowercase_match():\n    \"\"\"Tests a case where all characters in 'a' are lowercase and match 'b'.\"\"\"\n    # a=\"abc\", b=\"abc\"\n    assert abbr(\"abc\", \"abc\") is True\n\ndef test_abbr_mixed_case_match():\n    \"\"\"Tests a case where 'a' has mixed case but matches 'b' after capitalization.\"\"\"\n    # a=\"aBc\", b=\"AbC\" -> 'a' matches 'A', 'B' matches 'b' (wait, 'B' is uppercase, so it must match 'B' in b)\n    # Let's trace: a=\"aBc\", b=\"AbC\"\n    # i=0, a[0]='a'. a[0].upper()='A'. b[0]='A'. dp[1][1]=True.\n    # i=1, a[1]='B'. a[1].upper()='B'. b[1]='b'. No match. a[1].islower() is False. dp[2][1] remains False (unless inherited).\n    # This test checks the DP logic strictly.\n    assert abbr(\"aBc\", \"AbC\") is False\n\ndef test_abbr_mixed_case_match_2():\n    \"\"\"Tests a case where 'a' has mixed case and matches 'b' after capitalization.\"\"\"\n    # a=\"aBc\", b=\"aBc\"\n    # i=0, a[0]='a'. a[0].upper()='A'. b[0]='a'. No match. a[0].islower()=True. dp[1][0]=True.\n    # i=1, a[1]='B'. a[1].upper()='B'. b[0]='a'. No match. a[1].islower()=False. dp[2][0] remains True.\n    # ... this seems complex. Let's rely on the known behavior derived from the rules.\n    # If a=\"aBc\" and b=\"aBc\", the operation is:\n    # 1. Capitalize 'a' -> \"ABc\"\n    # 2. Delete remaining lowercase 'c' -> \"AB\"\n    # Does \"AB\" match \"aBc\"? No.\n    assert abbr(\"aBc\", \"aBc\") is False",
+          "raw_output": "```python\nimport pytest\nfrom source_module import abbr\n\ndef test_abbr_example_true():\n    \"\"\"Tests the known correct case where the operation results in True.\"\"\"\n    assert abbr(\"daBcd\", \"ABC\") is True\n\ndef test_abbr_example_false():\n    \"\"\"Tests the known correct case where the operation results in False.\"\"\"\n    assert abbr(\"dBcd\", \"ABC\") is False\n\ndef test_abbr_exact_match():\n    \"\"\"Tests a case where the string 'a' exactly matches 'b' after capitalization.\"\"\"\n    # a=\"abc\", b=\"ABC\" -> a becomes \"ABC\", matches \"ABC\"\n    assert abbr(\"abc\", \"ABC\") is True\n\ndef test_abbr_no_match_case_mismatch():\n    \"\"\"Tests a case where no match is possible.\"\"\"\n    # a=\"xyz\", b=\"ABC\"\n    assert abbr(\"xyz\", \"ABC\") is False\n\ndef test_abbr_empty_string_a():\n    \"\"\"Tests behavior when the input string 'a' is empty.\"\"\"\n    # a=\"\", b=\"ABC\" -> dp[0][0] is True. Loop over i doesn't run. dp[0][3] (m=3) will be False unless m=0.\n    assert abbr(\"\", \"ABC\") is False\n\ndef test_abbr_empty_string_b():\n    \"\"\"Tests behavior when the pattern string 'b' is empty.\"\"\"\n    # a=\"abc\", b=\"\" -> dp[n][0] will be True if all chars in 'a' are lowercase (since a[i].islower() sets dp[i+1][0]=True)\n    assert abbr(\"abc\", \"\") is True\n\ndef test_abbr_all_lowercase_match():\n    \"\"\"Tests a case where all characters in 'a' are lowercase and match 'b'.\"\"\"\n    # a=\"abc\", b=\"abc\"\n    assert abbr(\"abc\", \"abc\") is True\n\ndef test_abbr_mixed_case_match():\n    \"\"\"Tests a case where 'a' has mixed case but matches 'b' after capitalization.\"\"\"\n    # a=\"aBc\", b=\"AbC\" -> 'a' matches 'A', 'B' matches 'b' (wait, 'B' is uppercase, so it must match 'B' in b)\n    # Let's trace: a=\"aBc\", b=\"AbC\"\n    # i=0, a[0]='a'. a[0].upper()='A'. b[0]='A'. dp[1][1]=True.\n    # i=1, a[1]='B'. a[1].upper()='B'. b[1]='b'. No match. a[1].islower() is False. dp[2][1] remains False (unless inherited).\n    # This test checks the DP logic strictly.\n    assert abbr(\"aBc\", \"AbC\") is False\n\ndef test_abbr_mixed_case_match_2():\n    \"\"\"Tests a case where 'a' has mixed case and matches 'b' after capitalization.\"\"\"\n    # a=\"aBc\", b=\"aBc\"\n    # i=0, a[0]='a'. a[0].upper()='A'. b[0]='a'. No match. a[0].islower()=True. dp[1][0]=True.\n    # i=1, a[1]='B'. a[1].upper()='B'. b[0]='a'. No match. a[1].islower()=False. dp[2][0] remains True.\n    # ... this seems complex. Let's rely on the known behavior derived from the rules.\n    # If a=\"aBc\" and b=\"aBc\", the operation is:\n    # 1. Capitalize 'a' -> \"ABc\"\n    # 2. Delete remaining lowercase 'c' -> \"AB\"\n    # Does \"AB\" match \"aBc\"? No.\n    assert abbr(\"aBc\", \"aBc\") is False\n```",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 8,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_abbr_example_true",
+              "test_abbr_example_false",
+              "test_abbr_exact_match",
+              "test_abbr_no_match_case_mismatch",
+              "test_abbr_empty_string_a",
+              "test_abbr_empty_string_b",
+              "test_abbr_mixed_case_match",
+              "test_abbr_mixed_case_match_2"
+            ],
+            "failed_test_names": [
+              "test_abbr_all_lowercase_match"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp4zsemepi\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_abbr_example_true PASSED                         [ 11%]\ntest_generated.py::test_abbr_example_false PASSED                        [ 22%]\ntest_generated.py::test_abbr_exact_match PASSED                          [ 33%]\ntest_generated.py::test_abbr_no_match_case_mismatch PASSED               [ 44%]\ntest_generated.py::test_abbr_empty_string_a PASSED                       [ 55%]\ntest_generated.py::test_abbr_empty_string_b PASSED                       [ 66%]\ntest_generated.py::test_abbr_all_lowercase_match FAILED                  [ 77%]\ntest_generated.py::test_abbr_mixed_case_match PAS",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 92.59,
+            "killed": 25,
+            "survived": 2,
+            "timeout": 0,
+            "total_mutants": 27
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import abbr\n\ndef test_abbr_example_true():\n    \"\"\"Tests the known correct case where the operation results in True.\"\"\"\n    assert abbr(\"daBcd\", \"ABC\") is True\n\ndef test_abbr_example_false():\n    \"\"\"Tests the known correct case where the operation results in False.\"\"\"\n    assert abbr(\"dBcd\", \"ABC\") is False\n\ndef test_abbr_exact_match():\n    \"\"\"Tests a case where the string 'a' exactly matches 'b' after capitalization.\"\"\"\n    # a=\"abc\", b=\"ABC\" -> a becomes \"ABC\", matches \"ABC\"\n    assert abbr(\"abc\", \"ABC\") is True\n\ndef test_abbr_no_match_case_mismatch():\n    \"\"\"Tests a case where no match is possible.\"\"\"\n    # a=\"xyz\", b=\"ABC\"\n    assert abbr(\"xyz\", \"ABC\") is False\n\ndef test_abbr_empty_string_a():\n    \"\"\"Tests behavior when the input string 'a' is empty.\"\"\"\n    # a=\"\", b=\"ABC\" -> dp[0][0] is True. Loop over i doesn't run. dp[0][3] (m=3) will be False unless m=0.\n    assert abbr(\"\", \"ABC\") is False\n\ndef test_abbr_empty_string_b():\n    \"\"\"Tests behavior when the pattern string 'b' is empty.\"\"\"\n    # a=\"abc\", b=\"\" -> dp[n][0] will be True if all chars in 'a' are lowercase (since a[i].islower() sets dp[i+1][0]=True)\n    assert abbr(\"abc\", \"\") is True\n\ndef test_abbr_all_lowercase_match():\n    \"\"\"Tests a case where all characters in 'a' are lowercase and match 'b'.\"\"\"\n    # a=\"abc\", b=\"abc\"\n    assert abbr(\"abc\", \"abc\") is True\n\ndef test_abbr_mixed_case_match():\n    \"\"\"Tests a case where 'a' has mixed case but matches 'b' after capitalization.\"\"\"\n    # a=\"aBc\", b=\"AbC\" -> 'a' matches 'A', 'B' matches 'b' (wait, 'B' is uppercase, so it must match 'B' in b)\n    # Let's trace: a=\"aBc\", b=\"AbC\"\n    # i=0, a[0]='a'. a[0].upper()='A'. b[0]='A'. dp[1][1]=True.\n    # i=1, a[1]='B'. a[1].upper()='B'. b[1]='b'. No match. a[1].islower() is False. dp[2][1] remains False (unless inherited).\n    # This test checks the DP logic strictly.\n    assert abbr(\"aBc\", \"AbC\") is False\n\ndef test_abbr_mixed_case_match_2():\n    \"\"\"Tests a case where 'a' has mixed case and matches 'b' after capitalization.\"\"\"\n    # a=\"aBc\", b=\"aBc\"\n    # i=0, a[0]='a'. a[0].upper()='A'. b[0]='a'. No match. a[0].islower()=True. dp[1][0]=True.\n    # i=1, a[1]='B'. a[1].upper()='B'. b[0]='a'. No match. a[1].islower()=False. dp[2][0] remains True.\n    # ... this seems complex. Let's rely on the known behavior derived from the rules.\n    # If a=\"aBc\" and b=\"aBc\", the operation is:\n    # 1. Capitalize 'a' -> \"ABc\"\n    # 2. Delete remaining lowercase 'c' -> \"AB\"\n    # Does \"AB\" match \"aBc\"? No.\n    assert abbr(\"aBc\", \"aBc\") is False\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import abbr\n\ndef test_abbr_doc_example_true():\n    \"\"\"Test case based on the first doctest example: abbr(\"daBcd\", \"ABC\") should be True.\"\"\"\n    # FIX: This test verifies the documented behavior where capitalization and deletion lead to a match.\n    assert abbr(\"daBcd\", \"ABC\") is True\n\ndef test_abbr_doc_example_false():\n    \"\"\"Test case based on the second doctest example: abbr(\"dBcd\", \"ABC\") should be False.\"\"\"\n    # FIX: This test verifies the documented behavior where the initial character mismatch prevents a match.\n    assert abbr(\"dBcd\", \"ABC\") is False\n\ndef test_abbr_exact_match():\n    \"\"\"Test case for when the string 'a' is already perfectly matched by 'b' (case-sensitive match).\"\"\"\n    # FIX: Testing a simple case where no operations are needed, expecting True if they match exactly.\n    assert abbr(\"ABC\", \"ABC\") is True\n\ndef test_abbr_no_match_case_mismatch():\n    \"\"\"Test case where the case of 'a' prevents a match, even if letters are present.\"\"\"\n    # FIX: Testing a scenario where 'a' has lowercase letters that cannot be capitalized to match 'b'.\n    assert abbr(\"aBcD\", \"ABCD\") is False\n\ndef test_abbr_empty_string_a():\n    \"\"\"Test case for when the input string 'a' is empty.\"\"\"\n    # FIX: Testing the boundary condition where 'a' is empty. dp[0][0] is True, loop over i doesn't run, returns dp[0][m].\n    assert abbr(\"\", \"ABC\") is False\n\ndef test_abbr_empty_string_b():\n    \"\"\"Test case for when the target string 'b' is empty.\"\"\"\n    # FIX: Testing the boundary condition where 'b' is empty. dp[n][0] should be True if all lowercase letters are deleted.\n    # If b is empty, we only need to ensure all lowercase letters in 'a' are deleted.\n    assert abbr(\"abc\", \"\") is True\n    assert abbr(\"\", \"\") is True\n\ndef test_abbr_all_lowercase_match():\n    \"\"\"Test case where 'a' is all lowercase and matches 'b' after capitalization (e.g., 'abc' vs 'ABC').\"\"\"\n    # FIX: This was a failing test. 'abc' -> 'ABC' -> match 'ABC'.\n    assert abbr(\"abc\", \"ABC\") is True\n\ndef test_abbr_mixed_case_match():\n    \"\"\"Test case for a complex mixed case where some characters are capitalized and others are lowercase.\"\"\"\n    # FIX: Testing a scenario that requires both capitalization and deletion logic to succeed.\n    # Example: \"aBcD\" vs \"ABCD\" -> 'a'->'A', 'B'->'B', 'c'->delete, 'D'->'D'. Result: \"ABCD\"\n    assert abbr(\"aBcD\", \"ABCD\") is True\n\ndef test_abbr_only_lowercase_in_a_no_match():\n    \"\"\"Test case where 'a' is all lowercase and does not match 'b' after capitalization.\"\"\"\n    # FIX: Testing a case where capitalization doesn't help, and the lowercase letters are deleted.\n    assert abbr(\"xyz\", \"XYZ\") is False\n\ndef test_abbr_long_strings_match():\n    \"\"\"Test case for longer strings where a match is possible.\"\"\"\n    # FIX: Testing a longer string scenario.\n    assert abbr(\"aBcDeFg\", \"ABCDEFG\") is True\n\ndef test_abbr_long_strings_no_match():\n    \"\"\"Test case for longer strings where a match is impossible.\"\"\"\n    # FIX: Testing a longer string scenario where the required characters are missing or mismatched.\n    assert abbr(\"aBcDeF\", \"ABCDEFG\") is False\n\ndef test_abbr_a_longer_than_b():\n    \"\"\"Test case where the input string 'a' is significantly longer than 'b'.\"\"\"\n    # FIX: Testing boundary where len(a) > len(b).\n    assert abbr(\"aBcDeFgH\", \"ABC\") is True\n\ndef test_abbr_b_longer_than_a():\n    \"\"\"Test case where the target string 'b' is longer than 'a'.\"\"\"\n    # FIX: Testing boundary where len(b) > len(a). Should fail unless 'a' is a subsequence of 'b' after capitalization.\n    assert abbr(\"a\", \"ABC\") is True\n    assert abbr(\"a\", \"ABCD\") is False",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import abbr\n\ndef test_abbr_doc_example_true():\n    \"\"\"Test case based on the first doctest example: abbr(\"daBcd\", \"ABC\") should be True.\"\"\"\n    # FIX: This test verifies the documented behavior where capitalization and deletion lead to a match.\n    assert abbr(\"daBcd\", \"ABC\") is True\n\ndef test_abbr_doc_example_false():\n    \"\"\"Test case based on the second doctest example: abbr(\"dBcd\", \"ABC\") should be False.\"\"\"\n    # FIX: This test verifies the documented behavior where the initial character mismatch prevents a match.\n    assert abbr(\"dBcd\", \"ABC\") is False\n\ndef test_abbr_exact_match():\n    \"\"\"Test case for when the string 'a' is already perfectly matched by 'b' (case-sensitive match).\"\"\"\n    # FIX: Testing a simple case where no operations are needed, expecting True if they match exactly.\n    assert abbr(\"ABC\", \"ABC\") is True\n\ndef test_abbr_no_match_case_mismatch():\n    \"\"\"Test case where the case of 'a' prevents a match, even if letters are present.\"\"\"\n    # FIX: Testing a scenario where 'a' has lowercase letters that cannot be capitalized to match 'b'.\n    assert abbr(\"aBcD\", \"ABCD\") is False\n\ndef test_abbr_empty_string_a():\n    \"\"\"Test case for when the input string 'a' is empty.\"\"\"\n    # FIX: Testing the boundary condition where 'a' is empty. dp[0][0] is True, loop over i doesn't run, returns dp[0][m].\n    assert abbr(\"\", \"ABC\") is False\n\ndef test_abbr_empty_string_b():\n    \"\"\"Test case for when the target string 'b' is empty.\"\"\"\n    # FIX: Testing the boundary condition where 'b' is empty. dp[n][0] should be True if all lowercase letters are deleted.\n    # If b is empty, we only need to ensure all lowercase letters in 'a' are deleted.\n    assert abbr(\"abc\", \"\") is True\n    assert abbr(\"\", \"\") is True\n\ndef test_abbr_all_lowercase_match():\n    \"\"\"Test case where 'a' is all lowercase and matches 'b' after capitalization (e.g., 'abc' vs 'ABC').\"\"\"\n    # FIX: This was a failing test. 'abc' -> 'ABC' -> match 'ABC'.\n    assert abbr(\"abc\", \"ABC\") is True\n\ndef test_abbr_mixed_case_match():\n    \"\"\"Test case for a complex mixed case where some characters are capitalized and others are lowercase.\"\"\"\n    # FIX: Testing a scenario that requires both capitalization and deletion logic to succeed.\n    # Example: \"aBcD\" vs \"ABCD\" -> 'a'->'A', 'B'->'B', 'c'->delete, 'D'->'D'. Result: \"ABCD\"\n    assert abbr(\"aBcD\", \"ABCD\") is True\n\ndef test_abbr_only_lowercase_in_a_no_match():\n    \"\"\"Test case where 'a' is all lowercase and does not match 'b' after capitalization.\"\"\"\n    # FIX: Testing a case where capitalization doesn't help, and the lowercase letters are deleted.\n    assert abbr(\"xyz\", \"XYZ\") is False\n\ndef test_abbr_long_strings_match():\n    \"\"\"Test case for longer strings where a match is possible.\"\"\"\n    # FIX: Testing a longer string scenario.\n    assert abbr(\"aBcDeFg\", \"ABCDEFG\") is True\n\ndef test_abbr_long_strings_no_match():\n    \"\"\"Test case for longer strings where a match is impossible.\"\"\"\n    # FIX: Testing a longer string scenario where the required characters are missing or mismatched.\n    assert abbr(\"aBcDeF\", \"ABCDEFG\") is False\n\ndef test_abbr_a_longer_than_b():\n    \"\"\"Test case where the input string 'a' is significantly longer than 'b'.\"\"\"\n    # FIX: Testing boundary where len(a) > len(b).\n    assert abbr(\"aBcDeFgH\", \"ABC\") is True\n\ndef test_abbr_b_longer_than_a():\n    \"\"\"Test case where the target string 'b' is longer than 'a'.\"\"\"\n    # FIX: Testing boundary where len(b) > len(a). Should fail unless 'a' is a subsequence of 'b' after capitalization.\n    assert abbr(\"a\", \"ABC\") is True\n    assert abbr(\"a\", \"ABCD\") is False\n",
+          "metrics": {
+            "tests_run": 16,
+            "tests_passed": 12,
+            "tests_failed": 4,
+            "passed_test_names": [
+              "test_abbr_example_true",
+              "test_abbr_example_false",
+              "test_abbr_exact_match",
+              "test_abbr_empty_string_a",
+              "test_abbr_empty_string_b",
+              "test_abbr_all_lowercase_match",
+              "test_abbr_mixed_case_match",
+              "test_abbr_mixed_case_match_2",
+              "test_abbr_doc_example_true",
+              "test_abbr_doc_example_false",
+              "test_abbr_long_strings_match",
+              "test_abbr_long_strings_no_match"
+            ],
+            "failed_test_names": [
+              "test_abbr_no_match_case_mismatch",
+              "test_abbr_only_lowercase_in_a_no_match",
+              "test_abbr_a_longer_than_b",
+              "test_abbr_b_longer_than_a"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp9y8lajxa\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 16 items\n\ntest_generated.py::test_abbr_example_true PASSED                         [  6%]\ntest_generated.py::test_abbr_example_false PASSED                        [ 12%]\ntest_generated.py::test_abbr_exact_match PASSED                          [ 18%]\ntest_generated.py::test_abbr_no_match_case_mismatch FAILED               [ 25%]\ntest_generated.py::test_abbr_empty_string_a PASSED                       [ 31%]\ntest_generated.py::test_abbr_empty_string_b PASSED                       [ 37%]\ntest_generated.py::test_abbr_all_lowercase_match PASSED                  [ 43%]\ntest_generated.py::test_abbr_mixed_case_match PA",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 92.59,
+            "killed": 25,
+            "survived": 2,
+            "timeout": 0,
+            "total_mutants": 27
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 8,
+          "it1_pass_rate": 88.89,
+          "cur_tests_generated": 9,
+          "cur_tests_passed": 8,
+          "cur_pass_rate": 88.89,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 8,
+          "it1_pass_rate": 88.89,
+          "cur_tests_generated": 16,
+          "cur_tests_passed": 12,
+          "cur_pass_rate": 75.0,
+          "fixed_tests": 4,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

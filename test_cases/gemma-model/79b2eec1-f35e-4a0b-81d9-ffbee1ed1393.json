@@ -1,0 +1,270 @@
+{
+  "code_id": "79b2eec1-f35e-4a0b-81d9-ffbee1ed1393",
+  "source_code": "#!/usr/bin/env python3\n\n# Author: OMKAR PATHAK, Nwachukwu Chidiebere\n\n# Use a Python dictionary to construct the graph.\nfrom __future__ import annotations\n\nfrom pprint import pformat\nfrom typing import TypeVar\n\nT = TypeVar(\"T\")\n\n\nclass GraphAdjacencyList[T]:\n    \"\"\"\n    Adjacency List type Graph Data Structure that accounts for directed and undirected\n    Graphs.  Initialize graph object indicating whether it's directed or undirected.\n\n    Directed graph example:\n    >>> d_graph = GraphAdjacencyList()\n    >>> print(d_graph)\n    {}\n    >>> d_graph.add_edge(0, 1)\n    {0: [1], 1: []}\n    >>> d_graph.add_edge(1, 2).add_edge(1, 4).add_edge(1, 5)\n    {0: [1], 1: [2, 4, 5], 2: [], 4: [], 5: []}\n    >>> d_graph.add_edge(2, 0).add_edge(2, 6).add_edge(2, 7)\n    {0: [1], 1: [2, 4, 5], 2: [0, 6, 7], 4: [], 5: [], 6: [], 7: []}\n    >>> d_graph\n    {0: [1], 1: [2, 4, 5], 2: [0, 6, 7], 4: [], 5: [], 6: [], 7: []}\n    >>> print(repr(d_graph))\n    {0: [1], 1: [2, 4, 5], 2: [0, 6, 7], 4: [], 5: [], 6: [], 7: []}\n\n    Undirected graph example:\n    >>> u_graph = GraphAdjacencyList(directed=False)\n    >>> u_graph.add_edge(0, 1)\n    {0: [1], 1: [0]}\n    >>> u_graph.add_edge(1, 2).add_edge(1, 4).add_edge(1, 5)\n    {0: [1], 1: [0, 2, 4, 5], 2: [1], 4: [1], 5: [1]}\n    >>> u_graph.add_edge(2, 0).add_edge(2, 6).add_edge(2, 7)\n    {0: [1, 2], 1: [0, 2, 4, 5], 2: [1, 0, 6, 7], 4: [1], 5: [1], 6: [2], 7: [2]}\n    >>> u_graph.add_edge(4, 5)\n    {0: [1, 2],\n     1: [0, 2, 4, 5],\n     2: [1, 0, 6, 7],\n     4: [1, 5],\n     5: [1, 4],\n     6: [2],\n     7: [2]}\n    >>> print(u_graph)\n    {0: [1, 2],\n     1: [0, 2, 4, 5],\n     2: [1, 0, 6, 7],\n     4: [1, 5],\n     5: [1, 4],\n     6: [2],\n     7: [2]}\n    >>> print(repr(u_graph))\n    {0: [1, 2],\n     1: [0, 2, 4, 5],\n     2: [1, 0, 6, 7],\n     4: [1, 5],\n     5: [1, 4],\n     6: [2],\n     7: [2]}\n     >>> char_graph = GraphAdjacencyList(directed=False)\n     >>> char_graph.add_edge('a', 'b')\n     {'a': ['b'], 'b': ['a']}\n     >>> char_graph.add_edge('b', 'c').add_edge('b', 'e').add_edge('b', 'f')\n     {'a': ['b'], 'b': ['a', 'c', 'e', 'f'], 'c': ['b'], 'e': ['b'], 'f': ['b']}\n     >>> char_graph\n     {'a': ['b'], 'b': ['a', 'c', 'e', 'f'], 'c': ['b'], 'e': ['b'], 'f': ['b']}\n    \"\"\"\n\n    def __init__(self, directed: bool = True) -> None:\n        \"\"\"\n        Parameters:\n        directed: (bool) Indicates if graph is directed or undirected. Default is True.\n        \"\"\"\n\n        self.adj_list: dict[T, list[T]] = {}  # dictionary of lists\n        self.directed = directed\n\n    def add_edge(\n        self, source_vertex: T, destination_vertex: T\n    ) -> GraphAdjacencyList[T]:\n        \"\"\"\n        Connects vertices together. Creates and Edge from source vertex to destination\n        vertex.\n        Vertices will be created if not found in graph\n        \"\"\"\n\n        if not self.directed:  # For undirected graphs\n            # if both source vertex and destination vertex are both present in the\n            # adjacency list, add destination vertex to source vertex list of adjacent\n            # vertices and add source vertex to destination vertex list of adjacent\n            # vertices.\n            if source_vertex in self.adj_list and destination_vertex in self.adj_list:\n                self.adj_list[source_vertex].append(destination_vertex)\n                self.adj_list[destination_vertex].append(source_vertex)\n            # if only source vertex is present in adjacency list, add destination vertex\n            # to source vertex list of adjacent vertices, then create a new vertex with\n            # destination vertex as key and assign a list containing the source vertex\n            # as it's first adjacent vertex.\n            elif source_vertex in self.adj_list:\n                self.adj_list[source_vertex].append(destination_vertex)\n                self.adj_list[destination_vertex] = [source_vertex]\n            # if only destination vertex is present in adjacency list, add source vertex\n            # to destination vertex list of adjacent vertices, then create a new vertex\n            # with source vertex as key and assign a list containing the source vertex\n            # as it's first adjacent vertex.\n            elif destination_vertex in self.adj_list:\n                self.adj_list[destination_vertex].append(source_vertex)\n                self.adj_list[source_vertex] = [destination_vertex]\n            # if both source vertex and destination vertex are not present in adjacency\n            # list, create a new vertex with source vertex as key and assign a list\n            # containing the destination vertex as it's first adjacent vertex also\n            # create a new vertex with destination vertex as key and assign a list\n            # containing the source vertex as it's first adjacent vertex.\n            else:\n                self.adj_list[source_vertex] = [destination_vertex]\n                self.adj_list[destination_vertex] = [source_vertex]\n        # For directed graphs\n        # if both source vertex and destination vertex are present in adjacency\n        # list, add destination vertex to source vertex list of adjacent vertices.\n        elif source_vertex in self.adj_list and destination_vertex in self.adj_list:\n            self.adj_list[source_vertex].append(destination_vertex)\n        # if only source vertex is present in adjacency list, add destination\n        # vertex to source vertex list of adjacent vertices and create a new vertex\n        # with destination vertex as key, which has no adjacent vertex\n        elif source_vertex in self.adj_list:\n            self.adj_list[source_vertex].append(destination_vertex)\n            self.adj_list[destination_vertex] = []\n        # if only destination vertex is present in adjacency list, create a new\n        # vertex with source vertex as key and assign a list containing destination\n        # vertex as first adjacent vertex\n        elif destination_vertex in self.adj_list:\n            self.adj_list[source_vertex] = [destination_vertex]\n        # if both source vertex and destination vertex are not present in adjacency\n        # list, create a new vertex with source vertex as key and a list containing\n        # destination vertex as it's first adjacent vertex. Then create a new vertex\n        # with destination vertex as key, which has no adjacent vertex\n        else:\n            self.adj_list[source_vertex] = [destination_vertex]\n            self.adj_list[destination_vertex] = []\n\n        return self\n\n    def __repr__(self) -> str:\n        return pformat(self.adj_list)",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from typing import TypeVar\nfrom __future__ import annotations\nfrom pprint import pformat\nimport pytest\nfrom source_module import GraphAdjacencyList\n\nclass TestGraphAdjacencyListInit:\n    \"\"\"Tests the __init__ method for both directed and undirected graphs.\"\"\"\n\n    def test_init_directed_default(self):\n        \"\"\"Tests initialization with default directed=True.\"\"\"\n        graph = GraphAdjacencyList()\n        assert graph.directed is True\n        assert graph.adj_list == {}\n\n    def test_init_undirected(self):\n        \"\"\"Tests initialization with directed=False.\"\"\"\n        graph = GraphAdjacencyList(directed=False)\n        assert graph.directed is False\n        assert graph.adj_list == {}\n\nclass TestGraphAdjacencyListDirected:\n    \"\"\"Tests the behavior of GraphAdjacencyList for directed graphs.\"\"\"\n\n    def test_add_edge_new_vertices(self):\n        \"\"\"Tests adding an edge between two non-existent vertices in a directed graph.\"\"\"\n        graph = GraphAdjacencyList()\n        graph.add_edge(0, 1)\n        # Expected: {0: [1], 1: []} based on documentation trace\n        assert graph.adj_list == {0: [1], 1: []}\n\n    def test_add_edge_existing_source_new_dest(self):\n        \"\"\"Tests adding an edge from an existing vertex to a new vertex.\"\"\"\n        graph = GraphAdjacencyList()\n        graph.add_edge(0, 1)  # {0: [1], 1: []}\n        graph.add_edge(0, 2)  # Should result in {0: [1, 2], 1: [], 2: []}\n        assert graph.adj_list == {0: [1, 2], 1: [], 2: []}\n\n    def test_add_edge_new_source_existing_dest(self):\n        \"\"\"Tests adding an edge from a new vertex to an existing vertex.\"\"\"\n        graph = GraphAdjacencyList()\n        graph.add_edge(1, 0)  # {1: [0], 0: []}\n        graph.add_edge(2, 0)  # Should result in {1: [0], 0: [2], 2: []}\n        assert graph.adj_list == {1: [0], 0: [2], 2: []}\n\n    def test_add_edge_both_exist(self):\n        \"\"\"Tests adding an edge between two existing vertices in a directed graph.\"\"\"\n        graph = GraphAdjacencyList()\n        graph.add_edge(0, 1)\n        graph.add_edge(1, 2)\n        # Expected: {0: [1], 1: [2], 2: []}\n        assert graph.adj_list == {0: [1], 1: [2], 2: []}\n\n    def test_add_edge_self_loop(self):\n        \"\"\"Tests adding a self-loop in a directed graph.\"\"\"\n        graph = GraphAdjacencyList()\n        graph.add_edge(5, 5)\n        # Expected: {5: [5]}\n        assert graph.adj_list == {5: [5]}\n\n    def test_repr_directed_graph(self):\n        \"\"\"Tests the __repr__ method for a directed graph.\"\"\"\n        graph = GraphAdjacencyList()\n        graph.add_edge(0, 1)\n        graph.add_edge(1, 2)\n        expected_repr = \"{0: [1], 1: [2], 2: []}\"\n        assert repr(graph) == expected_repr\n\nclass TestGraphAdjacencyListUndirected:\n    \"\"\"Tests the behavior of GraphAdjacencyList for undirected graphs.\"\"\"\n\n    def test_init_undirected(self):\n        \"\"\"Tests initialization with directed=False.\"\"\"\n        graph = GraphAdjacencyList(directed=False)\n        assert graph.directed is False\n        assert graph.adj_list == {}\n\n    def test_add_edge_initial_connection(self):\n        \"\"\"Tests adding the first edge in an undirected graph.\"\"\"\n        graph = GraphAdjacencyList(directed=False)\n        graph.add_edge(0, 1)\n        # Expected: {0: [1], 1: [0]} based on documentation trace\n        assert graph.adj_list == {0: [1], 1: [0]}",
+          "raw_output": "```python\nimport pytest\nfrom source_module import GraphAdjacencyList\n\nclass TestGraphAdjacencyListInit:\n    \"\"\"Tests the __init__ method for both directed and undirected graphs.\"\"\"\n\n    def test_init_directed_default(self):\n        \"\"\"Tests initialization with default directed=True.\"\"\"\n        graph = GraphAdjacencyList()\n        assert graph.directed is True\n        assert graph.adj_list == {}\n\n    def test_init_undirected(self):\n        \"\"\"Tests initialization with directed=False.\"\"\"\n        graph = GraphAdjacencyList(directed=False)\n        assert graph.directed is False\n        assert graph.adj_list == {}\n\nclass TestGraphAdjacencyListDirected:\n    \"\"\"Tests the behavior of GraphAdjacencyList for directed graphs.\"\"\"\n\n    def test_add_edge_new_vertices(self):\n        \"\"\"Tests adding an edge between two non-existent vertices in a directed graph.\"\"\"\n        graph = GraphAdjacencyList()\n        graph.add_edge(0, 1)\n        # Expected: {0: [1], 1: []} based on documentation trace\n        assert graph.adj_list == {0: [1], 1: []}\n\n    def test_add_edge_existing_source_new_dest(self):\n        \"\"\"Tests adding an edge from an existing vertex to a new vertex.\"\"\"\n        graph = GraphAdjacencyList()\n        graph.add_edge(0, 1)  # {0: [1], 1: []}\n        graph.add_edge(0, 2)  # Should result in {0: [1, 2], 1: [], 2: []}\n        assert graph.adj_list == {0: [1, 2], 1: [], 2: []}\n\n    def test_add_edge_new_source_existing_dest(self):\n        \"\"\"Tests adding an edge from a new vertex to an existing vertex.\"\"\"\n        graph = GraphAdjacencyList()\n        graph.add_edge(1, 0)  # {1: [0], 0: []}\n        graph.add_edge(2, 0)  # Should result in {1: [0], 0: [2], 2: []}\n        assert graph.adj_list == {1: [0], 0: [2], 2: []}\n\n    def test_add_edge_both_exist(self):\n        \"\"\"Tests adding an edge between two existing vertices in a directed graph.\"\"\"\n        graph = GraphAdjacencyList()\n        graph.add_edge(0, 1)\n        graph.add_edge(1, 2)\n        # Expected: {0: [1], 1: [2], 2: []}\n        assert graph.adj_list == {0: [1], 1: [2], 2: []}\n\n    def test_add_edge_self_loop(self):\n        \"\"\"Tests adding a self-loop in a directed graph.\"\"\"\n        graph = GraphAdjacencyList()\n        graph.add_edge(5, 5)\n        # Expected: {5: [5]}\n        assert graph.adj_list == {5: [5]}\n\n    def test_repr_directed_graph(self):\n        \"\"\"Tests the __repr__ method for a directed graph.\"\"\"\n        graph = GraphAdjacencyList()\n        graph.add_edge(0, 1)\n        graph.add_edge(1, 2)\n        expected_repr = \"{0: [1], 1: [2], 2: []}\"\n        assert repr(graph) == expected_repr\n\nclass TestGraphAdjacencyListUndirected:\n    \"\"\"Tests the behavior of GraphAdjacencyList for undirected graphs.\"\"\"\n\n    def test_init_undirected(self):\n        \"\"\"Tests initialization with directed=False.\"\"\"\n        graph = GraphAdjacencyList(directed=False)\n        assert graph.directed is False\n        assert graph.adj_list == {}\n\n    def test_add_edge_initial_connection(self):\n        \"\"\"Tests adding the first edge in an undirected graph.\"\"\"\n        graph = GraphAdjacencyList(directed=False)\n        graph.add_edge(0, 1)\n        # Expected: {0: [1], 1: [0]} based on documentation trace\n        assert graph.adj_list == {0: [1], 1: [0]}\n\n    def test_add_edge_multiple_connections_to_existing(self):\n",
+          "metrics": {
+            "tests_run": 10,
+            "tests_passed": 8,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "TestGraphAdjacencyListInit::test_init_directed_default",
+              "TestGraphAdjacencyListInit::test_init_undirected",
+              "TestGraphAdjacencyListDirected::test_add_edge_new_vertices",
+              "TestGraphAdjacencyListDirected::test_add_edge_existing_source_new_dest",
+              "TestGraphAdjacencyListDirected::test_add_edge_both_exist",
+              "TestGraphAdjacencyListDirected::test_repr_directed_graph",
+              "TestGraphAdjacencyListUndirected::test_init_undirected",
+              "TestGraphAdjacencyListUndirected::test_add_edge_initial_connection"
+            ],
+            "failed_test_names": [
+              "TestGraphAdjacencyListDirected::test_add_edge_new_source_existing_dest",
+              "TestGraphAdjacencyListDirected::test_add_edge_self_loop",
+              "TestGraphAdjacencyListDirected::test_add_edge_new_source_existing_dest"
+            ],
+            "line_coverage": 78.79,
+            "branch_coverage": 71.43,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpukcruz94\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 10 items\n\ntest_generated.py::TestGraphAdjacencyListInit::test_init_directed_default PASSED [ 10%]\ntest_generated.py::TestGraphAdjacencyListInit::test_init_undirected PASSED [ 20%]\ntest_generated.py::TestGraphAdjacencyListDirected::test_add_edge_new_vertices PASSED [ 30%]\ntest_generated.py::TestGraphAdjacencyListDirected::test_add_edge_existing_source_new_dest PASSED [ 40%]\ntest_generated.py::TestGraphAdjacencyListDirected::test_add_edge_new_source_existing_dest FAILED [ 50%]\ntest_generated.py::TestGraphAdjacencyListDirected::test_add_edge_both_exist PASSED [ 60%]\ntest_generated.py::TestGraphAdjacencyListDirecte",
+            "assertion_errors": "",
+            "missing_lines": [
+              99,
+              100,
+              106,
+              107,
+              113,
+              114,
+              127
+            ],
+            "missing_branches": [
+              "98->99",
+              "105->106",
+              "112->113",
+              "126->127"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from typing import TypeVar\nfrom __future__ import annotations\nfrom pprint import pformat\nimport pytest\nfrom source_module import GraphAdjacencyList\n\nclass TestGraphAdjacencyListInit:\n    \"\"\"Tests the __init__ method for both directed and undirected graphs.\"\"\"\n\n    def test_init_directed_default(self):\n        \"\"\"Tests initialization with default directed=True.\"\"\"\n        graph = GraphAdjacencyList()\n        assert graph.directed is True\n        assert graph.adj_list == {}\n\n    def test_init_undirected(self):\n        \"\"\"Tests initialization with directed=False.\"\"\"\n        graph = GraphAdjacencyList(directed=False)\n        assert graph.directed is False\n        assert graph.adj_list == {}\n\nclass TestGraphAdjacencyListDirected:\n    \"\"\"Tests the behavior of GraphAdjacencyList for directed graphs.\"\"\"\n\n    def test_add_edge_new_vertices(self):\n        \"\"\"Tests adding an edge between two non-existent vertices in a directed graph.\"\"\"\n        graph = GraphAdjacencyList()\n        graph.add_edge(0, 1)\n        # Expected: {0: [1], 1: []} based on documentation trace\n        assert graph.adj_list == {0: [1], 1: []}\n\n    def test_add_edge_existing_source_new_dest(self):\n        \"\"\"Tests adding an edge from an existing vertex to a new vertex.\"\"\"\n        graph = GraphAdjacencyList()\n        graph.add_edge(0, 1)  # {0: [1], 1: []}\n        graph.add_edge(0, 2)  # Should result in {0: [1, 2], 1: [], 2: []}\n        assert graph.adj_list == {0: [1, 2], 1: [], 2: []}\n\n    def test_add_edge_new_source_existing_dest(self):\n        \"\"\"Tests adding an edge from a new vertex to an existing vertex.\"\"\"\n        graph = GraphAdjacencyList()\n        graph.add_edge(1, 0)  # {1: [0], 0: []}\n        graph.add_edge(2, 0)  # Should result in {1: [0], 0: [2], 2: []}\n        assert graph.adj_list == {1: [0], 0: [2], 2: []}\n\n    def test_add_edge_both_exist(self):\n        \"\"\"Tests adding an edge between two existing vertices in a directed graph.\"\"\"\n        graph = GraphAdjacencyList()\n        graph.add_edge(0, 1)\n        graph.add_edge(1, 2)\n        # Expected: {0: [1], 1: [2], 2: []}\n        assert graph.adj_list == {0: [1], 1: [2], 2: []}\n\n    def test_add_edge_self_loop(self):\n        \"\"\"Tests adding a self-loop in a directed graph.\"\"\"\n        graph = GraphAdjacencyList()\n        graph.add_edge(5, 5)\n        # Expected: {5: [5]}\n        assert graph.adj_list == {5: [5]}\n\n    def test_repr_directed_graph(self):\n        \"\"\"Tests the __repr__ method for a directed graph.\"\"\"\n        graph = GraphAdjacencyList()\n        graph.add_edge(0, 1)\n        graph.add_edge(1, 2)\n        expected_repr = \"{0: [1], 1: [2], 2: []}\"\n        assert repr(graph) == expected_repr\n\nclass TestGraphAdjacencyListUndirected:\n    \"\"\"Tests the behavior of GraphAdjacencyList for undirected graphs.\"\"\"\n\n    def test_init_undirected(self):\n        \"\"\"Tests initialization with directed=False.\"\"\"\n        graph = GraphAdjacencyList(directed=False)\n        assert graph.directed is False\n        assert graph.adj_list == {}\n\n    def test_add_edge_initial_connection(self):\n        \"\"\"Tests adding the first edge in an undirected graph.\"\"\"\n        graph = GraphAdjacencyList(directed=False)\n        graph.add_edge(0, 1)\n        # Expected: {0: [1], 1: [0]} based on documentation trace\n        assert graph.adj_list == {0: [1], 1: [0]}\n\n# --- New tests from Iteration 2 ---\nfrom unittest.mock import call\nfrom typing import TypeVar\nfrom __future__ import annotations\nfrom pprint import pformat\nimport pytest\nfrom unittest.mock import MagicMock\nfrom source_module import GraphAdjacencyList\n\ndef test_graph_adjacency_list_add_edge_undirected_both_exist():\n    \"\"\"\n    Test case derived from docstring: Undirected graph where both vertices already exist.\n    Expected behavior: Both adjacency lists should be updated symmetrically.\n    \"\"\"\n    u_graph = GraphAdjacencyList(directed=False)\n    u_graph.add_edge(0, 1)\n    # Expected: {0: [1], 1: [0]}\n    assert u_graph.adj_list == {0: [1], 1: [0]}\n\ndef test_graph_adjacency_list_add_edge_undirected_new_vertices():\n    \"\"\"\n    Test case derived from docstring: Undirected graph where both vertices are new.\n    Expected behavior: Both vertices are created, and edges are added symmetrically.\n    \"\"\"\n    u_graph = GraphAdjacencyList(directed=False)\n    u_graph.add_edge(0, 1)\n    # Expected: {0: [1], 1: [0]}\n    assert u_graph.adj_list == {0: [1], 1: [0]}\n\ndef test_graph_adjacency_list_add_edge_undirected_only_source_exists():\n    \"\"\"\n    Test case covering the branch where only the source vertex exists.\n    Expected behavior: Edge added from source to destination, and destination vertex is created\n    with source as its only neighbor.\n    \"\"\"\n    u_graph = GraphAdjacencyList(directed=False)\n    u_graph.add_edge(0, 1)  # {0: [1], 1: [0]}\n    \n    # Now add edge (0, 2). 0 exists, 2 does not.\n    u_graph.add_edge(0, 2)\n    # Expected: 0 -> [1, 2], 1 -> [0], 2 -> [0]\n    assert u_graph.adj_list == {0: [1, 2], 1: [0], 2: [0]}\n\ndef test_graph_adjacency_list_add_edge_undirected_only_dest_exists():\n    \"\"\"\n    Test case covering the branch where only the destination vertex exists.\n    Expected behavior: Edge added from destination to source, and source vertex is created\n    with destination as its only neighbor.\n    \"\"\"\n    u_graph = GraphAdjacencyList(directed=False)\n    u_graph.add_edge(1, 0)  # {1: [0], 0: [1]}\n    \n    # Now add edge (2, 0). 0 exists, 2 does not. (This tests the 'elif destination_vertex in self.adj_list:' branch)\n    # Wait, the logic checks if destination_vertex is in adj_list.\n    # If we call add_edge(2, 0): source=2 (new), dest=0 (exists).\n    u_graph.add_edge(2, 0)\n    # Expected: 1 -> [0], 0 -> [1, 2], 2 -> [0]\n    assert u_graph.adj_list == {1: [0], 0: [1, 2], 2: [0]}\n\n\ndef test_graph_adjacency_list_add_edge_directed_both_exist():\n    \"\"\"\n    Test case derived from docstring: Directed graph where both vertices already exist.\n    Expected behavior: Destination vertex is added to the source vertex's list.\n    \"\"\"\n    d_graph = GraphAdjacencyList(directed=True)\n    d_graph.add_edge(0, 1)\n    # Expected: {0: [1], 1: []}\n    assert d_graph.adj_list == {0: [1], 1: []}\n\ndef test_graph_adjacency_list_add_edge_directed_existing_source_new_dest():\n    \"\"\"\n    Test case derived from docstring: Directed graph where source exists, destination is new.\n    Expected behavior: Destination vertex is created with an empty list, and the edge is added.\n    (Covers elif source_vertex in self.adj_list: branch)\n    \"\"\"\n    d_graph = GraphAdjacencyList(directed=True)\n    d_graph.add_edge(0, 1)  # {0: [1],",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import MagicMock\nfrom source_module import GraphAdjacencyList\n\ndef test_graph_adjacency_list_add_edge_undirected_both_exist():\n    \"\"\"\n    Test case derived from docstring: Undirected graph where both vertices already exist.\n    Expected behavior: Both adjacency lists should be updated symmetrically.\n    \"\"\"\n    u_graph = GraphAdjacencyList(directed=False)\n    u_graph.add_edge(0, 1)\n    # Expected: {0: [1], 1: [0]}\n    assert u_graph.adj_list == {0: [1], 1: [0]}\n\ndef test_graph_adjacency_list_add_edge_undirected_new_vertices():\n    \"\"\"\n    Test case derived from docstring: Undirected graph where both vertices are new.\n    Expected behavior: Both vertices are created, and edges are added symmetrically.\n    \"\"\"\n    u_graph = GraphAdjacencyList(directed=False)\n    u_graph.add_edge(0, 1)\n    # Expected: {0: [1], 1: [0]}\n    assert u_graph.adj_list == {0: [1], 1: [0]}\n\ndef test_graph_adjacency_list_add_edge_undirected_only_source_exists():\n    \"\"\"\n    Test case covering the branch where only the source vertex exists.\n    Expected behavior: Edge added from source to destination, and destination vertex is created\n    with source as its only neighbor.\n    \"\"\"\n    u_graph = GraphAdjacencyList(directed=False)\n    u_graph.add_edge(0, 1)  # {0: [1], 1: [0]}\n    \n    # Now add edge (0, 2). 0 exists, 2 does not.\n    u_graph.add_edge(0, 2)\n    # Expected: 0 -> [1, 2], 1 -> [0], 2 -> [0]\n    assert u_graph.adj_list == {0: [1, 2], 1: [0], 2: [0]}\n\ndef test_graph_adjacency_list_add_edge_undirected_only_dest_exists():\n    \"\"\"\n    Test case covering the branch where only the destination vertex exists.\n    Expected behavior: Edge added from destination to source, and source vertex is created\n    with destination as its only neighbor.\n    \"\"\"\n    u_graph = GraphAdjacencyList(directed=False)\n    u_graph.add_edge(1, 0)  # {1: [0], 0: [1]}\n    \n    # Now add edge (2, 0). 0 exists, 2 does not. (This tests the 'elif destination_vertex in self.adj_list:' branch)\n    # Wait, the logic checks if destination_vertex is in adj_list.\n    # If we call add_edge(2, 0): source=2 (new), dest=0 (exists).\n    u_graph.add_edge(2, 0)\n    # Expected: 1 -> [0], 0 -> [1, 2], 2 -> [0]\n    assert u_graph.adj_list == {1: [0], 0: [1, 2], 2: [0]}\n\n\ndef test_graph_adjacency_list_add_edge_directed_both_exist():\n    \"\"\"\n    Test case derived from docstring: Directed graph where both vertices already exist.\n    Expected behavior: Destination vertex is added to the source vertex's list.\n    \"\"\"\n    d_graph = GraphAdjacencyList(directed=True)\n    d_graph.add_edge(0, 1)\n    # Expected: {0: [1], 1: []}\n    assert d_graph.adj_list == {0: [1], 1: []}\n\ndef test_graph_adjacency_list_add_edge_directed_existing_source_new_dest():\n    \"\"\"\n    Test case derived from docstring: Directed graph where source exists, destination is new.\n    Expected behavior: Destination vertex is created with an empty list, and the edge is added.\n    (Covers elif source_vertex in self.adj_list: branch)\n    \"\"\"\n    d_graph = GraphAdjacencyList(directed=True)\n    d_graph.add_edge(0, 1)  # {0: [1], ",
+          "metrics": {
+            "tests_run": 16,
+            "tests_passed": 14,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "TestGraphAdjacencyListInit::test_init_directed_default",
+              "TestGraphAdjacencyListInit::test_init_undirected",
+              "TestGraphAdjacencyListDirected::test_add_edge_new_vertices",
+              "TestGraphAdjacencyListDirected::test_add_edge_existing_source_new_dest",
+              "TestGraphAdjacencyListDirected::test_add_edge_both_exist",
+              "TestGraphAdjacencyListDirected::test_repr_directed_graph",
+              "TestGraphAdjacencyListUndirected::test_init_undirected",
+              "TestGraphAdjacencyListUndirected::test_add_edge_initial_connection",
+              "test_graph_adjacency_list_add_edge_undirected_both_exist",
+              "test_graph_adjacency_list_add_edge_undirected_new_vertices",
+              "test_graph_adjacency_list_add_edge_undirected_only_source_exists",
+              "test_graph_adjacency_list_add_edge_undirected_only_dest_exists",
+              "test_graph_adjacency_list_add_edge_directed_both_exist",
+              "test_graph_adjacency_list_add_edge_directed_existing_source_new_dest"
+            ],
+            "failed_test_names": [
+              "TestGraphAdjacencyListDirected::test_add_edge_new_source_existing_dest",
+              "TestGraphAdjacencyListDirected::test_add_edge_self_loop",
+              "TestGraphAdjacencyListDirected::test_add_edge_new_source_existing_dest"
+            ],
+            "line_coverage": 90.91,
+            "branch_coverage": 85.71,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpwol024od\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 16 items\n\ntest_generated.py::TestGraphAdjacencyListInit::test_init_directed_default PASSED [  6%]\ntest_generated.py::TestGraphAdjacencyListInit::test_init_undirected PASSED [ 12%]\ntest_generated.py::TestGraphAdjacencyListDirected::test_add_edge_new_vertices PASSED [ 18%]\ntest_generated.py::TestGraphAdjacencyListDirected::test_add_edge_existing_source_new_dest PASSED [ 25%]\ntest_generated.py::TestGraphAdjacencyListDirected::test_add_edge_new_source_existing_dest FAILED [ 31%]\ntest_generated.py::TestGraphAdjacencyListDirected::test_add_edge_both_exist PASSED [ 37%]\ntest_generated.py::TestGraphAdjacencyListDirecte",
+            "assertion_errors": "",
+            "missing_lines": [
+              99,
+              100,
+              127
+            ],
+            "missing_branches": [
+              "98->99",
+              "126->127"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 10,
+          "it1_tests_passed": 8,
+          "it1_pass_rate": 80.0,
+          "cur_tests_generated": 10,
+          "cur_tests_passed": 8,
+          "cur_pass_rate": 80.0,
+          "fixed_tests": 0,
+          "cov_it1": 78.79,
+          "cov_current": 78.79,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 10,
+          "it1_tests_passed": 8,
+          "it1_pass_rate": 80.0,
+          "cur_tests_generated": 16,
+          "cur_tests_passed": 14,
+          "cur_pass_rate": 87.5,
+          "fixed_tests": 6,
+          "cov_it1": 78.79,
+          "cov_current": 90.91,
+          "cov_improvement": 12.12
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from typing import TypeVar\nfrom __future__ import annotations\nfrom pprint import pformat\nimport pytest\nfrom source_module import GraphAdjacencyList\n\ndef test_initialization_directed_default():\n    \"\"\"Test initialization with default directed=True.\"\"\"\n    graph = GraphAdjacencyList()\n    assert graph.directed is True\n    assert graph.adj_list == {}\n\ndef test_initialization_undirected():\n    \"\"\"Test initialization with directed=False.\"\"\"\n    graph = GraphAdjacencyList(directed=False)\n    assert graph.directed is False\n    assert graph.adj_list == {}\n\ndef test_add_edge_directed_new_vertices():\n    \"\"\"Test adding an edge where both vertices are new in a directed graph.\"\"\"\n    graph = GraphAdjacencyList()\n    graph.add_edge(0, 1)\n    \n    # Expected state after add_edge(0, 1) based on documentation: {0: [1], 1: []}\n    expected = {0: [1], 1: []}\n    assert graph.adj_list == expected\n\ndef test_add_edge_directed_existing_source():\n    \"\"\"Test adding an edge where source exists and destination is new in a directed graph.\"\"\"\n    graph = GraphAdjacencyList()\n    graph.add_edge(0, 1) # {0: [1], 1: []}\n    \n    # Add edge (0, 2). 0 exists, 2 is new. Expected: {0: [1, 2], 1: [], 2: []}\n    graph.add_edge(0, 2)\n    expected = {0: [1, 2], 1: [], 2: []}\n    assert graph.adj_list == expected\n\ndef test_add_edge_directed_existing_destination():\n    \"\"\"Test adding an edge where destination exists and source is new in a directed graph.\"\"\"\n    graph = GraphAdjacencyList()\n    graph.add_edge(1, 0) # {1: [0], 0: []}\n    \n    # Add edge (2, 0). 0 exists, 2 is new. Expected: {1: [0], 0: [2], 2: []}\n    graph.add_edge(2, 0)\n    expected = {1: [0], 0: [2], 2: []}\n    assert graph.adj_list == expected\n\ndef test_add_edge_directed_both_exist():\n    \"\"\"Test adding an edge where both source and destination already exist in a directed graph.\"\"\"\n    graph = GraphAdjacencyList()\n    graph.add_edge(0, 1)\n    graph.add_edge(1, 2) # {0: [1], 1: [2], 2: []}\n    \n    # Add edge (0, 2). 0 exists, 2 exists. Expected: {0: [1, 2], 1: [2], 2: []}\n    graph.add_edge(0, 2)\n    expected = {0: [1, 2], 1: [2], 2: []}\n    assert graph.adj_list == expected\n\ndef test_add_edge_undirected_new_vertices():\n    \"\"\"Test adding an edge where both vertices are new in an undirected graph.\"\"\"\n    graph = GraphAdjacencyList(directed=False)\n    graph.add_edge(0, 1) # {0: [1], 1: [0]}\n    \n    # Add edge (2, 3). Both new. Expected: {0: [1], 1: [0], 2: [3], 3: [2]}\n    graph.add_edge(2, 3)\n    expected = {0: [1], 1: [0], 2: [3], 3: [2]}\n    assert graph.adj_list == expected\n\ndef test_add_edge_undirected_existing_both():\n    \"\"\"Test adding an edge where both vertices already exist in an undirected graph.\"\"\"\n    graph = GraphAdjacencyList(directed=False)\n    graph.add_edge(0, 1) # {0: [1], 1: [0]}\n    \n    # Adding (0, 1) again should not change the structure significantly if implemented correctly, \n    # but based on the logic, it should append if they exist.\n    graph.add_edge(0, 1)",
+          "raw_output": "```python\nimport pytest\nfrom source_module import GraphAdjacencyList\n\ndef test_initialization_directed_default():\n    \"\"\"Test initialization with default directed=True.\"\"\"\n    graph = GraphAdjacencyList()\n    assert graph.directed is True\n    assert graph.adj_list == {}\n\ndef test_initialization_undirected():\n    \"\"\"Test initialization with directed=False.\"\"\"\n    graph = GraphAdjacencyList(directed=False)\n    assert graph.directed is False\n    assert graph.adj_list == {}\n\ndef test_add_edge_directed_new_vertices():\n    \"\"\"Test adding an edge where both vertices are new in a directed graph.\"\"\"\n    graph = GraphAdjacencyList()\n    graph.add_edge(0, 1)\n    \n    # Expected state after add_edge(0, 1) based on documentation: {0: [1], 1: []}\n    expected = {0: [1], 1: []}\n    assert graph.adj_list == expected\n\ndef test_add_edge_directed_existing_source():\n    \"\"\"Test adding an edge where source exists and destination is new in a directed graph.\"\"\"\n    graph = GraphAdjacencyList()\n    graph.add_edge(0, 1) # {0: [1], 1: []}\n    \n    # Add edge (0, 2). 0 exists, 2 is new. Expected: {0: [1, 2], 1: [], 2: []}\n    graph.add_edge(0, 2)\n    expected = {0: [1, 2], 1: [], 2: []}\n    assert graph.adj_list == expected\n\ndef test_add_edge_directed_existing_destination():\n    \"\"\"Test adding an edge where destination exists and source is new in a directed graph.\"\"\"\n    graph = GraphAdjacencyList()\n    graph.add_edge(1, 0) # {1: [0], 0: []}\n    \n    # Add edge (2, 0). 0 exists, 2 is new. Expected: {1: [0], 0: [2], 2: []}\n    graph.add_edge(2, 0)\n    expected = {1: [0], 0: [2], 2: []}\n    assert graph.adj_list == expected\n\ndef test_add_edge_directed_both_exist():\n    \"\"\"Test adding an edge where both source and destination already exist in a directed graph.\"\"\"\n    graph = GraphAdjacencyList()\n    graph.add_edge(0, 1)\n    graph.add_edge(1, 2) # {0: [1], 1: [2], 2: []}\n    \n    # Add edge (0, 2). 0 exists, 2 exists. Expected: {0: [1, 2], 1: [2], 2: []}\n    graph.add_edge(0, 2)\n    expected = {0: [1, 2], 1: [2], 2: []}\n    assert graph.adj_list == expected\n\ndef test_add_edge_undirected_new_vertices():\n    \"\"\"Test adding an edge where both vertices are new in an undirected graph.\"\"\"\n    graph = GraphAdjacencyList(directed=False)\n    graph.add_edge(0, 1) # {0: [1], 1: [0]}\n    \n    # Add edge (2, 3). Both new. Expected: {0: [1], 1: [0], 2: [3], 3: [2]}\n    graph.add_edge(2, 3)\n    expected = {0: [1], 1: [0], 2: [3], 3: [2]}\n    assert graph.adj_list == expected\n\ndef test_add_edge_undirected_existing_both():\n    \"\"\"Test adding an edge where both vertices already exist in an undirected graph.\"\"\"\n    graph = GraphAdjacencyList(directed=False)\n    graph.add_edge(0, 1) # {0: [1], 1: [0]}\n    \n    # Adding (0, 1) again should not change the structure significantly if implemented correctly, \n    # but based on the logic, it should append if they exist.\n    graph.add_edge(0, 1)\n    expected = {0: [1, 1], 1: [0, ",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 7,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_initialization_directed_default",
+              "test_initialization_undirected",
+              "test_add_edge_directed_new_vertices",
+              "test_add_edge_directed_existing_source",
+              "test_add_edge_directed_both_exist",
+              "test_add_edge_undirected_new_vertices",
+              "test_add_edge_undirected_existing_both"
+            ],
+            "failed_test_names": [
+              "test_add_edge_directed_existing_destination"
+            ],
+            "line_coverage": 87.88,
+            "branch_coverage": 85.71,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp1g3es24r\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_initialization_directed_default PASSED           [ 12%]\ntest_generated.py::test_initialization_undirected PASSED                 [ 25%]\ntest_generated.py::test_add_edge_directed_new_vertices PASSED            [ 37%]\ntest_generated.py::test_add_edge_directed_existing_source PASSED         [ 50%]\ntest_generated.py::test_add_edge_directed_existing_destination FAILED    [ 62%]\ntest_generated.py::test_add_edge_directed_both_exist PASSED              [ 75%]\ntest_generated.py::test_add_edge_undirected_new_vertices PASSED          [ 87%]\ntest_generated.py::test_add_edge_undirected_exist",
+            "assertion_errors": "",
+            "missing_lines": [
+              106,
+              107,
+              113,
+              114
+            ],
+            "missing_branches": [
+              "105->106",
+              "112->113"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from typing import TypeVar\nfrom __future__ import annotations\nfrom pprint import pformat\nimport pytest\nfrom source_module import GraphAdjacencyList\n\ndef test_initialization_directed_default():\n    \"\"\"Test initialization with default directed=True.\"\"\"\n    graph = GraphAdjacencyList()\n    assert graph.directed is True\n    assert graph.adj_list == {}\n\ndef test_initialization_undirected():\n    \"\"\"Test initialization with directed=False.\"\"\"\n    graph = GraphAdjacencyList(directed=False)\n    assert graph.directed is False\n    assert graph.adj_list == {}\n\ndef test_add_edge_directed_new_vertices():\n    \"\"\"Test adding an edge where both vertices are new in a directed graph.\"\"\"\n    graph = GraphAdjacencyList()\n    graph.add_edge(0, 1)\n    \n    # Expected state after add_edge(0, 1) based on documentation: {0: [1], 1: []}\n    expected = {0: [1], 1: []}\n    assert graph.adj_list == expected\n\ndef test_add_edge_directed_existing_source():\n    \"\"\"Test adding an edge where source exists and destination is new in a directed graph.\"\"\"\n    graph = GraphAdjacencyList()\n    graph.add_edge(0, 1) # {0: [1], 1: []}\n    \n    # Add edge (0, 2). 0 exists, 2 is new. Expected: {0: [1, 2], 1: [], 2: []}\n    graph.add_edge(0, 2)\n    expected = {0: [1, 2], 1: [], 2: []}\n    assert graph.adj_list == expected\n\ndef test_add_edge_directed_existing_destination():\n    \"\"\"Test adding an edge where destination exists and source is new in a directed graph.\"\"\"\n    graph = GraphAdjacencyList()\n    graph.add_edge(1, 0) # {1: [0], 0: []}\n    \n    # Add edge (2, 0). 0 exists, 2 is new. Expected: {1: [0], 0: [2], 2: []}\n    graph.add_edge(2, 0)\n    expected = {1: [0], 0: [2], 2: []}\n    assert graph.adj_list == expected\n\ndef test_add_edge_directed_both_exist():\n    \"\"\"Test adding an edge where both source and destination already exist in a directed graph.\"\"\"\n    graph = GraphAdjacencyList()\n    graph.add_edge(0, 1)\n    graph.add_edge(1, 2) # {0: [1], 1: [2], 2: []}\n    \n    # Add edge (0, 2). 0 exists, 2 exists. Expected: {0: [1, 2], 1: [2], 2: []}\n    graph.add_edge(0, 2)\n    expected = {0: [1, 2], 1: [2], 2: []}\n    assert graph.adj_list == expected\n\ndef test_add_edge_undirected_new_vertices():\n    \"\"\"Test adding an edge where both vertices are new in an undirected graph.\"\"\"\n    graph = GraphAdjacencyList(directed=False)\n    graph.add_edge(0, 1) # {0: [1], 1: [0]}\n    \n    # Add edge (2, 3). Both new. Expected: {0: [1], 1: [0], 2: [3], 3: [2]}\n    graph.add_edge(2, 3)\n    expected = {0: [1], 1: [0], 2: [3], 3: [2]}\n    assert graph.adj_list == expected\n\ndef test_add_edge_undirected_existing_both():\n    \"\"\"Test adding an edge where both vertices already exist in an undirected graph.\"\"\"\n    graph = GraphAdjacencyList(directed=False)\n    graph.add_edge(0, 1) # {0: [1], 1: [0]}\n    \n    # Adding (0, 1) again should not change the structure significantly if implemented correctly, \n    # but based on the logic, it should append if they exist.\n    graph.add_edge(0, 1)\n\n# --- New tests from Iteration 2 ---\nfrom unittest.mock import call\nfrom typing import TypeVar\nfrom __future__ import annotations\nfrom pprint import pformat\nimport pytest\nfrom unittest.mock import MagicMock\nfrom source_module import GraphAdjacencyList\n\ndef test_add_edge_directed_existing_destination():\n    \"\"\"\n    FIX: This test targets the branch where source_vertex exists, but destination_vertex does not,\n    which should result in creating a new vertex for destination_vertex with an empty list.\n    Based on the source code logic for directed graphs:\n    elif source_vertex in self.adj_list:\n        self.adj_list[source_vertex].append(destination_vertex)\n        self.adj_list[destination_vertex] = []\n    \"\"\"\n    graph = GraphAdjacencyList(directed=True)\n    \n    # Setup: Add source vertex 0\n    graph.add_edge(0, 1)  # State: {0: [1], 1: []} (assuming 1 is created with [] if it wasn't there, but based on logic, 1 is created with [] if it wasn't there)\n    \n    # Test case: source exists (0), destination (2) does not exist.\n    # Expected behavior: 0 -> 2, and 2 is created with []\n    result = graph.add_edge(0, 2)\n    \n    # Tracing expected state based on logic:\n    # source_vertex (0) is in adj_list.\n    # self.adj_list[0].append(2) -> {0: [1, 2]} (Wait, previous test implies 0->1 was added first. Let's re-trace based on the provided doc examples for directed graphs)\n    \n    # Re-tracing based on doc example: d_graph.add_edge(0, 1) -> {0: [1], 1: []}\n    # If we call add_edge(0, 2) now:\n    # source_vertex (0) in adj_list.\n    # self.adj_list[0].append(2) -> {0: [1, 2]}\n    # self.adj_list[2] = [] -> {0: [1, 2], 2: []}\n    \n    expected_adj_list = {0: [1, 2], 2: []}\n    assert result is graph\n    assert graph.adj_list == expected_adj_list\n\ndef test_add_edge_directed_both_exist():\n    \"\"\"\n    This test verifies the case where both source and destination vertices already exist in a directed graph.\n    This corresponds to:\n    elif source_vertex in self.adj_list and destination_vertex in self.adj_list:\n        self.adj_list[source_vertex].append(destination_vertex)\n    \"\"\"\n    graph = GraphAdjacencyList(directed=True)\n    graph.add_edge(0, 1)\n    graph.add_edge(1, 2)\n    \n    # Test case: Add edge 0 -> 2 (both exist)\n    result = graph.add_edge(0, 2)\n    \n    # Expected: 0's list should gain 2.\n    expected_adj_list = {0: [1, 2], 1: [2], 2: []}\n    assert result is graph\n    assert graph.adj_list == expected_adj_list\n\ndef test_add_edge_undirected_exist():\n    \"\"\"\n    This test verifies the case where both source and destination vertices already exist in an undirected graph.\n    This corresponds to the first branch for undirected graphs:\n    if source_vertex in self.adj_list and destination_vertex in self.adj_list:\n        self.adj_list[source_vertex].append(destination_vertex)\n        self.adj_list[destination_vertex].append(source_vertex)\n    \"\"\"\n    graph = GraphAdjacencyList(directed=False)\n    graph.add_edge(0, 1)  # State: {0: [1], 1: [0]}\n    \n    # Test case: Add edge 0 -> 2 (both exist)\n    result = graph.add_edge(0, 2)\n    \n    # Expected: 0 gets 2, 2 gets 0.\n    expected_adj_list = {0: [1, 2], 1: [0], 2: [0]}\n    assert result is graph\n    assert graph.adj_list == expected_adj_list",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import MagicMock\nfrom source_module import GraphAdjacencyList\n\ndef test_add_edge_directed_existing_destination():\n    \"\"\"\n    FIX: This test targets the branch where source_vertex exists, but destination_vertex does not,\n    which should result in creating a new vertex for destination_vertex with an empty list.\n    Based on the source code logic for directed graphs:\n    elif source_vertex in self.adj_list:\n        self.adj_list[source_vertex].append(destination_vertex)\n        self.adj_list[destination_vertex] = []\n    \"\"\"\n    graph = GraphAdjacencyList(directed=True)\n    \n    # Setup: Add source vertex 0\n    graph.add_edge(0, 1)  # State: {0: [1], 1: []} (assuming 1 is created with [] if it wasn't there, but based on logic, 1 is created with [] if it wasn't there)\n    \n    # Test case: source exists (0), destination (2) does not exist.\n    # Expected behavior: 0 -> 2, and 2 is created with []\n    result = graph.add_edge(0, 2)\n    \n    # Tracing expected state based on logic:\n    # source_vertex (0) is in adj_list.\n    # self.adj_list[0].append(2) -> {0: [1, 2]} (Wait, previous test implies 0->1 was added first. Let's re-trace based on the provided doc examples for directed graphs)\n    \n    # Re-tracing based on doc example: d_graph.add_edge(0, 1) -> {0: [1], 1: []}\n    # If we call add_edge(0, 2) now:\n    # source_vertex (0) in adj_list.\n    # self.adj_list[0].append(2) -> {0: [1, 2]}\n    # self.adj_list[2] = [] -> {0: [1, 2], 2: []}\n    \n    expected_adj_list = {0: [1, 2], 2: []}\n    assert result is graph\n    assert graph.adj_list == expected_adj_list\n\ndef test_add_edge_directed_both_exist():\n    \"\"\"\n    This test verifies the case where both source and destination vertices already exist in a directed graph.\n    This corresponds to:\n    elif source_vertex in self.adj_list and destination_vertex in self.adj_list:\n        self.adj_list[source_vertex].append(destination_vertex)\n    \"\"\"\n    graph = GraphAdjacencyList(directed=True)\n    graph.add_edge(0, 1)\n    graph.add_edge(1, 2)\n    \n    # Test case: Add edge 0 -> 2 (both exist)\n    result = graph.add_edge(0, 2)\n    \n    # Expected: 0's list should gain 2.\n    expected_adj_list = {0: [1, 2], 1: [2], 2: []}\n    assert result is graph\n    assert graph.adj_list == expected_adj_list\n\ndef test_add_edge_undirected_exist():\n    \"\"\"\n    This test verifies the case where both source and destination vertices already exist in an undirected graph.\n    This corresponds to the first branch for undirected graphs:\n    if source_vertex in self.adj_list and destination_vertex in self.adj_list:\n        self.adj_list[source_vertex].append(destination_vertex)\n        self.adj_list[destination_vertex].append(source_vertex)\n    \"\"\"\n    graph = GraphAdjacencyList(directed=False)\n    graph.add_edge(0, 1)  # State: {0: [1], 1: [0]}\n    \n    # Test case: Add edge 0 -> 2 (both exist)\n    result = graph.add_edge(0, 2)\n    \n    # Expected: 0 gets 2, 2 gets 0.\n    expected_adj_list = {0: [1, 2], 1: [0], 2: [0]}\n    assert result is graph\n    assert graph.adj_list == expected_adj_list\n\ndef test_add_edge_undirected",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 8,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_initialization_directed_default",
+              "test_initialization_undirected",
+              "test_add_edge_directed_new_vertices",
+              "test_add_edge_directed_existing_source",
+              "test_add_edge_directed_both_exist",
+              "test_add_edge_undirected_new_vertices",
+              "test_add_edge_undirected_existing_both",
+              "test_add_edge_undirected_exist"
+            ],
+            "failed_test_names": [
+              "test_add_edge_directed_existing_destination"
+            ],
+            "line_coverage": 90.91,
+            "branch_coverage": 85.71,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmphodugceo\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_initialization_directed_default PASSED           [ 11%]\ntest_generated.py::test_initialization_undirected PASSED                 [ 22%]\ntest_generated.py::test_add_edge_directed_new_vertices PASSED            [ 33%]\ntest_generated.py::test_add_edge_directed_existing_source PASSED         [ 44%]\ntest_generated.py::test_add_edge_directed_existing_destination FAILED    [ 55%]\ntest_generated.py::test_add_edge_directed_both_exist PASSED              [ 66%]\ntest_generated.py::test_add_edge_undirected_new_vertices PASSED          [ 77%]\ntest_generated.py::test_add_edge_undirected_exist",
+            "assertion_errors": "",
+            "missing_lines": [
+              113,
+              114,
+              138
+            ],
+            "missing_branches": [
+              "112->113",
+              "137->138"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 87.5,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 7,
+          "cur_pass_rate": 87.5,
+          "fixed_tests": 0,
+          "cov_it1": 87.88,
+          "cov_current": 87.88,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 87.5,
+          "cur_tests_generated": 9,
+          "cur_tests_passed": 8,
+          "cur_pass_rate": 88.89,
+          "fixed_tests": 1,
+          "cov_it1": 87.88,
+          "cov_current": 90.91,
+          "cov_improvement": 3.03
+        }
+      ]
+    }
+  }
+}

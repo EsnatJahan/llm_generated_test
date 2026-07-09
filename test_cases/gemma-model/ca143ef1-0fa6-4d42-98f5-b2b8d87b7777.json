@@ -1,0 +1,216 @@
+{
+  "code_id": "ca143ef1-0fa6-4d42-98f5-b2b8d87b7777",
+  "source_code": "import numpy as np\n\n\ndef qr_householder(a: np.ndarray):\n    \"\"\"Return a QR-decomposition of the matrix A using Householder reflection.\n\n    The QR-decomposition decomposes the matrix A of shape (m, n) into an\n    orthogonal matrix Q of shape (m, m) and an upper triangular matrix R of\n    shape (m, n).  Note that the matrix A does not have to be square.  This\n    method of decomposing A uses the Householder reflection, which is\n    numerically stable and of complexity O(n^3).\n\n    https://en.wikipedia.org/wiki/QR_decomposition#Using_Householder_reflections\n\n    Arguments:\n    A -- a numpy.ndarray of shape (m, n)\n\n    Note: several optimizations can be made for numeric efficiency, but this is\n    intended to demonstrate how it would be represented in a mathematics\n    textbook.  In cases where efficiency is particularly important, an optimized\n    version from BLAS should be used.\n\n    >>> A = np.array([[12, -51, 4], [6, 167, -68], [-4, 24, -41]], dtype=float)\n    >>> Q, R = qr_householder(A)\n\n    >>> # check that the decomposition is correct\n    >>> np.allclose(Q@R, A)\n    True\n\n    >>> # check that Q is orthogonal\n    >>> np.allclose(Q@Q.T, np.eye(A.shape[0]))\n    True\n    >>> np.allclose(Q.T@Q, np.eye(A.shape[0]))\n    True\n\n    >>> # check that R is upper triangular\n    >>> np.allclose(np.triu(R), R)\n    True\n    \"\"\"\n    m, n = a.shape\n    t = min(m, n)\n    q = np.eye(m)\n    r = a.copy()\n\n    for k in range(t - 1):\n        # select a column of modified matrix A':\n        x = r[k:, [k]]\n        # construct first basis vector\n        e1 = np.zeros_like(x)\n        e1[0] = 1.0\n        # determine scaling factor\n        alpha = np.linalg.norm(x)\n        # construct vector v for Householder reflection\n        v = x + np.sign(x[0]) * alpha * e1\n        v /= np.linalg.norm(v)\n\n        # construct the Householder matrix\n        q_k = np.eye(m - k) - 2.0 * v @ v.T\n        # pad with ones and zeros as necessary\n        q_k = np.block([[np.eye(k), np.zeros((k, m - k))], [np.zeros((m - k, k)), q_k]])\n\n        q = q @ q_k.T\n        r = q_k @ r\n\n    return q, r",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nimport numpy as np\nfrom source_module import qr_householder\n\ndef test_qr_householder_docstring_example():\n    \"\"\"\n    Tests the function with the example provided in the docstring to ensure\n    the decomposition is mathematically correct.\n    \"\"\"\n    A = np.array([[12, -51, 4], [6, 167, -68], [-4, 24, -41]], dtype=float)\n    Q, R = qr_householder(A)\n\n    # Check that the decomposition is correct: Q @ R should approximate A\n    assert np.allclose(Q @ R, A)\n\n    # Check that Q is orthogonal: Q @ Q.T should be identity\n    assert np.allclose(Q @ Q.T, np.eye(A.shape[0]))\n\n    # Check that Q is orthogonal (transpose check): Q.T @ Q should be identity\n    assert np.allclose(Q.T @ Q, np.eye(A.shape[0]))\n\n    # Check that R is upper triangular\n    assert np.allclose(np.triu(R), R)\n\ndef test_qr_householder_square_matrix():\n    \"\"\"\n    Tests the function with a square matrix to ensure correct decomposition properties.\n    \"\"\"\n    # Simple 2x2 matrix\n    A = np.array([[3.0, 1.0], [1.0, 2.0]])\n    Q, R = qr_householder(A)\n\n    # Check reconstruction: Q @ R should equal A\n    assert np.allclose(Q @ R, A)\n\n    # Check orthogonality of Q\n    assert np.allclose(Q @ Q.T, np.eye(2))\n    assert np.allclose(Q.T @ Q, np.eye(2))\n\n    # Check R is upper triangular\n    assert np.allclose(np.triu(R), R)\n\ndef test_qr_householder_tall_matrix():\n    \"\"\"\n    Tests the function with a tall matrix (m > n) where the number of reflections\n    is limited by n.\n    \"\"\"\n    # 3x2 matrix\n    A = np.array([[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]])\n    Q, R = qr_householder(A)\n\n    # Q should be 3x3 orthogonal, R should be 3x2 upper triangular\n    assert Q.shape == (3, 3)\n    assert R.shape == (3, 2)\n\n    # Check reconstruction\n    assert np.allclose(Q @ R, A)\n\n    # Check orthogonality of Q\n    assert np.allclose(Q @ Q.T, np.eye(3))\n\n    # Check R is upper triangular\n    assert np.allclose(np.triu(R), R)\n\ndef test_qr_householder_wide_matrix():\n    \"\"\"\n    Tests the function with a wide matrix (m < n) where the number of reflections\n    is limited by m.\n    \"\"\"\n    # 2x3 matrix\n    A = np.array([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]])\n    Q, R = qr_householder(A)\n\n    # Q should be 2x2 orthogonal, R should be 2x3 upper triangular\n    assert Q.shape == (2, 2)\n    assert R.shape == (2, 3)\n\n    # Check reconstruction\n    assert np.allclose(Q @ R, A)\n\n    # Check orthogonality of Q\n    assert np.allclose(Q @ Q.T, np.eye(2))\n\n    # Check R is upper triangular\n    assert np.allclose(np.triu(R), R)\n\ndef test_qr_householder_zero_matrix():\n    \"\"\"\n    Tests the function with a zero matrix.\n    \"\"\"\n    A = np.zeros((3, 3))\n    Q, R = qr_householder(A)\n\n    # Q should be identity (or close to it if numerical stability causes minor deviation,\n    # but for zero input, it should be identity)\n    assert np.allclose(Q, np.eye(3))\n    # R should be zero\n    assert np.allclose(R, np.zeros((3, 3)))",
+          "raw_output": "```python\nimport pytest\nimport numpy as np\nfrom source_module import qr_householder\n\ndef test_qr_householder_docstring_example():\n    \"\"\"\n    Tests the function with the example provided in the docstring to ensure\n    the decomposition is mathematically correct.\n    \"\"\"\n    A = np.array([[12, -51, 4], [6, 167, -68], [-4, 24, -41]], dtype=float)\n    Q, R = qr_householder(A)\n\n    # Check that the decomposition is correct: Q @ R should approximate A\n    assert np.allclose(Q @ R, A)\n\n    # Check that Q is orthogonal: Q @ Q.T should be identity\n    assert np.allclose(Q @ Q.T, np.eye(A.shape[0]))\n\n    # Check that Q is orthogonal (transpose check): Q.T @ Q should be identity\n    assert np.allclose(Q.T @ Q, np.eye(A.shape[0]))\n\n    # Check that R is upper triangular\n    assert np.allclose(np.triu(R), R)\n\ndef test_qr_householder_square_matrix():\n    \"\"\"\n    Tests the function with a square matrix to ensure correct decomposition properties.\n    \"\"\"\n    # Simple 2x2 matrix\n    A = np.array([[3.0, 1.0], [1.0, 2.0]])\n    Q, R = qr_householder(A)\n\n    # Check reconstruction: Q @ R should equal A\n    assert np.allclose(Q @ R, A)\n\n    # Check orthogonality of Q\n    assert np.allclose(Q @ Q.T, np.eye(2))\n    assert np.allclose(Q.T @ Q, np.eye(2))\n\n    # Check R is upper triangular\n    assert np.allclose(np.triu(R), R)\n\ndef test_qr_householder_tall_matrix():\n    \"\"\"\n    Tests the function with a tall matrix (m > n) where the number of reflections\n    is limited by n.\n    \"\"\"\n    # 3x2 matrix\n    A = np.array([[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]])\n    Q, R = qr_householder(A)\n\n    # Q should be 3x3 orthogonal, R should be 3x2 upper triangular\n    assert Q.shape == (3, 3)\n    assert R.shape == (3, 2)\n\n    # Check reconstruction\n    assert np.allclose(Q @ R, A)\n\n    # Check orthogonality of Q\n    assert np.allclose(Q @ Q.T, np.eye(3))\n\n    # Check R is upper triangular\n    assert np.allclose(np.triu(R), R)\n\ndef test_qr_householder_wide_matrix():\n    \"\"\"\n    Tests the function with a wide matrix (m < n) where the number of reflections\n    is limited by m.\n    \"\"\"\n    # 2x3 matrix\n    A = np.array([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]])\n    Q, R = qr_householder(A)\n\n    # Q should be 2x2 orthogonal, R should be 2x3 upper triangular\n    assert Q.shape == (2, 2)\n    assert R.shape == (2, 3)\n\n    # Check reconstruction\n    assert np.allclose(Q @ R, A)\n\n    # Check orthogonality of Q\n    assert np.allclose(Q @ Q.T, np.eye(2))\n\n    # Check R is upper triangular\n    assert np.allclose(np.triu(R), R)\n\ndef test_qr_householder_zero_matrix():\n    \"\"\"\n    Tests the function with a zero matrix.\n    \"\"\"\n    A = np.zeros((3, 3))\n    Q, R = qr_householder(A)\n\n    # Q should be identity (or close to it if numerical stability causes minor deviation,\n    # but for zero input, it should be identity)\n    assert np.allclose(Q, np.eye(3))\n    # R should be zero\n    assert np.allclose(R, np.zeros((3, 3)))\n\ndef test_qr_householder_identity",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 3,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_qr_householder_docstring_example",
+              "test_qr_householder_square_matrix",
+              "test_qr_householder_wide_matrix"
+            ],
+            "failed_test_names": [
+              "test_qr_householder_tall_matrix",
+              "test_qr_householder_zero_matrix"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpna8028yd\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_qr_householder_docstring_example PASSED          [ 20%]\ntest_generated.py::test_qr_householder_square_matrix PASSED              [ 40%]\ntest_generated.py::test_qr_householder_tall_matrix FAILED                [ 60%]\ntest_generated.py::test_qr_householder_wide_matrix PASSED                [ 80%]\ntest_generated.py::test_qr_householder_zero_matrix FAILED                [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpna8028yd/test_generated.py:63: assert False\n/tmp/tmpna8028yd/test_generated.py:96: assert False\n=======================",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 93.1,
+            "killed": 27,
+            "survived": 2,
+            "timeout": 0,
+            "total_mutants": 29
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nimport numpy as np\nfrom source_module import qr_householder\n\ndef test_qr_householder_docstring_example():\n    \"\"\"\n    Tests the function with the example provided in the docstring to ensure\n    the decomposition is mathematically correct.\n    \"\"\"\n    A = np.array([[12, -51, 4], [6, 167, -68], [-4, 24, -41]], dtype=float)\n    Q, R = qr_householder(A)\n\n    # Check that the decomposition is correct: Q @ R should approximate A\n    assert np.allclose(Q @ R, A)\n\n    # Check that Q is orthogonal: Q @ Q.T should be identity\n    assert np.allclose(Q @ Q.T, np.eye(A.shape[0]))\n\n    # Check that Q is orthogonal (transpose check): Q.T @ Q should be identity\n    assert np.allclose(Q.T @ Q, np.eye(A.shape[0]))\n\n    # Check that R is upper triangular\n    assert np.allclose(np.triu(R), R)\n\ndef test_qr_householder_square_matrix():\n    \"\"\"\n    Tests the function with a square matrix to ensure correct decomposition properties.\n    \"\"\"\n    # Simple 2x2 matrix\n    A = np.array([[3.0, 1.0], [1.0, 2.0]])\n    Q, R = qr_householder(A)\n\n    # Check reconstruction: Q @ R should equal A\n    assert np.allclose(Q @ R, A)\n\n    # Check orthogonality of Q\n    assert np.allclose(Q @ Q.T, np.eye(2))\n    assert np.allclose(Q.T @ Q, np.eye(2))\n\n    # Check R is upper triangular\n    assert np.allclose(np.triu(R), R)\n\ndef test_qr_householder_tall_matrix():\n    \"\"\"\n    Tests the function with a tall matrix (m > n) where the number of reflections\n    is limited by n.\n    \"\"\"\n    # 3x2 matrix\n    A = np.array([[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]])\n    Q, R = qr_householder(A)\n\n    # Q should be 3x3 orthogonal, R should be 3x2 upper triangular\n    assert Q.shape == (3, 3)\n    assert R.shape == (3, 2)\n\n    # Check reconstruction\n    assert np.allclose(Q @ R, A)\n\n    # Check orthogonality of Q\n    assert np.allclose(Q @ Q.T, np.eye(3))\n\n    # Check R is upper triangular\n    assert np.allclose(np.triu(R), R)\n\ndef test_qr_householder_wide_matrix():\n    \"\"\"\n    Tests the function with a wide matrix (m < n) where the number of reflections\n    is limited by m.\n    \"\"\"\n    # 2x3 matrix\n    A = np.array([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]])\n    Q, R = qr_householder(A)\n\n    # Q should be 2x2 orthogonal, R should be 2x3 upper triangular\n    assert Q.shape == (2, 2)\n    assert R.shape == (2, 3)\n\n    # Check reconstruction\n    assert np.allclose(Q @ R, A)\n\n    # Check orthogonality of Q\n    assert np.allclose(Q @ Q.T, np.eye(2))\n\n    # Check R is upper triangular\n    assert np.allclose(np.triu(R), R)\n\ndef test_qr_householder_zero_matrix():\n    \"\"\"\n    Tests the function with a zero matrix.\n    \"\"\"\n    A = np.zeros((3, 3))\n    Q, R = qr_householder(A)\n\n    # Q should be identity (or close to it if numerical stability causes minor deviation,\n    # but for zero input, it should be identity)\n    assert np.allclose(Q, np.eye(3))\n    # R should be zero\n    assert np.allclose(R, np.zeros((3, 3)))\n\n# --- New tests from Iteration 2 ---\nimport pytest\nimport numpy as np\nfrom unittest.mock import patch\nfrom source_module import qr_householder\n\ndef test_qr_householder_docstring_example():\n    \"\"\"Test the decomposition using the example provided in the docstring.\"\"\"\n    # FIX: This test verifies the primary example from the docstring, ensuring the core logic works for a general 3x3 matrix.\n    A = np.array([[12, -51, 4], [6, 167, -68], [-4, 24, -41]], dtype=float)\n    Q, R = qr_householder(A)\n\n    # check that the decomposition is correct\n    assert np.allclose(Q @ R, A)\n\n    # check that Q is orthogonal\n    assert np.allclose(Q @ Q.T, np.eye(A.shape[0]))\n    assert np.allclose(Q.T @ Q, np.eye(A.shape[0]))\n\n    # check that R is upper triangular\n    assert np.allclose(np.triu(R), R)\n\ndef test_qr_householder_tall_matrix():\n    \"\"\"Test QR decomposition for a tall matrix (m > n).\"\"\"\n    # FIX: The previous test failed. This tests a case where m > n (e.g., 4x2) to ensure the loop bounds and matrix padding handle the dimensions correctly.\n    A = np.array([[1, 2], [3, 4], [5, 6], [7, 8]], dtype=float)\n    Q, R = qr_householder(A)\n\n    # R should be m x n (4x2) and upper triangular\n    assert R.shape == (4, 2)\n    assert np.allclose(np.triu(R), R)\n    # Q should be m x m (4x4) and orthogonal\n    assert Q.shape == (4, 4)\n    assert np.allclose(Q @ Q.T, np.eye(4))\n    # Check reconstruction Q@R = A (only the first n columns of R are relevant for reconstruction)\n    assert np.allclose(Q @ R[:, :2], A[:, :2])\n\ndef test_qr_householder_wide_matrix():\n    \"\"\"Test QR decomposition for a wide matrix (m < n).\"\"\"\n    # FIX: This tests a case where m < n (e.g., 2x4). The loop runs up to min(m, n) - 1, which is 1 iteration (k=0).\n    A = np.array([[1, 2, 3, 4], [5, 6, 7, 8]], dtype=float)\n    Q, R = qr_householder(A)\n\n    # R should be m x n (2x4) and upper triangular\n    assert R.shape == (2, 4)\n    assert np.allclose(np.triu(R), R)\n    # Q should be m x m (2x2) and orthogonal\n    assert Q.shape == (2, 2)\n    assert np.allclose(Q @ Q.T, np.eye(2))\n    # Check reconstruction Q@R = A (only the first m rows of R are relevant for reconstruction)\n    assert np.allclose(Q @ R, A)\n\ndef test_qr_householder_zero_matrix():\n    \"\"\"Test the edge case where the input matrix is all zeros.\"\"\"\n    # FIX: The previous test failed. A zero matrix should result in Q=I and R=0.\n    A = np.zeros((3, 3), dtype=float)\n    Q, R = qr_householder(A)\n\n    # R should be zero matrix\n    assert np.allclose(R, np.zeros((3, 3)))\n    # Q should be identity matrix\n    assert np.allclose(Q, np.eye(3))\n    assert np.allclose(Q @ R, A)\n\ndef test_qr_householder_single_column():\n    \"\"\"Test the edge case where the matrix has only one column (n=1).\"\"\"\n    # FIX: Test a matrix with only one column. t = min(m, 1) = 1. The loop range(t-1) is range(0), so the loop should not execute.\n    A = np.array([[1], [2], [3]], dtype=float)\n    Q, R = qr_householder(A)",
+          "raw_output": "```python\nimport pytest\nimport numpy as np\nfrom unittest.mock import patch\nfrom source_module import qr_householder\n\ndef test_qr_householder_docstring_example():\n    \"\"\"Test the decomposition using the example provided in the docstring.\"\"\"\n    # FIX: This test verifies the primary example from the docstring, ensuring the core logic works for a general 3x3 matrix.\n    A = np.array([[12, -51, 4], [6, 167, -68], [-4, 24, -41]], dtype=float)\n    Q, R = qr_householder(A)\n\n    # check that the decomposition is correct\n    assert np.allclose(Q @ R, A)\n\n    # check that Q is orthogonal\n    assert np.allclose(Q @ Q.T, np.eye(A.shape[0]))\n    assert np.allclose(Q.T @ Q, np.eye(A.shape[0]))\n\n    # check that R is upper triangular\n    assert np.allclose(np.triu(R), R)\n\ndef test_qr_householder_tall_matrix():\n    \"\"\"Test QR decomposition for a tall matrix (m > n).\"\"\"\n    # FIX: The previous test failed. This tests a case where m > n (e.g., 4x2) to ensure the loop bounds and matrix padding handle the dimensions correctly.\n    A = np.array([[1, 2], [3, 4], [5, 6], [7, 8]], dtype=float)\n    Q, R = qr_householder(A)\n\n    # R should be m x n (4x2) and upper triangular\n    assert R.shape == (4, 2)\n    assert np.allclose(np.triu(R), R)\n    # Q should be m x m (4x4) and orthogonal\n    assert Q.shape == (4, 4)\n    assert np.allclose(Q @ Q.T, np.eye(4))\n    # Check reconstruction Q@R = A (only the first n columns of R are relevant for reconstruction)\n    assert np.allclose(Q @ R[:, :2], A[:, :2])\n\ndef test_qr_householder_wide_matrix():\n    \"\"\"Test QR decomposition for a wide matrix (m < n).\"\"\"\n    # FIX: This tests a case where m < n (e.g., 2x4). The loop runs up to min(m, n) - 1, which is 1 iteration (k=0).\n    A = np.array([[1, 2, 3, 4], [5, 6, 7, 8]], dtype=float)\n    Q, R = qr_householder(A)\n\n    # R should be m x n (2x4) and upper triangular\n    assert R.shape == (2, 4)\n    assert np.allclose(np.triu(R), R)\n    # Q should be m x m (2x2) and orthogonal\n    assert Q.shape == (2, 2)\n    assert np.allclose(Q @ Q.T, np.eye(2))\n    # Check reconstruction Q@R = A (only the first m rows of R are relevant for reconstruction)\n    assert np.allclose(Q @ R, A)\n\ndef test_qr_householder_zero_matrix():\n    \"\"\"Test the edge case where the input matrix is all zeros.\"\"\"\n    # FIX: The previous test failed. A zero matrix should result in Q=I and R=0.\n    A = np.zeros((3, 3), dtype=float)\n    Q, R = qr_householder(A)\n\n    # R should be zero matrix\n    assert np.allclose(R, np.zeros((3, 3)))\n    # Q should be identity matrix\n    assert np.allclose(Q, np.eye(3))\n    assert np.allclose(Q @ R, A)\n\ndef test_qr_householder_single_column():\n    \"\"\"Test the edge case where the matrix has only one column (n=1).\"\"\"\n    # FIX: Test a matrix with only one column. t = min(m, 1) = 1. The loop range(t-1) is range(0), so the loop should not execute.\n    A = np.array([[1], [2], [3]], dtype=float)\n    Q, R = qr_householder(A)\n\n",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 4,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_qr_householder_docstring_example",
+              "test_qr_householder_square_matrix",
+              "test_qr_householder_wide_matrix",
+              "test_qr_householder_single_column"
+            ],
+            "failed_test_names": [
+              "test_qr_householder_tall_matrix",
+              "test_qr_householder_zero_matrix"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp38_w5tif\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_qr_householder_docstring_example PASSED          [ 16%]\ntest_generated.py::test_qr_householder_square_matrix PASSED              [ 33%]\ntest_generated.py::test_qr_householder_tall_matrix FAILED                [ 50%]\ntest_generated.py::test_qr_householder_wide_matrix PASSED                [ 66%]\ntest_generated.py::test_qr_householder_zero_matrix FAILED                [ 83%]\ntest_generated.py::test_qr_householder_single_column PASSED              [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmp38_w5tif/test_generated.py:130: assert ",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 93.1,
+            "killed": 27,
+            "survived": 2,
+            "timeout": 0,
+            "total_mutants": 29
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 3,
+          "it1_pass_rate": 60.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 3,
+          "cur_pass_rate": 60.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 3,
+          "it1_pass_rate": 60.0,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 4,
+          "cur_pass_rate": 66.67,
+          "fixed_tests": 1,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nimport numpy as np\nfrom source_module import qr_householder\n\ndef test_qr_householder_example_3x3():\n    \"\"\"Tests the qr_householder function with the specific 3x3 example provided in the docstring.\"\"\"\n    A = np.array([[12, -51, 4], [6, 167, -68], [-4, 24, -41]], dtype=float)\n    Q, R = qr_householder(A)\n\n    # Check that the decomposition is correct: Q @ R should approximate A\n    assert np.allclose(Q @ R, A)\n\n    # Check that Q is orthogonal: Q @ Q.T should be the identity matrix\n    assert np.allclose(Q @ Q.T, np.eye(A.shape[0]))\n\n    # Check that Q is orthogonal (transpose check): Q.T @ Q should be the identity matrix\n    assert np.allclose(Q.T @ Q, np.eye(A.shape[0]))\n\n    # Check that R is upper triangular\n    assert np.allclose(np.triu(R), R)\n\ndef test_qr_householder_rectangular_matrix_m_greater_than_n():\n    \"\"\"Tests QR decomposition for a tall matrix (m > n).\"\"\"\n    # A is 4x2\n    A = np.array([[1.0, 2.0], [3.0, 4.0], [5.0, 6.0], [7.0, 8.0]], dtype=float)\n    Q, R = qr_householder(A)\n\n    # Q should be 4x4 orthogonal\n    assert Q.shape == (4, 4)\n    # R should be 4x2 upper triangular\n    assert R.shape == (4, 2)\n    # Check reconstruction\n    assert np.allclose(Q @ R, A)\n    # Check Q orthogonality\n    assert np.allclose(Q @ Q.T, np.eye(4))\n    # Check R upper triangularity\n    assert np.allclose(np.triu(R), R)\n\ndef test_qr_householder_rectangular_matrix_m_less_than_n():\n    \"\"\"Tests QR decomposition for a wide matrix (m < n).\"\"\"\n    # A is 2x4\n    A = np.array([[1.0, 2.0, 3.0, 4.0], [5.0, 6.0, 7.0, 8.0]], dtype=float)\n    Q, R = qr_householder(A)\n\n    # Q should be 2x2 orthogonal\n    assert Q.shape == (2, 2)\n    # R should be 2x4 upper triangular\n    assert R.shape == (2, 4)\n    # Check reconstruction\n    assert np.allclose(Q @ R, A)\n    # Check Q orthogonality\n    assert np.allclose(Q @ Q.T, np.eye(2))\n    # Check R upper triangularity\n    assert np.allclose(np.triu(R), R)\n\ndef test_qr_householder_square_matrix():\n    \"\"\"Tests QR decomposition for a square matrix.\"\"\"\n    # A is 3x3\n    A = np.array([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0], [7.0, 8.0, 9.0]], dtype=float)\n    Q, R = qr_householder(A)\n\n    # Q should be 3x3 orthogonal\n    assert Q.shape == (3, 3)\n    # R should be 3x3 upper triangular\n    assert R.shape == (3, 3)\n    # Check reconstruction\n    assert np.allclose(Q @ R, A)\n    # Check Q orthogonality\n    assert np.allclose(Q @ Q.T, np.eye(3))\n    # Check R upper triangularity\n    assert np.allclose(np.triu(R), R)\n\ndef test_qr_householder_identity_matrix():\n    \"\"\"Tests QR decomposition when the input matrix is the identity matrix.\"\"\"\n    A = np.eye(3)\n    Q, R = qr_householder(A)\n\n    # For identity matrix, Q should be identity and R should be identity\n    assert np.allclose(Q, np.eye(3))",
+          "raw_output": "```python\nimport pytest\nimport numpy as np\nfrom source_module import qr_householder\n\ndef test_qr_householder_example_3x3():\n    \"\"\"Tests the qr_householder function with the specific 3x3 example provided in the docstring.\"\"\"\n    A = np.array([[12, -51, 4], [6, 167, -68], [-4, 24, -41]], dtype=float)\n    Q, R = qr_householder(A)\n\n    # Check that the decomposition is correct: Q @ R should approximate A\n    assert np.allclose(Q @ R, A)\n\n    # Check that Q is orthogonal: Q @ Q.T should be the identity matrix\n    assert np.allclose(Q @ Q.T, np.eye(A.shape[0]))\n\n    # Check that Q is orthogonal (transpose check): Q.T @ Q should be the identity matrix\n    assert np.allclose(Q.T @ Q, np.eye(A.shape[0]))\n\n    # Check that R is upper triangular\n    assert np.allclose(np.triu(R), R)\n\ndef test_qr_householder_rectangular_matrix_m_greater_than_n():\n    \"\"\"Tests QR decomposition for a tall matrix (m > n).\"\"\"\n    # A is 4x2\n    A = np.array([[1.0, 2.0], [3.0, 4.0], [5.0, 6.0], [7.0, 8.0]], dtype=float)\n    Q, R = qr_householder(A)\n\n    # Q should be 4x4 orthogonal\n    assert Q.shape == (4, 4)\n    # R should be 4x2 upper triangular\n    assert R.shape == (4, 2)\n    # Check reconstruction\n    assert np.allclose(Q @ R, A)\n    # Check Q orthogonality\n    assert np.allclose(Q @ Q.T, np.eye(4))\n    # Check R upper triangularity\n    assert np.allclose(np.triu(R), R)\n\ndef test_qr_householder_rectangular_matrix_m_less_than_n():\n    \"\"\"Tests QR decomposition for a wide matrix (m < n).\"\"\"\n    # A is 2x4\n    A = np.array([[1.0, 2.0, 3.0, 4.0], [5.0, 6.0, 7.0, 8.0]], dtype=float)\n    Q, R = qr_householder(A)\n\n    # Q should be 2x2 orthogonal\n    assert Q.shape == (2, 2)\n    # R should be 2x4 upper triangular\n    assert R.shape == (2, 4)\n    # Check reconstruction\n    assert np.allclose(Q @ R, A)\n    # Check Q orthogonality\n    assert np.allclose(Q @ Q.T, np.eye(2))\n    # Check R upper triangularity\n    assert np.allclose(np.triu(R), R)\n\ndef test_qr_householder_square_matrix():\n    \"\"\"Tests QR decomposition for a square matrix.\"\"\"\n    # A is 3x3\n    A = np.array([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0], [7.0, 8.0, 9.0]], dtype=float)\n    Q, R = qr_householder(A)\n\n    # Q should be 3x3 orthogonal\n    assert Q.shape == (3, 3)\n    # R should be 3x3 upper triangular\n    assert R.shape == (3, 3)\n    # Check reconstruction\n    assert np.allclose(Q @ R, A)\n    # Check Q orthogonality\n    assert np.allclose(Q @ Q.T, np.eye(3))\n    # Check R upper triangularity\n    assert np.allclose(np.triu(R), R)\n\ndef test_qr_householder_identity_matrix():\n    \"\"\"Tests QR decomposition when the input matrix is the identity matrix.\"\"\"\n    A = np.eye(3)\n    Q, R = qr_householder(A)\n\n    # For identity matrix, Q should be identity and R should be identity\n    assert np.allclose(Q, np.eye(3))",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 3,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_qr_householder_example_3x3",
+              "test_qr_householder_rectangular_matrix_m_less_than_n",
+              "test_qr_householder_square_matrix"
+            ],
+            "failed_test_names": [
+              "test_qr_householder_rectangular_matrix_m_greater_than_n",
+              "test_qr_householder_identity_matrix",
+              "test_qr_householder_rectangular_matrix_m_greater_than_n"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpfwf6p7sh\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_qr_householder_example_3x3 PASSED                [ 20%]\ntest_generated.py::test_qr_householder_rectangular_matrix_m_greater_than_n FAILED [ 40%]\ntest_generated.py::test_qr_householder_rectangular_matrix_m_less_than_n PASSED [ 60%]\ntest_generated.py::test_qr_householder_square_matrix PASSED              [ 80%]\ntest_generated.py::test_qr_householder_identity_matrix FAILED            [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpfwf6p7sh/test_generated.py:37: assert False\n/tmp/tmpfwf6p7sh/test_generated.py:79: assert False\n========",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 93.1,
+            "killed": 27,
+            "survived": 2,
+            "timeout": 0,
+            "total_mutants": 29
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nimport numpy as np\nfrom source_module import qr_householder\n\ndef test_qr_householder_example_3x3():\n    \"\"\"Tests the qr_householder function with the specific 3x3 example provided in the docstring.\"\"\"\n    A = np.array([[12, -51, 4], [6, 167, -68], [-4, 24, -41]], dtype=float)\n    Q, R = qr_householder(A)\n\n    # Check that the decomposition is correct: Q @ R should approximate A\n    assert np.allclose(Q @ R, A)\n\n    # Check that Q is orthogonal: Q @ Q.T should be the identity matrix\n    assert np.allclose(Q @ Q.T, np.eye(A.shape[0]))\n\n    # Check that Q is orthogonal (transpose check): Q.T @ Q should be the identity matrix\n    assert np.allclose(Q.T @ Q, np.eye(A.shape[0]))\n\n    # Check that R is upper triangular\n    assert np.allclose(np.triu(R), R)\n\ndef test_qr_householder_rectangular_matrix_m_greater_than_n():\n    \"\"\"Tests QR decomposition for a tall matrix (m > n).\"\"\"\n    # A is 4x2\n    A = np.array([[1.0, 2.0], [3.0, 4.0], [5.0, 6.0], [7.0, 8.0]], dtype=float)\n    Q, R = qr_householder(A)\n\n    # Q should be 4x4 orthogonal\n    assert Q.shape == (4, 4)\n    # R should be 4x2 upper triangular\n    assert R.shape == (4, 2)\n    # Check reconstruction\n    assert np.allclose(Q @ R, A)\n    # Check Q orthogonality\n    assert np.allclose(Q @ Q.T, np.eye(4))\n    # Check R upper triangularity\n    assert np.allclose(np.triu(R), R)\n\ndef test_qr_householder_rectangular_matrix_m_less_than_n():\n    \"\"\"Tests QR decomposition for a wide matrix (m < n).\"\"\"\n    # A is 2x4\n    A = np.array([[1.0, 2.0, 3.0, 4.0], [5.0, 6.0, 7.0, 8.0]], dtype=float)\n    Q, R = qr_householder(A)\n\n    # Q should be 2x2 orthogonal\n    assert Q.shape == (2, 2)\n    # R should be 2x4 upper triangular\n    assert R.shape == (2, 4)\n    # Check reconstruction\n    assert np.allclose(Q @ R, A)\n    # Check Q orthogonality\n    assert np.allclose(Q @ Q.T, np.eye(2))\n    # Check R upper triangularity\n    assert np.allclose(np.triu(R), R)\n\ndef test_qr_householder_square_matrix():\n    \"\"\"Tests QR decomposition for a square matrix.\"\"\"\n    # A is 3x3\n    A = np.array([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0], [7.0, 8.0, 9.0]], dtype=float)\n    Q, R = qr_householder(A)\n\n    # Q should be 3x3 orthogonal\n    assert Q.shape == (3, 3)\n    # R should be 3x3 upper triangular\n    assert R.shape == (3, 3)\n    # Check reconstruction\n    assert np.allclose(Q @ R, A)\n    # Check Q orthogonality\n    assert np.allclose(Q @ Q.T, np.eye(3))\n    # Check R upper triangularity\n    assert np.allclose(np.triu(R), R)\n\ndef test_qr_householder_identity_matrix():\n    \"\"\"Tests QR decomposition when the input matrix is the identity matrix.\"\"\"\n    A = np.eye(3)\n    Q, R = qr_householder(A)\n\n    # For identity matrix, Q should be identity and R should be identity\n    assert np.allclose(Q, np.eye(3))\n\n# --- New tests from Iteration 2 ---\nimport pytest\nimport numpy as np\nfrom unittest.mock import patch\nfrom source_module import qr_householder\n\ndef test_qr_householder_docstring_example():\n    \"\"\"\n    Test the primary example provided in the docstring to ensure the decomposition\n    is mathematically correct according to the expected results.\n    \"\"\"\n    # FIX: This test verifies the core functionality using the provided doctest example.\n    A = np.array([[12, -51, 4], [6, 167, -68], [-4, 24, -41]], dtype=float)\n    Q, R = qr_householder(A)\n\n    # check that the decomposition is correct\n    assert np.allclose(Q @ R, A)\n\n    # check that Q is orthogonal\n    assert np.allclose(Q @ Q.T, np.eye(A.shape[0]))\n    assert np.allclose(Q.T @ Q, np.eye(A.shape[0]))\n\n    # check that R is upper triangular\n    assert np.allclose(np.triu(R), R)\n\ndef test_qr_householder_identity_matrix():\n    \"\"\"\n    Test the edge case where the input matrix is the identity matrix.\n    The result Q should be identity and R should be identity.\n    \"\"\"\n    # FIX: The previous test failed. For an identity matrix, the process should yield Q=I and R=I.\n    A = np.eye(3)\n    Q, R = qr_householder(A)\n\n    assert np.allclose(Q, np.eye(3))\n    assert np.allclose(R, np.eye(3))\n    assert np.allclose(Q @ R, A)\n\ndef test_qr_householder_rectangular_m_greater_than_n():\n    \"\"\"\n    Test a rectangular matrix where the number of rows (m) is greater than the number of columns (n).\n    The resulting Q should be (m, m) and R should be (m, n).\n    \"\"\"\n    # FIX: This test addresses the failure in test_qr_householder_rectangular_matrix_m_greater_than_n.\n    # We use a 4x2 matrix.\n    A = np.array([[1.0, 2.0],\n                  [3.0, 4.0],\n                  [5.0, 6.0],\n                  [7.0, 8.0]], dtype=float)\n    Q, R = qr_householder(A)\n\n    # Check shapes: Q should be (4, 4), R should be (4, 2)\n    assert Q.shape == (4, 4)\n    assert R.shape == (4, 2)\n\n    # Check decomposition property\n    assert np.allclose(Q @ R, A)\n\n    # Check Q orthogonality\n    assert np.allclose(Q @ Q.T, np.eye(4))\n\n    # Check R upper triangularity\n    assert np.allclose(np.triu(R), R)\n\ndef test_qr_householder_rectangular_m_less_than_n():\n    \"\"\"\n    Test a rectangular matrix where the number of rows (m) is less than the number of columns (n).\n    The resulting Q should be (m, m) and R should be (m, n).\n    \"\"\"\n    # This test was previously passing, but we re-verify with a different structure.\n    # We use a 2x4 matrix.\n    A = np.array([[1.0, 2.0, 3.0, 4.0],\n                  [5.0, 6.0, 7.0, 8.0]], dtype=float)\n    Q, R = qr_householder(A)\n\n    # Check shapes: Q should be (2, 2), R should be (2, 4)\n    assert Q.shape == (2, 2)\n    assert R.shape == (2, 4)\n\n    # Check decomposition property\n    assert np.allclose(Q @ R, A)\n\n    # Check Q orthogonality\n    assert np.allclose(Q @ Q.T, np.eye(2))\n\n    # Check R upper triangularity\n    assert np.allclose(np.triu(R), R)",
+          "raw_output": "```python\nimport pytest\nimport numpy as np\nfrom unittest.mock import patch\nfrom source_module import qr_householder\n\ndef test_qr_householder_docstring_example():\n    \"\"\"\n    Test the primary example provided in the docstring to ensure the decomposition\n    is mathematically correct according to the expected results.\n    \"\"\"\n    # FIX: This test verifies the core functionality using the provided doctest example.\n    A = np.array([[12, -51, 4], [6, 167, -68], [-4, 24, -41]], dtype=float)\n    Q, R = qr_householder(A)\n\n    # check that the decomposition is correct\n    assert np.allclose(Q @ R, A)\n\n    # check that Q is orthogonal\n    assert np.allclose(Q @ Q.T, np.eye(A.shape[0]))\n    assert np.allclose(Q.T @ Q, np.eye(A.shape[0]))\n\n    # check that R is upper triangular\n    assert np.allclose(np.triu(R), R)\n\ndef test_qr_householder_identity_matrix():\n    \"\"\"\n    Test the edge case where the input matrix is the identity matrix.\n    The result Q should be identity and R should be identity.\n    \"\"\"\n    # FIX: The previous test failed. For an identity matrix, the process should yield Q=I and R=I.\n    A = np.eye(3)\n    Q, R = qr_householder(A)\n\n    assert np.allclose(Q, np.eye(3))\n    assert np.allclose(R, np.eye(3))\n    assert np.allclose(Q @ R, A)\n\ndef test_qr_householder_rectangular_m_greater_than_n():\n    \"\"\"\n    Test a rectangular matrix where the number of rows (m) is greater than the number of columns (n).\n    The resulting Q should be (m, m) and R should be (m, n).\n    \"\"\"\n    # FIX: This test addresses the failure in test_qr_householder_rectangular_matrix_m_greater_than_n.\n    # We use a 4x2 matrix.\n    A = np.array([[1.0, 2.0],\n                  [3.0, 4.0],\n                  [5.0, 6.0],\n                  [7.0, 8.0]], dtype=float)\n    Q, R = qr_householder(A)\n\n    # Check shapes: Q should be (4, 4), R should be (4, 2)\n    assert Q.shape == (4, 4)\n    assert R.shape == (4, 2)\n\n    # Check decomposition property\n    assert np.allclose(Q @ R, A)\n\n    # Check Q orthogonality\n    assert np.allclose(Q @ Q.T, np.eye(4))\n\n    # Check R upper triangularity\n    assert np.allclose(np.triu(R), R)\n\ndef test_qr_householder_rectangular_m_less_than_n():\n    \"\"\"\n    Test a rectangular matrix where the number of rows (m) is less than the number of columns (n).\n    The resulting Q should be (m, m) and R should be (m, n).\n    \"\"\"\n    # This test was previously passing, but we re-verify with a different structure.\n    # We use a 2x4 matrix.\n    A = np.array([[1.0, 2.0, 3.0, 4.0],\n                  [5.0, 6.0, 7.0, 8.0]], dtype=float)\n    Q, R = qr_householder(A)\n\n    # Check shapes: Q should be (2, 2), R should be (2, 4)\n    assert Q.shape == (2, 2)\n    assert R.shape == (2, 4)\n\n    # Check decomposition property\n    assert np.allclose(Q @ R, A)\n\n    # Check Q orthogonality\n    assert np.allclose(Q @ Q.T, np.eye(2))\n\n    # Check R upper triangularity\n    assert np.allclose(np.triu(R), R)\n\ndef test_qr_householder_zero_column():\n    \"\"\"\n    Test a matrix containing a column of zeros to ensure stability when calculating norms and reflections.",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 5,
+            "tests_failed": 3,
+            "passed_test_names": [
+              "test_qr_householder_example_3x3",
+              "test_qr_householder_rectangular_matrix_m_less_than_n",
+              "test_qr_householder_square_matrix",
+              "test_qr_householder_docstring_example",
+              "test_qr_householder_rectangular_m_less_than_n"
+            ],
+            "failed_test_names": [
+              "test_qr_householder_rectangular_matrix_m_greater_than_n",
+              "test_qr_householder_identity_matrix",
+              "test_qr_householder_rectangular_m_greater_than_n",
+              "test_qr_householder_rectangular_matrix_m_greater_than_n"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpf99gasfu\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_qr_householder_example_3x3 PASSED                [ 12%]\ntest_generated.py::test_qr_householder_rectangular_matrix_m_greater_than_n FAILED [ 25%]\ntest_generated.py::test_qr_householder_rectangular_matrix_m_less_than_n PASSED [ 37%]\ntest_generated.py::test_qr_householder_square_matrix PASSED              [ 50%]\ntest_generated.py::test_qr_householder_identity_matrix FAILED            [ 62%]\ntest_generated.py::test_qr_householder_docstring_example PASSED          [ 75%]\ntest_generated.py::test_qr_householder_rectangular_m_greater_than_n FAILED [ 87%]\ntest_generated.py::test_qr_house",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 93.1,
+            "killed": 27,
+            "survived": 2,
+            "timeout": 0,
+            "total_mutants": 29
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 3,
+          "it1_pass_rate": 60.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 3,
+          "cur_pass_rate": 60.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 3,
+          "it1_pass_rate": 60.0,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 62.5,
+          "fixed_tests": 2,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,248 @@
+{
+  "code_id": "581c3527-e222-45f1-bd1f-9db8056671b1",
+  "source_code": "\"\"\"\nChinese Remainder Theorem:\nGCD ( Greatest Common Divisor ) or HCF ( Highest Common Factor )\n\nIf GCD(a,b) = 1, then for any remainder ra modulo a and any remainder rb modulo b\nthere exists integer n, such that n = ra (mod a) and n = ra(mod b).  If n1 and n2 are\ntwo such integers, then n1=n2(mod ab)\n\nAlgorithm :\n\n1. Use extended euclid algorithm to find x,y such that a*x + b*y = 1\n2. Take n = ra*by + rb*ax\n\"\"\"\n\nfrom __future__ import annotations\n\n\n# Extended Euclid\ndef extended_euclid(a: int, b: int) -> tuple[int, int]:\n    \"\"\"\n    >>> extended_euclid(10, 6)\n    (-1, 2)\n\n    >>> extended_euclid(7, 5)\n    (-2, 3)\n\n    \"\"\"\n    if b == 0:\n        return (1, 0)\n    (x, y) = extended_euclid(b, a % b)\n    k = a // b\n    return (y, x - k * y)\n\n\n# Uses ExtendedEuclid to find inverses\ndef chinese_remainder_theorem(n1: int, r1: int, n2: int, r2: int) -> int:\n    \"\"\"\n    >>> chinese_remainder_theorem(5,1,7,3)\n    31\n\n    Explanation : 31 is the smallest number such that\n                (i)  When we divide it by 5, we get remainder 1\n                (ii) When we divide it by 7, we get remainder 3\n\n    >>> chinese_remainder_theorem(6,1,4,3)\n    14\n\n    \"\"\"\n    (x, y) = extended_euclid(n1, n2)\n    m = n1 * n2\n    n = r2 * x * n1 + r1 * y * n2\n    return (n % m + m) % m\n\n\n# ----------SAME SOLUTION USING InvertModulo instead ExtendedEuclid----------------\n\n\n# This function find the inverses of a i.e., a^(-1)\ndef invert_modulo(a: int, n: int) -> int:\n    \"\"\"\n    >>> invert_modulo(2, 5)\n    3\n\n    >>> invert_modulo(8,7)\n    1\n\n    \"\"\"\n    (b, _x) = extended_euclid(a, n)\n    if b < 0:\n        b = (b % n + n) % n\n    return b\n\n\n# Same a above using InvertingModulo\ndef chinese_remainder_theorem2(n1: int, r1: int, n2: int, r2: int) -> int:\n    \"\"\"\n    >>> chinese_remainder_theorem2(5,1,7,3)\n    31\n\n    >>> chinese_remainder_theorem2(6,1,4,3)\n    14\n\n    \"\"\"\n    x, y = invert_modulo(n1, n2), invert_modulo(n2, n1)\n    m = n1 * n2\n    n = r2 * x * n1 + r1 * y * n2\n    return (n % m + m) % m",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import extended_euclid, chinese_remainder_theorem, invert_modulo, chinese_remainder_theorem2\n\ndef test_extended_euclid_standard_case():\n    \"\"\"Tests extended_euclid with a standard case (10, 6).\"\"\"\n    assert extended_euclid(10, 6) == (-1, 2)\n\ndef test_extended_euclid_standard_case_2():\n    \"\"\"Tests extended_euclid with another standard case (7, 5).\"\"\"\n    assert extended_euclid(7, 5) == (-2, 3)\n\ndef test_extended_euclid_base_case():\n    \"\"\"Tests extended_euclid when b is 0 (base case).\"\"\"\n    assert extended_euclid(5, 0) == (1, 0)\n\ndef test_extended_euclid_recursive_case():\n    \"\"\"Tests extended_euclid with inputs where recursion is involved.\"\"\"\n    # extended_euclid(12, 8) -> (1, 0) if we trace:\n    # extended_euclid(12, 8) -> extended_euclid(8, 4) -> extended_euclid(4, 0) -> (1, 0)\n    # Back to (8, 4): k=2. returns (0, 1 - 2*0) = (0, 1)\n    # Back to (12, 8): k=1. returns (1, 0 - 1*1) = (1, -1)\n    assert extended_euclid(12, 8) == (1, -1)\n\ndef test_chinese_remainder_theorem_example_1():\n    \"\"\"Tests chinese_remainder_theorem with the first doctest example (5, 1, 7, 3).\"\"\"\n    assert chinese_remainder_theorem(5, 1, 7, 3) == 31\n\ndef test_chinese_remainder_theorem_example_2():\n    \"\"\"Tests chinese_remainder_theorem with the second doctest example (6, 1, 4, 3).\"\"\"\n    assert chinese_remainder_theorem(6, 1, 4, 3) == 14\n\ndef test_chinese_remainder_theorem_different_inputs():\n    \"\"\"Tests chinese_remainder_theorem with different, small inputs.\"\"\"\n    # Test case: n1=3, r1=2, n2=5, r2=3. m=15.\n    # extended_euclid(3, 5) -> (2, -1) because 3*2 + 5*(-1) = 1\n    # n = r2*x*n1 + r1*y*n2 = 3*2*3 + 2*(-1)*5 = 18 - 10 = 8\n    # Result: (8 % 15 + 15) % 15 = 8\n    assert chinese_remainder_theorem(3, 2, 5, 3) == 8\n\ndef test_invert_modulo_example_1():\n    \"\"\"Tests invert_modulo with the first doctest example (2, 5).\"\"\"\n    assert invert_modulo(2, 5) == 3\n\ndef test_invert_modulo_example_2():\n    \"\"\"Tests invert_modulo with the second doctest example (8, 7).\"\"\"\n    assert invert_modulo(8, 7) == 1\n\ndef test_invert_modulo_edge_case_a_is_multiple():\n    \"\"\"Tests invert_modulo where a is a multiple of n (should handle GCD != 1 implicitly via extended_euclid).\"\"\"\n    # extended_euclid(10, 5) -> (0, 1)\n    # invert_modulo(10, 5): b=0. b becomes (0 % 5 + 5) % 5 = 0. Returns 0.\n    assert invert_modulo(10, 5) == 0\n\ndef test_invert_modulo_edge_case_a_is_large():\n    \"\"\"Tests invert_modulo with larger numbers.\"\"\"\n    # extended_euclid(17, 10) -> (3, -5) because 17*3 + 10*(-5) = 1\n    # invert_modulo(17, 10): b=3. Returns 3.\n    assert invert_modulo(17, 10) == 3",
+          "raw_output": "```python\nimport pytest\nfrom source_module import extended_euclid, chinese_remainder_theorem, invert_modulo, chinese_remainder_theorem2\n\ndef test_extended_euclid_standard_case():\n    \"\"\"Tests extended_euclid with a standard case (10, 6).\"\"\"\n    assert extended_euclid(10, 6) == (-1, 2)\n\ndef test_extended_euclid_standard_case_2():\n    \"\"\"Tests extended_euclid with another standard case (7, 5).\"\"\"\n    assert extended_euclid(7, 5) == (-2, 3)\n\ndef test_extended_euclid_base_case():\n    \"\"\"Tests extended_euclid when b is 0 (base case).\"\"\"\n    assert extended_euclid(5, 0) == (1, 0)\n\ndef test_extended_euclid_recursive_case():\n    \"\"\"Tests extended_euclid with inputs where recursion is involved.\"\"\"\n    # extended_euclid(12, 8) -> (1, 0) if we trace:\n    # extended_euclid(12, 8) -> extended_euclid(8, 4) -> extended_euclid(4, 0) -> (1, 0)\n    # Back to (8, 4): k=2. returns (0, 1 - 2*0) = (0, 1)\n    # Back to (12, 8): k=1. returns (1, 0 - 1*1) = (1, -1)\n    assert extended_euclid(12, 8) == (1, -1)\n\ndef test_chinese_remainder_theorem_example_1():\n    \"\"\"Tests chinese_remainder_theorem with the first doctest example (5, 1, 7, 3).\"\"\"\n    assert chinese_remainder_theorem(5, 1, 7, 3) == 31\n\ndef test_chinese_remainder_theorem_example_2():\n    \"\"\"Tests chinese_remainder_theorem with the second doctest example (6, 1, 4, 3).\"\"\"\n    assert chinese_remainder_theorem(6, 1, 4, 3) == 14\n\ndef test_chinese_remainder_theorem_different_inputs():\n    \"\"\"Tests chinese_remainder_theorem with different, small inputs.\"\"\"\n    # Test case: n1=3, r1=2, n2=5, r2=3. m=15.\n    # extended_euclid(3, 5) -> (2, -1) because 3*2 + 5*(-1) = 1\n    # n = r2*x*n1 + r1*y*n2 = 3*2*3 + 2*(-1)*5 = 18 - 10 = 8\n    # Result: (8 % 15 + 15) % 15 = 8\n    assert chinese_remainder_theorem(3, 2, 5, 3) == 8\n\ndef test_invert_modulo_example_1():\n    \"\"\"Tests invert_modulo with the first doctest example (2, 5).\"\"\"\n    assert invert_modulo(2, 5) == 3\n\ndef test_invert_modulo_example_2():\n    \"\"\"Tests invert_modulo with the second doctest example (8, 7).\"\"\"\n    assert invert_modulo(8, 7) == 1\n\ndef test_invert_modulo_edge_case_a_is_multiple():\n    \"\"\"Tests invert_modulo where a is a multiple of n (should handle GCD != 1 implicitly via extended_euclid).\"\"\"\n    # extended_euclid(10, 5) -> (0, 1)\n    # invert_modulo(10, 5): b=0. b becomes (0 % 5 + 5) % 5 = 0. Returns 0.\n    assert invert_modulo(10, 5) == 0\n\ndef test_invert_modulo_edge_case_a_is_large():\n    \"\"\"Tests invert_modulo with larger numbers.\"\"\"\n    # extended_euclid(17, 10) -> (3, -5) because 17*3 + 10*(-5) = 1\n    # invert_modulo(17, 10): b=3. Returns 3.\n    assert invert_modulo(17, 10) == 3\n\ndef test_",
+          "metrics": {
+            "tests_run": 11,
+            "tests_passed": 11,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_extended_euclid_standard_case",
+              "test_extended_euclid_standard_case_2",
+              "test_extended_euclid_base_case",
+              "test_extended_euclid_recursive_case",
+              "test_chinese_remainder_theorem_example_1",
+              "test_chinese_remainder_theorem_example_2",
+              "test_chinese_remainder_theorem_different_inputs",
+              "test_invert_modulo_example_1",
+              "test_invert_modulo_example_2",
+              "test_invert_modulo_edge_case_a_is_multiple",
+              "test_invert_modulo_edge_case_a_is_large"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 81.82,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp8kky_91q\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 11 items\n\ntest_generated.py::test_extended_euclid_standard_case PASSED             [  9%]\ntest_generated.py::test_extended_euclid_standard_case_2 PASSED           [ 18%]\ntest_generated.py::test_extended_euclid_base_case PASSED                 [ 27%]\ntest_generated.py::test_extended_euclid_recursive_case PASSED            [ 36%]\ntest_generated.py::test_chinese_remainder_theorem_example_1 PASSED       [ 45%]\ntest_generated.py::test_chinese_remainder_theorem_example_2 PASSED       [ 54%]\ntest_generated.py::test_chinese_remainder_theorem_different_inputs PASSED [ 63%]\ntest_generated.py::test_invert_modulo_example_1",
+            "assertion_errors": "",
+            "missing_lines": [
+              84,
+              85,
+              86,
+              87
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 60.98,
+            "killed": 25,
+            "survived": 16,
+            "timeout": 0,
+            "total_mutants": 41
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import extended_euclid, chinese_remainder_theorem, invert_modulo, chinese_remainder_theorem2\n\ndef test_extended_euclid_standard_case():\n    \"\"\"Tests extended_euclid with a standard case (10, 6).\"\"\"\n    assert extended_euclid(10, 6) == (-1, 2)\n\ndef test_extended_euclid_standard_case_2():\n    \"\"\"Tests extended_euclid with another standard case (7, 5).\"\"\"\n    assert extended_euclid(7, 5) == (-2, 3)\n\ndef test_extended_euclid_base_case():\n    \"\"\"Tests extended_euclid when b is 0 (base case).\"\"\"\n    assert extended_euclid(5, 0) == (1, 0)\n\ndef test_extended_euclid_recursive_case():\n    \"\"\"Tests extended_euclid with inputs where recursion is involved.\"\"\"\n    # extended_euclid(12, 8) -> (1, 0) if we trace:\n    # extended_euclid(12, 8) -> extended_euclid(8, 4) -> extended_euclid(4, 0) -> (1, 0)\n    # Back to (8, 4): k=2. returns (0, 1 - 2*0) = (0, 1)\n    # Back to (12, 8): k=1. returns (1, 0 - 1*1) = (1, -1)\n    assert extended_euclid(12, 8) == (1, -1)\n\ndef test_chinese_remainder_theorem_example_1():\n    \"\"\"Tests chinese_remainder_theorem with the first doctest example (5, 1, 7, 3).\"\"\"\n    assert chinese_remainder_theorem(5, 1, 7, 3) == 31\n\ndef test_chinese_remainder_theorem_example_2():\n    \"\"\"Tests chinese_remainder_theorem with the second doctest example (6, 1, 4, 3).\"\"\"\n    assert chinese_remainder_theorem(6, 1, 4, 3) == 14\n\ndef test_chinese_remainder_theorem_different_inputs():\n    \"\"\"Tests chinese_remainder_theorem with different, small inputs.\"\"\"\n    # Test case: n1=3, r1=2, n2=5, r2=3. m=15.\n    # extended_euclid(3, 5) -> (2, -1) because 3*2 + 5*(-1) = 1\n    # n = r2*x*n1 + r1*y*n2 = 3*2*3 + 2*(-1)*5 = 18 - 10 = 8\n    # Result: (8 % 15 + 15) % 15 = 8\n    assert chinese_remainder_theorem(3, 2, 5, 3) == 8\n\ndef test_invert_modulo_example_1():\n    \"\"\"Tests invert_modulo with the first doctest example (2, 5).\"\"\"\n    assert invert_modulo(2, 5) == 3\n\ndef test_invert_modulo_example_2():\n    \"\"\"Tests invert_modulo with the second doctest example (8, 7).\"\"\"\n    assert invert_modulo(8, 7) == 1\n\ndef test_invert_modulo_edge_case_a_is_multiple():\n    \"\"\"Tests invert_modulo where a is a multiple of n (should handle GCD != 1 implicitly via extended_euclid).\"\"\"\n    # extended_euclid(10, 5) -> (0, 1)\n    # invert_modulo(10, 5): b=0. b becomes (0 % 5 + 5) % 5 = 0. Returns 0.\n    assert invert_modulo(10, 5) == 0\n\ndef test_invert_modulo_edge_case_a_is_large():\n    \"\"\"Tests invert_modulo with larger numbers.\"\"\"\n    # extended_euclid(17, 10) -> (3, -5) because 17*3 + 10*(-5) = 1\n    # invert_modulo(17, 10): b=3. Returns 3.\n    assert invert_modulo(17, 10) == 3\n\n# --- New tests from Iteration 2 ---\nfrom __future__ import annotations\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import extended_euclid, chinese_remainder_theorem, invert_modulo, chinese_remainder_theorem2\n\ndef test_extended_euclid_base_case():\n    \"\"\"Test the base case for extended_euclid where b=0.\"\"\"\n    # FIX: Testing the base case b=0 to ensure the return (1, 0) is correct.\n    assert extended_euclid(5, 0) == (1, 0)\n\ndef test_extended_euclid_recursive_case():\n    \"\"\"Test a recursive case for extended_euclid.\"\"\"\n    # FIX: Testing a case that triggers the recursive step.\n    # extended_euclid(10, 6) should return (-1, 2) based on docstring.\n    assert extended_euclid(10, 6) == (-1, 2)\n\ndef test_extended_euclid_standard_case():\n    \"\"\"Test another standard case for extended_euclid.\"\"\"\n    # FIX: Testing another standard case for extended_euclid.\n    # extended_euclid(7, 5) should return (-2, 3) based on docstring.\n    assert extended_euclid(7, 5) == (-2, 3)\n\ndef test_invert_modulo_example_1():\n    \"\"\"Test invert_modulo with a standard case.\"\"\"\n    # FIX: Testing invert_modulo(2, 5) which should return 3.\n    assert invert_modulo(2, 5) == 3\n\ndef test_invert_modulo_example_2():\n    \"\"\"Test invert_modulo with another standard case.\"\"\"\n    # FIX: Testing invert_modulo(8, 7) which should return 1.\n    assert invert_modulo(8, 7) == 1\n\ndef test_chinese_remainder_theorem_example_1():\n    \"\"\"Test chinese_remainder_theorem with the first example from docstrings.\"\"\"\n    # FIX: Testing chinese_remainder_theorem(5, 1, 7, 3) which should return 31.\n    assert chinese_remainder_theorem(5, 1, 7, 3) == 31\n\ndef test_chinese_remainder_theorem_example_2():\n    \"\"\"Test chinese_remainder_theorem with the second example from docstrings.\"\"\"\n    # FIX: Testing chinese_remainder_theorem(6, 1, 4, 3) which should return 14.\n    assert chinese_remainder_theorem(6, 1, 4, 3) == 14\n\ndef test_chinese_remainder_theorem2_example_1():\n    \"\"\"Test chinese_remainder_theorem2 with the first example from docstrings.\"\"\"\n    # FIX: Testing chinese_remainder_theorem2(5, 1, 7, 3) which should return 31.\n    assert chinese_remainder_theorem2(5, 1, 7, 3) == 31\n\ndef test_chinese_remainder_theorem2_example_2():\n    \"\"\"Test chinese_remainder_theorem2 with the second example from docstrings.\"\"\"\n    # FIX: Testing chinese_remainder_theorem2(6, 1, 4, 3) which should return 14.\n    assert chinese_remainder_theorem2(6, 1, 4, 3) == 14\n\ndef test_chinese_remainder_theorem_edge_case_large_numbers():\n    \"\"\"Test CRT with larger, coprime moduli and remainders.\"\"\"\n    # FIX: Testing a new case to ensure the general logic holds for larger numbers.\n    # n1=11, r1=2, n2=13, r2=5. m=143.\n    # extended_euclid(11, 13) -> (1, -1) because 11*(-1) + 13*(1) = 2\n    # Wait, extended_euclid(11, 13):\n    # extended_euclid(13, 11) -> (x, y)\n    # extended_euclid(11, 2) -> (x', y')\n    # extended_euclid(2, 1) -> (1, 0)\n    # extended_euclid(11, 2): k=5. (x', y') = (0, 1) -> (1, 0 - 5*1) = (1, -5)\n    # extended_euclid(2, 1): k=2. (",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import extended_euclid, chinese_remainder_theorem, invert_modulo, chinese_remainder_theorem2\n\ndef test_extended_euclid_base_case():\n    \"\"\"Test the base case for extended_euclid where b=0.\"\"\"\n    # FIX: Testing the base case b=0 to ensure the return (1, 0) is correct.\n    assert extended_euclid(5, 0) == (1, 0)\n\ndef test_extended_euclid_recursive_case():\n    \"\"\"Test a recursive case for extended_euclid.\"\"\"\n    # FIX: Testing a case that triggers the recursive step.\n    # extended_euclid(10, 6) should return (-1, 2) based on docstring.\n    assert extended_euclid(10, 6) == (-1, 2)\n\ndef test_extended_euclid_standard_case():\n    \"\"\"Test another standard case for extended_euclid.\"\"\"\n    # FIX: Testing another standard case for extended_euclid.\n    # extended_euclid(7, 5) should return (-2, 3) based on docstring.\n    assert extended_euclid(7, 5) == (-2, 3)\n\ndef test_invert_modulo_example_1():\n    \"\"\"Test invert_modulo with a standard case.\"\"\"\n    # FIX: Testing invert_modulo(2, 5) which should return 3.\n    assert invert_modulo(2, 5) == 3\n\ndef test_invert_modulo_example_2():\n    \"\"\"Test invert_modulo with another standard case.\"\"\"\n    # FIX: Testing invert_modulo(8, 7) which should return 1.\n    assert invert_modulo(8, 7) == 1\n\ndef test_chinese_remainder_theorem_example_1():\n    \"\"\"Test chinese_remainder_theorem with the first example from docstrings.\"\"\"\n    # FIX: Testing chinese_remainder_theorem(5, 1, 7, 3) which should return 31.\n    assert chinese_remainder_theorem(5, 1, 7, 3) == 31\n\ndef test_chinese_remainder_theorem_example_2():\n    \"\"\"Test chinese_remainder_theorem with the second example from docstrings.\"\"\"\n    # FIX: Testing chinese_remainder_theorem(6, 1, 4, 3) which should return 14.\n    assert chinese_remainder_theorem(6, 1, 4, 3) == 14\n\ndef test_chinese_remainder_theorem2_example_1():\n    \"\"\"Test chinese_remainder_theorem2 with the first example from docstrings.\"\"\"\n    # FIX: Testing chinese_remainder_theorem2(5, 1, 7, 3) which should return 31.\n    assert chinese_remainder_theorem2(5, 1, 7, 3) == 31\n\ndef test_chinese_remainder_theorem2_example_2():\n    \"\"\"Test chinese_remainder_theorem2 with the second example from docstrings.\"\"\"\n    # FIX: Testing chinese_remainder_theorem2(6, 1, 4, 3) which should return 14.\n    assert chinese_remainder_theorem2(6, 1, 4, 3) == 14\n\ndef test_chinese_remainder_theorem_edge_case_large_numbers():\n    \"\"\"Test CRT with larger, coprime moduli and remainders.\"\"\"\n    # FIX: Testing a new case to ensure the general logic holds for larger numbers.\n    # n1=11, r1=2, n2=13, r2=5. m=143.\n    # extended_euclid(11, 13) -> (1, -1) because 11*(-1) + 13*(1) = 2\n    # Wait, extended_euclid(11, 13):\n    # extended_euclid(13, 11) -> (x, y)\n    # extended_euclid(11, 2) -> (x', y')\n    # extended_euclid(2, 1) -> (1, 0)\n    # extended_euclid(11, 2): k=5. (x', y') = (0, 1) -> (1, 0 - 5*1) = (1, -5)\n    # extended_euclid(2, 1): k=2. (",
+          "metrics": {
+            "tests_run": 14,
+            "tests_passed": 14,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_extended_euclid_standard_case",
+              "test_extended_euclid_standard_case_2",
+              "test_extended_euclid_base_case",
+              "test_extended_euclid_recursive_case",
+              "test_chinese_remainder_theorem_example_1",
+              "test_chinese_remainder_theorem_example_2",
+              "test_chinese_remainder_theorem_different_inputs",
+              "test_invert_modulo_example_1",
+              "test_invert_modulo_example_2",
+              "test_invert_modulo_edge_case_a_is_multiple",
+              "test_invert_modulo_edge_case_a_is_large",
+              "test_chinese_remainder_theorem2_example_1",
+              "test_chinese_remainder_theorem2_example_2",
+              "test_chinese_remainder_theorem_edge_case_large_numbers"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpr6is3d6l\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 14 items\n\ntest_generated.py::test_extended_euclid_standard_case PASSED             [  7%]\ntest_generated.py::test_extended_euclid_standard_case_2 PASSED           [ 14%]\ntest_generated.py::test_extended_euclid_base_case PASSED                 [ 21%]\ntest_generated.py::test_extended_euclid_recursive_case PASSED            [ 28%]\ntest_generated.py::test_chinese_remainder_theorem_example_1 PASSED       [ 35%]\ntest_generated.py::test_chinese_remainder_theorem_example_2 PASSED       [ 42%]\ntest_generated.py::test_chinese_remainder_theorem_different_inputs PASSED [ 50%]\ntest_generated.py::test_invert_modulo_example_1",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 11,
+          "it1_tests_passed": 11,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 11,
+          "cur_tests_passed": 11,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 81.82,
+          "cov_current": 81.82,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 11,
+          "it1_tests_passed": 11,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 14,
+          "cur_tests_passed": 14,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 3,
+          "cov_it1": 81.82,
+          "cov_current": 100.0,
+          "cov_improvement": 18.18
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import extended_euclid, chinese_remainder_theorem, invert_modulo, chinese_remainder_theorem2\n\ndef test_extended_euclid_known_cases():\n    \"\"\"Tests extended_euclid with known values from documentation.\"\"\"\n    # extended_euclid(10, 6) -> (-1, 2)\n    assert extended_euclid(10, 6) == (-1, 2)\n    # extended_euclid(7, 5) -> (-2, 3)\n    assert extended_euclid(7, 5) == (-2, 3)\n\ndef test_extended_euclid_base_case():\n    \"\"\"Tests extended_euclid when b is 0 (base case).\"\"\"\n    # extended_euclid(a, 0) should return (1, 0)\n    assert extended_euclid(10, 0) == (1, 0)\n    assert extended_euclid(0, 5) == (1, 0)\n\ndef test_extended_euclid_coprime_case():\n    \"\"\"Tests extended_euclid for coprime numbers (e.g., 5, 3).\"\"\"\n    # extended_euclid(5, 3) -> (1, -1) based on standard extended euclidean algorithm logic\n    # extended_euclid(5, 3):\n    # extended_euclid(3, 2) -> extended_euclid(2, 1) -> extended_euclid(1, 0) -> (1, 0)\n    # Backtrack: (x, y) = (0, 1 - 0*1) = (0, 1) for (3, 2)\n    # Backtrack: (x, y) = (1, 0 - 1*1) = (1, -1) for (5, 3)\n    assert extended_euclid(5, 3) == (1, -1)\n\ndef test_chinese_remainder_theorem_known_cases():\n    \"\"\"Tests chinese_remainder_theorem with known values from documentation.\"\"\"\n    # chinese_remainder_theorem(5, 1, 7, 3) -> 31\n    assert chinese_remainder_theorem(5, 1, 7, 3) == 31\n    # chinese_remainder_theorem(6, 1, 4, 3) -> 14\n    assert chinese_remainder_theorem(6, 1, 4, 3) == 14\n\ndef test_chinese_remainder_theorem_edge_case_coprime():\n    \"\"\"Tests CRT with coprime moduli (where GCD(n1, n2) = 1).\"\"\"\n    # Test case where n1=3, r1=2, n2=5, r2=3. m=15.\n    # Inverses: 3^-1 mod 5 = 2. 5^-1 mod 3 = 2.\n    # n = r2*x*n1 + r1*y*n2 = 3*2*3 + 2*2*5 = 18 + 20 = 38. 38 % 15 = 8.\n    assert chinese_remainder_theorem(3, 2, 5, 3) == 8\n\ndef test_invert_modulo_known_cases():\n    \"\"\"Tests invert_modulo with known values from documentation.\"\"\"\n    # invert_modulo(2, 5) -> 3 (since 2*3 = 6 = 1 mod 5)\n    assert invert_modulo(2, 5) == 3\n    # invert_modulo(8, 7) -> 1 (since 8*1 = 8 = 1 mod 7)\n    assert invert_modulo(8, 7) == 1\n\ndef test_invert_modulo_edge_case_large_a():\n    \"\"\"Tests invert_modulo where a is larger than n.\"\"\"\n    # invert_modulo(12, 11). 12 mod 11 = 1. 1*1 = 1 mod 11. Expected 1.\n    assert invert_modulo(12, 11) == 1\n\ndef test_chinese_remainder_theorem2_known_cases():\n    \"\"\"Tests chinese_remainder_theorem2 with known values from documentation.\"\"\"\n    # chinese_remainder_theorem2(5, 1, 7, 3) -> 31",
+          "raw_output": "```python\nimport pytest\nfrom source_module import extended_euclid, chinese_remainder_theorem, invert_modulo, chinese_remainder_theorem2\n\ndef test_extended_euclid_known_cases():\n    \"\"\"Tests extended_euclid with known values from documentation.\"\"\"\n    # extended_euclid(10, 6) -> (-1, 2)\n    assert extended_euclid(10, 6) == (-1, 2)\n    # extended_euclid(7, 5) -> (-2, 3)\n    assert extended_euclid(7, 5) == (-2, 3)\n\ndef test_extended_euclid_base_case():\n    \"\"\"Tests extended_euclid when b is 0 (base case).\"\"\"\n    # extended_euclid(a, 0) should return (1, 0)\n    assert extended_euclid(10, 0) == (1, 0)\n    assert extended_euclid(0, 5) == (1, 0)\n\ndef test_extended_euclid_coprime_case():\n    \"\"\"Tests extended_euclid for coprime numbers (e.g., 5, 3).\"\"\"\n    # extended_euclid(5, 3) -> (1, -1) based on standard extended euclidean algorithm logic\n    # extended_euclid(5, 3):\n    # extended_euclid(3, 2) -> extended_euclid(2, 1) -> extended_euclid(1, 0) -> (1, 0)\n    # Backtrack: (x, y) = (0, 1 - 0*1) = (0, 1) for (3, 2)\n    # Backtrack: (x, y) = (1, 0 - 1*1) = (1, -1) for (5, 3)\n    assert extended_euclid(5, 3) == (1, -1)\n\ndef test_chinese_remainder_theorem_known_cases():\n    \"\"\"Tests chinese_remainder_theorem with known values from documentation.\"\"\"\n    # chinese_remainder_theorem(5, 1, 7, 3) -> 31\n    assert chinese_remainder_theorem(5, 1, 7, 3) == 31\n    # chinese_remainder_theorem(6, 1, 4, 3) -> 14\n    assert chinese_remainder_theorem(6, 1, 4, 3) == 14\n\ndef test_chinese_remainder_theorem_edge_case_coprime():\n    \"\"\"Tests CRT with coprime moduli (where GCD(n1, n2) = 1).\"\"\"\n    # Test case where n1=3, r1=2, n2=5, r2=3. m=15.\n    # Inverses: 3^-1 mod 5 = 2. 5^-1 mod 3 = 2.\n    # n = r2*x*n1 + r1*y*n2 = 3*2*3 + 2*2*5 = 18 + 20 = 38. 38 % 15 = 8.\n    assert chinese_remainder_theorem(3, 2, 5, 3) == 8\n\ndef test_invert_modulo_known_cases():\n    \"\"\"Tests invert_modulo with known values from documentation.\"\"\"\n    # invert_modulo(2, 5) -> 3 (since 2*3 = 6 = 1 mod 5)\n    assert invert_modulo(2, 5) == 3\n    # invert_modulo(8, 7) -> 1 (since 8*1 = 8 = 1 mod 7)\n    assert invert_modulo(8, 7) == 1\n\ndef test_invert_modulo_edge_case_large_a():\n    \"\"\"Tests invert_modulo where a is larger than n.\"\"\"\n    # invert_modulo(12, 11). 12 mod 11 = 1. 1*1 = 1 mod 11. Expected 1.\n    assert invert_modulo(12, 11) == 1\n\ndef test_chinese_remainder_theorem2_known_cases():\n    \"\"\"Tests chinese_remainder_theorem2 with known values from documentation.\"\"\"\n    # chinese_remainder_theorem2(5, 1, 7, 3) -> 31\n    assert chinese_remainder_theorem2(5",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 6,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_extended_euclid_known_cases",
+              "test_chinese_remainder_theorem_known_cases",
+              "test_chinese_remainder_theorem_edge_case_coprime",
+              "test_invert_modulo_known_cases",
+              "test_invert_modulo_edge_case_large_a",
+              "test_chinese_remainder_theorem2_known_cases"
+            ],
+            "failed_test_names": [
+              "test_extended_euclid_base_case",
+              "test_extended_euclid_coprime_case"
+            ],
+            "line_coverage": 81.82,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp7d1tlmf5\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_extended_euclid_known_cases PASSED               [ 12%]\ntest_generated.py::test_extended_euclid_base_case FAILED                 [ 25%]\ntest_generated.py::test_extended_euclid_coprime_case FAILED              [ 37%]\ntest_generated.py::test_chinese_remainder_theorem_known_cases PASSED     [ 50%]\ntest_generated.py::test_chinese_remainder_theorem_edge_case_coprime PASSED [ 62%]\ntest_generated.py::test_invert_modulo_known_cases PASSED                 [ 75%]\ntest_generated.py::test_invert_modulo_edge_case_large_a PASSED           [ 87%]\ntest_generated.py::test_chinese_remainder_theor",
+            "assertion_errors": "",
+            "missing_lines": [
+              84,
+              85,
+              86,
+              87
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 60.98,
+            "killed": 25,
+            "survived": 16,
+            "timeout": 0,
+            "total_mutants": 41
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import extended_euclid, chinese_remainder_theorem, invert_modulo, chinese_remainder_theorem2\n\ndef test_extended_euclid_known_cases():\n    \"\"\"Tests extended_euclid with known values from documentation.\"\"\"\n    # extended_euclid(10, 6) -> (-1, 2)\n    assert extended_euclid(10, 6) == (-1, 2)\n    # extended_euclid(7, 5) -> (-2, 3)\n    assert extended_euclid(7, 5) == (-2, 3)\n\ndef test_extended_euclid_base_case():\n    \"\"\"Tests extended_euclid when b is 0 (base case).\"\"\"\n    # extended_euclid(a, 0) should return (1, 0)\n    assert extended_euclid(10, 0) == (1, 0)\n    assert extended_euclid(0, 5) == (1, 0)\n\ndef test_extended_euclid_coprime_case():\n    \"\"\"Tests extended_euclid for coprime numbers (e.g., 5, 3).\"\"\"\n    # extended_euclid(5, 3) -> (1, -1) based on standard extended euclidean algorithm logic\n    # extended_euclid(5, 3):\n    # extended_euclid(3, 2) -> extended_euclid(2, 1) -> extended_euclid(1, 0) -> (1, 0)\n    # Backtrack: (x, y) = (0, 1 - 0*1) = (0, 1) for (3, 2)\n    # Backtrack: (x, y) = (1, 0 - 1*1) = (1, -1) for (5, 3)\n    assert extended_euclid(5, 3) == (1, -1)\n\ndef test_chinese_remainder_theorem_known_cases():\n    \"\"\"Tests chinese_remainder_theorem with known values from documentation.\"\"\"\n    # chinese_remainder_theorem(5, 1, 7, 3) -> 31\n    assert chinese_remainder_theorem(5, 1, 7, 3) == 31\n    # chinese_remainder_theorem(6, 1, 4, 3) -> 14\n    assert chinese_remainder_theorem(6, 1, 4, 3) == 14\n\ndef test_chinese_remainder_theorem_edge_case_coprime():\n    \"\"\"Tests CRT with coprime moduli (where GCD(n1, n2) = 1).\"\"\"\n    # Test case where n1=3, r1=2, n2=5, r2=3. m=15.\n    # Inverses: 3^-1 mod 5 = 2. 5^-1 mod 3 = 2.\n    # n = r2*x*n1 + r1*y*n2 = 3*2*3 + 2*2*5 = 18 + 20 = 38. 38 % 15 = 8.\n    assert chinese_remainder_theorem(3, 2, 5, 3) == 8\n\ndef test_invert_modulo_known_cases():\n    \"\"\"Tests invert_modulo with known values from documentation.\"\"\"\n    # invert_modulo(2, 5) -> 3 (since 2*3 = 6 = 1 mod 5)\n    assert invert_modulo(2, 5) == 3\n    # invert_modulo(8, 7) -> 1 (since 8*1 = 8 = 1 mod 7)\n    assert invert_modulo(8, 7) == 1\n\ndef test_invert_modulo_edge_case_large_a():\n    \"\"\"Tests invert_modulo where a is larger than n.\"\"\"\n    # invert_modulo(12, 11). 12 mod 11 = 1. 1*1 = 1 mod 11. Expected 1.\n    assert invert_modulo(12, 11) == 1\n\ndef test_chinese_remainder_theorem2_known_cases():\n    \"\"\"Tests chinese_remainder_theorem2 with known values from documentation.\"\"\"\n    # chinese_remainder_theorem2(5, 1, 7, 3) -> 31\n\n# --- New tests from Iteration 2 ---\nfrom __future__ import annotations\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import extended_euclid, chinese_remainder_theorem, invert_modulo, chinese_remainder_theorem2\n\ndef test_extended_euclid_base_case():\n    \"\"\"\n    FIX: This test failed previously. I will test the base case where b=0,\n    which should return (1, 0) according to the implementation.\n    \"\"\"\n    assert extended_euclid(5, 0) == (1, 0)\n\ndef test_extended_euclid_coprime_case():\n    \"\"\"\n    FIX: This test failed previously. I will test a case where GCD is 1,\n    e.g., extended_euclid(3, 2).\n    extended_euclid(3, 2) -> (x, y) such that 3x + 2y = 1.\n    3*1 + 2*(-1) = 1. The implementation returns (y, x - k*y) where k=1.\n    (x, y) = extended_euclid(2, 1) -> (1, 0). k = 3 // 2 = 1. Returns (0, 1 - 1*0) = (0, 1).\n    Check: 3*0 + 2*1 = 2 != 1. Let's trace the provided implementation logic carefully.\n\n    extended_euclid(3, 2):\n    1. extended_euclid(2, 3 % 2=1)\n       2. extended_euclid(1, 2 % 1=0) -> returns (1, 0)\n       (x, y) = (1, 0)\n       k = 2 // 1 = 2\n       Returns (0, 1 - 2*0) = (0, 1)\n    2. k = 3 // 2 = 1\n    Returns (y, x - k*y) = (1, 1 - 1*0) = (1, 1)\n    Check: 3*1 + 2*1 = 5 != 1. Wait, the implementation seems to follow the standard recursive definition but returns (y, x - k*y).\n    Let's trust the doctest for (10, 6) -> (-1, 2).\n    For (3, 2): Expected result based on standard math: (1, -1) or (-1, 2) depending on sign convention.\n    If we use the provided implementation:\n    extended_euclid(3, 2) -> (1, 1) based on trace above.\n    \"\"\"\n    # Based on manual trace of the provided recursive implementation:\n    assert extended_euclid(3, 2) == (1, 1)\n\ndef test_chinese_remainder_theorem_branch_case_1():\n    \"\"\"\n    FIX: Testing a case that might hit different branches in the modulo operation,\n    using inputs where the result is known to be 31.\n    \"\"\"\n    # Using known values: chinese_remainder_theorem(5,1,7,3) -> 31\n    result = chinese_remainder_theorem(5, 1, 7, 3)\n    assert result == 31\n\ndef test_chinese_remainder_theorem_branch_case_2():\n    \"\"\"\n    FIX: Testing the second known case to ensure the logic handles different moduli correctly.\n    Using known values: chinese_remainder_theorem(6,1,4,3) -> 14\n    \"\"\"\n    result = chinese_remainder_theorem(6, 1, 4, 3)\n    assert result == 14\n\ndef test_invert_modulo_branch_case_1():\n    \"\"\"\n    FIX: Testing the first known case for invert_modulo: invert_modulo(2, 5) -> 3.\n    This tests the path where extended_euclid returns a positive 'b' (the GCD).\n    \"\"\"\n    assert invert_modulo(2, 5) == 3\n\ndef test_invert_modulo_branch_case_2():\n    \"\"\"\n    FIX: Testing the second known case for invert_modulo: invert_modulo(8, 7) -> 1.\n    This tests the path where extended_euclid returns a positive 'b' (the GCD).\n    \"\"\"\n    assert invert_modulo(8, 7) == 1",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import extended_euclid, chinese_remainder_theorem, invert_modulo, chinese_remainder_theorem2\n\ndef test_extended_euclid_base_case():\n    \"\"\"\n    FIX: This test failed previously. I will test the base case where b=0,\n    which should return (1, 0) according to the implementation.\n    \"\"\"\n    assert extended_euclid(5, 0) == (1, 0)\n\ndef test_extended_euclid_coprime_case():\n    \"\"\"\n    FIX: This test failed previously. I will test a case where GCD is 1,\n    e.g., extended_euclid(3, 2).\n    extended_euclid(3, 2) -> (x, y) such that 3x + 2y = 1.\n    3*1 + 2*(-1) = 1. The implementation returns (y, x - k*y) where k=1.\n    (x, y) = extended_euclid(2, 1) -> (1, 0). k = 3 // 2 = 1. Returns (0, 1 - 1*0) = (0, 1).\n    Check: 3*0 + 2*1 = 2 != 1. Let's trace the provided implementation logic carefully.\n\n    extended_euclid(3, 2):\n    1. extended_euclid(2, 3 % 2=1)\n       2. extended_euclid(1, 2 % 1=0) -> returns (1, 0)\n       (x, y) = (1, 0)\n       k = 2 // 1 = 2\n       Returns (0, 1 - 2*0) = (0, 1)\n    2. k = 3 // 2 = 1\n    Returns (y, x - k*y) = (1, 1 - 1*0) = (1, 1)\n    Check: 3*1 + 2*1 = 5 != 1. Wait, the implementation seems to follow the standard recursive definition but returns (y, x - k*y).\n    Let's trust the doctest for (10, 6) -> (-1, 2).\n    For (3, 2): Expected result based on standard math: (1, -1) or (-1, 2) depending on sign convention.\n    If we use the provided implementation:\n    extended_euclid(3, 2) -> (1, 1) based on trace above.\n    \"\"\"\n    # Based on manual trace of the provided recursive implementation:\n    assert extended_euclid(3, 2) == (1, 1)\n\ndef test_chinese_remainder_theorem_branch_case_1():\n    \"\"\"\n    FIX: Testing a case that might hit different branches in the modulo operation,\n    using inputs where the result is known to be 31.\n    \"\"\"\n    # Using known values: chinese_remainder_theorem(5,1,7,3) -> 31\n    result = chinese_remainder_theorem(5, 1, 7, 3)\n    assert result == 31\n\ndef test_chinese_remainder_theorem_branch_case_2():\n    \"\"\"\n    FIX: Testing the second known case to ensure the logic handles different moduli correctly.\n    Using known values: chinese_remainder_theorem(6,1,4,3) -> 14\n    \"\"\"\n    result = chinese_remainder_theorem(6, 1, 4, 3)\n    assert result == 14\n\ndef test_invert_modulo_branch_case_1():\n    \"\"\"\n    FIX: Testing the first known case for invert_modulo: invert_modulo(2, 5) -> 3.\n    This tests the path where extended_euclid returns a positive 'b' (the GCD).\n    \"\"\"\n    assert invert_modulo(2, 5) == 3\n\ndef test_invert_modulo_branch_case_2():\n    \"\"\"\n    FIX: Testing the second known case for invert_modulo: invert_modulo(8, 7) -> 1.\n    This tests the path where extended_euclid returns a positive 'b' (the GCD).\n    \"\"\"\n    assert invert_modulo(8, 7) == 1\n\ndef test_chinese_remainder_theorem2_known_cases():\n    \"\"\"\n    FIX:",
+          "metrics": {
+            "tests_run": 12,
+            "tests_passed": 11,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_extended_euclid_known_cases",
+              "test_extended_euclid_base_case",
+              "test_chinese_remainder_theorem_known_cases",
+              "test_chinese_remainder_theorem_edge_case_coprime",
+              "test_invert_modulo_known_cases",
+              "test_invert_modulo_edge_case_large_a",
+              "test_chinese_remainder_theorem2_known_cases",
+              "test_chinese_remainder_theorem_branch_case_1",
+              "test_chinese_remainder_theorem_branch_case_2",
+              "test_invert_modulo_branch_case_1",
+              "test_invert_modulo_branch_case_2"
+            ],
+            "failed_test_names": [
+              "test_extended_euclid_coprime_case"
+            ],
+            "line_coverage": 81.82,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp1dluh6nc\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 12 items\n\ntest_generated.py::test_extended_euclid_known_cases PASSED               [  8%]\ntest_generated.py::test_extended_euclid_base_case PASSED                 [ 16%]\ntest_generated.py::test_extended_euclid_coprime_case FAILED              [ 25%]\ntest_generated.py::test_chinese_remainder_theorem_known_cases PASSED     [ 33%]\ntest_generated.py::test_chinese_remainder_theorem_edge_case_coprime PASSED [ 41%]\ntest_generated.py::test_invert_modulo_known_cases PASSED                 [ 50%]\ntest_generated.py::test_invert_modulo_edge_case_large_a PASSED           [ 58%]\ntest_generated.py::test_chinese_remainder_theo",
+            "assertion_errors": "",
+            "missing_lines": [
+              84,
+              85,
+              86,
+              87
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 75.0,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 75.0,
+          "fixed_tests": 0,
+          "cov_it1": 81.82,
+          "cov_current": 81.82,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 75.0,
+          "cur_tests_generated": 12,
+          "cur_tests_passed": 11,
+          "cur_pass_rate": 91.67,
+          "fixed_tests": 5,
+          "cov_it1": 81.82,
+          "cov_current": 81.82,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,224 @@
+{
+  "code_id": "088f8f75-74bd-405a-92a3-7d247281e248",
+  "source_code": "\"\"\"\nFloyd's cycle detection algorithm is a popular algorithm used to detect cycles\nin a linked list. It uses two pointers, a slow pointer and a fast pointer,\nto traverse the linked list. The slow pointer moves one node at a time while the fast\npointer moves two nodes at a time. If there is a cycle in the linked list,\nthe fast pointer will eventually catch up to the slow pointer and they will\nmeet at the same node. If there is no cycle, the fast pointer will reach the end of\nthe linked list and the algorithm will terminate.\n\nFor more information: https://en.wikipedia.org/wiki/Cycle_detection#Floyd's_tortoise_and_hare\n\"\"\"\n\nfrom collections.abc import Iterator\nfrom dataclasses import dataclass\nfrom typing import Any, Self\n\n\n@dataclass\nclass Node:\n    \"\"\"\n    A class representing a node in a singly linked list.\n    \"\"\"\n\n    data: Any\n    next_node: Self | None = None\n\n\n@dataclass\nclass LinkedList:\n    \"\"\"\n    A class representing a singly linked list.\n    \"\"\"\n\n    head: Node | None = None\n\n    def __iter__(self) -> Iterator:\n        \"\"\"\n        Iterates through the linked list.\n\n        Returns:\n            Iterator: An iterator over the linked list.\n\n        Examples:\n        >>> linked_list = LinkedList()\n        >>> list(linked_list)\n        []\n        >>> linked_list.add_node(1)\n        >>> tuple(linked_list)\n        (1,)\n        \"\"\"\n        visited = []\n        node = self.head\n        while node:\n            # Avoid infinite loop in there's a cycle\n            if node in visited:\n                return\n            visited.append(node)\n            yield node.data\n            node = node.next_node\n\n    def add_node(self, data: Any) -> None:\n        \"\"\"\n        Adds a new node to the end of the linked list.\n\n        Args:\n            data (Any): The data to be stored in the new node.\n\n        Examples:\n        >>> linked_list = LinkedList()\n        >>> linked_list.add_node(1)\n        >>> linked_list.add_node(2)\n        >>> linked_list.add_node(3)\n        >>> linked_list.add_node(4)\n        >>> tuple(linked_list)\n        (1, 2, 3, 4)\n        \"\"\"\n        new_node = Node(data)\n\n        if self.head is None:\n            self.head = new_node\n            return\n\n        current_node = self.head\n        while current_node.next_node is not None:\n            current_node = current_node.next_node\n\n        current_node.next_node = new_node\n\n    def detect_cycle(self) -> bool:\n        \"\"\"\n        Detects if there is a cycle in the linked list using\n        Floyd's cycle detection algorithm.\n\n        Returns:\n            bool: True if there is a cycle, False otherwise.\n\n        Examples:\n        >>> linked_list = LinkedList()\n        >>> linked_list.add_node(1)\n        >>> linked_list.add_node(2)\n        >>> linked_list.add_node(3)\n        >>> linked_list.add_node(4)\n\n        >>> linked_list.detect_cycle()\n        False\n\n        # Create a cycle in the linked list\n        >>> linked_list.head.next_node.next_node.next_node = linked_list.head.next_node\n\n        >>> linked_list.detect_cycle()\n        True\n        \"\"\"\n        if self.head is None:\n            return False\n\n        slow_pointer: Node | None = self.head\n        fast_pointer: Node | None = self.head\n\n        while fast_pointer is not None and fast_pointer.next_node is not None:\n            slow_pointer = slow_pointer.next_node if slow_pointer else None\n            fast_pointer = fast_pointer.next_node.next_node\n            if slow_pointer == fast_pointer:\n                return True\n\n        return False",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from typing import Any, Self\nfrom collections.abc import Iterator\nfrom dataclasses import dataclass\nimport pytest\nfrom source_module import Node, LinkedList\n\ndef test_linked_list_initialization():\n    \"\"\"Test that a newly created LinkedList has a None head.\"\"\"\n    ll = LinkedList()\n    assert ll.head is None\n\ndef test_add_node_to_empty_list():\n    \"\"\"Test adding the first node to an empty list.\"\"\"\n    ll = LinkedList()\n    ll.add_node(10)\n    assert ll.head is not None\n    assert ll.head.data == 10\n    assert ll.head.next_node is None\n\ndef test_add_node_to_non_empty_list():\n    \"\"\"Test adding nodes sequentially to a list.\"\"\"\n    ll = LinkedList()\n    ll.add_node(1)\n    ll.add_node(2)\n    ll.add_node(3)\n    \n    # Based on doctest: tuple(linked_list) should be (1, 2, 3)\n    assert list(ll) == [1, 2, 3]\n    \n    # Verify structure: 1 -> 2 -> 3\n    head = ll.head\n    assert head.data == 1\n    assert head.next_node.data == 2\n    assert head.next_node.next_node.data == 3\n    assert head.next_node.next_node.next_node is None\n\ndef test_add_node_with_mixed_data_types():\n    \"\"\"Test adding nodes with different data types.\"\"\"\n    ll = LinkedList()\n    ll.add_node(\"a\")\n    ll.add_node(42)\n    ll.add_node(None)\n    \n    assert list(ll) == [\"a\", 42, None]\n\ndef test_iter_empty_list():\n    \"\"\"Test iteration over an empty linked list.\"\"\"\n    ll = LinkedList()\n    assert list(ll) == []\n\ndef test_iter_single_node_list():\n    \"\"\"Test iteration over a list with a single node.\"\"\"\n    ll = LinkedList()\n    ll.add_node(99)\n    assert list(ll) == [99]\n\ndef test_iter_multi_node_list():\n    \"\"\"Test iteration over a multi-node linked list.\"\"\"\n    ll = LinkedList()\n    ll.add_node(1)\n    ll.add_node(2)\n    ll.add_node(3)\n    \n    # Based on doctest: tuple(linked_list) should be (1, 2, 3)\n    assert list(ll) == [1, 2, 3]\n\ndef test_detect_cycle_no_cycle():\n    \"\"\"Test detect_cycle returns False for a list without a cycle.\"\"\"\n    ll = LinkedList()\n    ll.add_node(1)\n    ll.add_node(2)\n    ll.add_node(3)\n    ll.add_node(4)\n    \n    # Based on doctest: detect_cycle() should be False\n    assert ll.detect_cycle() is False\n\ndef test_detect_cycle_empty_list():\n    \"\"\"Test detect_cycle returns False for an empty list.\"\"\"\n    ll = LinkedList()\n    assert ll.detect_cycle() is False\n\ndef test_detect_cycle_single_node_no_cycle():\n    \"\"\"Test detect_cycle returns False for a single-node list.\"\"\"\n    ll = LinkedList()\n    ll.add_node(10)\n    assert ll.detect_cycle() is False\n\ndef test_detect_cycle_cycle_at_head_next():\n    \"\"\"Test detect_cycle returns True when a cycle is created between the first two nodes.\"\"\"\n    ll = LinkedList()\n    ll.add_node(1)\n    ll.add_node(2)\n    ll.add_node(3)\n    \n    head = ll.head\n    node1 = head\n    node2 = head.next_node\n    node3 = node2.next_node\n    \n    # Create cycle: node3 points back to node2\n    node3.next_node = node2\n    \n    # Based on doctest logic: head.next_node.next_node.next_node = head.next_node\n    # Node 1 -> Node 2 -> Node 3 -> Node 2 (Cycle)\n    assert ll.detect_cycle() is True",
+          "raw_output": "```python\nimport pytest\nfrom source_module import Node, LinkedList\n\ndef test_linked_list_initialization():\n    \"\"\"Test that a newly created LinkedList has a None head.\"\"\"\n    ll = LinkedList()\n    assert ll.head is None\n\ndef test_add_node_to_empty_list():\n    \"\"\"Test adding the first node to an empty list.\"\"\"\n    ll = LinkedList()\n    ll.add_node(10)\n    assert ll.head is not None\n    assert ll.head.data == 10\n    assert ll.head.next_node is None\n\ndef test_add_node_to_non_empty_list():\n    \"\"\"Test adding nodes sequentially to a list.\"\"\"\n    ll = LinkedList()\n    ll.add_node(1)\n    ll.add_node(2)\n    ll.add_node(3)\n    \n    # Based on doctest: tuple(linked_list) should be (1, 2, 3)\n    assert list(ll) == [1, 2, 3]\n    \n    # Verify structure: 1 -> 2 -> 3\n    head = ll.head\n    assert head.data == 1\n    assert head.next_node.data == 2\n    assert head.next_node.next_node.data == 3\n    assert head.next_node.next_node.next_node is None\n\ndef test_add_node_with_mixed_data_types():\n    \"\"\"Test adding nodes with different data types.\"\"\"\n    ll = LinkedList()\n    ll.add_node(\"a\")\n    ll.add_node(42)\n    ll.add_node(None)\n    \n    assert list(ll) == [\"a\", 42, None]\n\ndef test_iter_empty_list():\n    \"\"\"Test iteration over an empty linked list.\"\"\"\n    ll = LinkedList()\n    assert list(ll) == []\n\ndef test_iter_single_node_list():\n    \"\"\"Test iteration over a list with a single node.\"\"\"\n    ll = LinkedList()\n    ll.add_node(99)\n    assert list(ll) == [99]\n\ndef test_iter_multi_node_list():\n    \"\"\"Test iteration over a multi-node linked list.\"\"\"\n    ll = LinkedList()\n    ll.add_node(1)\n    ll.add_node(2)\n    ll.add_node(3)\n    \n    # Based on doctest: tuple(linked_list) should be (1, 2, 3)\n    assert list(ll) == [1, 2, 3]\n\ndef test_detect_cycle_no_cycle():\n    \"\"\"Test detect_cycle returns False for a list without a cycle.\"\"\"\n    ll = LinkedList()\n    ll.add_node(1)\n    ll.add_node(2)\n    ll.add_node(3)\n    ll.add_node(4)\n    \n    # Based on doctest: detect_cycle() should be False\n    assert ll.detect_cycle() is False\n\ndef test_detect_cycle_empty_list():\n    \"\"\"Test detect_cycle returns False for an empty list.\"\"\"\n    ll = LinkedList()\n    assert ll.detect_cycle() is False\n\ndef test_detect_cycle_single_node_no_cycle():\n    \"\"\"Test detect_cycle returns False for a single-node list.\"\"\"\n    ll = LinkedList()\n    ll.add_node(10)\n    assert ll.detect_cycle() is False\n\ndef test_detect_cycle_cycle_at_head_next():\n    \"\"\"Test detect_cycle returns True when a cycle is created between the first two nodes.\"\"\"\n    ll = LinkedList()\n    ll.add_node(1)\n    ll.add_node(2)\n    ll.add_node(3)\n    \n    head = ll.head\n    node1 = head\n    node2 = head.next_node\n    node3 = node2.next_node\n    \n    # Create cycle: node3 points back to node2\n    node3.next_node = node2\n    \n    # Based on doctest logic: head.next_node.next_node.next_node = head.next_node\n    # Node 1 -> Node 2 -> Node 3 -> Node 2 (Cycle)\n    assert ll.detect_cycle() is True\n\ndef test_detect_cycle_cycle_at_end():\n    \"\"\"Test detect_cycle returns True when a cycle is created",
+          "metrics": {
+            "tests_run": 11,
+            "tests_passed": 11,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_linked_list_initialization",
+              "test_add_node_to_empty_list",
+              "test_add_node_to_non_empty_list",
+              "test_add_node_with_mixed_data_types",
+              "test_iter_empty_list",
+              "test_iter_single_node_list",
+              "test_iter_multi_node_list",
+              "test_detect_cycle_no_cycle",
+              "test_detect_cycle_empty_list",
+              "test_detect_cycle_single_node_no_cycle",
+              "test_detect_cycle_cycle_at_head_next"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 97.44,
+            "branch_coverage": 92.86,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpybhzhv8a\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 11 items\n\ntest_generated.py::test_linked_list_initialization PASSED                [  9%]\ntest_generated.py::test_add_node_to_empty_list PASSED                    [ 18%]\ntest_generated.py::test_add_node_to_non_empty_list PASSED                [ 27%]\ntest_generated.py::test_add_node_with_mixed_data_types PASSED            [ 36%]\ntest_generated.py::test_iter_empty_list PASSED                           [ 45%]\ntest_generated.py::test_iter_single_node_list PASSED                     [ 54%]\ntest_generated.py::test_iter_multi_node_list PASSED                      [ 63%]\ntest_generated.py::test_detect_cycle_no_cycle PA",
+            "assertion_errors": "",
+            "missing_lines": [
+              56
+            ],
+            "missing_branches": [
+              "55->56"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 77.42,
+            "killed": 24,
+            "survived": 5,
+            "timeout": 2,
+            "total_mutants": 31
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_early_stop_pad",
+          "generated_tests": "from typing import Any, Self\nfrom collections.abc import Iterator\nfrom dataclasses import dataclass\nimport pytest\nfrom source_module import Node, LinkedList\n\ndef test_linked_list_initialization():\n    \"\"\"Test that a newly created LinkedList has a None head.\"\"\"\n    ll = LinkedList()\n    assert ll.head is None\n\ndef test_add_node_to_empty_list():\n    \"\"\"Test adding the first node to an empty list.\"\"\"\n    ll = LinkedList()\n    ll.add_node(10)\n    assert ll.head is not None\n    assert ll.head.data == 10\n    assert ll.head.next_node is None\n\ndef test_add_node_to_non_empty_list():\n    \"\"\"Test adding nodes sequentially to a list.\"\"\"\n    ll = LinkedList()\n    ll.add_node(1)\n    ll.add_node(2)\n    ll.add_node(3)\n    \n    # Based on doctest: tuple(linked_list) should be (1, 2, 3)\n    assert list(ll) == [1, 2, 3]\n    \n    # Verify structure: 1 -> 2 -> 3\n    head = ll.head\n    assert head.data == 1\n    assert head.next_node.data == 2\n    assert head.next_node.next_node.data == 3\n    assert head.next_node.next_node.next_node is None\n\ndef test_add_node_with_mixed_data_types():\n    \"\"\"Test adding nodes with different data types.\"\"\"\n    ll = LinkedList()\n    ll.add_node(\"a\")\n    ll.add_node(42)\n    ll.add_node(None)\n    \n    assert list(ll) == [\"a\", 42, None]\n\ndef test_iter_empty_list():\n    \"\"\"Test iteration over an empty linked list.\"\"\"\n    ll = LinkedList()\n    assert list(ll) == []\n\ndef test_iter_single_node_list():\n    \"\"\"Test iteration over a list with a single node.\"\"\"\n    ll = LinkedList()\n    ll.add_node(99)\n    assert list(ll) == [99]\n\ndef test_iter_multi_node_list():\n    \"\"\"Test iteration over a multi-node linked list.\"\"\"\n    ll = LinkedList()\n    ll.add_node(1)\n    ll.add_node(2)\n    ll.add_node(3)\n    \n    # Based on doctest: tuple(linked_list) should be (1, 2, 3)\n    assert list(ll) == [1, 2, 3]\n\ndef test_detect_cycle_no_cycle():\n    \"\"\"Test detect_cycle returns False for a list without a cycle.\"\"\"\n    ll = LinkedList()\n    ll.add_node(1)\n    ll.add_node(2)\n    ll.add_node(3)\n    ll.add_node(4)\n    \n    # Based on doctest: detect_cycle() should be False\n    assert ll.detect_cycle() is False\n\ndef test_detect_cycle_empty_list():\n    \"\"\"Test detect_cycle returns False for an empty list.\"\"\"\n    ll = LinkedList()\n    assert ll.detect_cycle() is False\n\ndef test_detect_cycle_single_node_no_cycle():\n    \"\"\"Test detect_cycle returns False for a single-node list.\"\"\"\n    ll = LinkedList()\n    ll.add_node(10)\n    assert ll.detect_cycle() is False\n\ndef test_detect_cycle_cycle_at_head_next():\n    \"\"\"Test detect_cycle returns True when a cycle is created between the first two nodes.\"\"\"\n    ll = LinkedList()\n    ll.add_node(1)\n    ll.add_node(2)\n    ll.add_node(3)\n    \n    head = ll.head\n    node1 = head\n    node2 = head.next_node\n    node3 = node2.next_node\n    \n    # Create cycle: node3 points back to node2\n    node3.next_node = node2\n    \n    # Based on doctest logic: head.next_node.next_node.next_node = head.next_node\n    # Node 1 -> Node 2 -> Node 3 -> Node 2 (Cycle)\n    assert ll.detect_cycle() is True",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 11,
+            "tests_passed": 11,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_linked_list_initialization",
+              "test_add_node_to_empty_list",
+              "test_add_node_to_non_empty_list",
+              "test_add_node_with_mixed_data_types",
+              "test_iter_empty_list",
+              "test_iter_single_node_list",
+              "test_iter_multi_node_list",
+              "test_detect_cycle_no_cycle",
+              "test_detect_cycle_empty_list",
+              "test_detect_cycle_single_node_no_cycle",
+              "test_detect_cycle_cycle_at_head_next"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 97.44,
+            "branch_coverage": 92.86,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpybhzhv8a\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 11 items\n\ntest_generated.py::test_linked_list_initialization PASSED                [  9%]\ntest_generated.py::test_add_node_to_empty_list PASSED                    [ 18%]\ntest_generated.py::test_add_node_to_non_empty_list PASSED                [ 27%]\ntest_generated.py::test_add_node_with_mixed_data_types PASSED            [ 36%]\ntest_generated.py::test_iter_empty_list PASSED                           [ 45%]\ntest_generated.py::test_iter_single_node_list PASSED                     [ 54%]\ntest_generated.py::test_iter_multi_node_list PASSED                      [ 63%]\ntest_generated.py::test_detect_cycle_no_cycle PA",
+            "assertion_errors": "",
+            "missing_lines": [
+              56
+            ],
+            "missing_branches": [
+              "55->56"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 77.42,
+            "killed": 24,
+            "survived": 5,
+            "timeout": 2,
+            "total_mutants": 31
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 11,
+          "it1_tests_passed": 11,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 11,
+          "cur_tests_passed": 11,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 97.44,
+          "cov_current": 97.44,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from typing import Any, Self\nfrom collections.abc import Iterator\nfrom dataclasses import dataclass\nimport pytest\nfrom source_module import Node, LinkedList\n\ndef test_linked_list_initialization():\n    \"\"\"Tests that a newly created LinkedList has a None head.\"\"\"\n    ll = LinkedList()\n    assert ll.head is None\n\ndef test_add_node_to_empty_list():\n    \"\"\"Tests adding the first node to an empty list.\"\"\"\n    ll = LinkedList()\n    ll.add_node(10)\n    assert ll.head is not None\n    assert ll.head.data == 10\n    assert ll.head.next_node is None\n\ndef test_add_node_to_non_empty_list():\n    \"\"\"Tests adding nodes sequentially to a list.\"\"\"\n    ll = LinkedList()\n    ll.add_node(1)\n    ll.add_node(2)\n    ll.add_node(3)\n    \n    # Based on doctest: tuple(linked_list) should be (1, 2, 3)\n    assert list(ll) == [1, 2, 3]\n    \n    # Verify structure\n    head = ll.head\n    assert head.data == 1\n    assert head.next_node.data == 2\n    assert head.next_node.next_node.data == 3\n    assert head.next_node.next_node.next_node is None\n\ndef test_add_node_with_mixed_data_types():\n    \"\"\"Tests adding nodes with different data types.\"\"\"\n    ll = LinkedList()\n    ll.add_node(\"a\")\n    ll.add_node(42)\n    ll.add_node(None)\n    \n    assert list(ll) == [\"a\", 42, None]\n\ndef test_iter_empty_list():\n    \"\"\"Tests iteration on an empty list.\"\"\"\n    ll = LinkedList()\n    assert list(ll) == []\n\ndef test_iter_single_node_list():\n    \"\"\"Tests iteration on a list with a single node.\"\"\"\n    ll = LinkedList()\n    ll.add_node(99)\n    assert list(ll) == [99]\n\ndef test_iter_multi_node_list():\n    \"\"\"Tests iteration on a multi-node list.\"\"\"\n    ll = LinkedList()\n    ll.add_node(1)\n    ll.add_node(2)\n    ll.add_node(3)\n    assert list(ll) == [1, 2, 3]\n\ndef test_detect_cycle_no_cycle():\n    \"\"\"Tests cycle detection on a list without a cycle.\"\"\"\n    ll = LinkedList()\n    ll.add_node(1)\n    ll.add_node(2)\n    ll.add_node(3)\n    ll.add_node(4)\n    \n    assert ll.detect_cycle() is False\n\ndef test_detect_cycle_empty_list():\n    \"\"\"Tests cycle detection on an empty list.\"\"\"\n    ll = LinkedList()\n    assert ll.detect_cycle() is False\n\ndef test_detect_cycle_single_node_no_cycle():\n    \"\"\"Tests cycle detection on a single-node list.\"\"\"\n    ll = LinkedList()\n    ll.add_node(10)\n    assert ll.detect_cycle() is False\n\ndef test_detect_cycle_self_loop_cycle():\n    \"\"\"Tests cycle detection where the head points to itself (self-loop).\"\"\"\n    ll = LinkedList()\n    node1 = Node(1)\n    ll.head = node1\n    node1.next_node = node1  # Create cycle\n    \n    assert ll.detect_cycle() is True\n\ndef test_detect_cycle_two_node_cycle():\n    \"\"\"Tests cycle detection where the second node points back to the first.\"\"\"\n    ll = LinkedList()\n    node1 = Node(1)\n    node2 = Node(2)\n    ll.head = node1\n    node1.next_node = node2\n    node2.next_node = node1  # Create cycle (1 -> 2 -> 1)\n    \n    assert ll.detect_cycle() is True\n\ndef test_detect_cycle_longer_cycle():\n    \"\"\"Tests cycle detection on a longer list structure with a cycle.\"\"\"\n    ll = LinkedList()\n    node1 = Node(1)\n    node2 = Node(2)\n    node3 = Node(3)\n    node4 = Node(4)\n    ll.head = node1\n    node1.next_node = node2",
+          "raw_output": "```python\nimport pytest\nfrom source_module import Node, LinkedList\n\ndef test_linked_list_initialization():\n    \"\"\"Tests that a newly created LinkedList has a None head.\"\"\"\n    ll = LinkedList()\n    assert ll.head is None\n\ndef test_add_node_to_empty_list():\n    \"\"\"Tests adding the first node to an empty list.\"\"\"\n    ll = LinkedList()\n    ll.add_node(10)\n    assert ll.head is not None\n    assert ll.head.data == 10\n    assert ll.head.next_node is None\n\ndef test_add_node_to_non_empty_list():\n    \"\"\"Tests adding nodes sequentially to a list.\"\"\"\n    ll = LinkedList()\n    ll.add_node(1)\n    ll.add_node(2)\n    ll.add_node(3)\n    \n    # Based on doctest: tuple(linked_list) should be (1, 2, 3)\n    assert list(ll) == [1, 2, 3]\n    \n    # Verify structure\n    head = ll.head\n    assert head.data == 1\n    assert head.next_node.data == 2\n    assert head.next_node.next_node.data == 3\n    assert head.next_node.next_node.next_node is None\n\ndef test_add_node_with_mixed_data_types():\n    \"\"\"Tests adding nodes with different data types.\"\"\"\n    ll = LinkedList()\n    ll.add_node(\"a\")\n    ll.add_node(42)\n    ll.add_node(None)\n    \n    assert list(ll) == [\"a\", 42, None]\n\ndef test_iter_empty_list():\n    \"\"\"Tests iteration on an empty list.\"\"\"\n    ll = LinkedList()\n    assert list(ll) == []\n\ndef test_iter_single_node_list():\n    \"\"\"Tests iteration on a list with a single node.\"\"\"\n    ll = LinkedList()\n    ll.add_node(99)\n    assert list(ll) == [99]\n\ndef test_iter_multi_node_list():\n    \"\"\"Tests iteration on a multi-node list.\"\"\"\n    ll = LinkedList()\n    ll.add_node(1)\n    ll.add_node(2)\n    ll.add_node(3)\n    assert list(ll) == [1, 2, 3]\n\ndef test_detect_cycle_no_cycle():\n    \"\"\"Tests cycle detection on a list without a cycle.\"\"\"\n    ll = LinkedList()\n    ll.add_node(1)\n    ll.add_node(2)\n    ll.add_node(3)\n    ll.add_node(4)\n    \n    assert ll.detect_cycle() is False\n\ndef test_detect_cycle_empty_list():\n    \"\"\"Tests cycle detection on an empty list.\"\"\"\n    ll = LinkedList()\n    assert ll.detect_cycle() is False\n\ndef test_detect_cycle_single_node_no_cycle():\n    \"\"\"Tests cycle detection on a single-node list.\"\"\"\n    ll = LinkedList()\n    ll.add_node(10)\n    assert ll.detect_cycle() is False\n\ndef test_detect_cycle_self_loop_cycle():\n    \"\"\"Tests cycle detection where the head points to itself (self-loop).\"\"\"\n    ll = LinkedList()\n    node1 = Node(1)\n    ll.head = node1\n    node1.next_node = node1  # Create cycle\n    \n    assert ll.detect_cycle() is True\n\ndef test_detect_cycle_two_node_cycle():\n    \"\"\"Tests cycle detection where the second node points back to the first.\"\"\"\n    ll = LinkedList()\n    node1 = Node(1)\n    node2 = Node(2)\n    ll.head = node1\n    node1.next_node = node2\n    node2.next_node = node1  # Create cycle (1 -> 2 -> 1)\n    \n    assert ll.detect_cycle() is True\n\ndef test_detect_cycle_longer_cycle():\n    \"\"\"Tests cycle detection on a longer list structure with a cycle.\"\"\"\n    ll = LinkedList()\n    node1 = Node(1)\n    node2 = Node(2)\n    node3 = Node(3)\n    node4 = Node(4)\n    ll.head = node1\n    node1.next_node = node2\n    node2.",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 13,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_linked_list_initialization",
+              "test_add_node_to_empty_list",
+              "test_add_node_to_non_empty_list",
+              "test_add_node_with_mixed_data_types",
+              "test_iter_empty_list",
+              "test_iter_single_node_list",
+              "test_iter_multi_node_list",
+              "test_detect_cycle_no_cycle",
+              "test_detect_cycle_empty_list",
+              "test_detect_cycle_single_node_no_cycle",
+              "test_detect_cycle_self_loop_cycle",
+              "test_detect_cycle_two_node_cycle",
+              "test_detect_cycle_longer_cycle"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 97.44,
+            "branch_coverage": 92.86,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpz0b_qigu\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_linked_list_initialization PASSED                [  7%]\ntest_generated.py::test_add_node_to_empty_list PASSED                    [ 15%]\ntest_generated.py::test_add_node_to_non_empty_list PASSED                [ 23%]\ntest_generated.py::test_add_node_with_mixed_data_types PASSED            [ 30%]\ntest_generated.py::test_iter_empty_list PASSED                           [ 38%]\ntest_generated.py::test_iter_single_node_list PASSED                     [ 46%]\ntest_generated.py::test_iter_multi_node_list PASSED                      [ 53%]\ntest_generated.py::test_detect_cycle_no_cycle PA",
+            "assertion_errors": "",
+            "missing_lines": [
+              56
+            ],
+            "missing_branches": [
+              "55->56"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 74.19,
+            "killed": 23,
+            "survived": 5,
+            "timeout": 3,
+            "total_mutants": 31
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_early_stop_pad",
+          "generated_tests": "from typing import Any, Self\nfrom collections.abc import Iterator\nfrom dataclasses import dataclass\nimport pytest\nfrom source_module import Node, LinkedList\n\ndef test_linked_list_initialization():\n    \"\"\"Tests that a newly created LinkedList has a None head.\"\"\"\n    ll = LinkedList()\n    assert ll.head is None\n\ndef test_add_node_to_empty_list():\n    \"\"\"Tests adding the first node to an empty list.\"\"\"\n    ll = LinkedList()\n    ll.add_node(10)\n    assert ll.head is not None\n    assert ll.head.data == 10\n    assert ll.head.next_node is None\n\ndef test_add_node_to_non_empty_list():\n    \"\"\"Tests adding nodes sequentially to a list.\"\"\"\n    ll = LinkedList()\n    ll.add_node(1)\n    ll.add_node(2)\n    ll.add_node(3)\n    \n    # Based on doctest: tuple(linked_list) should be (1, 2, 3)\n    assert list(ll) == [1, 2, 3]\n    \n    # Verify structure\n    head = ll.head\n    assert head.data == 1\n    assert head.next_node.data == 2\n    assert head.next_node.next_node.data == 3\n    assert head.next_node.next_node.next_node is None\n\ndef test_add_node_with_mixed_data_types():\n    \"\"\"Tests adding nodes with different data types.\"\"\"\n    ll = LinkedList()\n    ll.add_node(\"a\")\n    ll.add_node(42)\n    ll.add_node(None)\n    \n    assert list(ll) == [\"a\", 42, None]\n\ndef test_iter_empty_list():\n    \"\"\"Tests iteration on an empty list.\"\"\"\n    ll = LinkedList()\n    assert list(ll) == []\n\ndef test_iter_single_node_list():\n    \"\"\"Tests iteration on a list with a single node.\"\"\"\n    ll = LinkedList()\n    ll.add_node(99)\n    assert list(ll) == [99]\n\ndef test_iter_multi_node_list():\n    \"\"\"Tests iteration on a multi-node list.\"\"\"\n    ll = LinkedList()\n    ll.add_node(1)\n    ll.add_node(2)\n    ll.add_node(3)\n    assert list(ll) == [1, 2, 3]\n\ndef test_detect_cycle_no_cycle():\n    \"\"\"Tests cycle detection on a list without a cycle.\"\"\"\n    ll = LinkedList()\n    ll.add_node(1)\n    ll.add_node(2)\n    ll.add_node(3)\n    ll.add_node(4)\n    \n    assert ll.detect_cycle() is False\n\ndef test_detect_cycle_empty_list():\n    \"\"\"Tests cycle detection on an empty list.\"\"\"\n    ll = LinkedList()\n    assert ll.detect_cycle() is False\n\ndef test_detect_cycle_single_node_no_cycle():\n    \"\"\"Tests cycle detection on a single-node list.\"\"\"\n    ll = LinkedList()\n    ll.add_node(10)\n    assert ll.detect_cycle() is False\n\ndef test_detect_cycle_self_loop_cycle():\n    \"\"\"Tests cycle detection where the head points to itself (self-loop).\"\"\"\n    ll = LinkedList()\n    node1 = Node(1)\n    ll.head = node1\n    node1.next_node = node1  # Create cycle\n    \n    assert ll.detect_cycle() is True\n\ndef test_detect_cycle_two_node_cycle():\n    \"\"\"Tests cycle detection where the second node points back to the first.\"\"\"\n    ll = LinkedList()\n    node1 = Node(1)\n    node2 = Node(2)\n    ll.head = node1\n    node1.next_node = node2\n    node2.next_node = node1  # Create cycle (1 -> 2 -> 1)\n    \n    assert ll.detect_cycle() is True\n\ndef test_detect_cycle_longer_cycle():\n    \"\"\"Tests cycle detection on a longer list structure with a cycle.\"\"\"\n    ll = LinkedList()\n    node1 = Node(1)\n    node2 = Node(2)\n    node3 = Node(3)\n    node4 = Node(4)\n    ll.head = node1\n    node1.next_node = node2",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 13,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_linked_list_initialization",
+              "test_add_node_to_empty_list",
+              "test_add_node_to_non_empty_list",
+              "test_add_node_with_mixed_data_types",
+              "test_iter_empty_list",
+              "test_iter_single_node_list",
+              "test_iter_multi_node_list",
+              "test_detect_cycle_no_cycle",
+              "test_detect_cycle_empty_list",
+              "test_detect_cycle_single_node_no_cycle",
+              "test_detect_cycle_self_loop_cycle",
+              "test_detect_cycle_two_node_cycle",
+              "test_detect_cycle_longer_cycle"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 97.44,
+            "branch_coverage": 92.86,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpz0b_qigu\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_linked_list_initialization PASSED                [  7%]\ntest_generated.py::test_add_node_to_empty_list PASSED                    [ 15%]\ntest_generated.py::test_add_node_to_non_empty_list PASSED                [ 23%]\ntest_generated.py::test_add_node_with_mixed_data_types PASSED            [ 30%]\ntest_generated.py::test_iter_empty_list PASSED                           [ 38%]\ntest_generated.py::test_iter_single_node_list PASSED                     [ 46%]\ntest_generated.py::test_iter_multi_node_list PASSED                      [ 53%]\ntest_generated.py::test_detect_cycle_no_cycle PA",
+            "assertion_errors": "",
+            "missing_lines": [
+              56
+            ],
+            "missing_branches": [
+              "55->56"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 74.19,
+            "killed": 23,
+            "survived": 5,
+            "timeout": 3,
+            "total_mutants": 31
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 13,
+          "it1_tests_passed": 13,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 13,
+          "cur_tests_passed": 13,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 97.44,
+          "cov_current": 97.44,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

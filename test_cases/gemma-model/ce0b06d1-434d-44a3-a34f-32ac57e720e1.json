@@ -1,0 +1,245 @@
+{
+  "code_id": "ce0b06d1-434d-44a3-a34f-32ac57e720e1",
+  "source_code": "\"\"\"\nIn this problem, we want to determine all possible combinations of k\nnumbers out of 1 ... n. We use backtracking to solve this problem.\n\nTime complexity: O(C(n,k)) which is O(n choose k) = O((n!/(k! * (n - k)!))),\n\"\"\"\n\nfrom __future__ import annotations\n\nfrom itertools import combinations\n\n\ndef combination_lists(n: int, k: int) -> list[list[int]]:\n    \"\"\"\n    Generates all possible combinations of k numbers out of 1 ... n using itertools.\n\n    >>> combination_lists(n=4, k=2)\n    [[1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]]\n    \"\"\"\n    return [list(x) for x in combinations(range(1, n + 1), k)]\n\n\ndef generate_all_combinations(n: int, k: int) -> list[list[int]]:\n    \"\"\"\n    Generates all possible combinations of k numbers out of 1 ... n using backtracking.\n\n    >>> generate_all_combinations(n=4, k=2)\n    [[1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]]\n    >>> generate_all_combinations(n=0, k=0)\n    [[]]\n    >>> generate_all_combinations(n=10, k=-1)\n    Traceback (most recent call last):\n        ...\n    ValueError: k must not be negative\n    >>> generate_all_combinations(n=-1, k=10)\n    Traceback (most recent call last):\n        ...\n    ValueError: n must not be negative\n    >>> generate_all_combinations(n=5, k=4)\n    [[1, 2, 3, 4], [1, 2, 3, 5], [1, 2, 4, 5], [1, 3, 4, 5], [2, 3, 4, 5]]\n    >>> generate_all_combinations(n=3, k=3)\n    [[1, 2, 3]]\n    >>> generate_all_combinations(n=3, k=1)\n    [[1], [2], [3]]\n    >>> generate_all_combinations(n=1, k=0)\n    [[]]\n    >>> generate_all_combinations(n=1, k=1)\n    [[1]]\n    >>> from itertools import combinations\n    >>> all(generate_all_combinations(n, k) == combination_lists(n, k)\n    ...     for n in range(1, 6) for k in range(1, 6))\n    True\n    \"\"\"\n    if k < 0:\n        raise ValueError(\"k must not be negative\")\n    if n < 0:\n        raise ValueError(\"n must not be negative\")\n\n    result: list[list[int]] = []\n    create_all_state(1, n, k, [], result)\n    return result\n\n\ndef create_all_state(\n    increment: int,\n    total_number: int,\n    level: int,\n    current_list: list[int],\n    total_list: list[list[int]],\n) -> None:\n    \"\"\"\n    Helper function to recursively build all combinations.\n\n    >>> create_all_state(1, 4, 2, [], result := [])\n    >>> result\n    [[1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]]\n    >>> create_all_state(1, 3, 3, [], result := [])\n    >>> result\n    [[1, 2, 3]]\n    >>> create_all_state(2, 2, 1, [1], result := [])\n    >>> result\n    [[1, 2]]\n    >>> create_all_state(1, 0, 0, [], result := [])\n    >>> result\n    [[]]\n    >>> create_all_state(1, 4, 0, [1, 2], result := [])\n    >>> result\n    [[1, 2]]\n    >>> create_all_state(5, 4, 2, [1, 2], result := [])\n    >>> result\n    []\n    \"\"\"\n    if level == 0:\n        total_list.append(current_list[:])\n        return\n\n    for i in range(increment, total_number - level + 2):\n        current_list.append(i)\n        create_all_state(i + 1, total_number, level - 1, current_list, total_list)\n        current_list.pop()",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from __future__ import annotations\nfrom itertools import combinations\nimport pytest\nfrom source_module import combination_lists, generate_all_combinations, create_all_state\n\ndef test_combination_lists_standard_case():\n    \"\"\"Tests combination_lists with standard inputs (n=4, k=2) against known output.\"\"\"\n    expected = [[1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]]\n    assert combination_lists(n=4, k=2) == expected\n\ndef test_combination_lists_edge_case_k_equals_n():\n    \"\"\"Tests combination_lists when k equals n.\"\"\"\n    expected = [[1, 2, 3]]\n    assert combination_lists(n=3, k=3) == expected\n\ndef test_combination_lists_edge_case_k_equals_1():\n    \"\"\"Tests combination_lists when k equals 1.\"\"\"\n    expected = [[1], [2], [3]]\n    assert combination_lists(n=3, k=1) == expected\n\ndef test_combination_lists_edge_case_k_equals_0():\n    \"\"\"Tests combination_lists when k equals 0 (should return a list containing an empty list).\"\"\"\n    # combinations(range(1, 2), 0) yields one empty tuple: ()\n    expected = [[]]\n    assert combination_lists(n=1, k=0) == expected\n\ndef test_combination_lists_edge_case_n_equals_1_k_equals_1():\n    \"\"\"Tests combination_lists for n=1, k=1.\"\"\"\n    expected = [[1]]\n    assert combination_lists(n=1, k=1) == expected\n\ndef test_combination_lists_empty_set_n_equals_0_k_equals_0():\n    \"\"\"Tests combination_lists for n=0, k=0.\"\"\"\n    expected = [[]]\n    assert combination_lists(n=0, k=0) == expected\n\ndef test_generate_all_combinations_standard_case():\n    \"\"\"Tests generate_all_combinations with standard inputs (n=4, k=2) against known output.\"\"\"\n    expected = [[1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]]\n    assert generate_all_combinations(n=4, k=2) == expected\n\ndef test_generate_all_combinations_edge_case_n_equals_0_k_equals_0():\n    \"\"\"Tests generate_all_combinations for n=0, k=0.\"\"\"\n    expected = [[]]\n    assert generate_all_combinations(n=0, k=0) == expected\n\ndef test_generate_all_combinations_edge_case_k_equals_0():\n    \"\"\"Tests generate_all_combinations when k is 0 (n=1, k=0).\"\"\"\n    expected = [[]]\n    assert generate_all_combinations(n=1, k=0) == expected\n\ndef test_generate_all_combinations_edge_case_k_equals_n():\n    \"\"\"Tests generate_all_combinations when k equals n (n=3, k=3).\"\"\"\n    expected = [[1, 2, 3]]\n    assert generate_all_combinations(n=3, k=3) == expected\n\ndef test_generate_all_combinations_edge_case_k_equals_1():\n    \"\"\"Tests generate_all_combinations when k equals 1 (n=3, k=1).\"\"\"\n    expected = [[1], [2], [3]]\n    assert generate_all_combinations(n=3, k=1) == expected\n\ndef test_generate_all_combinations_boundary_case_n_equals_5_k_equals_4():\n    \"\"\"Tests generate_all_combinations for n=5, k=4 against known output.\"\"\"\n    expected = [[1, 2, 3, 4], [1, 2, 3, 5], [1, 2, 4, 5], [1, 3, 4, 5], [2, 3, 4, 5]]\n    assert generate_all_combinations(n=5, k=4) == expected\n\ndef test_generate_all_combinations_boundary_case_n_equals_1_k_equals_1():\n    \"\"\"Tests generate_all_combinations for n=1, k=1.\"\"\"\n    expected = [[1]]",
+          "raw_output": "```python\nimport pytest\nfrom source_module import combination_lists, generate_all_combinations, create_all_state\n\ndef test_combination_lists_standard_case():\n    \"\"\"Tests combination_lists with standard inputs (n=4, k=2) against known output.\"\"\"\n    expected = [[1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]]\n    assert combination_lists(n=4, k=2) == expected\n\ndef test_combination_lists_edge_case_k_equals_n():\n    \"\"\"Tests combination_lists when k equals n.\"\"\"\n    expected = [[1, 2, 3]]\n    assert combination_lists(n=3, k=3) == expected\n\ndef test_combination_lists_edge_case_k_equals_1():\n    \"\"\"Tests combination_lists when k equals 1.\"\"\"\n    expected = [[1], [2], [3]]\n    assert combination_lists(n=3, k=1) == expected\n\ndef test_combination_lists_edge_case_k_equals_0():\n    \"\"\"Tests combination_lists when k equals 0 (should return a list containing an empty list).\"\"\"\n    # combinations(range(1, 2), 0) yields one empty tuple: ()\n    expected = [[]]\n    assert combination_lists(n=1, k=0) == expected\n\ndef test_combination_lists_edge_case_n_equals_1_k_equals_1():\n    \"\"\"Tests combination_lists for n=1, k=1.\"\"\"\n    expected = [[1]]\n    assert combination_lists(n=1, k=1) == expected\n\ndef test_combination_lists_empty_set_n_equals_0_k_equals_0():\n    \"\"\"Tests combination_lists for n=0, k=0.\"\"\"\n    expected = [[]]\n    assert combination_lists(n=0, k=0) == expected\n\ndef test_generate_all_combinations_standard_case():\n    \"\"\"Tests generate_all_combinations with standard inputs (n=4, k=2) against known output.\"\"\"\n    expected = [[1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]]\n    assert generate_all_combinations(n=4, k=2) == expected\n\ndef test_generate_all_combinations_edge_case_n_equals_0_k_equals_0():\n    \"\"\"Tests generate_all_combinations for n=0, k=0.\"\"\"\n    expected = [[]]\n    assert generate_all_combinations(n=0, k=0) == expected\n\ndef test_generate_all_combinations_edge_case_k_equals_0():\n    \"\"\"Tests generate_all_combinations when k is 0 (n=1, k=0).\"\"\"\n    expected = [[]]\n    assert generate_all_combinations(n=1, k=0) == expected\n\ndef test_generate_all_combinations_edge_case_k_equals_n():\n    \"\"\"Tests generate_all_combinations when k equals n (n=3, k=3).\"\"\"\n    expected = [[1, 2, 3]]\n    assert generate_all_combinations(n=3, k=3) == expected\n\ndef test_generate_all_combinations_edge_case_k_equals_1():\n    \"\"\"Tests generate_all_combinations when k equals 1 (n=3, k=1).\"\"\"\n    expected = [[1], [2], [3]]\n    assert generate_all_combinations(n=3, k=1) == expected\n\ndef test_generate_all_combinations_boundary_case_n_equals_5_k_equals_4():\n    \"\"\"Tests generate_all_combinations for n=5, k=4 against known output.\"\"\"\n    expected = [[1, 2, 3, 4], [1, 2, 3, 5], [1, 2, 4, 5], [1, 3, 4, 5], [2, 3, 4, 5]]\n    assert generate_all_combinations(n=5, k=4) == expected\n\ndef test_generate_all_combinations_boundary_case_n_equals_1_k_equals_1():\n    \"\"\"Tests generate_all_combinations for n=1, k=1.\"\"\"\n    expected = [[1]]\n",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 13,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_combination_lists_standard_case",
+              "test_combination_lists_edge_case_k_equals_n",
+              "test_combination_lists_edge_case_k_equals_1",
+              "test_combination_lists_edge_case_k_equals_0",
+              "test_combination_lists_edge_case_n_equals_1_k_equals_1",
+              "test_combination_lists_empty_set_n_equals_0_k_equals_0",
+              "test_generate_all_combinations_standard_case",
+              "test_generate_all_combinations_edge_case_n_equals_0_k_equals_0",
+              "test_generate_all_combinations_edge_case_k_equals_0",
+              "test_generate_all_combinations_edge_case_k_equals_n",
+              "test_generate_all_combinations_edge_case_k_equals_1",
+              "test_generate_all_combinations_boundary_case_n_equals_5_k_equals_4",
+              "test_generate_all_combinations_boundary_case_n_equals_1_k_equals_1"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 90.0,
+            "branch_coverage": 75.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpcpf594xl\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_combination_lists_standard_case PASSED           [  7%]\ntest_generated.py::test_combination_lists_edge_case_k_equals_n PASSED    [ 15%]\ntest_generated.py::test_combination_lists_edge_case_k_equals_1 PASSED    [ 23%]\ntest_generated.py::test_combination_lists_edge_case_k_equals_0 PASSED    [ 30%]\ntest_generated.py::test_combination_lists_edge_case_n_equals_1_k_equals_1 PASSED [ 38%]\ntest_generated.py::test_combination_lists_empty_set_n_equals_0_k_equals_0 PASSED [ 46%]\ntest_generated.py::test_generate_all_combinations_standard_case PASSED   [ 53%]\ntest_generated.py::test_generate",
+            "assertion_errors": "",
+            "missing_lines": [
+              55,
+              57
+            ],
+            "missing_branches": [
+              "54->55",
+              "56->57"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 90.0,
+            "killed": 18,
+            "survived": 2,
+            "timeout": 0,
+            "total_mutants": 20
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from __future__ import annotations\nfrom itertools import combinations\nimport pytest\nfrom source_module import combination_lists, generate_all_combinations, create_all_state\n\ndef test_combination_lists_standard_case():\n    \"\"\"Tests combination_lists with standard inputs (n=4, k=2) against known output.\"\"\"\n    expected = [[1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]]\n    assert combination_lists(n=4, k=2) == expected\n\ndef test_combination_lists_edge_case_k_equals_n():\n    \"\"\"Tests combination_lists when k equals n.\"\"\"\n    expected = [[1, 2, 3]]\n    assert combination_lists(n=3, k=3) == expected\n\ndef test_combination_lists_edge_case_k_equals_1():\n    \"\"\"Tests combination_lists when k equals 1.\"\"\"\n    expected = [[1], [2], [3]]\n    assert combination_lists(n=3, k=1) == expected\n\ndef test_combination_lists_edge_case_k_equals_0():\n    \"\"\"Tests combination_lists when k equals 0 (should return a list containing an empty list).\"\"\"\n    # combinations(range(1, 2), 0) yields one empty tuple: ()\n    expected = [[]]\n    assert combination_lists(n=1, k=0) == expected\n\ndef test_combination_lists_edge_case_n_equals_1_k_equals_1():\n    \"\"\"Tests combination_lists for n=1, k=1.\"\"\"\n    expected = [[1]]\n    assert combination_lists(n=1, k=1) == expected\n\ndef test_combination_lists_empty_set_n_equals_0_k_equals_0():\n    \"\"\"Tests combination_lists for n=0, k=0.\"\"\"\n    expected = [[]]\n    assert combination_lists(n=0, k=0) == expected\n\ndef test_generate_all_combinations_standard_case():\n    \"\"\"Tests generate_all_combinations with standard inputs (n=4, k=2) against known output.\"\"\"\n    expected = [[1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]]\n    assert generate_all_combinations(n=4, k=2) == expected\n\ndef test_generate_all_combinations_edge_case_n_equals_0_k_equals_0():\n    \"\"\"Tests generate_all_combinations for n=0, k=0.\"\"\"\n    expected = [[]]\n    assert generate_all_combinations(n=0, k=0) == expected\n\ndef test_generate_all_combinations_edge_case_k_equals_0():\n    \"\"\"Tests generate_all_combinations when k is 0 (n=1, k=0).\"\"\"\n    expected = [[]]\n    assert generate_all_combinations(n=1, k=0) == expected\n\ndef test_generate_all_combinations_edge_case_k_equals_n():\n    \"\"\"Tests generate_all_combinations when k equals n (n=3, k=3).\"\"\"\n    expected = [[1, 2, 3]]\n    assert generate_all_combinations(n=3, k=3) == expected\n\ndef test_generate_all_combinations_edge_case_k_equals_1():\n    \"\"\"Tests generate_all_combinations when k equals 1 (n=3, k=1).\"\"\"\n    expected = [[1], [2], [3]]\n    assert generate_all_combinations(n=3, k=1) == expected\n\ndef test_generate_all_combinations_boundary_case_n_equals_5_k_equals_4():\n    \"\"\"Tests generate_all_combinations for n=5, k=4 against known output.\"\"\"\n    expected = [[1, 2, 3, 4], [1, 2, 3, 5], [1, 2, 4, 5], [1, 3, 4, 5], [2, 3, 4, 5]]\n    assert generate_all_combinations(n=5, k=4) == expected\n\ndef test_generate_all_combinations_boundary_case_n_equals_1_k_equals_1():\n    \"\"\"Tests generate_all_combinations for n=1, k=1.\"\"\"\n    expected = [[1]]\n\n# --- New tests from Iteration 2 ---\nfrom unittest.mock import call\nfrom __future__ import annotations\nfrom itertools import combinations\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import combination_lists, generate_all_combinations, create_all_state\n\ndef test_create_all_state_base_case_k_equals_0():\n    \"\"\"\n    FIX: Testing the base case where k=0 (level=0) to ensure an empty list is added to total_list.\n    This covers the logic path leading to create_all_state(1, 0, 0, [], result := []).\n    \"\"\"\n    result: list[list[int]] = []\n    create_all_state(1, 0, 0, [], result=result)\n    assert result == [[]]\n\ndef test_create_all_state_recursive_path_coverage():\n    \"\"\"\n    FIX: Testing the recursive path to ensure coverage for the loop and recursive call,\n    specifically targeting the logic around line 55 and 57 (the loop condition and recursive call).\n    We use a small case to trace the recursion depth.\n    \"\"\"\n    result: list[list[int]] = []\n    # Tracing create_all_state(1, 2, 2, [], result := [])\n    # level=2. Loop range(1, 2 - 2 + 2) -> range(1, 2). i=1.\n    #   current_list = [1]\n    #   call create_all_state(2, 2, 1, [1], result)\n    #     level=1. Loop range(2, 2 - 1 + 2) -> range(2, 3). i=2.\n    #       current_list = [1, 2]\n    #       call create_all_state(3, 2, 0, [1, 2], result)\n    #         level=0. total_list.append([1, 2]). return.\n    #       current_list.pop() -> [1]\n    #     current_list.pop() -> []\n    #   current_list.pop() -> []\n    # Expected result: [[1, 2]]\n    create_all_state(1, 2, 2, [], result=result)\n    assert result == [[1, 2]]\n\ndef test_generate_all_combinations_edge_case_n_equals_0_k_equals_0():\n    \"\"\"\n    Testing the documented edge case generate_all_combinations(n=0, k=0) -> [[]].\n    \"\"\"\n    expected = [[]]\n    result = generate_all_combinations(n=0, k=0)\n    assert result == expected\n\ndef test_generate_all_combinations_edge_case_k_equals_0():\n    \"\"\"\n    Testing the documented edge case generate_all_combinations(n=1, k=0) -> [[]].\n    \"\"\"\n    expected = [[]]\n    result = generate_all_combinations(n=1, k=0)\n    assert result == expected\n\ndef test_generate_all_combinations_edge_case_k_equals_n():\n    \"\"\"\n    Testing the case where k equals n, e.g., generate_all_combinations(n=3, k=3) -> [[1, 2, 3]].\n    \"\"\"\n    expected = [[1, 2, 3]]\n    result = generate_all_combinations(n=3, k=3)\n    assert result == expected\n\ndef test_generate_all_combinations_invalid_k_raises_value_error():\n    \"\"\"\n    Testing that generate_all_combinations raises ValueError when k is negative,\n    as documented in the doctests.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"k must not be negative\"):\n        generate_all_combinations(n=5, k=-1)\n\ndef test_generate_all_combinations_invalid_n_raises_value_error():\n    \"\"\"\n    Testing that generate_all_combinations raises ValueError when n is negative,\n    as documented in the doctests.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"n must not be negative\"):\n        generate_all_combinations(n=-1, k=10)\n\ndef test_generate_all_combinations_standard_case_n_4_k_2():\n    \"\"\"\n    Testing a standard case to ensure correctness against combination_lists.\n    This verifies the main backtracking logic path.\n    \"\"\"",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import combination_lists, generate_all_combinations, create_all_state\n\ndef test_create_all_state_base_case_k_equals_0():\n    \"\"\"\n    FIX: Testing the base case where k=0 (level=0) to ensure an empty list is added to total_list.\n    This covers the logic path leading to create_all_state(1, 0, 0, [], result := []).\n    \"\"\"\n    result: list[list[int]] = []\n    create_all_state(1, 0, 0, [], result=result)\n    assert result == [[]]\n\ndef test_create_all_state_recursive_path_coverage():\n    \"\"\"\n    FIX: Testing the recursive path to ensure coverage for the loop and recursive call,\n    specifically targeting the logic around line 55 and 57 (the loop condition and recursive call).\n    We use a small case to trace the recursion depth.\n    \"\"\"\n    result: list[list[int]] = []\n    # Tracing create_all_state(1, 2, 2, [], result := [])\n    # level=2. Loop range(1, 2 - 2 + 2) -> range(1, 2). i=1.\n    #   current_list = [1]\n    #   call create_all_state(2, 2, 1, [1], result)\n    #     level=1. Loop range(2, 2 - 1 + 2) -> range(2, 3). i=2.\n    #       current_list = [1, 2]\n    #       call create_all_state(3, 2, 0, [1, 2], result)\n    #         level=0. total_list.append([1, 2]). return.\n    #       current_list.pop() -> [1]\n    #     current_list.pop() -> []\n    #   current_list.pop() -> []\n    # Expected result: [[1, 2]]\n    create_all_state(1, 2, 2, [], result=result)\n    assert result == [[1, 2]]\n\ndef test_generate_all_combinations_edge_case_n_equals_0_k_equals_0():\n    \"\"\"\n    Testing the documented edge case generate_all_combinations(n=0, k=0) -> [[]].\n    \"\"\"\n    expected = [[]]\n    result = generate_all_combinations(n=0, k=0)\n    assert result == expected\n\ndef test_generate_all_combinations_edge_case_k_equals_0():\n    \"\"\"\n    Testing the documented edge case generate_all_combinations(n=1, k=0) -> [[]].\n    \"\"\"\n    expected = [[]]\n    result = generate_all_combinations(n=1, k=0)\n    assert result == expected\n\ndef test_generate_all_combinations_edge_case_k_equals_n():\n    \"\"\"\n    Testing the case where k equals n, e.g., generate_all_combinations(n=3, k=3) -> [[1, 2, 3]].\n    \"\"\"\n    expected = [[1, 2, 3]]\n    result = generate_all_combinations(n=3, k=3)\n    assert result == expected\n\ndef test_generate_all_combinations_invalid_k_raises_value_error():\n    \"\"\"\n    Testing that generate_all_combinations raises ValueError when k is negative,\n    as documented in the doctests.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"k must not be negative\"):\n        generate_all_combinations(n=5, k=-1)\n\ndef test_generate_all_combinations_invalid_n_raises_value_error():\n    \"\"\"\n    Testing that generate_all_combinations raises ValueError when n is negative,\n    as documented in the doctests.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"n must not be negative\"):\n        generate_all_combinations(n=-1, k=10)\n\ndef test_generate_all_combinations_standard_case_n_4_k_2():\n    \"\"\"\n    Testing a standard case to ensure correctness against combination_lists.\n    This verifies the main backtracking logic path.\n    \"\"\"\n    expected = [[1, 2], [1, 3], [1",
+          "metrics": {
+            "tests_run": 18,
+            "tests_passed": 16,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_combination_lists_standard_case",
+              "test_combination_lists_edge_case_k_equals_n",
+              "test_combination_lists_edge_case_k_equals_1",
+              "test_combination_lists_edge_case_k_equals_0",
+              "test_combination_lists_edge_case_n_equals_1_k_equals_1",
+              "test_combination_lists_empty_set_n_equals_0_k_equals_0",
+              "test_generate_all_combinations_standard_case",
+              "test_generate_all_combinations_edge_case_n_equals_0_k_equals_0",
+              "test_generate_all_combinations_edge_case_k_equals_0",
+              "test_generate_all_combinations_edge_case_k_equals_n",
+              "test_generate_all_combinations_edge_case_k_equals_1",
+              "test_generate_all_combinations_boundary_case_n_equals_5_k_equals_4",
+              "test_generate_all_combinations_boundary_case_n_equals_1_k_equals_1",
+              "test_generate_all_combinations_invalid_k_raises_value_error",
+              "test_generate_all_combinations_invalid_n_raises_value_error",
+              "test_generate_all_combinations_standard_case_n_4_k_2"
+            ],
+            "failed_test_names": [
+              "test_create_all_state_base_case_k_equals_0",
+              "test_create_all_state_recursive_path_coverage"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpafobql6j\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 18 items\n\ntest_generated.py::test_combination_lists_standard_case PASSED           [  5%]\ntest_generated.py::test_combination_lists_edge_case_k_equals_n PASSED    [ 11%]\ntest_generated.py::test_combination_lists_edge_case_k_equals_1 PASSED    [ 16%]\ntest_generated.py::test_combination_lists_edge_case_k_equals_0 PASSED    [ 22%]\ntest_generated.py::test_combination_lists_edge_case_n_equals_1_k_equals_1 PASSED [ 27%]\ntest_generated.py::test_combination_lists_empty_set_n_equals_0_k_equals_0 PASSED [ 33%]\ntest_generated.py::test_generate_all_combinations_standard_case PASSED   [ 38%]\ntest_generated.py::test_generate",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 13,
+          "it1_tests_passed": 13,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 13,
+          "cur_tests_passed": 13,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 90.0,
+          "cov_current": 90.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 13,
+          "it1_tests_passed": 13,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 18,
+          "cur_tests_passed": 16,
+          "cur_pass_rate": 88.89,
+          "fixed_tests": 3,
+          "cov_it1": 90.0,
+          "cov_current": 100.0,
+          "cov_improvement": 10.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from __future__ import annotations\nfrom itertools import combinations\nimport pytest\nfrom source_module import combination_lists, generate_all_combinations, create_all_state\n\ndef test_combination_lists_standard_case():\n    \"\"\"Tests combination_lists for a standard case (n=4, k=2) based on doctest.\"\"\"\n    expected = [[1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]]\n    assert combination_lists(n=4, k=2) == expected\n\ndef test_combination_lists_edge_case_k_equals_n():\n    \"\"\"Tests combination_lists when k equals n.\"\"\"\n    # Combination of 1..3 taken 3 times: [[1, 2, 3]]\n    assert combination_lists(n=3, k=3) == [[1, 2, 3]]\n\ndef test_combination_lists_edge_case_k_equals_0():\n    \"\"\"Tests combination_lists when k is 0.\"\"\"\n    # Combination of 1..1 taken 0 times: [[]]\n    assert combination_lists(n=1, k=0) == [[]]\n\ndef test_combination_lists_edge_case_n_equals_1_k_1():\n    \"\"\"Tests combination_lists for n=1, k=1.\"\"\"\n    assert combination_lists(n=1, k=1) == [[1]]\n\ndef test_combination_lists_edge_case_n_equals_0_k_0():\n    \"\"\"Tests combination_lists for n=0, k=0.\"\"\"\n    assert combination_lists(n=0, k=0) == [[]]\n\ndef test_generate_all_combinations_standard_case():\n    \"\"\"Tests generate_all_combinations for a standard case (n=4, k=2) based on doctest.\"\"\"\n    expected = [[1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]]\n    assert generate_all_combinations(n=4, k=2) == expected\n\ndef test_generate_all_combinations_n_3_k_3():\n    \"\"\"Tests generate_all_combinations for n=3, k=3.\"\"\"\n    expected = [[1, 2, 3]]\n    assert generate_all_combinations(n=3, k=3) == expected\n\ndef test_generate_all_combinations_n_3_k_1():\n    \"\"\"Tests generate_all_combinations for n=3, k=1.\"\"\"\n    expected = [[1], [2], [3]]\n    assert generate_all_combinations(n=3, k=1) == expected\n\ndef test_generate_all_combinations_n_1_k_0():\n    \"\"\"Tests generate_all_combinations for n=1, k=0.\"\"\"\n    expected = [[]]\n    assert generate_all_combinations(n=1, k=0) == expected\n\ndef test_generate_all_combinations_n_1_k_1():\n    \"\"\"Tests generate_all_combinations for n=1, k=1.\"\"\"\n    expected = [[1]]\n    assert generate_all_combinations(n=1, k=1) == expected\n\ndef test_generate_all_combinations_n_5_k_4():\n    \"\"\"Tests generate_all_combinations for n=5, k=4 based on doctest.\"\"\"\n    expected = [[1, 2, 3, 4], [1, 2, 3, 5], [1, 2, 4, 5], [1, 3, 4, 5], [2, 3, 4, 5]]\n    assert generate_all_combinations(n=5, k=4) == expected\n\ndef test_generate_all_combinations_n_0_k_0():\n    \"\"\"Tests generate_all_combinations for n=0, k=0 based on doctest.\"\"\"\n    expected = [[]]\n    assert generate_all_combinations(n=0, k=0) == expected\n\ndef test_generate_all_combinations_invalid_k_negative():\n    \"\"\"Tests that generate_all_combinations raises ValueError when k is negative.\"\"\"\n    with pytest.raises(ValueError, match=\"k must not be negative\"):\n        generate_all_combinations(n=10, k=-1)",
+          "raw_output": "```python\nimport pytest\nfrom source_module import combination_lists, generate_all_combinations, create_all_state\n\ndef test_combination_lists_standard_case():\n    \"\"\"Tests combination_lists for a standard case (n=4, k=2) based on doctest.\"\"\"\n    expected = [[1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]]\n    assert combination_lists(n=4, k=2) == expected\n\ndef test_combination_lists_edge_case_k_equals_n():\n    \"\"\"Tests combination_lists when k equals n.\"\"\"\n    # Combination of 1..3 taken 3 times: [[1, 2, 3]]\n    assert combination_lists(n=3, k=3) == [[1, 2, 3]]\n\ndef test_combination_lists_edge_case_k_equals_0():\n    \"\"\"Tests combination_lists when k is 0.\"\"\"\n    # Combination of 1..1 taken 0 times: [[]]\n    assert combination_lists(n=1, k=0) == [[]]\n\ndef test_combination_lists_edge_case_n_equals_1_k_1():\n    \"\"\"Tests combination_lists for n=1, k=1.\"\"\"\n    assert combination_lists(n=1, k=1) == [[1]]\n\ndef test_combination_lists_edge_case_n_equals_0_k_0():\n    \"\"\"Tests combination_lists for n=0, k=0.\"\"\"\n    assert combination_lists(n=0, k=0) == [[]]\n\ndef test_generate_all_combinations_standard_case():\n    \"\"\"Tests generate_all_combinations for a standard case (n=4, k=2) based on doctest.\"\"\"\n    expected = [[1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]]\n    assert generate_all_combinations(n=4, k=2) == expected\n\ndef test_generate_all_combinations_n_3_k_3():\n    \"\"\"Tests generate_all_combinations for n=3, k=3.\"\"\"\n    expected = [[1, 2, 3]]\n    assert generate_all_combinations(n=3, k=3) == expected\n\ndef test_generate_all_combinations_n_3_k_1():\n    \"\"\"Tests generate_all_combinations for n=3, k=1.\"\"\"\n    expected = [[1], [2], [3]]\n    assert generate_all_combinations(n=3, k=1) == expected\n\ndef test_generate_all_combinations_n_1_k_0():\n    \"\"\"Tests generate_all_combinations for n=1, k=0.\"\"\"\n    expected = [[]]\n    assert generate_all_combinations(n=1, k=0) == expected\n\ndef test_generate_all_combinations_n_1_k_1():\n    \"\"\"Tests generate_all_combinations for n=1, k=1.\"\"\"\n    expected = [[1]]\n    assert generate_all_combinations(n=1, k=1) == expected\n\ndef test_generate_all_combinations_n_5_k_4():\n    \"\"\"Tests generate_all_combinations for n=5, k=4 based on doctest.\"\"\"\n    expected = [[1, 2, 3, 4], [1, 2, 3, 5], [1, 2, 4, 5], [1, 3, 4, 5], [2, 3, 4, 5]]\n    assert generate_all_combinations(n=5, k=4) == expected\n\ndef test_generate_all_combinations_n_0_k_0():\n    \"\"\"Tests generate_all_combinations for n=0, k=0 based on doctest.\"\"\"\n    expected = [[]]\n    assert generate_all_combinations(n=0, k=0) == expected\n\ndef test_generate_all_combinations_invalid_k_negative():\n    \"\"\"Tests that generate_all_combinations raises ValueError when k is negative.\"\"\"\n    with pytest.raises(ValueError, match=\"k must not be negative\"):\n        generate_all_combinations(n=10, k=-1)\n\ndef test_generate_all_combinations_invalid_n_negative():\n    \"\"\"Tests that generate_all_combinations raises ValueError when",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 13,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_combination_lists_standard_case",
+              "test_combination_lists_edge_case_k_equals_n",
+              "test_combination_lists_edge_case_k_equals_0",
+              "test_combination_lists_edge_case_n_equals_1_k_1",
+              "test_combination_lists_edge_case_n_equals_0_k_0",
+              "test_generate_all_combinations_standard_case",
+              "test_generate_all_combinations_n_3_k_3",
+              "test_generate_all_combinations_n_3_k_1",
+              "test_generate_all_combinations_n_1_k_0",
+              "test_generate_all_combinations_n_1_k_1",
+              "test_generate_all_combinations_n_5_k_4",
+              "test_generate_all_combinations_n_0_k_0",
+              "test_generate_all_combinations_invalid_k_negative"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 95.0,
+            "branch_coverage": 87.5,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp9cisizvq\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_combination_lists_standard_case PASSED           [  7%]\ntest_generated.py::test_combination_lists_edge_case_k_equals_n PASSED    [ 15%]\ntest_generated.py::test_combination_lists_edge_case_k_equals_0 PASSED    [ 23%]\ntest_generated.py::test_combination_lists_edge_case_n_equals_1_k_1 PASSED [ 30%]\ntest_generated.py::test_combination_lists_edge_case_n_equals_0_k_0 PASSED [ 38%]\ntest_generated.py::test_generate_all_combinations_standard_case PASSED   [ 46%]\ntest_generated.py::test_generate_all_combinations_n_3_k_3 PASSED         [ 53%]\ntest_generated.py::test_generate_all_combinati",
+            "assertion_errors": "",
+            "missing_lines": [
+              57
+            ],
+            "missing_branches": [
+              "56->57"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 90.0,
+            "killed": 18,
+            "survived": 2,
+            "timeout": 0,
+            "total_mutants": 20
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_early_stop_pad",
+          "generated_tests": "from __future__ import annotations\nfrom itertools import combinations\nimport pytest\nfrom source_module import combination_lists, generate_all_combinations, create_all_state\n\ndef test_combination_lists_standard_case():\n    \"\"\"Tests combination_lists for a standard case (n=4, k=2) based on doctest.\"\"\"\n    expected = [[1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]]\n    assert combination_lists(n=4, k=2) == expected\n\ndef test_combination_lists_edge_case_k_equals_n():\n    \"\"\"Tests combination_lists when k equals n.\"\"\"\n    # Combination of 1..3 taken 3 times: [[1, 2, 3]]\n    assert combination_lists(n=3, k=3) == [[1, 2, 3]]\n\ndef test_combination_lists_edge_case_k_equals_0():\n    \"\"\"Tests combination_lists when k is 0.\"\"\"\n    # Combination of 1..1 taken 0 times: [[]]\n    assert combination_lists(n=1, k=0) == [[]]\n\ndef test_combination_lists_edge_case_n_equals_1_k_1():\n    \"\"\"Tests combination_lists for n=1, k=1.\"\"\"\n    assert combination_lists(n=1, k=1) == [[1]]\n\ndef test_combination_lists_edge_case_n_equals_0_k_0():\n    \"\"\"Tests combination_lists for n=0, k=0.\"\"\"\n    assert combination_lists(n=0, k=0) == [[]]\n\ndef test_generate_all_combinations_standard_case():\n    \"\"\"Tests generate_all_combinations for a standard case (n=4, k=2) based on doctest.\"\"\"\n    expected = [[1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]]\n    assert generate_all_combinations(n=4, k=2) == expected\n\ndef test_generate_all_combinations_n_3_k_3():\n    \"\"\"Tests generate_all_combinations for n=3, k=3.\"\"\"\n    expected = [[1, 2, 3]]\n    assert generate_all_combinations(n=3, k=3) == expected\n\ndef test_generate_all_combinations_n_3_k_1():\n    \"\"\"Tests generate_all_combinations for n=3, k=1.\"\"\"\n    expected = [[1], [2], [3]]\n    assert generate_all_combinations(n=3, k=1) == expected\n\ndef test_generate_all_combinations_n_1_k_0():\n    \"\"\"Tests generate_all_combinations for n=1, k=0.\"\"\"\n    expected = [[]]\n    assert generate_all_combinations(n=1, k=0) == expected\n\ndef test_generate_all_combinations_n_1_k_1():\n    \"\"\"Tests generate_all_combinations for n=1, k=1.\"\"\"\n    expected = [[1]]\n    assert generate_all_combinations(n=1, k=1) == expected\n\ndef test_generate_all_combinations_n_5_k_4():\n    \"\"\"Tests generate_all_combinations for n=5, k=4 based on doctest.\"\"\"\n    expected = [[1, 2, 3, 4], [1, 2, 3, 5], [1, 2, 4, 5], [1, 3, 4, 5], [2, 3, 4, 5]]\n    assert generate_all_combinations(n=5, k=4) == expected\n\ndef test_generate_all_combinations_n_0_k_0():\n    \"\"\"Tests generate_all_combinations for n=0, k=0 based on doctest.\"\"\"\n    expected = [[]]\n    assert generate_all_combinations(n=0, k=0) == expected\n\ndef test_generate_all_combinations_invalid_k_negative():\n    \"\"\"Tests that generate_all_combinations raises ValueError when k is negative.\"\"\"\n    with pytest.raises(ValueError, match=\"k must not be negative\"):\n        generate_all_combinations(n=10, k=-1)",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 13,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_combination_lists_standard_case",
+              "test_combination_lists_edge_case_k_equals_n",
+              "test_combination_lists_edge_case_k_equals_0",
+              "test_combination_lists_edge_case_n_equals_1_k_1",
+              "test_combination_lists_edge_case_n_equals_0_k_0",
+              "test_generate_all_combinations_standard_case",
+              "test_generate_all_combinations_n_3_k_3",
+              "test_generate_all_combinations_n_3_k_1",
+              "test_generate_all_combinations_n_1_k_0",
+              "test_generate_all_combinations_n_1_k_1",
+              "test_generate_all_combinations_n_5_k_4",
+              "test_generate_all_combinations_n_0_k_0",
+              "test_generate_all_combinations_invalid_k_negative"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 95.0,
+            "branch_coverage": 87.5,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp9cisizvq\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_combination_lists_standard_case PASSED           [  7%]\ntest_generated.py::test_combination_lists_edge_case_k_equals_n PASSED    [ 15%]\ntest_generated.py::test_combination_lists_edge_case_k_equals_0 PASSED    [ 23%]\ntest_generated.py::test_combination_lists_edge_case_n_equals_1_k_1 PASSED [ 30%]\ntest_generated.py::test_combination_lists_edge_case_n_equals_0_k_0 PASSED [ 38%]\ntest_generated.py::test_generate_all_combinations_standard_case PASSED   [ 46%]\ntest_generated.py::test_generate_all_combinations_n_3_k_3 PASSED         [ 53%]\ntest_generated.py::test_generate_all_combinati",
+            "assertion_errors": "",
+            "missing_lines": [
+              57
+            ],
+            "missing_branches": [
+              "56->57"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 90.0,
+            "killed": 18,
+            "survived": 2,
+            "timeout": 0,
+            "total_mutants": 20
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 13,
+          "it1_tests_passed": 13,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 13,
+          "cur_tests_passed": 13,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 95.0,
+          "cov_current": 95.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,224 @@
+{
+  "code_id": "e40bcbc4-142d-420a-8624-4e91c8021aeb",
+  "source_code": "\"\"\"Multiple image resizing techniques\"\"\"\n\nimport numpy as np\nfrom cv2 import destroyAllWindows, imread, imshow, waitKey\n\n\nclass NearestNeighbour:\n    \"\"\"\n    Simplest and fastest version of image resizing.\n    Source: https://en.wikipedia.org/wiki/Nearest-neighbor_interpolation\n    \"\"\"\n\n    def __init__(self, img, dst_width: int, dst_height: int):\n        if dst_width < 0 or dst_height < 0:\n            raise ValueError(\"Destination width/height should be > 0\")\n\n        self.img = img\n        self.src_w = img.shape[1]\n        self.src_h = img.shape[0]\n        self.dst_w = dst_width\n        self.dst_h = dst_height\n\n        self.ratio_x = self.src_w / self.dst_w\n        self.ratio_y = self.src_h / self.dst_h\n\n        self.output = self.output_img = (\n            np.ones((self.dst_h, self.dst_w, 3), np.uint8) * 255\n        )\n\n    def process(self):\n        for i in range(self.dst_h):\n            for j in range(self.dst_w):\n                self.output[i][j] = self.img[self.get_y(i)][self.get_x(j)]\n\n    def get_x(self, x: int) -> int:\n        \"\"\"\n        Get parent X coordinate for destination X\n        :param x: Destination X coordinate\n        :return: Parent X coordinate based on `x ratio`\n        >>> nn = NearestNeighbour(imread(\"digital_image_processing/image_data/lena.jpg\",\n        ...                              1), 100, 100)\n        >>> nn.ratio_x = 0.5\n        >>> nn.get_x(4)\n        2\n        \"\"\"\n        return int(self.ratio_x * x)\n\n    def get_y(self, y: int) -> int:\n        \"\"\"\n        Get parent Y coordinate for destination Y\n        :param y: Destination X coordinate\n        :return: Parent X coordinate based on `y ratio`\n        >>> nn = NearestNeighbour(imread(\"digital_image_processing/image_data/lena.jpg\",\n        ...                              1), 100, 100)\n        >>> nn.ratio_y = 0.5\n        >>> nn.get_y(4)\n        2\n        \"\"\"\n        return int(self.ratio_y * y)",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from cv2 import destroyAllWindows, imread, imshow, waitKey\nimport pytest\nimport numpy as np\nfrom unittest.mock import MagicMock\nfrom source_module import NearestNeighbour\n\n@pytest.fixture\ndef mock_image():\n    \"\"\"Fixture to create a mock image array.\"\"\"\n    # Create a simple 2x2 image (Height=2, Width=2, Channels=3)\n    img = np.array([\n        [[10, 20, 30], [40, 50, 60]],  # Row 0\n        [[70, 80, 90], [100, 110, 120]] # Row 1\n    ], dtype=np.uint8)\n    return img\n\n@pytest.fixture\ndef setup_nn(mock_image):\n    \"\"\"Fixture to set up a NearestNeighbour instance.\"\"\"\n    # Initialize with src_w=2, src_h=2\n    dst_width = 4\n    dst_height = 3\n    nn = NearestNeighbour(mock_image, dst_width, dst_height)\n    # Initial ratios: ratio_x = 2/4 = 0.5, ratio_y = 2/3 approx 0.666...\n    return nn\n\ndef test_initialization_success(mock_image):\n    \"\"\"Test successful initialization of NearestNeighbour.\"\"\"\n    dst_width = 10\n    dst_height = 5\n    nn = NearestNeighbour(mock_image, dst_width, dst_height)\n\n    assert nn.img is mock_image\n    assert nn.src_w == 2\n    assert nn.src_h == 2\n    assert nn.dst_w == 10\n    assert nn.dst_h == 5\n    # Check initial ratio calculation\n    assert nn.ratio_x == 2 / 10  # 0.2\n    assert nn.ratio_y == 2 / 5   # 0.4\n\ndef test_initialization_negative_dimensions_raises_value_error():\n    \"\"\"Test that initialization raises ValueError for negative dimensions.\"\"\"\n    mock_image = np.zeros((10, 10, 3), dtype=np.uint8)\n    with pytest.raises(ValueError, match=\"Destination width/height should be > 0\"):\n        NearestNeighbour(mock_image, -1, 10)\n    \n    with pytest.raises(ValueError, match=\"Destination width/height should be > 0\"):\n        NearestNeighbour(mock_image, 10, -1)\n\ndef test_get_x_correctness_based_on_doctest_logic(setup_nn):\n    \"\"\"\n    Test get_x based on the logic derived from the doctest example.\n    \n    Note: The doctest implies that if ratio_x is 0.5 and x=4, result is 2.\n    We must manually set the ratio to match the doctest's setup for verification.\n    \"\"\"\n    nn = setup_nn\n    # Set ratio_x to 0.5 as per doctest setup\n    nn.ratio_x = 0.5\n    \n    # Test case from doctest: get_x(4) should return 2\n    assert nn.get_x(4) == 2\n\n    # Test another case: get_x(8) should return 4\n    assert nn.get_x(8) == 4\n    \n    # Test boundary case: get_x(0) should return 0\n    assert nn.get_x(0) == 0\n\ndef test_get_x_with_different_ratio():\n    \"\"\"Test get_x calculation with a different ratio.\"\"\"\n    nn = NearestNeighbour(np.zeros((10, 10, 3), dtype=np.uint8), 10, 10)\n    nn.ratio_x = 0.25  # src_w=10, dst_w=10 -> ratio_x = 1.0. Let's set it to 0.25 for testing.\n    \n    # If ratio_x = 0.25, get_x(8) should be int(0.25 * 8) = int(2.0) = 2\n    assert nn.get_x(8) == 2\n    \n    # If ratio_x = 0.25, get_x(10) should be int(0.25 * 10) = int(2.",
+          "raw_output": "```python\nimport pytest\nimport numpy as np\nfrom unittest.mock import MagicMock\nfrom source_module import NearestNeighbour\n\n@pytest.fixture\ndef mock_image():\n    \"\"\"Fixture to create a mock image array.\"\"\"\n    # Create a simple 2x2 image (Height=2, Width=2, Channels=3)\n    img = np.array([\n        [[10, 20, 30], [40, 50, 60]],  # Row 0\n        [[70, 80, 90], [100, 110, 120]] # Row 1\n    ], dtype=np.uint8)\n    return img\n\n@pytest.fixture\ndef setup_nn(mock_image):\n    \"\"\"Fixture to set up a NearestNeighbour instance.\"\"\"\n    # Initialize with src_w=2, src_h=2\n    dst_width = 4\n    dst_height = 3\n    nn = NearestNeighbour(mock_image, dst_width, dst_height)\n    # Initial ratios: ratio_x = 2/4 = 0.5, ratio_y = 2/3 approx 0.666...\n    return nn\n\ndef test_initialization_success(mock_image):\n    \"\"\"Test successful initialization of NearestNeighbour.\"\"\"\n    dst_width = 10\n    dst_height = 5\n    nn = NearestNeighbour(mock_image, dst_width, dst_height)\n\n    assert nn.img is mock_image\n    assert nn.src_w == 2\n    assert nn.src_h == 2\n    assert nn.dst_w == 10\n    assert nn.dst_h == 5\n    # Check initial ratio calculation\n    assert nn.ratio_x == 2 / 10  # 0.2\n    assert nn.ratio_y == 2 / 5   # 0.4\n\ndef test_initialization_negative_dimensions_raises_value_error():\n    \"\"\"Test that initialization raises ValueError for negative dimensions.\"\"\"\n    mock_image = np.zeros((10, 10, 3), dtype=np.uint8)\n    with pytest.raises(ValueError, match=\"Destination width/height should be > 0\"):\n        NearestNeighbour(mock_image, -1, 10)\n    \n    with pytest.raises(ValueError, match=\"Destination width/height should be > 0\"):\n        NearestNeighbour(mock_image, 10, -1)\n\ndef test_get_x_correctness_based_on_doctest_logic(setup_nn):\n    \"\"\"\n    Test get_x based on the logic derived from the doctest example.\n    \n    Note: The doctest implies that if ratio_x is 0.5 and x=4, result is 2.\n    We must manually set the ratio to match the doctest's setup for verification.\n    \"\"\"\n    nn = setup_nn\n    # Set ratio_x to 0.5 as per doctest setup\n    nn.ratio_x = 0.5\n    \n    # Test case from doctest: get_x(4) should return 2\n    assert nn.get_x(4) == 2\n\n    # Test another case: get_x(8) should return 4\n    assert nn.get_x(8) == 4\n    \n    # Test boundary case: get_x(0) should return 0\n    assert nn.get_x(0) == 0\n\ndef test_get_x_with_different_ratio():\n    \"\"\"Test get_x calculation with a different ratio.\"\"\"\n    nn = NearestNeighbour(np.zeros((10, 10, 3), dtype=np.uint8), 10, 10)\n    nn.ratio_x = 0.25  # src_w=10, dst_w=10 -> ratio_x = 1.0. Let's set it to 0.25 for testing.\n    \n    # If ratio_x = 0.25, get_x(8) should be int(0.25 * 8) = int(2.0) = 2\n    assert nn.get_x(8) == 2\n    \n    # If ratio_x = 0.25, get_x(10) should be int(0.25 * 10) = int(2.",
+          "metrics": {
+            "tests_run": 4,
+            "tests_passed": 4,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_initialization_success",
+              "test_initialization_negative_dimensions_raises_value_error",
+              "test_get_x_correctness_based_on_doctest_logic",
+              "test_get_x_with_different_ratio"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 81.82,
+            "branch_coverage": 33.33,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpiidj2few\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 4 items\n\ntest_generated.py::test_initialization_success PASSED                    [ 25%]\ntest_generated.py::test_initialization_negative_dimensions_raises_value_error PASSED [ 50%]\ntest_generated.py::test_get_x_correctness_based_on_doctest_logic PASSED  [ 75%]\ntest_generated.py::test_get_x_with_different_ratio PASSED                [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n============================== 4 passed in 0.32s ====================",
+            "assertion_errors": "",
+            "missing_lines": [
+              31,
+              32,
+              33,
+              59
+            ],
+            "missing_branches": [
+              "31->-30",
+              "31->32",
+              "32->31",
+              "32->33"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 54.17,
+            "killed": 13,
+            "survived": 11,
+            "timeout": 0,
+            "total_mutants": 24
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from cv2 import destroyAllWindows, imread, imshow, waitKey\nimport pytest\nimport numpy as np\nfrom unittest.mock import MagicMock\nfrom source_module import NearestNeighbour\n\n@pytest.fixture\ndef mock_image():\n    \"\"\"Fixture to create a mock image array.\"\"\"\n    # Create a simple 2x2 image (Height=2, Width=2, Channels=3)\n    img = np.array([\n        [[10, 20, 30], [40, 50, 60]],  # Row 0\n        [[70, 80, 90], [100, 110, 120]] # Row 1\n    ], dtype=np.uint8)\n    return img\n\n@pytest.fixture\ndef setup_nn(mock_image):\n    \"\"\"Fixture to set up a NearestNeighbour instance.\"\"\"\n    # Initialize with src_w=2, src_h=2\n    dst_width = 4\n    dst_height = 3\n    nn = NearestNeighbour(mock_image, dst_width, dst_height)\n    # Initial ratios: ratio_x = 2/4 = 0.5, ratio_y = 2/3 approx 0.666...\n    return nn\n\ndef test_initialization_success(mock_image):\n    \"\"\"Test successful initialization of NearestNeighbour.\"\"\"\n    dst_width = 10\n    dst_height = 5\n    nn = NearestNeighbour(mock_image, dst_width, dst_height)\n\n    assert nn.img is mock_image\n    assert nn.src_w == 2\n    assert nn.src_h == 2\n    assert nn.dst_w == 10\n    assert nn.dst_h == 5\n    # Check initial ratio calculation\n    assert nn.ratio_x == 2 / 10  # 0.2\n    assert nn.ratio_y == 2 / 5   # 0.4\n\ndef test_initialization_negative_dimensions_raises_value_error():\n    \"\"\"Test that initialization raises ValueError for negative dimensions.\"\"\"\n    mock_image = np.zeros((10, 10, 3), dtype=np.uint8)\n    with pytest.raises(ValueError, match=\"Destination width/height should be > 0\"):\n        NearestNeighbour(mock_image, -1, 10)\n    \n    with pytest.raises(ValueError, match=\"Destination width/height should be > 0\"):\n        NearestNeighbour(mock_image, 10, -1)\n\ndef test_get_x_correctness_based_on_doctest_logic(setup_nn):\n    \"\"\"\n    Test get_x based on the logic derived from the doctest example.\n    \n    Note: The doctest implies that if ratio_x is 0.5 and x=4, result is 2.\n    We must manually set the ratio to match the doctest's setup for verification.\n    \"\"\"\n    nn = setup_nn\n    # Set ratio_x to 0.5 as per doctest setup\n    nn.ratio_x = 0.5\n    \n    # Test case from doctest: get_x(4) should return 2\n    assert nn.get_x(4) == 2\n\n    # Test another case: get_x(8) should return 4\n    assert nn.get_x(8) == 4\n    \n    # Test boundary case: get_x(0) should return 0\n    assert nn.get_x(0) == 0\n\ndef test_get_x_with_different_ratio():\n    \"\"\"Test get_x calculation with a different ratio.\"\"\"\n    nn = NearestNeighbour(np.zeros((10, 10, 3), dtype=np.uint8), 10, 10)\n    nn.ratio_x = 0.25  # src_w=10, dst_w=10 -> ratio_x = 1.0. Let's set it to 0.25 for testing.\n    \n    # If ratio_x = 0.25, get_x(8) should be int(0.25 * 8) = int(2.0) = 2\n    assert nn.get_x(8) == 2\n    \n    # If ratio_x = 0.25, get_x(10) should be int(0.25 * 10) = int(2.",
+          "raw_output": "",
+          "metrics": {
+            "tests_run": 4,
+            "tests_passed": 4,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_initialization_success",
+              "test_initialization_negative_dimensions_raises_value_error",
+              "test_get_x_correctness_based_on_doctest_logic",
+              "test_get_x_with_different_ratio"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 81.82,
+            "branch_coverage": 33.33,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpiidj2few\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 4 items\n\ntest_generated.py::test_initialization_success PASSED                    [ 25%]\ntest_generated.py::test_initialization_negative_dimensions_raises_value_error PASSED [ 50%]\ntest_generated.py::test_get_x_correctness_based_on_doctest_logic PASSED  [ 75%]\ntest_generated.py::test_get_x_with_different_ratio PASSED                [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n============================== 4 passed in 0.32s ====================",
+            "assertion_errors": "",
+            "missing_lines": [
+              31,
+              32,
+              33,
+              59
+            ],
+            "missing_branches": [
+              "31->-30",
+              "31->32",
+              "32->31",
+              "32->33"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 54.17,
+            "killed": 13,
+            "survived": 11,
+            "timeout": 0,
+            "total_mutants": 24
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 4,
+          "it1_tests_passed": 4,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 4,
+          "cur_tests_passed": 4,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 81.82,
+          "cov_current": 81.82,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 4,
+          "it1_tests_passed": 4,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 4,
+          "cur_tests_passed": 4,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 81.82,
+          "cov_current": 81.82,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "# no tests generated",
+          "raw_output": "",
+          "metrics": {
+            "tests_run": 0,
+            "tests_passed": 0,
+            "tests_failed": 0,
+            "passed_test_names": [],
+            "failed_test_names": [],
+            "line_coverage": 0.0,
+            "branch_coverage": 0.0,
+            "errors": "/usr/local/lib/python3.12/dist-packages/coverage/inorout.py:561: CoverageWarning: Module source_module was never imported. (module-not-imported); see https://coverage.readthedocs.io/en/7.13.4/messages.html#warning-module-not-imported\n  self.warn(f\"Module {pkg} was never imported.\", slug=\"module-not-imported\")\n/usr/local/lib/python3.12/dist-packages/coverage/control.py:958: CoverageWarning: No data was collected. (no-data-collected); see https://coverage.readthedocs.io/en/7.13.4/messages.html#war",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpz39y5mrp\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 0 items\n\nWARNING: Failed to generate report: No data to report.\n\n\n============================ no tests ran in 0.03s =============================\n",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "# no tests generated\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nimport numpy as np\nfrom source_module import NearestNeighbour\n\n# Mocking cv2.imread to return a dummy image array for testing purposes.\n# We need an image shape to calculate src_w and src_h correctly.\nDUMMY_IMAGE = np.zeros((100, 200, 3), dtype=np.uint8) # Height=100, Width=200, Channels=3\n\n@pytest.fixture\ndef setup_nn():\n    \"\"\"Fixture to create a NearestNeighbour instance with known ratios.\"\"\"\n    # Setup: src_w=200, src_h=100\n    # dst_w=100, dst_h=100\n    # ratio_x = 200 / 100 = 2.0\n    # ratio_y = 100 / 100 = 1.0\n    nn = NearestNeighbour(DUMMY_IMAGE, 100, 100)\n    nn.ratio_x = 2.0\n    nn.ratio_y = 1.0\n    return nn\n\ndef test_initialization_raises_value_error():\n    \"\"\"Test that initialization raises ValueError for negative dimensions.\"\"\"\n    # FIX: Test the boundary condition where destination dimensions are negative.\n    with pytest.raises(ValueError, match=\"Destination width/height should be > 0\"):\n        NearestNeighbour(DUMMY_IMAGE, -100, 100)\n    \n    with pytest.raises(ValueError, match=\"Destination width/height should be > 0\"):\n        NearestNeighbour(DUMMY_IMAGE, 100, -100)\n\ndef test_initialization_sets_ratios_correctly(setup_nn):\n    \"\"\"Test that initialization correctly calculates ratio_x and ratio_y based on image size.\"\"\"\n    # FIX: Verify that the ratios are calculated correctly based on the dummy image size (100x200).\n    # src_w = 200, src_h = 100. dst_w = 100, dst_h = 100.\n    # Expected ratio_x = 200/100 = 2.0\n    # Expected ratio_y = 100/100 = 1.0\n    assert setup_nn.src_w == 200\n    assert setup_nn.src_h == 100\n    assert setup_nn.dst_w == 100\n    assert setup_nn.dst_h == 100\n    assert setup_nn.ratio_x == 2.0\n    assert setup_nn.ratio_y == 1.0\n\ndef test_get_x_doc_test_case_1():\n    \"\"\"Test get_x based on the provided doctest example (ratio_x=0.5, x=4 -> result=2).\"\"\"\n    # FIX: Replicating the exact behavior described in the doctest for get_x.\n    nn = NearestNeighbour(DUMMY_IMAGE, 100, 100)\n    nn.ratio_x = 0.5\n    # Expected: int(0.5 * 4) = int(2.0) = 2\n    assert nn.get_x(4) == 2\n\ndef test_get_x_boundary_case_zero():\n    \"\"\"Test get_x when the destination coordinate x is 0.\"\"\"\n    # FIX: Test the boundary condition where destination coordinate x is 0.\n    nn = NearestNeighbour(DUMMY_IMAGE, 100, 100)\n    nn.ratio_x = 1.5  # Example ratio\n    # Expected: int(1.5 * 0) = 0\n    assert nn.get_x(0) == 0\n\ndef test_get_x_boundary_case_max_index():\n    \"\"\"Test get_x when the destination coordinate x is the maximum possible index (dst_w - 1).\"\"\"\n    # FIX: Test the boundary condition where destination coordinate x is the maximum index.\n    nn = NearestNeighbour(DUMMY_IMAGE, 100, 100)\n    nn.ratio_x = 2.0  # Ratio derived from DUMMY_IMAGE setup\n    # dst_w = 100. Max index is 99.\n    # Expected: int",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nimport numpy as np\nfrom source_module import NearestNeighbour\n\n# Mocking cv2.imread to return a dummy image array for testing purposes.\n# We need an image shape to calculate src_w and src_h correctly.\nDUMMY_IMAGE = np.zeros((100, 200, 3), dtype=np.uint8) # Height=100, Width=200, Channels=3\n\n@pytest.fixture\ndef setup_nn():\n    \"\"\"Fixture to create a NearestNeighbour instance with known ratios.\"\"\"\n    # Setup: src_w=200, src_h=100\n    # dst_w=100, dst_h=100\n    # ratio_x = 200 / 100 = 2.0\n    # ratio_y = 100 / 100 = 1.0\n    nn = NearestNeighbour(DUMMY_IMAGE, 100, 100)\n    nn.ratio_x = 2.0\n    nn.ratio_y = 1.0\n    return nn\n\ndef test_initialization_raises_value_error():\n    \"\"\"Test that initialization raises ValueError for negative dimensions.\"\"\"\n    # FIX: Test the boundary condition where destination dimensions are negative.\n    with pytest.raises(ValueError, match=\"Destination width/height should be > 0\"):\n        NearestNeighbour(DUMMY_IMAGE, -100, 100)\n    \n    with pytest.raises(ValueError, match=\"Destination width/height should be > 0\"):\n        NearestNeighbour(DUMMY_IMAGE, 100, -100)\n\ndef test_initialization_sets_ratios_correctly(setup_nn):\n    \"\"\"Test that initialization correctly calculates ratio_x and ratio_y based on image size.\"\"\"\n    # FIX: Verify that the ratios are calculated correctly based on the dummy image size (100x200).\n    # src_w = 200, src_h = 100. dst_w = 100, dst_h = 100.\n    # Expected ratio_x = 200/100 = 2.0\n    # Expected ratio_y = 100/100 = 1.0\n    assert setup_nn.src_w == 200\n    assert setup_nn.src_h == 100\n    assert setup_nn.dst_w == 100\n    assert setup_nn.dst_h == 100\n    assert setup_nn.ratio_x == 2.0\n    assert setup_nn.ratio_y == 1.0\n\ndef test_get_x_doc_test_case_1():\n    \"\"\"Test get_x based on the provided doctest example (ratio_x=0.5, x=4 -> result=2).\"\"\"\n    # FIX: Replicating the exact behavior described in the doctest for get_x.\n    nn = NearestNeighbour(DUMMY_IMAGE, 100, 100)\n    nn.ratio_x = 0.5\n    # Expected: int(0.5 * 4) = int(2.0) = 2\n    assert nn.get_x(4) == 2\n\ndef test_get_x_boundary_case_zero():\n    \"\"\"Test get_x when the destination coordinate x is 0.\"\"\"\n    # FIX: Test the boundary condition where destination coordinate x is 0.\n    nn = NearestNeighbour(DUMMY_IMAGE, 100, 100)\n    nn.ratio_x = 1.5  # Example ratio\n    # Expected: int(1.5 * 0) = 0\n    assert nn.get_x(0) == 0\n\ndef test_get_x_boundary_case_max_index():\n    \"\"\"Test get_x when the destination coordinate x is the maximum possible index (dst_w - 1).\"\"\"\n    # FIX: Test the boundary condition where destination coordinate x is the maximum index.\n    nn = NearestNeighbour(DUMMY_IMAGE, 100, 100)\n    nn.ratio_x = 2.0  # Ratio derived from DUMMY_IMAGE setup\n    # dst_w = 100. Max index is 99.\n    # Expected: int",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 5,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_initialization_raises_value_error",
+              "test_initialization_sets_ratios_correctly",
+              "test_get_x_doc_test_case_1",
+              "test_get_x_boundary_case_zero",
+              "test_get_x_boundary_case_max_index"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 81.82,
+            "branch_coverage": 33.33,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp0rb51ou4\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_initialization_raises_value_error PASSED         [ 20%]\ntest_generated.py::test_initialization_sets_ratios_correctly PASSED      [ 40%]\ntest_generated.py::test_get_x_doc_test_case_1 PASSED                     [ 60%]\ntest_generated.py::test_get_x_boundary_case_zero PASSED                  [ 80%]\ntest_generated.py::test_get_x_boundary_case_max_index PASSED             [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n=",
+            "assertion_errors": "",
+            "missing_lines": [
+              31,
+              32,
+              33,
+              59
+            ],
+            "missing_branches": [
+              "31->-30",
+              "31->32",
+              "32->31",
+              "32->33"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 37.5,
+            "killed": 9,
+            "survived": 15,
+            "timeout": 0,
+            "total_mutants": 24
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 0,
+          "it1_tests_passed": 0,
+          "it1_pass_rate": 0.0,
+          "cur_tests_generated": 0,
+          "cur_tests_passed": 0,
+          "cur_pass_rate": 0.0,
+          "fixed_tests": 0,
+          "cov_it1": 0.0,
+          "cov_current": 0.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 0,
+          "it1_tests_passed": 0,
+          "it1_pass_rate": 0.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 5,
+          "cov_it1": 0.0,
+          "cov_current": 81.82,
+          "cov_improvement": 81.82
+        }
+      ]
+    }
+  }
+}

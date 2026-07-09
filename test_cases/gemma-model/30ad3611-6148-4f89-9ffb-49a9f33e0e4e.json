@@ -1,0 +1,244 @@
+{
+  "code_id": "30ad3611-6148-4f89-9ffb-49a9f33e0e4e",
+  "source_code": "# https://en.wikipedia.org/wiki/Charge_carrier_density\n# https://www.pveducation.org/pvcdrom/pn-junctions/equilibrium-carrier-concentration\n# http://www.ece.utep.edu/courses/ee3329/ee3329/Studyguide/ToC/Fundamentals/Carriers/concentrations.html\n\nfrom __future__ import annotations\n\n\ndef carrier_concentration(\n    electron_conc: float,\n    hole_conc: float,\n    intrinsic_conc: float,\n) -> tuple:\n    \"\"\"\n    This function can calculate any one of the three -\n    1. Electron Concentration\n    2, Hole Concentration\n    3. Intrinsic Concentration\n    given the other two.\n    Examples -\n    >>> carrier_concentration(electron_conc=25, hole_conc=100, intrinsic_conc=0)\n    ('intrinsic_conc', 50.0)\n    >>> carrier_concentration(electron_conc=0, hole_conc=1600, intrinsic_conc=200)\n    ('electron_conc', 25.0)\n    >>> carrier_concentration(electron_conc=1000, hole_conc=0, intrinsic_conc=1200)\n    ('hole_conc', 1440.0)\n    >>> carrier_concentration(electron_conc=1000, hole_conc=400, intrinsic_conc=1200)\n    Traceback (most recent call last):\n        ...\n    ValueError: You cannot supply more or less than 2 values\n    >>> carrier_concentration(electron_conc=-1000, hole_conc=0, intrinsic_conc=1200)\n    Traceback (most recent call last):\n        ...\n    ValueError: Electron concentration cannot be negative in a semiconductor\n    >>> carrier_concentration(electron_conc=0, hole_conc=-400, intrinsic_conc=1200)\n    Traceback (most recent call last):\n        ...\n    ValueError: Hole concentration cannot be negative in a semiconductor\n    >>> carrier_concentration(electron_conc=0, hole_conc=400, intrinsic_conc=-1200)\n    Traceback (most recent call last):\n        ...\n    ValueError: Intrinsic concentration cannot be negative in a semiconductor\n    \"\"\"\n    if (electron_conc, hole_conc, intrinsic_conc).count(0) != 1:\n        raise ValueError(\"You cannot supply more or less than 2 values\")\n    elif electron_conc < 0:\n        raise ValueError(\"Electron concentration cannot be negative in a semiconductor\")\n    elif hole_conc < 0:\n        raise ValueError(\"Hole concentration cannot be negative in a semiconductor\")\n    elif intrinsic_conc < 0:\n        raise ValueError(\n            \"Intrinsic concentration cannot be negative in a semiconductor\"\n        )\n    elif electron_conc == 0:\n        return (\n            \"electron_conc\",\n            intrinsic_conc**2 / hole_conc,\n        )\n    elif hole_conc == 0:\n        return (\n            \"hole_conc\",\n            intrinsic_conc**2 / electron_conc,\n        )\n    elif intrinsic_conc == 0:\n        return (\n            \"intrinsic_conc\",\n            (electron_conc * hole_conc) ** 0.5,\n        )\n    else:\n        return (-1, -1)",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import carrier_concentration\n\ndef test_carrier_concentration_intrinsic_case_from_doctest():\n    \"\"\"\n    Tests the case where intrinsic_conc is 0, expecting the intrinsic concentration calculation.\n    Based on doctest: carrier_concentration(electron_conc=25, hole_conc=100, intrinsic_conc=0) -> ('intrinsic_conc', 50.0)\n    \"\"\"\n    result = carrier_concentration(electron_conc=25, hole_conc=100, intrinsic_conc=0)\n    assert result == ('intrinsic_conc', 50.0)\n\ndef test_carrier_concentration_electron_case_from_doctest():\n    \"\"\"\n    Tests the case where electron_conc is 0, expecting the electron concentration calculation.\n    Based on doctest: carrier_concentration(electron_conc=0, hole_conc=1600, intrinsic_conc=200) -> ('electron_conc', 25.0)\n    \"\"\"\n    result = carrier_concentration(electron_conc=0, hole_conc=1600, intrinsic_conc=200)\n    assert result == ('electron_conc', 25.0)\n\ndef test_carrier_concentration_hole_case_from_doctest():\n    \"\"\"\n    Tests the case where hole_conc is 0, expecting the hole concentration calculation.\n    Based on doctest: carrier_concentration(electron_conc=1000, hole_conc=0, intrinsic_conc=1200) -> ('hole_conc', 1440.0)\n    \"\"\"\n    result = carrier_concentration(electron_conc=1000, hole_conc=0, intrinsic_conc=1200)\n    assert result == ('hole_conc', 1440.0)\n\ndef test_carrier_concentration_multiple_zeros_raises_value_error():\n    \"\"\"\n    Tests the case where more than one concentration is zero, expecting a ValueError.\n    Based on doctest: carrier_concentration(electron_conc=1000, hole_conc=400, intrinsic_conc=1200) raises ValueError.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"You cannot supply more or less than 2 values\"):\n        carrier_concentration(electron_conc=1000, hole_conc=400, intrinsic_conc=1200)\n\ndef test_carrier_concentration_negative_electron_raises_value_error():\n    \"\"\"\n    Tests that a negative electron concentration raises a ValueError.\n    Based on doctest: carrier_concentration(electron_conc=-1000, hole_conc=0, intrinsic_conc=1200) raises ValueError.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Electron concentration cannot be negative in a semiconductor\"):\n        carrier_concentration(electron_conc=-1000, hole_conc=0, intrinsic_conc=1200)\n\ndef test_carrier_concentration_negative_hole_raises_value_error():\n    \"\"\"\n    Tests that a negative hole concentration raises a ValueError.\n    Based on doctest: carrier_concentration(electron_conc=0, hole_conc=-400, intrinsic_conc=1200) raises ValueError.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Hole concentration cannot be negative in a semiconductor\"):\n        carrier_concentration(electron_conc=0, hole_conc=-400, intrinsic_conc=1200)\n\ndef test_carrier_concentration_negative_intrinsic_raises_value_error():\n    \"\"\"\n    Tests that a negative intrinsic concentration raises a ValueError.\n    Based on doctest: carrier_concentration(electron_conc=0, hole_conc=400, intrinsic_conc=-1200) raises ValueError.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Intrinsic concentration cannot be negative in a semiconductor\"):\n        carrier_concentration(electron_conc=0, hole_conc=400, intrinsic_conc=-1200)\n\ndef test_carrier_concentration_all_positive_and_non_zero_returns_error():\n    \"\"\"\n    Tests the final 'else' branch where all inputs are non-zero and positive, expecting (-1, -1).\n    \"\"\"\n    result = carrier_concentration(electron_conc=100, hole_conc=100, intrinsic_conc=100)",
+          "raw_output": "```python\nimport pytest\nfrom source_module import carrier_concentration\n\ndef test_carrier_concentration_intrinsic_case_from_doctest():\n    \"\"\"\n    Tests the case where intrinsic_conc is 0, expecting the intrinsic concentration calculation.\n    Based on doctest: carrier_concentration(electron_conc=25, hole_conc=100, intrinsic_conc=0) -> ('intrinsic_conc', 50.0)\n    \"\"\"\n    result = carrier_concentration(electron_conc=25, hole_conc=100, intrinsic_conc=0)\n    assert result == ('intrinsic_conc', 50.0)\n\ndef test_carrier_concentration_electron_case_from_doctest():\n    \"\"\"\n    Tests the case where electron_conc is 0, expecting the electron concentration calculation.\n    Based on doctest: carrier_concentration(electron_conc=0, hole_conc=1600, intrinsic_conc=200) -> ('electron_conc', 25.0)\n    \"\"\"\n    result = carrier_concentration(electron_conc=0, hole_conc=1600, intrinsic_conc=200)\n    assert result == ('electron_conc', 25.0)\n\ndef test_carrier_concentration_hole_case_from_doctest():\n    \"\"\"\n    Tests the case where hole_conc is 0, expecting the hole concentration calculation.\n    Based on doctest: carrier_concentration(electron_conc=1000, hole_conc=0, intrinsic_conc=1200) -> ('hole_conc', 1440.0)\n    \"\"\"\n    result = carrier_concentration(electron_conc=1000, hole_conc=0, intrinsic_conc=1200)\n    assert result == ('hole_conc', 1440.0)\n\ndef test_carrier_concentration_multiple_zeros_raises_value_error():\n    \"\"\"\n    Tests the case where more than one concentration is zero, expecting a ValueError.\n    Based on doctest: carrier_concentration(electron_conc=1000, hole_conc=400, intrinsic_conc=1200) raises ValueError.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"You cannot supply more or less than 2 values\"):\n        carrier_concentration(electron_conc=1000, hole_conc=400, intrinsic_conc=1200)\n\ndef test_carrier_concentration_negative_electron_raises_value_error():\n    \"\"\"\n    Tests that a negative electron concentration raises a ValueError.\n    Based on doctest: carrier_concentration(electron_conc=-1000, hole_conc=0, intrinsic_conc=1200) raises ValueError.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Electron concentration cannot be negative in a semiconductor\"):\n        carrier_concentration(electron_conc=-1000, hole_conc=0, intrinsic_conc=1200)\n\ndef test_carrier_concentration_negative_hole_raises_value_error():\n    \"\"\"\n    Tests that a negative hole concentration raises a ValueError.\n    Based on doctest: carrier_concentration(electron_conc=0, hole_conc=-400, intrinsic_conc=1200) raises ValueError.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Hole concentration cannot be negative in a semiconductor\"):\n        carrier_concentration(electron_conc=0, hole_conc=-400, intrinsic_conc=1200)\n\ndef test_carrier_concentration_negative_intrinsic_raises_value_error():\n    \"\"\"\n    Tests that a negative intrinsic concentration raises a ValueError.\n    Based on doctest: carrier_concentration(electron_conc=0, hole_conc=400, intrinsic_conc=-1200) raises ValueError.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Intrinsic concentration cannot be negative in a semiconductor\"):\n        carrier_concentration(electron_conc=0, hole_conc=400, intrinsic_conc=-1200)\n\ndef test_carrier_concentration_all_positive_and_non_zero_returns_error():\n    \"\"\"\n    Tests the final 'else' branch where all inputs are non-zero and positive, expecting (-1, -1).\n    \"\"\"\n    result = carrier_concentration(electron_conc=100, hole_conc=100, intrinsic_conc=100)\n    assert result == (-1, -1",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 7,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_carrier_concentration_intrinsic_case_from_doctest",
+              "test_carrier_concentration_electron_case_from_doctest",
+              "test_carrier_concentration_hole_case_from_doctest",
+              "test_carrier_concentration_multiple_zeros_raises_value_error",
+              "test_carrier_concentration_negative_electron_raises_value_error",
+              "test_carrier_concentration_negative_hole_raises_value_error",
+              "test_carrier_concentration_negative_intrinsic_raises_value_error"
+            ],
+            "failed_test_names": [
+              "test_carrier_concentration_all_positive_and_non_zero_returns_error"
+            ],
+            "line_coverage": 94.12,
+            "branch_coverage": 92.86,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpva4fi849\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_carrier_concentration_intrinsic_case_from_doctest PASSED [ 12%]\ntest_generated.py::test_carrier_concentration_electron_case_from_doctest PASSED [ 25%]\ntest_generated.py::test_carrier_concentration_hole_case_from_doctest PASSED [ 37%]\ntest_generated.py::test_carrier_concentration_multiple_zeros_raises_value_error PASSED [ 50%]\ntest_generated.py::test_carrier_concentration_negative_electron_raises_value_error PASSED [ 62%]\ntest_generated.py::test_carrier_concentration_negative_hole_raises_value_error PASSED [ 75%]\ntest_generated.py::test_carrier_concentration_negative_intrinsic_ra",
+            "assertion_errors": "",
+            "missing_lines": [
+              69
+            ],
+            "missing_branches": [
+              "63->69"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 77.14,
+            "killed": 27,
+            "survived": 8,
+            "timeout": 0,
+            "total_mutants": 35
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import carrier_concentration\n\ndef test_carrier_concentration_intrinsic_case_from_doctest():\n    \"\"\"\n    Tests the case where intrinsic_conc is 0, expecting the intrinsic concentration calculation.\n    Based on doctest: carrier_concentration(electron_conc=25, hole_conc=100, intrinsic_conc=0) -> ('intrinsic_conc', 50.0)\n    \"\"\"\n    result = carrier_concentration(electron_conc=25, hole_conc=100, intrinsic_conc=0)\n    assert result == ('intrinsic_conc', 50.0)\n\ndef test_carrier_concentration_electron_case_from_doctest():\n    \"\"\"\n    Tests the case where electron_conc is 0, expecting the electron concentration calculation.\n    Based on doctest: carrier_concentration(electron_conc=0, hole_conc=1600, intrinsic_conc=200) -> ('electron_conc', 25.0)\n    \"\"\"\n    result = carrier_concentration(electron_conc=0, hole_conc=1600, intrinsic_conc=200)\n    assert result == ('electron_conc', 25.0)\n\ndef test_carrier_concentration_hole_case_from_doctest():\n    \"\"\"\n    Tests the case where hole_conc is 0, expecting the hole concentration calculation.\n    Based on doctest: carrier_concentration(electron_conc=1000, hole_conc=0, intrinsic_conc=1200) -> ('hole_conc', 1440.0)\n    \"\"\"\n    result = carrier_concentration(electron_conc=1000, hole_conc=0, intrinsic_conc=1200)\n    assert result == ('hole_conc', 1440.0)\n\ndef test_carrier_concentration_multiple_zeros_raises_value_error():\n    \"\"\"\n    Tests the case where more than one concentration is zero, expecting a ValueError.\n    Based on doctest: carrier_concentration(electron_conc=1000, hole_conc=400, intrinsic_conc=1200) raises ValueError.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"You cannot supply more or less than 2 values\"):\n        carrier_concentration(electron_conc=1000, hole_conc=400, intrinsic_conc=1200)\n\ndef test_carrier_concentration_negative_electron_raises_value_error():\n    \"\"\"\n    Tests that a negative electron concentration raises a ValueError.\n    Based on doctest: carrier_concentration(electron_conc=-1000, hole_conc=0, intrinsic_conc=1200) raises ValueError.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Electron concentration cannot be negative in a semiconductor\"):\n        carrier_concentration(electron_conc=-1000, hole_conc=0, intrinsic_conc=1200)\n\ndef test_carrier_concentration_negative_hole_raises_value_error():\n    \"\"\"\n    Tests that a negative hole concentration raises a ValueError.\n    Based on doctest: carrier_concentration(electron_conc=0, hole_conc=-400, intrinsic_conc=1200) raises ValueError.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Hole concentration cannot be negative in a semiconductor\"):\n        carrier_concentration(electron_conc=0, hole_conc=-400, intrinsic_conc=1200)\n\ndef test_carrier_concentration_negative_intrinsic_raises_value_error():\n    \"\"\"\n    Tests that a negative intrinsic concentration raises a ValueError.\n    Based on doctest: carrier_concentration(electron_conc=0, hole_conc=400, intrinsic_conc=-1200) raises ValueError.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Intrinsic concentration cannot be negative in a semiconductor\"):\n        carrier_concentration(electron_conc=0, hole_conc=400, intrinsic_conc=-1200)\n\ndef test_carrier_concentration_all_positive_and_non_zero_returns_error():\n    \"\"\"\n    Tests the final 'else' branch where all inputs are non-zero and positive, expecting (-1, -1).\n    \"\"\"\n    result = carrier_concentration(electron_conc=100, hole_conc=100, intrinsic_conc=100)",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import carrier_concentration\n\ndef test_carrier_concentration_intrinsic_case_from_doctest():\n    \"\"\"\n    Tests the case where intrinsic_conc is 0, expecting the intrinsic concentration to be calculated.\n    This verifies the third branch: elif intrinsic_conc == 0:\n    \"\"\"\n    # Based on doctest: carrier_concentration(electron_conc=25, hole_conc=100, intrinsic_conc=0) -> ('intrinsic_conc', 50.0)\n    result = carrier_concentration(electron_conc=25, hole_conc=100, intrinsic_conc=0)\n    assert result == ('intrinsic_conc', 50.0)\n\ndef test_carrier_concentration_electron_case_from_doctest():\n    \"\"\"\n    Tests the case where electron_conc is 0, expecting the electron concentration to be calculated.\n    This verifies the branch: elif electron_conc == 0:\n    \"\"\"\n    # Based on doctest: carrier_concentration(electron_conc=0, hole_conc=1600, intrinsic_conc=200) -> ('electron_conc', 25.0)\n    result = carrier_concentration(electron_conc=0, hole_conc=1600, intrinsic_conc=200)\n    assert result == ('electron_conc', 25.0)\n\ndef test_carrier_concentration_hole_case_from_doctest():\n    \"\"\"\n    Tests the case where hole_conc is 0, expecting the hole concentration to be calculated.\n    This verifies the branch: elif hole_conc == 0:\n    \"\"\"\n    # Based on doctest: carrier_concentration(electron_conc=1000, hole_conc=0, intrinsic_conc=1200) -> ('hole_conc', 1440.0)\n    result = carrier_concentration(electron_conc=1000, hole_conc=0, intrinsic_conc=1200)\n    assert result == ('hole_conc', 1440.0)\n\ndef test_carrier_concentration_multiple_zeros_raises_value_error():\n    \"\"\"\n    Tests the condition where more than one concentration is zero, which should raise a ValueError.\n    This verifies the first conditional check: if (electron_conc, hole_conc, intrinsic_conc).count(0) != 1:\n    \"\"\"\n    # Test case: Two zeros (e.g., electron_conc=0, hole_conc=0, intrinsic_conc=100)\n    with pytest.raises(ValueError, match=\"You cannot supply more or less than 2 values\"):\n        carrier_concentration(electron_conc=0, hole_conc=0, intrinsic_conc=100)\n\n    # Test case: Three zeros\n    with pytest.raises(ValueError, match=\"You cannot supply more or less than 2 values\"):\n        carrier_concentration(electron_conc=0, hole_conc=0, intrinsic_conc=0)\n\ndef test_carrier_concentration_negative_electron_raises_value_error():\n    \"\"\"\n    Tests the condition where electron_conc is negative, which should raise a ValueError.\n    This verifies the second conditional check: elif electron_conc < 0:\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Electron concentration cannot be negative in a semiconductor\"):\n        carrier_concentration(electron_conc=-1000, hole_conc=0, intrinsic_conc=1200)\n\ndef test_carrier_concentration_negative_hole_raises_value_error():\n    \"\"\"\n    Tests the condition where hole_conc is negative, which should raise a ValueError.\n    This verifies the third conditional check: elif hole_conc < 0:\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Hole concentration cannot be negative in a semiconductor\"):\n        carrier_concentration(electron_conc=0, hole_conc=-400, intrinsic_conc=1200)\n\ndef test_carrier_concentration_negative_intrinsic_raises_value_error():\n    \"\"\"\n    Tests the condition where intrinsic_conc is negative, which should raise a ValueError.\n    This verifies the fourth conditional check: elif intrinsic_conc < 0:\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Intrinsic concentration cannot be negative in a semiconductor\"):\n        carrier_concentration(electron_conc=0, hole_conc=400, intrinsic_conc=-1200)\n\ndef test",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 7,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_carrier_concentration_intrinsic_case_from_doctest",
+              "test_carrier_concentration_electron_case_from_doctest",
+              "test_carrier_concentration_hole_case_from_doctest",
+              "test_carrier_concentration_multiple_zeros_raises_value_error",
+              "test_carrier_concentration_negative_electron_raises_value_error",
+              "test_carrier_concentration_negative_hole_raises_value_error",
+              "test_carrier_concentration_negative_intrinsic_raises_value_error"
+            ],
+            "failed_test_names": [
+              "test_carrier_concentration_all_positive_and_non_zero_returns_error"
+            ],
+            "line_coverage": 94.12,
+            "branch_coverage": 92.86,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpva4fi849\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_carrier_concentration_intrinsic_case_from_doctest PASSED [ 12%]\ntest_generated.py::test_carrier_concentration_electron_case_from_doctest PASSED [ 25%]\ntest_generated.py::test_carrier_concentration_hole_case_from_doctest PASSED [ 37%]\ntest_generated.py::test_carrier_concentration_multiple_zeros_raises_value_error PASSED [ 50%]\ntest_generated.py::test_carrier_concentration_negative_electron_raises_value_error PASSED [ 62%]\ntest_generated.py::test_carrier_concentration_negative_hole_raises_value_error PASSED [ 75%]\ntest_generated.py::test_carrier_concentration_negative_intrinsic_ra",
+            "assertion_errors": "",
+            "missing_lines": [
+              69
+            ],
+            "missing_branches": [
+              "63->69"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 77.14,
+            "killed": 27,
+            "survived": 8,
+            "timeout": 0,
+            "total_mutants": 35
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 87.5,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 7,
+          "cur_pass_rate": 87.5,
+          "fixed_tests": 0,
+          "cov_it1": 94.12,
+          "cov_current": 94.12,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 87.5,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 7,
+          "cur_pass_rate": 87.5,
+          "fixed_tests": 0,
+          "cov_it1": 94.12,
+          "cov_current": 94.12,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import carrier_concentration\n\ndef test_carrier_concentration_intrinsic_case():\n    \"\"\"Tests the case where intrinsic_conc is 0.\"\"\"\n    # Known correct value: carrier_concentration(electron_conc=25, hole_conc=100, intrinsic_conc=0) -> ('intrinsic_conc', 50.0)\n    result = carrier_concentration(electron_conc=25, hole_conc=100, intrinsic_conc=0)\n    assert result == ('intrinsic_conc', 50.0)\n\ndef test_carrier_concentration_electron_case():\n    \"\"\"Tests the case where electron_conc is 0.\"\"\"\n    # Known correct value: carrier_concentration(electron_conc=0, hole_conc=1600, intrinsic_conc=200) -> ('electron_conc', 25.0)\n    result = carrier_concentration(electron_conc=0, hole_conc=1600, intrinsic_conc=200)\n    assert result == ('electron_conc', 25.0)\n\ndef test_carrier_concentration_hole_case():\n    \"\"\"Tests the case where hole_conc is 0.\"\"\"\n    # Known correct value: carrier_concentration(electron_conc=1000, hole_conc=0, intrinsic_conc=1200) -> ('hole_conc', 1440.0)\n    result = carrier_concentration(electron_conc=1000, hole_conc=0, intrinsic_conc=1200)\n    assert result == ('hole_conc', 1440.0)\n\ndef test_carrier_concentration_all_non_zero_fallback():\n    \"\"\"Tests the case where all three concentrations are non-zero, expecting (-1, -1).\"\"\"\n    # Test case: electron_conc=1000, hole_conc=400, intrinsic_conc=1200\n    result = carrier_concentration(electron_conc=1000, hole_conc=400, intrinsic_conc=1200)\n    assert result == (-1, -1)\n\ndef test_carrier_concentration_value_count_error():\n    \"\"\"Tests ValueError when the count of zero values is not exactly one.\"\"\"\n    # Case 1: Zero count is 0 (all non-zero) -> Should pass to else block, but let's test the explicit check\n    # The condition is: (electron_conc, hole_conc, intrinsic_conc).count(0) != 1\n    \n    # Case 2: Zero count is 3 (all zero)\n    with pytest.raises(ValueError, match=\"You cannot supply more or less than 2 values\"):\n        carrier_concentration(electron_conc=0, hole_conc=0, intrinsic_conc=0)\n\n    # Case 3: Zero count is 2 (e.g., electron_conc=0, hole_conc=0, intrinsic_conc=100)\n    with pytest.raises(ValueError, match=\"You cannot supply more or less than 2 values\"):\n        carrier_concentration(electron_conc=0, hole_conc=0, intrinsic_conc=100)\n\ndef test_carrier_concentration_negative_electron_raises_error():\n    \"\"\"Tests ValueError when electron_conc is negative.\"\"\"\n    with pytest.raises(ValueError, match=\"Electron concentration cannot be negative in a semiconductor\"):\n        carrier_concentration(electron_conc=-1000, hole_conc=0, intrinsic_conc=1200)\n\ndef test_carrier_concentration_negative_hole_raises_error():\n    \"\"\"Tests ValueError when hole_conc is negative.\"\"\"\n    with pytest.raises(ValueError, match=\"Hole concentration cannot be negative in a semiconductor\"):\n        carrier_concentration(electron_conc=0, hole_conc=-400, intrinsic_conc=1200)\n\ndef test_carrier_concentration_negative_intrinsic_raises_error():\n    \"\"\"Tests ValueError when intrinsic_conc is negative.\"\"\"\n    with pytest.raises(ValueError, match=\"Intrinsic concentration cannot be negative in a semiconductor\"):\n        carrier_concentration(electron_conc=0, hole_conc=400, intrinsic_conc=-1200)\n\ndef test_carrier_concentration_zero_electron_calculation():\n    \"\"\"Tests the specific calculation branch when electron_conc is 0.\"\"\"\n    # Test case: electron_conc=0, hole_conc=100, intrinsic_conc=50\n    # Expected: ('electron_",
+          "raw_output": "```python\nimport pytest\nfrom source_module import carrier_concentration\n\ndef test_carrier_concentration_intrinsic_case():\n    \"\"\"Tests the case where intrinsic_conc is 0.\"\"\"\n    # Known correct value: carrier_concentration(electron_conc=25, hole_conc=100, intrinsic_conc=0) -> ('intrinsic_conc', 50.0)\n    result = carrier_concentration(electron_conc=25, hole_conc=100, intrinsic_conc=0)\n    assert result == ('intrinsic_conc', 50.0)\n\ndef test_carrier_concentration_electron_case():\n    \"\"\"Tests the case where electron_conc is 0.\"\"\"\n    # Known correct value: carrier_concentration(electron_conc=0, hole_conc=1600, intrinsic_conc=200) -> ('electron_conc', 25.0)\n    result = carrier_concentration(electron_conc=0, hole_conc=1600, intrinsic_conc=200)\n    assert result == ('electron_conc', 25.0)\n\ndef test_carrier_concentration_hole_case():\n    \"\"\"Tests the case where hole_conc is 0.\"\"\"\n    # Known correct value: carrier_concentration(electron_conc=1000, hole_conc=0, intrinsic_conc=1200) -> ('hole_conc', 1440.0)\n    result = carrier_concentration(electron_conc=1000, hole_conc=0, intrinsic_conc=1200)\n    assert result == ('hole_conc', 1440.0)\n\ndef test_carrier_concentration_all_non_zero_fallback():\n    \"\"\"Tests the case where all three concentrations are non-zero, expecting (-1, -1).\"\"\"\n    # Test case: electron_conc=1000, hole_conc=400, intrinsic_conc=1200\n    result = carrier_concentration(electron_conc=1000, hole_conc=400, intrinsic_conc=1200)\n    assert result == (-1, -1)\n\ndef test_carrier_concentration_value_count_error():\n    \"\"\"Tests ValueError when the count of zero values is not exactly one.\"\"\"\n    # Case 1: Zero count is 0 (all non-zero) -> Should pass to else block, but let's test the explicit check\n    # The condition is: (electron_conc, hole_conc, intrinsic_conc).count(0) != 1\n    \n    # Case 2: Zero count is 3 (all zero)\n    with pytest.raises(ValueError, match=\"You cannot supply more or less than 2 values\"):\n        carrier_concentration(electron_conc=0, hole_conc=0, intrinsic_conc=0)\n\n    # Case 3: Zero count is 2 (e.g., electron_conc=0, hole_conc=0, intrinsic_conc=100)\n    with pytest.raises(ValueError, match=\"You cannot supply more or less than 2 values\"):\n        carrier_concentration(electron_conc=0, hole_conc=0, intrinsic_conc=100)\n\ndef test_carrier_concentration_negative_electron_raises_error():\n    \"\"\"Tests ValueError when electron_conc is negative.\"\"\"\n    with pytest.raises(ValueError, match=\"Electron concentration cannot be negative in a semiconductor\"):\n        carrier_concentration(electron_conc=-1000, hole_conc=0, intrinsic_conc=1200)\n\ndef test_carrier_concentration_negative_hole_raises_error():\n    \"\"\"Tests ValueError when hole_conc is negative.\"\"\"\n    with pytest.raises(ValueError, match=\"Hole concentration cannot be negative in a semiconductor\"):\n        carrier_concentration(electron_conc=0, hole_conc=-400, intrinsic_conc=1200)\n\ndef test_carrier_concentration_negative_intrinsic_raises_error():\n    \"\"\"Tests ValueError when intrinsic_conc is negative.\"\"\"\n    with pytest.raises(ValueError, match=\"Intrinsic concentration cannot be negative in a semiconductor\"):\n        carrier_concentration(electron_conc=0, hole_conc=400, intrinsic_conc=-1200)\n\ndef test_carrier_concentration_zero_electron_calculation():\n    \"\"\"Tests the specific calculation branch when electron_conc is 0.\"\"\"\n    # Test case: electron_conc=0, hole_conc=100, intrinsic_conc=50\n    # Expected: ('electron_",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 8,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_carrier_concentration_intrinsic_case",
+              "test_carrier_concentration_electron_case",
+              "test_carrier_concentration_hole_case",
+              "test_carrier_concentration_value_count_error",
+              "test_carrier_concentration_negative_electron_raises_error",
+              "test_carrier_concentration_negative_hole_raises_error",
+              "test_carrier_concentration_negative_intrinsic_raises_error",
+              "test_carrier_concentration_zero_electron_calculation"
+            ],
+            "failed_test_names": [
+              "test_carrier_concentration_all_non_zero_fallback"
+            ],
+            "line_coverage": 94.12,
+            "branch_coverage": 92.86,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpmqw_4mrx\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_carrier_concentration_intrinsic_case PASSED      [ 11%]\ntest_generated.py::test_carrier_concentration_electron_case PASSED       [ 22%]\ntest_generated.py::test_carrier_concentration_hole_case PASSED           [ 33%]\ntest_generated.py::test_carrier_concentration_all_non_zero_fallback FAILED [ 44%]\ntest_generated.py::test_carrier_concentration_value_count_error PASSED   [ 55%]\ntest_generated.py::test_carrier_concentration_negative_electron_raises_error PASSED [ 66%]\ntest_generated.py::test_carrier_concentration_negative_hole_raises_error PASSED [ 77%]\ntest_generated.py::test_carri",
+            "assertion_errors": "",
+            "missing_lines": [
+              69
+            ],
+            "missing_branches": [
+              "63->69"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 77.14,
+            "killed": 27,
+            "survived": 8,
+            "timeout": 0,
+            "total_mutants": 35
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import carrier_concentration\n\ndef test_carrier_concentration_intrinsic_case():\n    \"\"\"Tests the case where intrinsic_conc is 0.\"\"\"\n    # Known correct value: carrier_concentration(electron_conc=25, hole_conc=100, intrinsic_conc=0) -> ('intrinsic_conc', 50.0)\n    result = carrier_concentration(electron_conc=25, hole_conc=100, intrinsic_conc=0)\n    assert result == ('intrinsic_conc', 50.0)\n\ndef test_carrier_concentration_electron_case():\n    \"\"\"Tests the case where electron_conc is 0.\"\"\"\n    # Known correct value: carrier_concentration(electron_conc=0, hole_conc=1600, intrinsic_conc=200) -> ('electron_conc', 25.0)\n    result = carrier_concentration(electron_conc=0, hole_conc=1600, intrinsic_conc=200)\n    assert result == ('electron_conc', 25.0)\n\ndef test_carrier_concentration_hole_case():\n    \"\"\"Tests the case where hole_conc is 0.\"\"\"\n    # Known correct value: carrier_concentration(electron_conc=1000, hole_conc=0, intrinsic_conc=1200) -> ('hole_conc', 1440.0)\n    result = carrier_concentration(electron_conc=1000, hole_conc=0, intrinsic_conc=1200)\n    assert result == ('hole_conc', 1440.0)\n\ndef test_carrier_concentration_all_non_zero_fallback():\n    \"\"\"Tests the case where all three concentrations are non-zero, expecting (-1, -1).\"\"\"\n    # Test case: electron_conc=1000, hole_conc=400, intrinsic_conc=1200\n    result = carrier_concentration(electron_conc=1000, hole_conc=400, intrinsic_conc=1200)\n    assert result == (-1, -1)\n\ndef test_carrier_concentration_value_count_error():\n    \"\"\"Tests ValueError when the count of zero values is not exactly one.\"\"\"\n    # Case 1: Zero count is 0 (all non-zero) -> Should pass to else block, but let's test the explicit check\n    # The condition is: (electron_conc, hole_conc, intrinsic_conc).count(0) != 1\n    \n    # Case 2: Zero count is 3 (all zero)\n    with pytest.raises(ValueError, match=\"You cannot supply more or less than 2 values\"):\n        carrier_concentration(electron_conc=0, hole_conc=0, intrinsic_conc=0)\n\n    # Case 3: Zero count is 2 (e.g., electron_conc=0, hole_conc=0, intrinsic_conc=100)\n    with pytest.raises(ValueError, match=\"You cannot supply more or less than 2 values\"):\n        carrier_concentration(electron_conc=0, hole_conc=0, intrinsic_conc=100)\n\ndef test_carrier_concentration_negative_electron_raises_error():\n    \"\"\"Tests ValueError when electron_conc is negative.\"\"\"\n    with pytest.raises(ValueError, match=\"Electron concentration cannot be negative in a semiconductor\"):\n        carrier_concentration(electron_conc=-1000, hole_conc=0, intrinsic_conc=1200)\n\ndef test_carrier_concentration_negative_hole_raises_error():\n    \"\"\"Tests ValueError when hole_conc is negative.\"\"\"\n    with pytest.raises(ValueError, match=\"Hole concentration cannot be negative in a semiconductor\"):\n        carrier_concentration(electron_conc=0, hole_conc=-400, intrinsic_conc=1200)\n\ndef test_carrier_concentration_negative_intrinsic_raises_error():\n    \"\"\"Tests ValueError when intrinsic_conc is negative.\"\"\"\n    with pytest.raises(ValueError, match=\"Intrinsic concentration cannot be negative in a semiconductor\"):\n        carrier_concentration(electron_conc=0, hole_conc=400, intrinsic_conc=-1200)\n\ndef test_carrier_concentration_zero_electron_calculation():\n    \"\"\"Tests the specific calculation branch when electron_conc is 0.\"\"\"\n    # Test case: electron_conc=0, hole_conc=100, intrinsic_conc=50\n    # Expected: ('electron_\n\n# --- New tests from Iteration 2 ---\nfrom __future__ import annotations\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import carrier_concentration\n\ndef test_carrier_concentration_intrinsic_case_doc_truth():\n    \"\"\"\n    Test case derived directly from the docstring example:\n    carrier_concentration(electron_conc=25, hole_conc=100, intrinsic_conc=0) -> ('intrinsic_conc', 50.0)\n    \"\"\"\n    result = carrier_concentration(electron_conc=25, hole_conc=100, intrinsic_conc=0)\n    assert result == ('intrinsic_conc', 50.0)\n\ndef test_carrier_concentration_electron_case_doc_truth():\n    \"\"\"\n    Test case derived directly from the docstring example:\n    carrier_concentration(electron_conc=0, hole_conc=1600, intrinsic_conc=200) -> ('electron_conc', 25.0)\n    \"\"\"\n    result = carrier_concentration(electron_conc=0, hole_conc=1600, intrinsic_conc=200)\n    assert result == ('electron_conc', 25.0)\n\ndef test_carrier_concentration_hole_case_doc_truth():\n    \"\"\"\n    Test case derived directly from the docstring example:\n    carrier_concentration(electron_conc=1000, hole_conc=0, intrinsic_conc=1200) -> ('hole_conc', 1440.0)\n    \"\"\"\n    result = carrier_concentration(electron_conc=1000, hole_conc=0, intrinsic_conc=1200)\n    assert result == ('hole_conc', 1440.0)\n\ndef test_carrier_concentration_value_count_error():\n    \"\"\"\n    Test case to check the ValueError when the count of zeros is not exactly one.\n    This covers the branch: if (electron_conc, hole_conc, intrinsic_conc).count(0) != 1:\n    \"\"\"\n    with pytest.raises(ValueError, match=\"You cannot supply more or less than 2 values\"):\n        carrier_concentration(electron_conc=100, hole_conc=100, intrinsic_conc=100)  # Three non-zero values\n    \n    with pytest.raises(ValueError, match=\"You cannot supply more or less than 2 values\"):\n        carrier_concentration(electron_conc=0, hole_conc=0, intrinsic_conc=0)  # Three zero values\n\ndef test_carrier_concentration_negative_electron_raises_error():\n    \"\"\"\n    Test case to check the ValueError when electron_conc is negative.\n    This covers the branch: elif electron_conc < 0:\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Electron concentration cannot be negative in a semiconductor\"):\n        carrier_concentration(electron_conc=-1000, hole_conc=0, intrinsic_conc=1200)\n\ndef test_carrier_concentration_negative_hole_raises_error():\n    \"\"\"\n    Test case to check the ValueError when hole_conc is negative.\n    This covers the branch: elif hole_conc < 0:\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Hole concentration cannot be negative in a semiconductor\"):\n        carrier_concentration(electron_conc=0, hole_conc=-400, intrinsic_conc=1200)\n\ndef test_carrier_concentration_negative_intrinsic_raises_error():\n    \"\"\"\n    Test case to check the ValueError when intrinsic_conc is negative.\n    This covers the branch: elif intrinsic_conc < 0:\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Intrinsic concentration cannot be negative in a semiconductor\"):\n        carrier_concentration(electron_conc=0, hole_conc=400, intrinsic_conc=-1200)\n\ndef test_carrier_concentration_electron_zero_case():\n    \"\"\"\n    Test case to check the branch where electron_conc == 0.\n    Expected return: (\"electron_conc\", intrinsic_conc**2 / hole_conc)\n    \"\"\"\n    # Test with values that satisfy the constraints (e.g., hole_conc > 0)\n    e_conc = 0.0\n    h_conc = 100.0\n    i_conc = 50.0\n    expected = (\"electron_conc\", i_conc**2 / h_conc)  # 50^2 / 100 = 2500 / 1",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import carrier_concentration\n\ndef test_carrier_concentration_intrinsic_case_doc_truth():\n    \"\"\"\n    Test case derived directly from the docstring example:\n    carrier_concentration(electron_conc=25, hole_conc=100, intrinsic_conc=0) -> ('intrinsic_conc', 50.0)\n    \"\"\"\n    result = carrier_concentration(electron_conc=25, hole_conc=100, intrinsic_conc=0)\n    assert result == ('intrinsic_conc', 50.0)\n\ndef test_carrier_concentration_electron_case_doc_truth():\n    \"\"\"\n    Test case derived directly from the docstring example:\n    carrier_concentration(electron_conc=0, hole_conc=1600, intrinsic_conc=200) -> ('electron_conc', 25.0)\n    \"\"\"\n    result = carrier_concentration(electron_conc=0, hole_conc=1600, intrinsic_conc=200)\n    assert result == ('electron_conc', 25.0)\n\ndef test_carrier_concentration_hole_case_doc_truth():\n    \"\"\"\n    Test case derived directly from the docstring example:\n    carrier_concentration(electron_conc=1000, hole_conc=0, intrinsic_conc=1200) -> ('hole_conc', 1440.0)\n    \"\"\"\n    result = carrier_concentration(electron_conc=1000, hole_conc=0, intrinsic_conc=1200)\n    assert result == ('hole_conc', 1440.0)\n\ndef test_carrier_concentration_value_count_error():\n    \"\"\"\n    Test case to check the ValueError when the count of zeros is not exactly one.\n    This covers the branch: if (electron_conc, hole_conc, intrinsic_conc).count(0) != 1:\n    \"\"\"\n    with pytest.raises(ValueError, match=\"You cannot supply more or less than 2 values\"):\n        carrier_concentration(electron_conc=100, hole_conc=100, intrinsic_conc=100)  # Three non-zero values\n    \n    with pytest.raises(ValueError, match=\"You cannot supply more or less than 2 values\"):\n        carrier_concentration(electron_conc=0, hole_conc=0, intrinsic_conc=0)  # Three zero values\n\ndef test_carrier_concentration_negative_electron_raises_error():\n    \"\"\"\n    Test case to check the ValueError when electron_conc is negative.\n    This covers the branch: elif electron_conc < 0:\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Electron concentration cannot be negative in a semiconductor\"):\n        carrier_concentration(electron_conc=-1000, hole_conc=0, intrinsic_conc=1200)\n\ndef test_carrier_concentration_negative_hole_raises_error():\n    \"\"\"\n    Test case to check the ValueError when hole_conc is negative.\n    This covers the branch: elif hole_conc < 0:\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Hole concentration cannot be negative in a semiconductor\"):\n        carrier_concentration(electron_conc=0, hole_conc=-400, intrinsic_conc=1200)\n\ndef test_carrier_concentration_negative_intrinsic_raises_error():\n    \"\"\"\n    Test case to check the ValueError when intrinsic_conc is negative.\n    This covers the branch: elif intrinsic_conc < 0:\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Intrinsic concentration cannot be negative in a semiconductor\"):\n        carrier_concentration(electron_conc=0, hole_conc=400, intrinsic_conc=-1200)\n\ndef test_carrier_concentration_electron_zero_case():\n    \"\"\"\n    Test case to check the branch where electron_conc == 0.\n    Expected return: (\"electron_conc\", intrinsic_conc**2 / hole_conc)\n    \"\"\"\n    # Test with values that satisfy the constraints (e.g., hole_conc > 0)\n    e_conc = 0.0\n    h_conc = 100.0\n    i_conc = 50.0\n    expected = (\"electron_conc\", i_conc**2 / h_conc)  # 50^2 / 100 = 2500 / 1",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 12,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_carrier_concentration_intrinsic_case",
+              "test_carrier_concentration_electron_case",
+              "test_carrier_concentration_hole_case",
+              "test_carrier_concentration_value_count_error",
+              "test_carrier_concentration_negative_electron_raises_error",
+              "test_carrier_concentration_negative_hole_raises_error",
+              "test_carrier_concentration_negative_intrinsic_raises_error",
+              "test_carrier_concentration_zero_electron_calculation",
+              "test_carrier_concentration_intrinsic_case_doc_truth",
+              "test_carrier_concentration_electron_case_doc_truth",
+              "test_carrier_concentration_hole_case_doc_truth",
+              "test_carrier_concentration_electron_zero_case"
+            ],
+            "failed_test_names": [
+              "test_carrier_concentration_all_non_zero_fallback"
+            ],
+            "line_coverage": 94.12,
+            "branch_coverage": 92.86,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpqvbvxzvb\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_carrier_concentration_intrinsic_case PASSED      [  7%]\ntest_generated.py::test_carrier_concentration_electron_case PASSED       [ 15%]\ntest_generated.py::test_carrier_concentration_hole_case PASSED           [ 23%]\ntest_generated.py::test_carrier_concentration_all_non_zero_fallback FAILED [ 30%]\ntest_generated.py::test_carrier_concentration_value_count_error PASSED   [ 38%]\ntest_generated.py::test_carrier_concentration_negative_electron_raises_error PASSED [ 46%]\ntest_generated.py::test_carrier_concentration_negative_hole_raises_error PASSED [ 53%]\ntest_generated.py::test_carr",
+            "assertion_errors": "",
+            "missing_lines": [
+              69
+            ],
+            "missing_branches": [
+              "63->69"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 8,
+          "it1_pass_rate": 88.89,
+          "cur_tests_generated": 9,
+          "cur_tests_passed": 8,
+          "cur_pass_rate": 88.89,
+          "fixed_tests": 0,
+          "cov_it1": 94.12,
+          "cov_current": 94.12,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 8,
+          "it1_pass_rate": 88.89,
+          "cur_tests_generated": 13,
+          "cur_tests_passed": 12,
+          "cur_pass_rate": 92.31,
+          "fixed_tests": 4,
+          "cov_it1": 94.12,
+          "cov_current": 94.12,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

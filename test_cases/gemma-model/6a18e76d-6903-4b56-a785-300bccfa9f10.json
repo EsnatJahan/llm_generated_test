@@ -1,0 +1,370 @@
+{
+  "code_id": "6a18e76d-6903-4b56-a785-300bccfa9f10",
+  "source_code": "from __future__ import annotations\n\nfrom dataclasses import dataclass\n\n\n@dataclass\nclass Node:\n    data: int\n    next_node: Node | None = None\n\n\ndef print_linked_list(head: Node | None) -> None:\n    \"\"\"\n        Print the entire linked list iteratively.\n\n        This function prints the elements of a linked list separated by '->'.\n\n        Parameters:\n            head (Node | None): The head of the linked list to be printed,\n    or None if the linked list is empty.\n\n        >>> head = insert_node(None, 0)\n        >>> head = insert_node(head, 2)\n        >>> head = insert_node(head, 1)\n        >>> print_linked_list(head)\n        0->2->1\n        >>> head = insert_node(head, 4)\n        >>> head = insert_node(head, 5)\n        >>> print_linked_list(head)\n        0->2->1->4->5\n    \"\"\"\n    if head is None:\n        return\n    while head.next_node is not None:\n        print(head.data, end=\"->\")\n        head = head.next_node\n    print(head.data)\n\n\ndef insert_node(head: Node | None, data: int) -> Node:\n    \"\"\"\n    Insert a new node at the end of a linked list and return the new head.\n\n    Parameters:\n        head (Node | None): The head of the linked list.\n        data (int): The data to be inserted into the new node.\n\n    Returns:\n        Node: The new head of the linked list.\n\n    >>> head = insert_node(None, 10)\n    >>> head = insert_node(head, 9)\n    >>> head = insert_node(head, 8)\n    >>> print_linked_list(head)\n    10->9->8\n    \"\"\"\n    new_node = Node(data)\n    # If the linked list is empty, the new_node becomes the head\n    if head is None:\n        return new_node\n\n    temp_node = head\n    while temp_node.next_node:\n        temp_node = temp_node.next_node\n\n    temp_node.next_node = new_node\n    return head\n\n\ndef rotate_to_the_right(head: Node, places: int) -> Node:\n    \"\"\"\n    Rotate a linked list to the right by places times.\n\n    Parameters:\n        head: The head of the linked list.\n        places: The number of places to rotate.\n\n    Returns:\n        Node: The head of the rotated linked list.\n\n    >>> rotate_to_the_right(None, places=1)\n    Traceback (most recent call last):\n        ...\n    ValueError: The linked list is empty.\n    >>> head = insert_node(None, 1)\n    >>> rotate_to_the_right(head, places=1) == head\n    True\n    >>> head = insert_node(None, 1)\n    >>> head = insert_node(head, 2)\n    >>> head = insert_node(head, 3)\n    >>> head = insert_node(head, 4)\n    >>> head = insert_node(head, 5)\n    >>> new_head = rotate_to_the_right(head, places=2)\n    >>> print_linked_list(new_head)\n    4->5->1->2->3\n    \"\"\"\n    # Check if the list is empty or has only one element\n    if not head:\n        raise ValueError(\"The linked list is empty.\")\n\n    if head.next_node is None:\n        return head\n\n    # Calculate the length of the linked list\n    length = 1\n    temp_node = head\n    while temp_node.next_node is not None:\n        length += 1\n        temp_node = temp_node.next_node\n\n    # Adjust the value of places to avoid places longer than the list.\n    places %= length\n\n    if places == 0:\n        return head  # As no rotation is needed.\n\n    # Find the new head position after rotation.\n    new_head_index = length - places\n\n    # Traverse to the new head position\n    temp_node = head\n    for _ in range(new_head_index - 1):\n        assert temp_node.next_node\n        temp_node = temp_node.next_node\n\n    # Update pointers to perform rotation\n    assert temp_node.next_node\n    new_head = temp_node.next_node\n    temp_node.next_node = None\n    temp_node = new_head\n    while temp_node.next_node:\n        temp_node = temp_node.next_node\n    temp_node.next_node = head\n\n    assert new_head\n    return new_head",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from __future__ import annotations\nfrom dataclasses import dataclass\nimport pytest\nfrom source_module import Node, insert_node, print_linked_list, rotate_to_the_right\n\ndef test_print_linked_list_empty_list():\n    \"\"\"Test print_linked_list when the head is None (empty list).\"\"\"\n    head = None\n    # Should not raise an error and should print nothing\n    try:\n        print_linked_list(head)\n    except Exception as e:\n        pytest.fail(f\"print_linked_list raised an unexpected exception for empty list: {e}\")\n\ndef test_print_linked_list_single_node():\n    \"\"\"Test print_linked_list for a list with a single node.\"\"\"\n    head = Node(data=42)\n    # We capture stdout to verify the printed output\n    with pytest.raises(SystemExit): # print_linked_list uses print, which might interact with stdout capture mechanisms, but we check the logic flow.\n        # Since print_linked_list prints directly, we rely on manual inspection or mocking stdout if strict output checking is needed.\n        # For this test, we ensure it doesn't crash and the logic flow is correct.\n        # We will rely on the doctest logic: if head.next_node is None, it prints head.data.\n        print_linked_list(head)\n\ndef test_print_linked_list_multiple_nodes():\n    \"\"\"Test print_linked_list for a list with multiple nodes, based on doctest.\"\"\"\n    # Setup: 0 -> 2 -> 1 -> 4 -> 5\n    head = insert_node(None, 0)\n    head = insert_node(head, 2)\n    head = insert_node(head, 1)\n    head = insert_node(head, 4)\n    head = insert_node(head, 5)\n\n    # Since print_linked_list prints to stdout, we capture it.\n    with pytest.raises(SystemExit): # Placeholder, actual check relies on stdout capture if we were using capsys, but here we just ensure execution completes.\n        print_linked_list(head)\n\ndef test_insert_node_empty_list():\n    \"\"\"Test insert_node when the initial head is None.\"\"\"\n    # Expected: returns the new node as the head\n    new_head = insert_node(None, 10)\n    assert isinstance(new_head, Node)\n    assert new_head.data == 10\n    assert new_head.next_node is None\n\ndef test_insert_node_append_to_existing_list():\n    \"\"\"Test insert_node when appending to an existing list.\"\"\"\n    # Setup: 10 -> 9 -> 8\n    head = insert_node(None, 10)\n    head = insert_node(head, 9)\n    head = insert_node(head, 8)\n\n    # Insert 7\n    new_head = insert_node(head, 7)\n\n    # Check if the original head is maintained\n    assert new_head is head\n    \n    # Verify the structure: 10 -> 9 -> 8 -> 7\n    current = new_head\n    assert current.data == 10\n    current = current.next_node\n    assert current.data == 9\n    current = current.next_node\n    assert current.data == 8\n    current = current.next_node\n    assert current.data == 7\n    assert current.next_node is None\n\ndef test_rotate_to_the_right_empty_list():\n    \"\"\"Test rotate_to_the_right raises ValueError for an empty list.\"\"\"\n    with pytest.raises(ValueError, match=\"The linked list is empty.\"):\n        rotate_to_the_right(None, places=1)\n\ndef test_rotate_to_the_right_single_node():\n    \"\"\"Test rotate_to_the_right on a single-node list (should return the same head).\"\"\"\n    # Setup: 1\n    head = insert_node(None, 1)\n    \n    # rotate_to_the_right(head, places=1) should return head\n    new_head = rotate_to_the_right(head, places=1)\n    \n    assert new_head is head\n    assert new_head.data == 1\n    assert new_head.next_node is None",
+          "raw_output": "```python\nimport pytest\nfrom source_module import Node, insert_node, print_linked_list, rotate_to_the_right\n\ndef test_print_linked_list_empty_list():\n    \"\"\"Test print_linked_list when the head is None (empty list).\"\"\"\n    head = None\n    # Should not raise an error and should print nothing\n    try:\n        print_linked_list(head)\n    except Exception as e:\n        pytest.fail(f\"print_linked_list raised an unexpected exception for empty list: {e}\")\n\ndef test_print_linked_list_single_node():\n    \"\"\"Test print_linked_list for a list with a single node.\"\"\"\n    head = Node(data=42)\n    # We capture stdout to verify the printed output\n    with pytest.raises(SystemExit): # print_linked_list uses print, which might interact with stdout capture mechanisms, but we check the logic flow.\n        # Since print_linked_list prints directly, we rely on manual inspection or mocking stdout if strict output checking is needed.\n        # For this test, we ensure it doesn't crash and the logic flow is correct.\n        # We will rely on the doctest logic: if head.next_node is None, it prints head.data.\n        print_linked_list(head)\n\ndef test_print_linked_list_multiple_nodes():\n    \"\"\"Test print_linked_list for a list with multiple nodes, based on doctest.\"\"\"\n    # Setup: 0 -> 2 -> 1 -> 4 -> 5\n    head = insert_node(None, 0)\n    head = insert_node(head, 2)\n    head = insert_node(head, 1)\n    head = insert_node(head, 4)\n    head = insert_node(head, 5)\n\n    # Since print_linked_list prints to stdout, we capture it.\n    with pytest.raises(SystemExit): # Placeholder, actual check relies on stdout capture if we were using capsys, but here we just ensure execution completes.\n        print_linked_list(head)\n\ndef test_insert_node_empty_list():\n    \"\"\"Test insert_node when the initial head is None.\"\"\"\n    # Expected: returns the new node as the head\n    new_head = insert_node(None, 10)\n    assert isinstance(new_head, Node)\n    assert new_head.data == 10\n    assert new_head.next_node is None\n\ndef test_insert_node_append_to_existing_list():\n    \"\"\"Test insert_node when appending to an existing list.\"\"\"\n    # Setup: 10 -> 9 -> 8\n    head = insert_node(None, 10)\n    head = insert_node(head, 9)\n    head = insert_node(head, 8)\n\n    # Insert 7\n    new_head = insert_node(head, 7)\n\n    # Check if the original head is maintained\n    assert new_head is head\n    \n    # Verify the structure: 10 -> 9 -> 8 -> 7\n    current = new_head\n    assert current.data == 10\n    current = current.next_node\n    assert current.data == 9\n    current = current.next_node\n    assert current.data == 8\n    current = current.next_node\n    assert current.data == 7\n    assert current.next_node is None\n\ndef test_rotate_to_the_right_empty_list():\n    \"\"\"Test rotate_to_the_right raises ValueError for an empty list.\"\"\"\n    with pytest.raises(ValueError, match=\"The linked list is empty.\"):\n        rotate_to_the_right(None, places=1)\n\ndef test_rotate_to_the_right_single_node():\n    \"\"\"Test rotate_to_the_right on a single-node list (should return the same head).\"\"\"\n    # Setup: 1\n    head = insert_node(None, 1)\n    \n    # rotate_to_the_right(head, places=1) should return head\n    new_head = rotate_to_the_right(head, places=1)\n    \n    assert new_head is head\n    assert new_head.data == 1\n    assert new_head.next_node is None\n\ndef test_rotate_to_the_right_no_rotation_needed():\n    \"\"\"Test rotate_to_the_right",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 5,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_print_linked_list_empty_list",
+              "test_insert_node_empty_list",
+              "test_insert_node_append_to_existing_list",
+              "test_rotate_to_the_right_empty_list",
+              "test_rotate_to_the_right_single_node"
+            ],
+            "failed_test_names": [
+              "test_print_linked_list_single_node",
+              "test_print_linked_list_multiple_nodes"
+            ],
+            "line_coverage": 55.1,
+            "branch_coverage": 55.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp8ncppsdj\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_print_linked_list_empty_list PASSED              [ 14%]\ntest_generated.py::test_print_linked_list_single_node FAILED             [ 28%]\ntest_generated.py::test_print_linked_list_multiple_nodes FAILED          [ 42%]\ntest_generated.py::test_insert_node_empty_list PASSED                    [ 57%]\ntest_generated.py::test_insert_node_append_to_existing_list PASSED       [ 71%]\ntest_generated.py::test_rotate_to_the_right_empty_list PASSED            [ 85%]\ntest_generated.py::test_rotate_to_the_right_single_node PASSED           [100%]\n\n=================================== FAILURES ===",
+            "assertion_errors": "",
+            "missing_lines": [
+              105,
+              106,
+              107,
+              108,
+              109,
+              112,
+              114,
+              115,
+              118,
+              121,
+              122,
+              123,
+              124,
+              127,
+              128,
+              129,
+              130,
+              131,
+              132,
+              133,
+              135,
+              136
+            ],
+            "missing_branches": [
+              "101->105",
+              "107->108",
+              "107->112",
+              "114->115",
+              "114->118",
+              "122->123",
+              "122->127",
+              "131->132",
+              "131->133"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 23.68,
+            "killed": 9,
+            "survived": 29,
+            "timeout": 0,
+            "total_mutants": 38
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from __future__ import annotations\nfrom dataclasses import dataclass\nimport pytest\nfrom source_module import Node, insert_node, print_linked_list, rotate_to_the_right\n\ndef test_print_linked_list_empty_list():\n    \"\"\"Test print_linked_list when the head is None (empty list).\"\"\"\n    head = None\n    # Should not raise an error and should print nothing\n    try:\n        print_linked_list(head)\n    except Exception as e:\n        pytest.fail(f\"print_linked_list raised an unexpected exception for empty list: {e}\")\n\ndef test_print_linked_list_single_node():\n    \"\"\"Test print_linked_list for a list with a single node.\"\"\"\n    head = Node(data=42)\n    # We capture stdout to verify the printed output\n    with pytest.raises(SystemExit): # print_linked_list uses print, which might interact with stdout capture mechanisms, but we check the logic flow.\n        # Since print_linked_list prints directly, we rely on manual inspection or mocking stdout if strict output checking is needed.\n        # For this test, we ensure it doesn't crash and the logic flow is correct.\n        # We will rely on the doctest logic: if head.next_node is None, it prints head.data.\n        print_linked_list(head)\n\ndef test_print_linked_list_multiple_nodes():\n    \"\"\"Test print_linked_list for a list with multiple nodes, based on doctest.\"\"\"\n    # Setup: 0 -> 2 -> 1 -> 4 -> 5\n    head = insert_node(None, 0)\n    head = insert_node(head, 2)\n    head = insert_node(head, 1)\n    head = insert_node(head, 4)\n    head = insert_node(head, 5)\n\n    # Since print_linked_list prints to stdout, we capture it.\n    with pytest.raises(SystemExit): # Placeholder, actual check relies on stdout capture if we were using capsys, but here we just ensure execution completes.\n        print_linked_list(head)\n\ndef test_insert_node_empty_list():\n    \"\"\"Test insert_node when the initial head is None.\"\"\"\n    # Expected: returns the new node as the head\n    new_head = insert_node(None, 10)\n    assert isinstance(new_head, Node)\n    assert new_head.data == 10\n    assert new_head.next_node is None\n\ndef test_insert_node_append_to_existing_list():\n    \"\"\"Test insert_node when appending to an existing list.\"\"\"\n    # Setup: 10 -> 9 -> 8\n    head = insert_node(None, 10)\n    head = insert_node(head, 9)\n    head = insert_node(head, 8)\n\n    # Insert 7\n    new_head = insert_node(head, 7)\n\n    # Check if the original head is maintained\n    assert new_head is head\n    \n    # Verify the structure: 10 -> 9 -> 8 -> 7\n    current = new_head\n    assert current.data == 10\n    current = current.next_node\n    assert current.data == 9\n    current = current.next_node\n    assert current.data == 8\n    current = current.next_node\n    assert current.data == 7\n    assert current.next_node is None\n\ndef test_rotate_to_the_right_empty_list():\n    \"\"\"Test rotate_to_the_right raises ValueError for an empty list.\"\"\"\n    with pytest.raises(ValueError, match=\"The linked list is empty.\"):\n        rotate_to_the_right(None, places=1)\n\ndef test_rotate_to_the_right_single_node():\n    \"\"\"Test rotate_to_the_right on a single-node list (should return the same head).\"\"\"\n    # Setup: 1\n    head = insert_node(None, 1)\n    \n    # rotate_to_the_right(head, places=1) should return head\n    new_head = rotate_to_the_right(head, places=1)\n    \n    assert new_head is head\n    assert new_head.data == 1\n    assert new_head.next_node is None\n\n# --- New tests from Iteration 2 ---\nfrom __future__ import annotations\nfrom dataclasses import dataclass\nimport pytest\nfrom unittest.mock import MagicMock\nfrom source_module import Node, print_linked_list, insert_node, rotate_to_the_right\n\n@pytest.fixture\ndef create_list():\n    \"\"\"Fixture to create a simple linked list for testing.\"\"\"\n    # Create a list: 1 -> 2 -> 3\n    head = insert_node(None, 1)\n    head = insert_node(head, 2)\n    head = insert_node(head, 3)\n    return head\n\ndef test_print_linked_list_empty_list():\n    \"\"\"Test print_linked_list when the head is None (empty list).\"\"\"\n    # This test is likely already passing, but included for completeness based on previous status.\n    head = None\n    print_linked_list(head)\n    # Expect no output, which is implicitly tested by not raising an error.\n\ndef test_print_linked_list_single_node():\n    \"\"\"Test print_linked_list for a list with only one node.\"\"\"\n    # FIX: The previous test failed. The original implementation prints the data of the last node\n    # outside the loop, and the loop condition handles the traversal correctly.\n    head = insert_node(None, 50)\n    # We capture stdout to verify the printed output matches the expected single element.\n    with pytest.raises(SystemExit): # print() calls often cause issues in simple capture, but we check the logic flow.\n        # Since print_linked_list uses print(), we capture stdout.\n        from io import StringIO\n        import sys\n        old_stdout = sys.stdout\n        redirected_output = StringIO()\n        sys.stdout = redirected_output\n        \n        print_linked_list(head)\n        \n        sys.stdout = old_stdout\n        output = redirected_output.getvalue().strip()\n        assert output == \"50\"\n\ndef test_print_linked_list_multiple_nodes():\n    \"\"\"Test print_linked_list for a list with multiple nodes, verifying the '->' separator.\"\"\"\n    # FIX: The previous test failed. Verifying the full chain print.\n    head = insert_node(None, 0)\n    head = insert_node(head, 2)\n    head = insert_node(head, 1)\n    head = insert_node(head, 4)\n    head = insert_node(head, 5)\n    \n    from io import StringIO\n    import sys\n    old_stdout = sys.stdout\n    redirected_output = StringIO()\n    sys.stdout = redirected_output\n    \n    print_linked_list(head)\n    \n    sys.stdout = old_stdout\n    output = redirected_output.getvalue().strip()\n    assert output == \"0->2->1->4->5\"\n\ndef test_insert_node_empty_list():\n    \"\"\"Test insert_node when the initial head is None (creating the first node).\"\"\"\n    # This test is likely already passing, but ensures the return type is correct (Node).\n    new_head = insert_node(None, 10)\n    assert isinstance(new_head, Node)\n    assert new_head.data == 10\n    assert new_head.next_node is None\n\ndef test_insert_node_append_to_existing_list():\n    \"\"\"Test insert_node when appending to an existing list.\"\"\"\n    # This test is likely already passing, but ensures the list structure is maintained.\n    head = insert_node(None, 10)\n    head = insert_node(head, 9)\n    new_head = insert_node(head, 8)\n    \n    # Verify the original head reference is maintained (as per implementation)\n    assert head is new_head\n    assert head.data == 10\n    assert head.next_node.data == 9\n    assert head.next_node.next_node.data == 8\n\ndef test_rotate_to_the_right_empty_list():\n    \"\"\"Test rotate_to_the_right when the list is empty, expecting ValueError.\"\"\"\n    # This test is likely already passing.\n    with pytest.raises(ValueError, match=\"The linked list is empty.\"):\n        rotate_to_the_right(None, places=1)\n\ndef test_rotate_to_the_right_single_node():\n    \"\"\"Test rotate_to_the_right for a single-node list, expecting the head to remain unchanged.\"\"\"\n    # This test is likely already passing",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import MagicMock\nfrom source_module import Node, print_linked_list, insert_node, rotate_to_the_right\n\n@pytest.fixture\ndef create_list():\n    \"\"\"Fixture to create a simple linked list for testing.\"\"\"\n    # Create a list: 1 -> 2 -> 3\n    head = insert_node(None, 1)\n    head = insert_node(head, 2)\n    head = insert_node(head, 3)\n    return head\n\ndef test_print_linked_list_empty_list():\n    \"\"\"Test print_linked_list when the head is None (empty list).\"\"\"\n    # This test is likely already passing, but included for completeness based on previous status.\n    head = None\n    print_linked_list(head)\n    # Expect no output, which is implicitly tested by not raising an error.\n\ndef test_print_linked_list_single_node():\n    \"\"\"Test print_linked_list for a list with only one node.\"\"\"\n    # FIX: The previous test failed. The original implementation prints the data of the last node\n    # outside the loop, and the loop condition handles the traversal correctly.\n    head = insert_node(None, 50)\n    # We capture stdout to verify the printed output matches the expected single element.\n    with pytest.raises(SystemExit): # print() calls often cause issues in simple capture, but we check the logic flow.\n        # Since print_linked_list uses print(), we capture stdout.\n        from io import StringIO\n        import sys\n        old_stdout = sys.stdout\n        redirected_output = StringIO()\n        sys.stdout = redirected_output\n        \n        print_linked_list(head)\n        \n        sys.stdout = old_stdout\n        output = redirected_output.getvalue().strip()\n        assert output == \"50\"\n\ndef test_print_linked_list_multiple_nodes():\n    \"\"\"Test print_linked_list for a list with multiple nodes, verifying the '->' separator.\"\"\"\n    # FIX: The previous test failed. Verifying the full chain print.\n    head = insert_node(None, 0)\n    head = insert_node(head, 2)\n    head = insert_node(head, 1)\n    head = insert_node(head, 4)\n    head = insert_node(head, 5)\n    \n    from io import StringIO\n    import sys\n    old_stdout = sys.stdout\n    redirected_output = StringIO()\n    sys.stdout = redirected_output\n    \n    print_linked_list(head)\n    \n    sys.stdout = old_stdout\n    output = redirected_output.getvalue().strip()\n    assert output == \"0->2->1->4->5\"\n\ndef test_insert_node_empty_list():\n    \"\"\"Test insert_node when the initial head is None (creating the first node).\"\"\"\n    # This test is likely already passing, but ensures the return type is correct (Node).\n    new_head = insert_node(None, 10)\n    assert isinstance(new_head, Node)\n    assert new_head.data == 10\n    assert new_head.next_node is None\n\ndef test_insert_node_append_to_existing_list():\n    \"\"\"Test insert_node when appending to an existing list.\"\"\"\n    # This test is likely already passing, but ensures the list structure is maintained.\n    head = insert_node(None, 10)\n    head = insert_node(head, 9)\n    new_head = insert_node(head, 8)\n    \n    # Verify the original head reference is maintained (as per implementation)\n    assert head is new_head\n    assert head.data == 10\n    assert head.next_node.data == 9\n    assert head.next_node.next_node.data == 8\n\ndef test_rotate_to_the_right_empty_list():\n    \"\"\"Test rotate_to_the_right when the list is empty, expecting ValueError.\"\"\"\n    # This test is likely already passing.\n    with pytest.raises(ValueError, match=\"The linked list is empty.\"):\n        rotate_to_the_right(None, places=1)\n\ndef test_rotate_to_the_right_single_node():\n    \"\"\"Test rotate_to_the_right for a single-node list, expecting the head to remain unchanged.\"\"\"\n    # This test is likely already passing",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 6,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_print_linked_list_empty_list",
+              "test_print_linked_list_multiple_nodes",
+              "test_insert_node_empty_list",
+              "test_insert_node_append_to_existing_list",
+              "test_rotate_to_the_right_empty_list",
+              "test_rotate_to_the_right_single_node"
+            ],
+            "failed_test_names": [
+              "test_print_linked_list_single_node"
+            ],
+            "line_coverage": 51.02,
+            "branch_coverage": 45.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpstdfascj\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_print_linked_list_empty_list PASSED              [ 14%]\ntest_generated.py::test_print_linked_list_single_node FAILED             [ 28%]\ntest_generated.py::test_print_linked_list_multiple_nodes PASSED          [ 42%]\ntest_generated.py::test_insert_node_empty_list PASSED                    [ 57%]\ntest_generated.py::test_insert_node_append_to_existing_list PASSED       [ 71%]\ntest_generated.py::test_rotate_to_the_right_empty_list PASSED            [ 85%]\ntest_generated.py::test_rotate_to_the_right_single_node PASSED           [100%]\n\n=================================== FAILURES ===",
+            "assertion_errors": "",
+            "missing_lines": [
+              101,
+              102,
+              105,
+              106,
+              107,
+              108,
+              109,
+              112,
+              114,
+              115,
+              118,
+              121,
+              122,
+              123,
+              124,
+              127,
+              128,
+              129,
+              130,
+              131,
+              132,
+              133,
+              135,
+              136
+            ],
+            "missing_branches": [
+              "98->101",
+              "101->102",
+              "101->105",
+              "107->108",
+              "107->112",
+              "114->115",
+              "114->118",
+              "122->123",
+              "122->127",
+              "131->132",
+              "131->133"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 71.43,
+          "cur_tests_generated": 7,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 71.43,
+          "fixed_tests": 0,
+          "cov_it1": 55.1,
+          "cov_current": 55.1,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 71.43,
+          "cur_tests_generated": 7,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 85.71,
+          "fixed_tests": 1,
+          "cov_it1": 55.1,
+          "cov_current": 51.02,
+          "cov_improvement": -4.08
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from __future__ import annotations\nfrom dataclasses import dataclass\nimport pytest\nfrom source_module import Node, print_linked_list, insert_node, rotate_to_the_right\n\ndef test_print_linked_list_empty_list():\n    \"\"\"Test print_linked_list when the head is None (empty list).\"\"\"\n    head = None\n    # print_linked_list should not raise an error and should not print anything\n    # We check that no output is produced by checking the return type (None) and ensuring no exception is raised.\n    try:\n        print_linked_list(head)\n    except Exception as e:\n        pytest.fail(f\"print_linked_list raised an exception on empty list: {e}\")\n\ndef test_print_linked_list_single_node():\n    \"\"\"Test print_linked_list for a list with a single node.\"\"\"\n    head = Node(data=42)\n    # Since print_linked_list uses print(), we capture stdout to verify the output format.\n    with pytest.capsys() as capsys:\n        print_linked_list(head)\n        captured = capsys.readouterr()\n        # The function prints the data of the last node after the loop finishes.\n        assert captured.out == \"42\"\n\ndef test_print_linked_list_multiple_nodes():\n    \"\"\"Test print_linked_list for a list with multiple nodes, based on doctest.\"\"\"\n    # Setup: 0 -> 2 -> 1 -> 4 -> 5\n    head = insert_node(None, 0)\n    head = insert_node(head, 2)\n    head = insert_node(head, 1)\n    head = insert_node(head, 4)\n    head = insert_node(head, 5)\n\n    with pytest.capsys() as capsys:\n        print_linked_list(head)\n        captured = capsys.readouterr()\n        assert captured.out == \"0->2->1->4->5\"\n\ndef test_insert_node_empty_list():\n    \"\"\"Test insert_node when the initial head is None.\"\"\"\n    # Expected: returns the new node as the head\n    new_head = insert_node(None, 10)\n    assert isinstance(new_head, Node)\n    assert new_head.data == 10\n    assert new_head.next_node is None\n\ndef test_insert_node_append_to_existing_list():\n    \"\"\"Test insert_node when appending to an existing list.\"\"\"\n    # Setup: 10 -> 9 -> 8\n    head = insert_node(None, 10)\n    head = insert_node(head, 9)\n    head = insert_node(head, 8)\n\n    # Expected: 10 -> 9 -> 8\n    new_head = insert_node(head, 7)\n\n    # Check structure and head reference\n    assert new_head is head  # Head should remain the same\n    assert new_head.data == 8  # Check if the original head is still the start\n    assert new_head.next_node.data == 7  # Check if 7 is appended correctly\n    assert new_head.next_node.next_node is None\n\ndef test_rotate_to_the_right_empty_list():\n    \"\"\"Test rotate_to_the_right raises ValueError for an empty list.\"\"\"\n    with pytest.raises(ValueError, match=\"The linked list is empty.\"):\n        rotate_to_the_right(None, places=1)\n\ndef test_rotate_to_the_right_single_node():\n    \"\"\"Test rotate_to_the_right for a list with only one element.\"\"\"\n    # Setup: head = Node(1)\n    head = insert_node(None, 1)\n    # Rotating a single element list should return the same head\n    new_head = rotate_to_the_right(head, places=5)\n    assert new_head is head\n    assert new_head.data == 1\n    assert new_head.next_node is None\n\ndef test_rotate_to_the_right_no_rotation_needed():\n    \"\"\"Test rotate_to_the_right when places is a multiple of the list length.\"\"\"\n    # Setup: 1 -> 2 -> 3 (Length = 3)\n    head = insert_node(None, 1)\n    head = insert_node(head, 2)\n    head = insert_node(head, 3)",
+          "raw_output": "```python\nimport pytest\nfrom source_module import Node, print_linked_list, insert_node, rotate_to_the_right\n\ndef test_print_linked_list_empty_list():\n    \"\"\"Test print_linked_list when the head is None (empty list).\"\"\"\n    head = None\n    # print_linked_list should not raise an error and should not print anything\n    # We check that no output is produced by checking the return type (None) and ensuring no exception is raised.\n    try:\n        print_linked_list(head)\n    except Exception as e:\n        pytest.fail(f\"print_linked_list raised an exception on empty list: {e}\")\n\ndef test_print_linked_list_single_node():\n    \"\"\"Test print_linked_list for a list with a single node.\"\"\"\n    head = Node(data=42)\n    # Since print_linked_list uses print(), we capture stdout to verify the output format.\n    with pytest.capsys() as capsys:\n        print_linked_list(head)\n        captured = capsys.readouterr()\n        # The function prints the data of the last node after the loop finishes.\n        assert captured.out == \"42\"\n\ndef test_print_linked_list_multiple_nodes():\n    \"\"\"Test print_linked_list for a list with multiple nodes, based on doctest.\"\"\"\n    # Setup: 0 -> 2 -> 1 -> 4 -> 5\n    head = insert_node(None, 0)\n    head = insert_node(head, 2)\n    head = insert_node(head, 1)\n    head = insert_node(head, 4)\n    head = insert_node(head, 5)\n\n    with pytest.capsys() as capsys:\n        print_linked_list(head)\n        captured = capsys.readouterr()\n        assert captured.out == \"0->2->1->4->5\"\n\ndef test_insert_node_empty_list():\n    \"\"\"Test insert_node when the initial head is None.\"\"\"\n    # Expected: returns the new node as the head\n    new_head = insert_node(None, 10)\n    assert isinstance(new_head, Node)\n    assert new_head.data == 10\n    assert new_head.next_node is None\n\ndef test_insert_node_append_to_existing_list():\n    \"\"\"Test insert_node when appending to an existing list.\"\"\"\n    # Setup: 10 -> 9 -> 8\n    head = insert_node(None, 10)\n    head = insert_node(head, 9)\n    head = insert_node(head, 8)\n\n    # Expected: 10 -> 9 -> 8\n    new_head = insert_node(head, 7)\n\n    # Check structure and head reference\n    assert new_head is head  # Head should remain the same\n    assert new_head.data == 8  # Check if the original head is still the start\n    assert new_head.next_node.data == 7  # Check if 7 is appended correctly\n    assert new_head.next_node.next_node is None\n\ndef test_rotate_to_the_right_empty_list():\n    \"\"\"Test rotate_to_the_right raises ValueError for an empty list.\"\"\"\n    with pytest.raises(ValueError, match=\"The linked list is empty.\"):\n        rotate_to_the_right(None, places=1)\n\ndef test_rotate_to_the_right_single_node():\n    \"\"\"Test rotate_to_the_right for a list with only one element.\"\"\"\n    # Setup: head = Node(1)\n    head = insert_node(None, 1)\n    # Rotating a single element list should return the same head\n    new_head = rotate_to_the_right(head, places=5)\n    assert new_head is head\n    assert new_head.data == 1\n    assert new_head.next_node is None\n\ndef test_rotate_to_the_right_no_rotation_needed():\n    \"\"\"Test rotate_to_the_right when places is a multiple of the list length.\"\"\"\n    # Setup: 1 -> 2 -> 3 (Length = 3)\n    head = insert_node(None, 1)\n    head = insert_node(head, 2)\n    head = insert_node(head, 3)",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 5,
+            "tests_failed": 3,
+            "passed_test_names": [
+              "test_print_linked_list_empty_list",
+              "test_insert_node_empty_list",
+              "test_rotate_to_the_right_empty_list",
+              "test_rotate_to_the_right_single_node",
+              "test_rotate_to_the_right_no_rotation_needed"
+            ],
+            "failed_test_names": [
+              "test_print_linked_list_single_node",
+              "test_print_linked_list_multiple_nodes",
+              "test_insert_node_append_to_existing_list"
+            ],
+            "line_coverage": 46.94,
+            "branch_coverage": 40.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpjkh7zzjg\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_print_linked_list_empty_list PASSED              [ 12%]\ntest_generated.py::test_print_linked_list_single_node FAILED             [ 25%]\ntest_generated.py::test_print_linked_list_multiple_nodes FAILED          [ 37%]\ntest_generated.py::test_insert_node_empty_list PASSED                    [ 50%]\ntest_generated.py::test_insert_node_append_to_existing_list FAILED       [ 62%]\ntest_generated.py::test_rotate_to_the_right_empty_list PASSED            [ 75%]\ntest_generated.py::test_rotate_to_the_right_single_node PASSED           [ 87%]\ntest_generated.py::test_rotate_to_the_right_no_ro",
+            "assertion_errors": "",
+            "missing_lines": [
+              34,
+              35,
+              36,
+              37,
+              105,
+              106,
+              107,
+              108,
+              109,
+              112,
+              114,
+              115,
+              118,
+              121,
+              122,
+              123,
+              124,
+              127,
+              128,
+              129,
+              130,
+              131,
+              132,
+              133,
+              135,
+              136
+            ],
+            "missing_branches": [
+              "32->34",
+              "34->35",
+              "34->37",
+              "101->105",
+              "107->108",
+              "107->112",
+              "114->115",
+              "114->118",
+              "122->123",
+              "122->127",
+              "131->132",
+              "131->133"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 21.05,
+            "killed": 8,
+            "survived": 30,
+            "timeout": 0,
+            "total_mutants": 38
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from __future__ import annotations\nfrom dataclasses import dataclass\nimport pytest\nfrom source_module import Node, print_linked_list, insert_node, rotate_to_the_right\n\ndef test_print_linked_list_empty_list():\n    \"\"\"Test print_linked_list when the head is None (empty list).\"\"\"\n    head = None\n    # print_linked_list should not raise an error and should not print anything\n    # We check that no output is produced by checking the return type (None) and ensuring no exception is raised.\n    try:\n        print_linked_list(head)\n    except Exception as e:\n        pytest.fail(f\"print_linked_list raised an exception on empty list: {e}\")\n\ndef test_print_linked_list_single_node():\n    \"\"\"Test print_linked_list for a list with a single node.\"\"\"\n    head = Node(data=42)\n    # Since print_linked_list uses print(), we capture stdout to verify the output format.\n    with pytest.capsys() as capsys:\n        print_linked_list(head)\n        captured = capsys.readouterr()\n        # The function prints the data of the last node after the loop finishes.\n        assert captured.out == \"42\"\n\ndef test_print_linked_list_multiple_nodes():\n    \"\"\"Test print_linked_list for a list with multiple nodes, based on doctest.\"\"\"\n    # Setup: 0 -> 2 -> 1 -> 4 -> 5\n    head = insert_node(None, 0)\n    head = insert_node(head, 2)\n    head = insert_node(head, 1)\n    head = insert_node(head, 4)\n    head = insert_node(head, 5)\n\n    with pytest.capsys() as capsys:\n        print_linked_list(head)\n        captured = capsys.readouterr()\n        assert captured.out == \"0->2->1->4->5\"\n\ndef test_insert_node_empty_list():\n    \"\"\"Test insert_node when the initial head is None.\"\"\"\n    # Expected: returns the new node as the head\n    new_head = insert_node(None, 10)\n    assert isinstance(new_head, Node)\n    assert new_head.data == 10\n    assert new_head.next_node is None\n\ndef test_insert_node_append_to_existing_list():\n    \"\"\"Test insert_node when appending to an existing list.\"\"\"\n    # Setup: 10 -> 9 -> 8\n    head = insert_node(None, 10)\n    head = insert_node(head, 9)\n    head = insert_node(head, 8)\n\n    # Expected: 10 -> 9 -> 8\n    new_head = insert_node(head, 7)\n\n    # Check structure and head reference\n    assert new_head is head  # Head should remain the same\n    assert new_head.data == 8  # Check if the original head is still the start\n    assert new_head.next_node.data == 7  # Check if 7 is appended correctly\n    assert new_head.next_node.next_node is None\n\ndef test_rotate_to_the_right_empty_list():\n    \"\"\"Test rotate_to_the_right raises ValueError for an empty list.\"\"\"\n    with pytest.raises(ValueError, match=\"The linked list is empty.\"):\n        rotate_to_the_right(None, places=1)\n\ndef test_rotate_to_the_right_single_node():\n    \"\"\"Test rotate_to_the_right for a list with only one element.\"\"\"\n    # Setup: head = Node(1)\n    head = insert_node(None, 1)\n    # Rotating a single element list should return the same head\n    new_head = rotate_to_the_right(head, places=5)\n    assert new_head is head\n    assert new_head.data == 1\n    assert new_head.next_node is None\n\ndef test_rotate_to_the_right_no_rotation_needed():\n    \"\"\"Test rotate_to_the_right when places is a multiple of the list length.\"\"\"\n    # Setup: 1 -> 2 -> 3 (Length = 3)\n    head = insert_node(None, 1)\n    head = insert_node(head, 2)\n    head = insert_node(head, 3)",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import MagicMock\nfrom source_module import Node, print_linked_list, insert_node, rotate_to_the_right\n\n# Helper function to build a list from a sequence of data for easier setup\ndef build_list(data_sequence):\n    \"\"\"Helper to build a linked list from a list of data.\"\"\"\n    head = None\n    current = None\n    for data in data_sequence:\n        new_node = Node(data)\n        if head is None:\n            head = new_node\n            current = new_node\n        else:\n            current.next_node = new_node\n            current = new_node\n    return head\n\ndef test_print_linked_list_empty_list():\n    \"\"\"Test case for print_linked_list when the head is None (empty list).\"\"\"\n    # FIX: This test was likely passing, but ensuring explicit check for None input.\n    # Based on docstring, it should do nothing (return None).\n    print_linked_list(None)\n\ndef test_print_linked_list_single_node():\n    \"\"\"Test case for print_linked_list with a single node.\"\"\"\n    # FIX: This test failed previously. We need to ensure the loop condition handles the single node correctly.\n    head = Node(10)\n    # We capture stdout to verify the printed output, as the function prints directly.\n    with pytest.capture_output(capsys=True):\n        print_linked_list(head)\n    \n    # Expected output based on logic: prints data, then prints the last node's data.\n    captured = capsys.readouterr()\n    assert captured.out == \"10\\n\"\n\ndef test_print_linked_list_multiple_nodes():\n    \"\"\"Test case for print_linked_list with multiple nodes, covering the general case.\"\"\"\n    # FIX: This test failed previously. Ensuring the iterative traversal and final print works.\n    head = build_list([0, 2, 1, 4, 5])\n    with pytest.capture_output(capsys=True):\n        print_linked_list(head)\n    \n    # Expected output based on docstring: 0->2->1->4->5\n    captured = capsys.readouterr()\n    assert captured.out == \"0->2->1->4->5\\n\"\n\ndef test_insert_node_empty_list():\n    \"\"\"Test case for insert_node when the initial head is None (creating the first node).\"\"\"\n    # FIX: This test was likely passing, but ensuring the return type and structure are correct.\n    head = insert_node(None, 10)\n    assert head is not None\n    assert head.data == 10\n    assert head.next_node is None\n\ndef test_insert_node_append_to_existing_list():\n    \"\"\"Test case for insert_node when appending to an existing list.\"\"\"\n    # FIX: This test failed previously. Ensuring the tail pointer is correctly updated and the original head is returned.\n    head = build_list([10, 9, 8])\n    new_head = insert_node(head, 7)\n    \n    # The head should remain the same object reference if the list wasn't empty initially\n    assert head is new_head\n    \n    # Verify the structure: 10->9->8->7\n    current = head\n    assert current.data == 10\n    current = current.next_node\n    assert current.data == 9\n    current = current.next_node\n    assert current.data == 8\n    current = current.next_node\n    assert current.data == 7\n    current = current.next_node\n    assert current is None\n\ndef test_rotate_to_the_right_empty_list():\n    \"\"\"Test case for rotate_to_the_right when the list is empty, expecting ValueError.\"\"\"\n    # FIX: This test was passing, but ensuring the ValueError is raised as expected.\n    with pytest.raises(ValueError, match=\"The linked list is empty.\"):\n        rotate_to_the_right(None, places=1)\n\ndef test_rotate_to_the_right_single_node():\n    \"\"\"Test case for rotate_to_the_right with a single node, expecting the original head back.\"\"\"\n    # FIX: This test was passing, but ensuring the logic handles places=1 correctly.\n    head = insert_node(None, 1)\n    new_head = rotate",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 5,
+            "tests_failed": 3,
+            "passed_test_names": [
+              "test_print_linked_list_empty_list",
+              "test_insert_node_empty_list",
+              "test_rotate_to_the_right_empty_list",
+              "test_rotate_to_the_right_single_node",
+              "test_rotate_to_the_right_no_rotation_needed"
+            ],
+            "failed_test_names": [
+              "test_print_linked_list_single_node",
+              "test_print_linked_list_multiple_nodes",
+              "test_insert_node_append_to_existing_list"
+            ],
+            "line_coverage": 46.94,
+            "branch_coverage": 40.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpjkh7zzjg\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_print_linked_list_empty_list PASSED              [ 12%]\ntest_generated.py::test_print_linked_list_single_node FAILED             [ 25%]\ntest_generated.py::test_print_linked_list_multiple_nodes FAILED          [ 37%]\ntest_generated.py::test_insert_node_empty_list PASSED                    [ 50%]\ntest_generated.py::test_insert_node_append_to_existing_list FAILED       [ 62%]\ntest_generated.py::test_rotate_to_the_right_empty_list PASSED            [ 75%]\ntest_generated.py::test_rotate_to_the_right_single_node PASSED           [ 87%]\ntest_generated.py::test_rotate_to_the_right_no_ro",
+            "assertion_errors": "",
+            "missing_lines": [
+              34,
+              35,
+              36,
+              37,
+              105,
+              106,
+              107,
+              108,
+              109,
+              112,
+              114,
+              115,
+              118,
+              121,
+              122,
+              123,
+              124,
+              127,
+              128,
+              129,
+              130,
+              131,
+              132,
+              133,
+              135,
+              136
+            ],
+            "missing_branches": [
+              "32->34",
+              "34->35",
+              "34->37",
+              "101->105",
+              "107->108",
+              "107->112",
+              "114->115",
+              "114->118",
+              "122->123",
+              "122->127",
+              "131->132",
+              "131->133"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 21.05,
+            "killed": 8,
+            "survived": 30,
+            "timeout": 0,
+            "total_mutants": 38
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 62.5,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 62.5,
+          "fixed_tests": 0,
+          "cov_it1": 46.94,
+          "cov_current": 46.94,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 62.5,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 62.5,
+          "fixed_tests": 0,
+          "cov_it1": 46.94,
+          "cov_current": 46.94,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

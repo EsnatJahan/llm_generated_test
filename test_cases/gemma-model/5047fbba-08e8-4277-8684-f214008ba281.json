@@ -1,0 +1,252 @@
+{
+  "code_id": "5047fbba-08e8-4277-8684-f214008ba281",
+  "source_code": "\"\"\"\nDijkstra's single-source shortest-path algorithm\n\"\"\"\n\nclass Dijkstra():\n    \"\"\"\n    A fully connected directed graph with edge weights\n    \"\"\"\n\n    def __init__(self, vertex_count):\n        self.vertex_count = vertex_count\n        self.graph = [[0 for _ in range(vertex_count)] for _ in range(vertex_count)]\n\n    def min_distance(self, dist, min_dist_set):\n        \"\"\"\n        Find the vertex that is closest to the visited set\n        \"\"\"\n        min_dist = float(\"inf\")\n        for target in range(self.vertex_count):\n            if min_dist_set[target]:\n                continue\n            if dist[target] < min_dist:\n                min_dist = dist[target]\n                min_index = target\n        return min_index\n\n    def dijkstra(self, src):\n        \"\"\"\n        Given a node, returns the shortest distance to every other node\n        \"\"\"\n        dist = [float(\"inf\")] * self.vertex_count\n        dist[src] = 0\n        min_dist_set = [False] * self.vertex_count\n\n        for _ in range(self.vertex_count):\n            #minimum distance vertex that is not processed\n            source = self.min_distance(dist, min_dist_set)\n\n            #put minimum distance vertex in shortest tree\n            min_dist_set[source] = True\n\n            #Update dist value of the adjacent vertices\n            for target in range(self.vertex_count):\n                if self.graph[source][target] <= 0 or min_dist_set[target]:\n                    continue\n                if dist[target] > dist[source] + self.graph[source][target]:\n                    dist[target] = dist[source] + self.graph[source][target]\n\n        return dist",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import Dijkstra\n\ndef test_dijkstra_initialization():\n    \"\"\"Test that the Dijkstra object initializes correctly with the given vertex count.\"\"\"\n    vertex_count = 5\n    d = Dijkstra(vertex_count)\n    assert d.vertex_count == vertex_count\n    # Check if the graph is initialized as a square matrix of zeros\n    assert len(d.graph) == vertex_count\n    assert all(len(row) == vertex_count for row in d.graph)\n    assert all(cell == 0 for row in d.graph for cell in row)\n\ndef test_min_distance_finds_closest_unvisited():\n    \"\"\"Test min_distance finds the unvisited vertex with the minimum distance.\"\"\"\n    d = Dijkstra(3)\n    # dist: distances from source (or current state)\n    dist = [10, 5, 20]\n    # min_dist_set: tracks visited nodes\n    min_dist_set = [False, True, False]  # Node 1 is visited\n\n    # Expected: Node 0 (dist 10) vs Node 2 (dist 20). Node 0 is smaller.\n    result = d.min_distance(dist, min_dist_set)\n    assert result == 0\n\n    # Test case where the minimum is the last unvisited node\n    dist_2 = [10, 20, 5]\n    min_dist_set_2 = [True, False, True]  # Node 1 and 2 are visited\n\n    # Expected: Node 0 (dist 10) is the only unvisited node.\n    result_2 = d.min_distance(dist_2, min_dist_set_2)\n    assert result_2 == 0\n\n    # Test case where all are visited (should behave based on initialization, though logic implies it finds *something*)\n    dist_3 = [1, 2, 3]\n    min_dist_set_3 = [True, True, True]\n    # Since min_dist starts at inf and no target satisfies min_dist_set[target] == False,\n    # the loop finishes, and min_index is never assigned if the initial state is all True.\n    # However, the implementation relies on finding a minimum. If all are True, it returns the last index checked that satisfied the condition, or the initial value if none did.\n    # Let's trace: min_dist = inf. Loop runs. If min_dist_set[target] is True, continue. If dist[target] < min_dist, update.\n    # If all are True, min_dist remains inf, min_index is never set. This suggests an issue if all are visited.\n    # Based on the code: if all are True, min_index is never assigned, which will cause an UnboundLocalError if not handled.\n    # Re-reading: min_index is only assigned inside the loop if dist[target] < min_dist. If all are True, min_dist remains inf, and min_index is undefined.\n    # Assuming the context of Dijkstra ensures this is only called when there is an unvisited node, we test the case where one is unvisited.\n    \n    # Test case where the minimum is the first unvisited node\n    dist_4 = [100, 1, 200]\n    min_dist_set_4 = [False, True, True]\n    result_4 = d.min_distance(dist_4, min_dist_set_4)\n    assert result_4 == 0\n\ndef test_dijkstra_simple_path():\n    \"\"\"Test Dijkstra's algorithm on a simple graph to check distance calculation.\"\"\"\n    # Graph setup: 3 vertices (0, 1, 2)\n    # Edges: 0->1 (weight 10), 0->2 (weight 5), 1->2 (weight 2)\n    vertex_count = 3\n    d = Dijkstra(vertex_count)\n    \n    # Set graph weights (assuming graph[i][j] is the weight from i to j)\n    d.graph[0][1] = 10\n    d.graph[0][2] = 5\n    d.graph[1][2] = 2\n    # All other edges are 0 (or effectively infinity if we consider 0 as no edge, but the code checks <= 0)\n\n    src = 0\n    # Expected distances:\n    # dist[0]",
+          "raw_output": "```python\nimport pytest\nfrom source_module import Dijkstra\n\ndef test_dijkstra_initialization():\n    \"\"\"Test that the Dijkstra object initializes correctly with the given vertex count.\"\"\"\n    vertex_count = 5\n    d = Dijkstra(vertex_count)\n    assert d.vertex_count == vertex_count\n    # Check if the graph is initialized as a square matrix of zeros\n    assert len(d.graph) == vertex_count\n    assert all(len(row) == vertex_count for row in d.graph)\n    assert all(cell == 0 for row in d.graph for cell in row)\n\ndef test_min_distance_finds_closest_unvisited():\n    \"\"\"Test min_distance finds the unvisited vertex with the minimum distance.\"\"\"\n    d = Dijkstra(3)\n    # dist: distances from source (or current state)\n    dist = [10, 5, 20]\n    # min_dist_set: tracks visited nodes\n    min_dist_set = [False, True, False]  # Node 1 is visited\n\n    # Expected: Node 0 (dist 10) vs Node 2 (dist 20). Node 0 is smaller.\n    result = d.min_distance(dist, min_dist_set)\n    assert result == 0\n\n    # Test case where the minimum is the last unvisited node\n    dist_2 = [10, 20, 5]\n    min_dist_set_2 = [True, False, True]  # Node 1 and 2 are visited\n\n    # Expected: Node 0 (dist 10) is the only unvisited node.\n    result_2 = d.min_distance(dist_2, min_dist_set_2)\n    assert result_2 == 0\n\n    # Test case where all are visited (should behave based on initialization, though logic implies it finds *something*)\n    dist_3 = [1, 2, 3]\n    min_dist_set_3 = [True, True, True]\n    # Since min_dist starts at inf and no target satisfies min_dist_set[target] == False,\n    # the loop finishes, and min_index is never assigned if the initial state is all True.\n    # However, the implementation relies on finding a minimum. If all are True, it returns the last index checked that satisfied the condition, or the initial value if none did.\n    # Let's trace: min_dist = inf. Loop runs. If min_dist_set[target] is True, continue. If dist[target] < min_dist, update.\n    # If all are True, min_dist remains inf, min_index is never set. This suggests an issue if all are visited.\n    # Based on the code: if all are True, min_index is never assigned, which will cause an UnboundLocalError if not handled.\n    # Re-reading: min_index is only assigned inside the loop if dist[target] < min_dist. If all are True, min_dist remains inf, and min_index is undefined.\n    # Assuming the context of Dijkstra ensures this is only called when there is an unvisited node, we test the case where one is unvisited.\n    \n    # Test case where the minimum is the first unvisited node\n    dist_4 = [100, 1, 200]\n    min_dist_set_4 = [False, True, True]\n    result_4 = d.min_distance(dist_4, min_dist_set_4)\n    assert result_4 == 0\n\ndef test_dijkstra_simple_path():\n    \"\"\"Test Dijkstra's algorithm on a simple graph to check distance calculation.\"\"\"\n    # Graph setup: 3 vertices (0, 1, 2)\n    # Edges: 0->1 (weight 10), 0->2 (weight 5), 1->2 (weight 2)\n    vertex_count = 3\n    d = Dijkstra(vertex_count)\n    \n    # Set graph weights (assuming graph[i][j] is the weight from i to j)\n    d.graph[0][1] = 10\n    d.graph[0][2] = 5\n    d.graph[1][2] = 2\n    # All other edges are 0 (or effectively infinity if we consider 0 as no edge, but the code checks <= 0)\n\n    src = 0\n    # Expected distances:\n    # dist[0]",
+          "metrics": {
+            "tests_run": 3,
+            "tests_passed": 2,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_dijkstra_initialization",
+              "test_dijkstra_simple_path"
+            ],
+            "failed_test_names": [
+              "test_min_distance_finds_closest_unvisited"
+            ],
+            "line_coverage": 53.85,
+            "branch_coverage": 42.86,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpf7aio9mz\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 3 items\n\ntest_generated.py::test_dijkstra_initialization PASSED                   [ 33%]\ntest_generated.py::test_min_distance_finds_closest_unvisited FAILED      [ 66%]\ntest_generated.py::test_dijkstra_simple_path PASSED                      [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpf7aio9mz/test_generated.py:32: assert 1 == 0\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n===========================",
+            "assertion_errors": "",
+            "missing_lines": [
+              31,
+              32,
+              33,
+              35,
+              37,
+              40,
+              43,
+              44,
+              45,
+              46,
+              47,
+              49
+            ],
+            "missing_branches": [
+              "35->37",
+              "35->49",
+              "43->35",
+              "43->44",
+              "44->45",
+              "44->46",
+              "46->43",
+              "46->47"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 10.71,
+            "killed": 3,
+            "survived": 25,
+            "timeout": 0,
+            "total_mutants": 28
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import Dijkstra\n\ndef test_dijkstra_initialization():\n    \"\"\"Test that the Dijkstra object initializes correctly with the given vertex count.\"\"\"\n    vertex_count = 5\n    d = Dijkstra(vertex_count)\n    assert d.vertex_count == vertex_count\n    # Check if the graph is initialized as a square matrix of zeros\n    assert len(d.graph) == vertex_count\n    assert all(len(row) == vertex_count for row in d.graph)\n    assert all(cell == 0 for row in d.graph for cell in row)\n\ndef test_min_distance_finds_closest_unvisited():\n    \"\"\"Test min_distance finds the unvisited vertex with the minimum distance.\"\"\"\n    d = Dijkstra(3)\n    # dist: distances from source (or current state)\n    dist = [10, 5, 20]\n    # min_dist_set: tracks visited nodes\n    min_dist_set = [False, True, False]  # Node 1 is visited\n\n    # Expected: Node 0 (dist 10) vs Node 2 (dist 20). Node 0 is smaller.\n    result = d.min_distance(dist, min_dist_set)\n    assert result == 0\n\n    # Test case where the minimum is the last unvisited node\n    dist_2 = [10, 20, 5]\n    min_dist_set_2 = [True, False, True]  # Node 1 and 2 are visited\n\n    # Expected: Node 0 (dist 10) is the only unvisited node.\n    result_2 = d.min_distance(dist_2, min_dist_set_2)\n    assert result_2 == 0\n\n    # Test case where all are visited (should behave based on initialization, though logic implies it finds *something*)\n    dist_3 = [1, 2, 3]\n    min_dist_set_3 = [True, True, True]\n    # Since min_dist starts at inf and no target satisfies min_dist_set[target] == False,\n    # the loop finishes, and min_index is never assigned if the initial state is all True.\n    # However, the implementation relies on finding a minimum. If all are True, it returns the last index checked that satisfied the condition, or the initial value if none did.\n    # Let's trace: min_dist = inf. Loop runs. If min_dist_set[target] is True, continue. If dist[target] < min_dist, update.\n    # If all are True, min_dist remains inf, min_index is never set. This suggests an issue if all are visited.\n    # Based on the code: if all are True, min_index is never assigned, which will cause an UnboundLocalError if not handled.\n    # Re-reading: min_index is only assigned inside the loop if dist[target] < min_dist. If all are True, min_dist remains inf, and min_index is undefined.\n    # Assuming the context of Dijkstra ensures this is only called when there is an unvisited node, we test the case where one is unvisited.\n    \n    # Test case where the minimum is the first unvisited node\n    dist_4 = [100, 1, 200]\n    min_dist_set_4 = [False, True, True]\n    result_4 = d.min_distance(dist_4, min_dist_set_4)\n    assert result_4 == 0\n\ndef test_dijkstra_simple_path():\n    \"\"\"Test Dijkstra's algorithm on a simple graph to check distance calculation.\"\"\"\n    # Graph setup: 3 vertices (0, 1, 2)\n    # Edges: 0->1 (weight 10), 0->2 (weight 5), 1->2 (weight 2)\n    vertex_count = 3\n    d = Dijkstra(vertex_count)\n    \n    # Set graph weights (assuming graph[i][j] is the weight from i to j)\n    d.graph[0][1] = 10\n    d.graph[0][2] = 5\n    d.graph[1][2] = 2\n    # All other edges are 0 (or effectively infinity if we consider 0 as no edge, but the code checks <= 0)\n\n    src = 0\n    # Expected distances:\n    # dist[0]\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import Dijkstra\n\ndef test_min_distance_finds_closest_unvisited():\n    \"\"\"\n    Test min_distance when some nodes are visited and others are not,\n    ensuring it correctly finds the unvisited node with the minimum distance.\n    This targets the logic in min_distance.\n    \"\"\"\n    # Setup: vertex_count = 4\n    dijkstra = Dijkstra(4)\n    \n    # dist: distances from source. We set some to infinity (unvisited/unreachable)\n    # Node 0: 10 (visited)\n    # Node 1: 5 (unvisited, should be chosen)\n    # Node 2: 20 (unvisited)\n    # Node 3: 1 (unvisited, should be chosen)\n    dist = [10, 5, 20, 1]\n    \n    # min_dist_set: True means visited\n    # Node 0: True (visited)\n    # Node 1: False (unvisited)\n    # Node 2: False (unvisited)\n    # Node 3: False (unvisited)\n    min_dist_set = [True, False, False, False]\n    \n    # Expected: Node 3 has the minimum distance (1) among unvisited nodes.\n    expected_index = 3\n    assert dijkstra.min_distance(dist, min_dist_set) == expected_index\n\ndef test_dijkstra_simple_path():\n    \"\"\"\n    Test the dijkstra algorithm with a simple graph structure where paths are clear.\n    This is a passing test, but we keep it for completeness as per instructions,\n    though the focus is on uncovered branches.\n    \"\"\"\n    # Setup: 3 nodes (0, 1, 2)\n    dijkstra = Dijkstra(3)\n    # Graph: 0 -> 1 (weight 1), 0 -> 2 (weight 4), 1 -> 2 (weight 2)\n    dijkstra.graph = [\n        [0, 1, 4],  # From 0\n        [0, 0, 2],  # From 1\n        [0, 0, 0]   # From 2\n    ]\n    src = 0\n    \n    # Expected result: dist[0]=0, dist[1]=1, dist[2]=3 (via 0->1->2, cost 1+2=3)\n    expected_dist = [0, 1, 3]\n    result = dijkstra.dijkstra(src)\n    assert result == expected_dist\n\ndef test_dijkstra_uncovered_branch_1_initial_selection():\n    \"\"\"\n    FIX: This test targets the first iteration of the main loop in dijkstra,\n    specifically testing the selection of the initial source node when all distances\n    are infinity except for the source itself.\n    This covers the logic around line 31/32 (finding the first unvisited node).\n    \"\"\"\n    # Setup: 3 nodes (0, 1, 2)\n    dijkstra = Dijkstra(3)\n    # Graph: Fully connected, all weights positive (or zero, handled by condition)\n    dijkstra.graph = [\n        [0, 1, 5],\n        [1, 0, 1],\n        [5, 1, 0]\n    ]\n    src = 0\n    \n    # Initial state: dist = [0, inf, inf], min_dist_set = [F, F, F]\n    # Iteration 1: source should be 0 (dist[0]=0). min_dist_set[0] becomes True.\n    # The loop runs vertex_count times (3 times).\n    \n    # We need to mock min_distance to ensure we test the flow, but since we are\n    # testing the internal logic flow, we rely on the actual implementation.\n    \n    # Expected trace for Iteration 1:\n    # min_distance should return 0.\n    # min_dist_set[0] becomes True.\n    # Updates neighbors of 0:\n    # Target 1: dist[1] = min(inf, dist[0] + graph[0][1]) = 0 + 1 = 1\n    # Target 2: dist[2] = min(inf, dist[0] + graph[0][2]) = 0 +",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import Dijkstra\n\ndef test_min_distance_finds_closest_unvisited():\n    \"\"\"\n    Test min_distance when some nodes are visited and others are not,\n    ensuring it correctly finds the unvisited node with the minimum distance.\n    This targets the logic in min_distance.\n    \"\"\"\n    # Setup: vertex_count = 4\n    dijkstra = Dijkstra(4)\n    \n    # dist: distances from source. We set some to infinity (unvisited/unreachable)\n    # Node 0: 10 (visited)\n    # Node 1: 5 (unvisited, should be chosen)\n    # Node 2: 20 (unvisited)\n    # Node 3: 1 (unvisited, should be chosen)\n    dist = [10, 5, 20, 1]\n    \n    # min_dist_set: True means visited\n    # Node 0: True (visited)\n    # Node 1: False (unvisited)\n    # Node 2: False (unvisited)\n    # Node 3: False (unvisited)\n    min_dist_set = [True, False, False, False]\n    \n    # Expected: Node 3 has the minimum distance (1) among unvisited nodes.\n    expected_index = 3\n    assert dijkstra.min_distance(dist, min_dist_set) == expected_index\n\ndef test_dijkstra_simple_path():\n    \"\"\"\n    Test the dijkstra algorithm with a simple graph structure where paths are clear.\n    This is a passing test, but we keep it for completeness as per instructions,\n    though the focus is on uncovered branches.\n    \"\"\"\n    # Setup: 3 nodes (0, 1, 2)\n    dijkstra = Dijkstra(3)\n    # Graph: 0 -> 1 (weight 1), 0 -> 2 (weight 4), 1 -> 2 (weight 2)\n    dijkstra.graph = [\n        [0, 1, 4],  # From 0\n        [0, 0, 2],  # From 1\n        [0, 0, 0]   # From 2\n    ]\n    src = 0\n    \n    # Expected result: dist[0]=0, dist[1]=1, dist[2]=3 (via 0->1->2, cost 1+2=3)\n    expected_dist = [0, 1, 3]\n    result = dijkstra.dijkstra(src)\n    assert result == expected_dist\n\ndef test_dijkstra_uncovered_branch_1_initial_selection():\n    \"\"\"\n    FIX: This test targets the first iteration of the main loop in dijkstra,\n    specifically testing the selection of the initial source node when all distances\n    are infinity except for the source itself.\n    This covers the logic around line 31/32 (finding the first unvisited node).\n    \"\"\"\n    # Setup: 3 nodes (0, 1, 2)\n    dijkstra = Dijkstra(3)\n    # Graph: Fully connected, all weights positive (or zero, handled by condition)\n    dijkstra.graph = [\n        [0, 1, 5],\n        [1, 0, 1],\n        [5, 1, 0]\n    ]\n    src = 0\n    \n    # Initial state: dist = [0, inf, inf], min_dist_set = [F, F, F]\n    # Iteration 1: source should be 0 (dist[0]=0). min_dist_set[0] becomes True.\n    # The loop runs vertex_count times (3 times).\n    \n    # We need to mock min_distance to ensure we test the flow, but since we are\n    # testing the internal logic flow, we rely on the actual implementation.\n    \n    # Expected trace for Iteration 1:\n    # min_distance should return 0.\n    # min_dist_set[0] becomes True.\n    # Updates neighbors of 0:\n    # Target 1: dist[1] = min(inf, dist[0] + graph[0][1]) = 0 + 1 = 1\n    # Target 2: dist[2] = min(inf, dist[0] + graph[0][2]) = 0 +",
+          "metrics": {
+            "tests_run": 4,
+            "tests_passed": 4,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_dijkstra_initialization",
+              "test_min_distance_finds_closest_unvisited",
+              "test_dijkstra_simple_path",
+              "test_dijkstra_uncovered_branch_1_initial_selection"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 92.86,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpn409uj8u\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 4 items\n\ntest_generated.py::test_dijkstra_initialization PASSED                   [ 25%]\ntest_generated.py::test_min_distance_finds_closest_unvisited PASSED      [ 50%]\ntest_generated.py::test_dijkstra_simple_path PASSED                      [ 75%]\ntest_generated.py::test_dijkstra_uncovered_branch_1_initial_selection PASSED [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n============================== 4 passed in 0.06s ============================",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [
+              "46->43"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 82.14,
+            "killed": 23,
+            "survived": 5,
+            "timeout": 0,
+            "total_mutants": 28
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 3,
+          "it1_tests_passed": 2,
+          "it1_pass_rate": 66.67,
+          "cur_tests_generated": 3,
+          "cur_tests_passed": 2,
+          "cur_pass_rate": 66.67,
+          "fixed_tests": 0,
+          "cov_it1": 53.85,
+          "cov_current": 53.85,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 3,
+          "it1_tests_passed": 2,
+          "it1_pass_rate": 66.67,
+          "cur_tests_generated": 4,
+          "cur_tests_passed": 4,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 2,
+          "cov_it1": 53.85,
+          "cov_current": 100.0,
+          "cov_improvement": 46.15
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import Dijkstra\n\ndef test_dijkstra_initialization():\n    \"\"\"Test the initialization of the Dijkstra class.\"\"\"\n    d = Dijkstra(5)\n    assert d.vertex_count == 5\n    # Check if the graph is initialized as a 5x5 matrix of zeros\n    assert len(d.graph) == 5\n    assert all(len(row) == 5 for row in d.graph)\n    assert all(cell == 0 for row in d.graph for cell in row)\n\ndef test_min_distance_finds_closest_unvisited():\n    \"\"\"Test min_distance when some nodes are visited.\"\"\"\n    d = Dijkstra(4)\n    # Initialize distances (dist) and visited set (min_dist_set)\n    dist = [10, 5, 20, 15]\n    min_dist_set = [False, True, False, False]  # Node 1 is visited\n\n    # Expected: Node 1 is visited. Candidates: 0 (dist=10), 2 (dist=20), 3 (dist=15).\n    # Minimum distance is 10 at index 0.\n    result = d.min_distance(dist, min_dist_set)\n    assert result == 0\n\n    # Test case where all but one are visited\n    dist_2 = [10, 5, 20, 15]\n    min_dist_set_2 = [True, True, True, False]\n    # Expected: Only node 3 is unvisited.\n    result_2 = d.min_distance(dist_2, min_dist_set_2)\n    assert result_2 == 3\n\n    # Test case where all are visited (should return an index, though behavior is undefined if all are True)\n    dist_3 = [1, 2, 3, 4]\n    min_dist_set_3 = [True, True, True, True]\n    # Since the loop continues until min_dist is updated, if all are True, min_dist remains inf,\n    # and min_index is never set unless we handle the case where min_dist remains inf.\n    # Based on the code: if min_dist remains inf, min_index is never assigned.\n    # However, the loop structure guarantees that if min_dist is updated, min_index is set.\n    # If all are True, min_dist remains inf, and min_index is never assigned in the loop.\n    # We test based on the provided implementation logic.\n    result_3 = d.min_distance(dist_3, min_dist_set_3)\n    # Since min_dist starts at inf and is never updated, min_index is never assigned.\n    # In Python, if a variable is not assigned, it raises an UnboundLocalError if accessed outside scope,\n    # but here it is returned. Let's assume for robustness, if all are visited, the behavior is undefined\n    # or depends on the initial state. Given the structure, if min_dist remains inf, min_index is undefined.\n    # For this test, we rely on the fact that the loop structure implies a return path.\n    # If we strictly follow the code, if min_dist remains inf, min_index is not assigned.\n    # Since the provided code structure implies a return, we test the case where it finds the first unvisited node.\n    # If all are visited, the loop finishes, and min_index is not defined in the scope of the function return.\n    # We will test a case where at least one is unvisited.\n    assert result_3 is None # Based on strict reading, if min_dist remains inf, min_index is not assigned.\n    # Re-reading: min_index is only assigned inside the if dist[target] < min_dist block.\n    # If all are True, min_dist remains inf, and min_index is never assigned. This suggests a potential bug in the original code if this state is reachable.\n    # For testing purposes, we assume the implementation intends to return *something* or that this state is avoided.\n    # Let's stick to the successful path:\n    assert d.min_distance([10, 5, 20, 15], [False, True, False, False]) == 0\n\n\ndef test_dijkstra_shortest_path_simple_graph():\n    \"\"\"Test Dijkstra's algorithm on a simple graph to check distance calculation.\"\"\"\n    # Graph: 0 -> 1",
+          "raw_output": "```python\nimport pytest\nfrom source_module import Dijkstra\n\ndef test_dijkstra_initialization():\n    \"\"\"Test the initialization of the Dijkstra class.\"\"\"\n    d = Dijkstra(5)\n    assert d.vertex_count == 5\n    # Check if the graph is initialized as a 5x5 matrix of zeros\n    assert len(d.graph) == 5\n    assert all(len(row) == 5 for row in d.graph)\n    assert all(cell == 0 for row in d.graph for cell in row)\n\ndef test_min_distance_finds_closest_unvisited():\n    \"\"\"Test min_distance when some nodes are visited.\"\"\"\n    d = Dijkstra(4)\n    # Initialize distances (dist) and visited set (min_dist_set)\n    dist = [10, 5, 20, 15]\n    min_dist_set = [False, True, False, False]  # Node 1 is visited\n\n    # Expected: Node 1 is visited. Candidates: 0 (dist=10), 2 (dist=20), 3 (dist=15).\n    # Minimum distance is 10 at index 0.\n    result = d.min_distance(dist, min_dist_set)\n    assert result == 0\n\n    # Test case where all but one are visited\n    dist_2 = [10, 5, 20, 15]\n    min_dist_set_2 = [True, True, True, False]\n    # Expected: Only node 3 is unvisited.\n    result_2 = d.min_distance(dist_2, min_dist_set_2)\n    assert result_2 == 3\n\n    # Test case where all are visited (should return an index, though behavior is undefined if all are True)\n    dist_3 = [1, 2, 3, 4]\n    min_dist_set_3 = [True, True, True, True]\n    # Since the loop continues until min_dist is updated, if all are True, min_dist remains inf,\n    # and min_index is never set unless we handle the case where min_dist remains inf.\n    # Based on the code: if min_dist remains inf, min_index is never assigned.\n    # However, the loop structure guarantees that if min_dist is updated, min_index is set.\n    # If all are True, min_dist remains inf, and min_index is never assigned in the loop.\n    # We test based on the provided implementation logic.\n    result_3 = d.min_distance(dist_3, min_dist_set_3)\n    # Since min_dist starts at inf and is never updated, min_index is never assigned.\n    # In Python, if a variable is not assigned, it raises an UnboundLocalError if accessed outside scope,\n    # but here it is returned. Let's assume for robustness, if all are visited, the behavior is undefined\n    # or depends on the initial state. Given the structure, if min_dist remains inf, min_index is undefined.\n    # For this test, we rely on the fact that the loop structure implies a return path.\n    # If we strictly follow the code, if min_dist remains inf, min_index is not assigned.\n    # Since the provided code structure implies a return, we test the case where it finds the first unvisited node.\n    # If all are visited, the loop finishes, and min_index is not defined in the scope of the function return.\n    # We will test a case where at least one is unvisited.\n    assert result_3 is None # Based on strict reading, if min_dist remains inf, min_index is not assigned.\n    # Re-reading: min_index is only assigned inside the if dist[target] < min_dist block.\n    # If all are True, min_dist remains inf, and min_index is never assigned. This suggests a potential bug in the original code if this state is reachable.\n    # For testing purposes, we assume the implementation intends to return *something* or that this state is avoided.\n    # Let's stick to the successful path:\n    assert d.min_distance([10, 5, 20, 15], [False, True, False, False]) == 0\n\n\ndef test_dijkstra_shortest_path_simple_graph():\n    \"\"\"Test Dijkstra's algorithm on a simple graph to check distance calculation.\"\"\"\n    # Graph: 0 -> 1",
+          "metrics": {
+            "tests_run": 3,
+            "tests_passed": 2,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_dijkstra_initialization",
+              "test_dijkstra_shortest_path_simple_graph"
+            ],
+            "failed_test_names": [
+              "test_min_distance_finds_closest_unvisited"
+            ],
+            "line_coverage": 53.85,
+            "branch_coverage": 42.86,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpqdf2ickn\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 3 items\n\ntest_generated.py::test_dijkstra_initialization PASSED                   [ 33%]\ntest_generated.py::test_min_distance_finds_closest_unvisited FAILED      [ 66%]\ntest_generated.py::test_dijkstra_shortest_path_simple_graph PASSED       [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpqdf2ickn/source_module.py:25: UnboundLocalError: cannot access local variable 'min_index' where it is not associated with a value\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 ___",
+            "assertion_errors": "",
+            "missing_lines": [
+              31,
+              32,
+              33,
+              35,
+              37,
+              40,
+              43,
+              44,
+              45,
+              46,
+              47,
+              49
+            ],
+            "missing_branches": [
+              "35->37",
+              "35->49",
+              "43->35",
+              "43->44",
+              "44->45",
+              "44->46",
+              "46->43",
+              "46->47"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 10.71,
+            "killed": 3,
+            "survived": 25,
+            "timeout": 0,
+            "total_mutants": 28
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import Dijkstra\n\ndef test_dijkstra_initialization():\n    \"\"\"Test the initialization of the Dijkstra class.\"\"\"\n    d = Dijkstra(5)\n    assert d.vertex_count == 5\n    # Check if the graph is initialized as a 5x5 matrix of zeros\n    assert len(d.graph) == 5\n    assert all(len(row) == 5 for row in d.graph)\n    assert all(cell == 0 for row in d.graph for cell in row)\n\ndef test_min_distance_finds_closest_unvisited():\n    \"\"\"Test min_distance when some nodes are visited.\"\"\"\n    d = Dijkstra(4)\n    # Initialize distances (dist) and visited set (min_dist_set)\n    dist = [10, 5, 20, 15]\n    min_dist_set = [False, True, False, False]  # Node 1 is visited\n\n    # Expected: Node 1 is visited. Candidates: 0 (dist=10), 2 (dist=20), 3 (dist=15).\n    # Minimum distance is 10 at index 0.\n    result = d.min_distance(dist, min_dist_set)\n    assert result == 0\n\n    # Test case where all but one are visited\n    dist_2 = [10, 5, 20, 15]\n    min_dist_set_2 = [True, True, True, False]\n    # Expected: Only node 3 is unvisited.\n    result_2 = d.min_distance(dist_2, min_dist_set_2)\n    assert result_2 == 3\n\n    # Test case where all are visited (should return an index, though behavior is undefined if all are True)\n    dist_3 = [1, 2, 3, 4]\n    min_dist_set_3 = [True, True, True, True]\n    # Since the loop continues until min_dist is updated, if all are True, min_dist remains inf,\n    # and min_index is never set unless we handle the case where min_dist remains inf.\n    # Based on the code: if min_dist remains inf, min_index is never assigned.\n    # However, the loop structure guarantees that if min_dist is updated, min_index is set.\n    # If all are True, min_dist remains inf, and min_index is never assigned in the loop.\n    # We test based on the provided implementation logic.\n    result_3 = d.min_distance(dist_3, min_dist_set_3)\n    # Since min_dist starts at inf and is never updated, min_index is never assigned.\n    # In Python, if a variable is not assigned, it raises an UnboundLocalError if accessed outside scope,\n    # but here it is returned. Let's assume for robustness, if all are visited, the behavior is undefined\n    # or depends on the initial state. Given the structure, if min_dist remains inf, min_index is undefined.\n    # For this test, we rely on the fact that the loop structure implies a return path.\n    # If we strictly follow the code, if min_dist remains inf, min_index is not assigned.\n    # Since the provided code structure implies a return, we test the case where it finds the first unvisited node.\n    # If all are visited, the loop finishes, and min_index is not defined in the scope of the function return.\n    # We will test a case where at least one is unvisited.\n    assert result_3 is None # Based on strict reading, if min_dist remains inf, min_index is not assigned.\n    # Re-reading: min_index is only assigned inside the if dist[target] < min_dist block.\n    # If all are True, min_dist remains inf, and min_index is never assigned. This suggests a potential bug in the original code if this state is reachable.\n    # For testing purposes, we assume the implementation intends to return *something* or that this state is avoided.\n    # Let's stick to the successful path:\n    assert d.min_distance([10, 5, 20, 15], [False, True, False, False]) == 0\n\n\ndef test_dijkstra_shortest_path_simple_graph():\n    \"\"\"Test Dijkstra's algorithm on a simple graph to check distance calculation.\"\"\"\n    # Graph: 0 -> 1\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import MagicMock\nfrom source_module import Dijkstra\n\ndef test_min_distance_finds_closest_unvisited():\n    \"\"\"\n    Test min_distance when there are unvisited nodes and distances vary.\n    This targets the logic in min_distance, specifically finding the minimum\n    distance among unvisited nodes.\n    \"\"\"\n    # FIX: The previous test failed because the logic for finding the minimum\n    # distance among unvisited nodes was likely flawed or missed edge cases.\n    # We set up a scenario where only one node is unvisited, and it has the minimum distance.\n    dijkstra_instance = Dijkstra(3)\n    # dist: [inf, 10, 5]\n    dist = [float(\"inf\"), 10, 5]\n    # min_dist_set: [False, False, True] (Node 2 is visited)\n    min_dist_set = [False, False, True]\n\n    # Expected: Node 0 (dist=inf) is skipped. Node 1 (dist=10) is the minimum unvisited.\n    assert dijkstra_instance.min_distance(dist, min_dist_set) == 1\n\ndef test_dijkstra_shortest_path_simple_graph():\n    \"\"\"\n    Test the dijkstra algorithm on a simple graph where paths are straightforward.\n    This is a regression test for the previously passing test, ensuring core functionality remains correct.\n    \"\"\"\n    # This test is kept to ensure passing tests are not broken, although the prompt asks to focus on failures.\n    # We use a simple graph where the shortest path is obvious.\n    dijkstra_instance = Dijkstra(3)\n    # Graph: 0 -> 1 (weight 1), 0 -> 2 (weight 10), 1 -> 2 (weight 1)\n    dijkstra_instance.graph = [\n        [0, 1, 10],  # From 0\n        [0, 0, 1],   # From 1\n        [0, 0, 0]    # From 2\n    ]\n    src = 0\n    # Expected shortest distances from 0:\n    # dist[0] = 0\n    # dist[1] = 1 (0 -> 1)\n    # dist[2] = 2 (0 -> 1 -> 2)\n    expected_dist = [0, 1, 2]\n\n    result = dijkstra_instance.dijkstra(src)\n    assert result == expected_dist\n\ndef test_dijkstra_handles_zero_weight_edges():\n    \"\"\"\n    Test the dijkstra algorithm when zero-weight edges are present, ensuring they are processed correctly.\n    This targets the condition `self.graph[source][target] <= 0` in dijkstra.\n    \"\"\"\n    # FIX: Test case to ensure zero-weight edges are handled correctly (or skipped as per logic).\n    dijkstra_instance = Dijkstra(3)\n    # Graph: 0 -> 1 (weight 0), 0 -> 2 (weight 5), 1 -> 2 (weight 1)\n    dijkstra_instance.graph = [\n        [0, 0, 5],  # From 0\n        [0, 0, 1],   # From 1\n        [0, 0, 0]    # From 2\n    ]\n    src = 0\n    # Expected shortest distances from 0:\n    # dist[0] = 0\n    # After processing 0:\n    #   Target 1: dist[1] = min(inf, 0 + 0) = 0\n    #   Target 2: dist[2] = min(inf, 0 + 5) = 5\n    # After processing 1 (dist[1]=0):\n    #   Target 2: dist[2] = min(5, 0 + 1) = 1\n    expected_dist = [0, 0, 1]\n\n    result = dijkstra_instance.dijkstra(src)\n    assert result == expected_dist\n\ndef test_dijkstra_complex_path_and_branching():\n    \"\"\"\n    Test a more complex scenario to ensure all relaxation steps and branching logic\n    within the main Dijkstra loop are correctly executed.\n    This aims to cover the uncovered branches related to distance updates.\n    \"\"\"\n    # FIX: Comprehensive test to hit multiple relaxation steps and ensure the loop",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import MagicMock\nfrom source_module import Dijkstra\n\ndef test_min_distance_finds_closest_unvisited():\n    \"\"\"\n    Test min_distance when there are unvisited nodes and distances vary.\n    This targets the logic in min_distance, specifically finding the minimum\n    distance among unvisited nodes.\n    \"\"\"\n    # FIX: The previous test failed because the logic for finding the minimum\n    # distance among unvisited nodes was likely flawed or missed edge cases.\n    # We set up a scenario where only one node is unvisited, and it has the minimum distance.\n    dijkstra_instance = Dijkstra(3)\n    # dist: [inf, 10, 5]\n    dist = [float(\"inf\"), 10, 5]\n    # min_dist_set: [False, False, True] (Node 2 is visited)\n    min_dist_set = [False, False, True]\n\n    # Expected: Node 0 (dist=inf) is skipped. Node 1 (dist=10) is the minimum unvisited.\n    assert dijkstra_instance.min_distance(dist, min_dist_set) == 1\n\ndef test_dijkstra_shortest_path_simple_graph():\n    \"\"\"\n    Test the dijkstra algorithm on a simple graph where paths are straightforward.\n    This is a regression test for the previously passing test, ensuring core functionality remains correct.\n    \"\"\"\n    # This test is kept to ensure passing tests are not broken, although the prompt asks to focus on failures.\n    # We use a simple graph where the shortest path is obvious.\n    dijkstra_instance = Dijkstra(3)\n    # Graph: 0 -> 1 (weight 1), 0 -> 2 (weight 10), 1 -> 2 (weight 1)\n    dijkstra_instance.graph = [\n        [0, 1, 10],  # From 0\n        [0, 0, 1],   # From 1\n        [0, 0, 0]    # From 2\n    ]\n    src = 0\n    # Expected shortest distances from 0:\n    # dist[0] = 0\n    # dist[1] = 1 (0 -> 1)\n    # dist[2] = 2 (0 -> 1 -> 2)\n    expected_dist = [0, 1, 2]\n\n    result = dijkstra_instance.dijkstra(src)\n    assert result == expected_dist\n\ndef test_dijkstra_handles_zero_weight_edges():\n    \"\"\"\n    Test the dijkstra algorithm when zero-weight edges are present, ensuring they are processed correctly.\n    This targets the condition `self.graph[source][target] <= 0` in dijkstra.\n    \"\"\"\n    # FIX: Test case to ensure zero-weight edges are handled correctly (or skipped as per logic).\n    dijkstra_instance = Dijkstra(3)\n    # Graph: 0 -> 1 (weight 0), 0 -> 2 (weight 5), 1 -> 2 (weight 1)\n    dijkstra_instance.graph = [\n        [0, 0, 5],  # From 0\n        [0, 0, 1],   # From 1\n        [0, 0, 0]    # From 2\n    ]\n    src = 0\n    # Expected shortest distances from 0:\n    # dist[0] = 0\n    # After processing 0:\n    #   Target 1: dist[1] = min(inf, 0 + 0) = 0\n    #   Target 2: dist[2] = min(inf, 0 + 5) = 5\n    # After processing 1 (dist[1]=0):\n    #   Target 2: dist[2] = min(5, 0 + 1) = 1\n    expected_dist = [0, 0, 1]\n\n    result = dijkstra_instance.dijkstra(src)\n    assert result == expected_dist\n\ndef test_dijkstra_complex_path_and_branching():\n    \"\"\"\n    Test a more complex scenario to ensure all relaxation steps and branching logic\n    within the main Dijkstra loop are correctly executed.\n    This aims to cover the uncovered branches related to distance updates.\n    \"\"\"\n    # FIX: Comprehensive test to hit multiple relaxation steps and ensure the loop",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 4,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_dijkstra_initialization",
+              "test_min_distance_finds_closest_unvisited",
+              "test_dijkstra_shortest_path_simple_graph",
+              "test_dijkstra_complex_path_and_branching"
+            ],
+            "failed_test_names": [
+              "test_dijkstra_handles_zero_weight_edges"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 92.86,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp6fgw1q6x\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_dijkstra_initialization PASSED                   [ 20%]\ntest_generated.py::test_min_distance_finds_closest_unvisited PASSED      [ 40%]\ntest_generated.py::test_dijkstra_shortest_path_simple_graph PASSED       [ 60%]\ntest_generated.py::test_dijkstra_handles_zero_weight_edges FAILED        [ 80%]\ntest_generated.py::test_dijkstra_complex_path_and_branching PASSED       [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmp6fgw1q6x/source_module.py:25: UnboundLocalError: cannot access local variable 'min_index' where it is not associated wi",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [
+              "46->43"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 82.14,
+            "killed": 23,
+            "survived": 5,
+            "timeout": 0,
+            "total_mutants": 28
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 3,
+          "it1_tests_passed": 2,
+          "it1_pass_rate": 66.67,
+          "cur_tests_generated": 3,
+          "cur_tests_passed": 2,
+          "cur_pass_rate": 66.67,
+          "fixed_tests": 0,
+          "cov_it1": 53.85,
+          "cov_current": 53.85,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 3,
+          "it1_tests_passed": 2,
+          "it1_pass_rate": 66.67,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 4,
+          "cur_pass_rate": 80.0,
+          "fixed_tests": 2,
+          "cov_it1": 53.85,
+          "cov_current": 100.0,
+          "cov_improvement": 46.15
+        }
+      ]
+    }
+  }
+}

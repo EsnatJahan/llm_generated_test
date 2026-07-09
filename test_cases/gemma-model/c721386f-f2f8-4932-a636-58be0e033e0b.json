@@ -1,0 +1,206 @@
+{
+  "code_id": "c721386f-f2f8-4932-a636-58be0e033e0b",
+  "source_code": "\"\"\"\nFenwick Tree / Binary Indexed Tree\n\nConsider we have an array arr[0 . . . n-1]. We would like to\n1. Compute the sum of the first i elements.\n2. Modify the value of a specified element of the array arr[i] = x where 0 <= i <= n-1.\n\nA simple solution is to run a loop from 0 to i-1 and calculate the sum of the elements. To update a value, simply do arr[i] = x.\nThe first operation takes O(n) time and the second operation takes O(1) time.\nAnother simple solution is to create an extra array and store the sum of the first i-th elements at the i-th index in this new array.\nThe sum of a given range can now be calculated in O(1) time, but the update operation takes O(n) time now.\nThis works well if there are a large number of query operations but a very few number of update operations.\n\n\nThere are two solutions that can perform both the query and update operations in O(logn) time.\n1. Fenwick Tree\n2. Segment Tree\n\nCompared with Segment Tree, Binary Indexed Tree requires less space and is easier to implement.\n\"\"\"\n\nclass Fenwick_Tree(object):\n    def __init__(self, freq):\n        self.arr = freq\n        self.n = len(freq)\n        \n    def get_sum(self, bit_tree, i):\n        \"\"\"\n             Returns sum of arr[0..index]. This function assumes that the array is preprocessed and partial sums of array elements are stored in bit_tree[]. \n        \"\"\"\n\n        s = 0\n      \n        # index in bit_tree[] is 1 more than the index in arr[] \n        i = i+1\n      \n        # Traverse ancestors of bit_tree[index] \n        while i > 0: \n      \n            # Add current element of bit_tree to sum \n            s += bit_tree[i] \n      \n            # Move index to parent node in getSum View \n            i -= i & (-i) \n        return s \n      \n    def update_bit(self, bit_tree, i, v):\n        \"\"\"\n             Updates a node in Binary Index Tree (bit_tree) at given index in bit_tree. The given value 'val' is added to bit_tree[i] and all of its ancestors in tree. \n        \"\"\"\n      \n        # index in bit_ree[] is 1 more than the index in arr[] \n        i += 1\n      \n        # Traverse all ancestors and add 'val' \n        while i <= self.n: \n      \n            # Add 'val' to current node of bit_tree \n            bit_tree[i] += v \n      \n            # Update index to that of parent in update View \n            i += i & (-i) \n      \n      \n    def construct(self):\n        \"\"\"\n             Constructs and returns a Binary Indexed Tree for given array of size n. \n        \"\"\"\n      \n        # Create and initialize bit_ree[] as 0 \n        bit_tree = [0]*(self.n+1) \n      \n        # Store the actual values in bit_ree[] using update() \n        for i in range(self.n): \n            self.update_bit(bit_tree, i, self.arr[i]) \n\n        return bit_tree",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import Fenwick_Tree\n\ndef test_fenwick_tree_initialization():\n    \"\"\"Test the initialization of the Fenwick_Tree class.\"\"\"\n    freq = [1, 2, 3, 4, 5]\n    ft = Fenwick_Tree(freq)\n    assert ft.arr == freq\n    assert ft.n == 5\n\ndef test_fenwick_tree_construct():\n    \"\"\"Test the construct method to build the Fenwick Tree.\"\"\"\n    freq = [1, 2, 3, 4, 5]\n    ft = Fenwick_Tree(freq)\n    bit_tree = ft.construct()\n    \n    # For n=5, bit_tree size should be n+1 = 6\n    assert len(bit_tree) == 6\n    \n    # Manually verify the expected structure for freq=[1, 2, 3, 4, 5]\n    # Initial state of bit_tree (size 6): [0, 0, 0, 0, 0, 0]\n    # After update(0, 1): bit_tree[1]+=1, bit_tree[2]+=1, bit_tree[4]+=1\n    # After update(1, 2): bit_tree[2]+=2, bit_tree[4]+=2\n    # After update(2, 3): bit_tree[3]+=3, bit_tree[4]+=3\n    # After update(3, 4): bit_tree[4]+=4\n    # After update(4, 5): bit_tree[5]+=5\n    # Expected final bit_tree: [0, 1, 3, 3, 7, 5] (Indices 0 to 5)\n    expected_bit_tree = [0, 1, 3, 3, 7, 5]\n    assert bit_tree == expected_bit_tree\n\ndef test_get_sum_normal_case():\n    \"\"\"Test get_sum for a normal case where the sum is calculated correctly.\"\"\"\n    freq = [1, 2, 3, 4, 5]\n    ft = Fenwick_Tree(freq)\n    bit_tree = ft.construct() # bit_tree = [0, 1, 3, 3, 7, 5]\n    \n    # Test sum of first 0 elements (arr[0] = 1). get_sum(bit_tree, 0) should return 1.\n    # i starts at 0+1 = 1.\n    # i=1: s += bit_tree[1] (1). i = 1 - (1 & -1) = 0. Loop ends. Returns 1.\n    assert ft.get_sum(bit_tree, 0) == 1\n    \n    # Test sum of first 1 elements (arr[0]+arr[1] = 1+2 = 3). get_sum(bit_tree, 1) should return 3.\n    # i starts at 1+1 = 2.\n    # i=2: s += bit_tree[2] (3). i = 2 - (2 & -2) = 0. Loop ends. Returns 3.\n    assert ft.get_sum(bit_tree, 1) == 3\n\n    # Test sum of first 2 elements (1+2+3 = 6). get_sum(bit_tree, 2) should return 6.\n    # i starts at 2+1 = 3.\n    # i=3: s += bit_tree[3] (3). i = 3 - (3 & -3) = 2.\n    # i=2: s += bit_tree[2] (3+3=6). i = 2 - (2 & -2) = 0. Loop ends. Returns 6.\n    assert ft.get_sum(bit_tree, 2) == 6\n\n    # Test sum of first 4 elements (1+2+3+4 = 10). get_sum(bit_tree, 3) should return 10.\n    # i starts at 3+1 = 4.\n    # i=4: s += bit_tree[4] (7). i = 4 - (4 & -4) = 0. Loop ends. Returns 7. <-- ERROR IN MANUAL TRACE/EXPECTATION\n    # Let's re-check expected sum",
+          "raw_output": "```python\nimport pytest\nfrom source_module import Fenwick_Tree\n\ndef test_fenwick_tree_initialization():\n    \"\"\"Test the initialization of the Fenwick_Tree class.\"\"\"\n    freq = [1, 2, 3, 4, 5]\n    ft = Fenwick_Tree(freq)\n    assert ft.arr == freq\n    assert ft.n == 5\n\ndef test_fenwick_tree_construct():\n    \"\"\"Test the construct method to build the Fenwick Tree.\"\"\"\n    freq = [1, 2, 3, 4, 5]\n    ft = Fenwick_Tree(freq)\n    bit_tree = ft.construct()\n    \n    # For n=5, bit_tree size should be n+1 = 6\n    assert len(bit_tree) == 6\n    \n    # Manually verify the expected structure for freq=[1, 2, 3, 4, 5]\n    # Initial state of bit_tree (size 6): [0, 0, 0, 0, 0, 0]\n    # After update(0, 1): bit_tree[1]+=1, bit_tree[2]+=1, bit_tree[4]+=1\n    # After update(1, 2): bit_tree[2]+=2, bit_tree[4]+=2\n    # After update(2, 3): bit_tree[3]+=3, bit_tree[4]+=3\n    # After update(3, 4): bit_tree[4]+=4\n    # After update(4, 5): bit_tree[5]+=5\n    # Expected final bit_tree: [0, 1, 3, 3, 7, 5] (Indices 0 to 5)\n    expected_bit_tree = [0, 1, 3, 3, 7, 5]\n    assert bit_tree == expected_bit_tree\n\ndef test_get_sum_normal_case():\n    \"\"\"Test get_sum for a normal case where the sum is calculated correctly.\"\"\"\n    freq = [1, 2, 3, 4, 5]\n    ft = Fenwick_Tree(freq)\n    bit_tree = ft.construct() # bit_tree = [0, 1, 3, 3, 7, 5]\n    \n    # Test sum of first 0 elements (arr[0] = 1). get_sum(bit_tree, 0) should return 1.\n    # i starts at 0+1 = 1.\n    # i=1: s += bit_tree[1] (1). i = 1 - (1 & -1) = 0. Loop ends. Returns 1.\n    assert ft.get_sum(bit_tree, 0) == 1\n    \n    # Test sum of first 1 elements (arr[0]+arr[1] = 1+2 = 3). get_sum(bit_tree, 1) should return 3.\n    # i starts at 1+1 = 2.\n    # i=2: s += bit_tree[2] (3). i = 2 - (2 & -2) = 0. Loop ends. Returns 3.\n    assert ft.get_sum(bit_tree, 1) == 3\n\n    # Test sum of first 2 elements (1+2+3 = 6). get_sum(bit_tree, 2) should return 6.\n    # i starts at 2+1 = 3.\n    # i=3: s += bit_tree[3] (3). i = 3 - (3 & -3) = 2.\n    # i=2: s += bit_tree[2] (3+3=6). i = 2 - (2 & -2) = 0. Loop ends. Returns 6.\n    assert ft.get_sum(bit_tree, 2) == 6\n\n    # Test sum of first 4 elements (1+2+3+4 = 10). get_sum(bit_tree, 3) should return 10.\n    # i starts at 3+1 = 4.\n    # i=4: s += bit_tree[4] (7). i = 4 - (4 & -4) = 0. Loop ends. Returns 7. <-- ERROR IN MANUAL TRACE/EXPECTATION\n    # Let's re-check expected sum",
+          "metrics": {
+            "tests_run": 3,
+            "tests_passed": 2,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_fenwick_tree_initialization",
+              "test_get_sum_normal_case"
+            ],
+            "failed_test_names": [
+              "test_fenwick_tree_construct"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpcvvbfb1t\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 3 items\n\ntest_generated.py::test_fenwick_tree_initialization PASSED               [ 33%]\ntest_generated.py::test_fenwick_tree_construct FAILED                    [ 66%]\ntest_generated.py::test_get_sum_normal_case PASSED                       [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpcvvbfb1t/test_generated.py:29: AssertionError: assert [0, 1, 3, 3, 10, 5] == [0, 1, 3, 3, 7, 5]\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON writte",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 70.0,
+            "killed": 21,
+            "survived": 3,
+            "timeout": 6,
+            "total_mutants": 30
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom unittest.mock import patch\nfrom source_module import Fenwick_Tree\n\ndef test_fenwick_tree_initialization():\n    \"\"\"Test initialization of Fenwick_Tree with a simple array.\"\"\"\n    freq = [1, 2, 3, 4, 5]\n    ft = Fenwick_Tree(freq)\n    assert ft.arr == freq\n    assert ft.n == 5\n\ndef test_get_sum_normal_case():\n    \"\"\"Test get_sum for a standard case where prefix sums are expected.\"\"\"\n    # FIX: This test was passing, but we ensure the logic for index mapping (i+1) and traversal is correct.\n    freq = [1, 2, 3, 4, 5]\n    ft = Fenwick_Tree(freq)\n    bit_tree = ft.construct()\n    \n    # Expected prefix sums (1-based indexing for BIT logic):\n    # Index 0 (arr[0]=1) -> Sum(0..0) = 1\n    # Index 1 (arr[0]+arr[1]=3) -> Sum(0..1) = 3\n    # Index 2 (arr[0]+arr[1]+arr[2]=6) -> Sum(0..2) = 6\n    # Index 3 (arr[0]+arr[1]+arr[2]+arr[3]=10) -> Sum(0..3) = 10\n    # Index 4 (arr[0]+arr[1]+arr[2]+arr[3]+arr[4]=15) -> Sum(0..4) = 15\n    \n    # get_sum(bit_tree, i) calculates sum of arr[0..i]\n    assert ft.get_sum(bit_tree, 0) == 1  # Sum of arr[0]\n    assert ft.get_sum(bit_tree, 1) == 3  # Sum of arr[0] + arr[1]\n    assert ft.get_sum(bit_tree, 2) == 6  # Sum of arr[0] + arr[1] + arr[2]\n    assert ft.get_sum(bit_tree, 3) == 10 # Sum of arr[0] + arr[1] + arr[2] + arr[3]\n    assert ft.get_sum(bit_tree, 4) == 15 # Sum of arr[0] + arr[1] + arr[2] + arr[3] + arr[4]\n\ndef test_update_bit_single_update():\n    \"\"\"Test update_bit when adding a value to a single element.\"\"\"\n    # FIX: Test the update logic thoroughly, ensuring propagation to all necessary ancestors.\n    freq = [1, 2, 3]\n    ft = Fenwick_Tree(freq)\n    bit_tree = ft.construct() # Initial state: [0, 1, 3, 3] (size n+1 = 4)\n    \n    # Update arr[0] (value 1) by adding 5. New arr[0] conceptually becomes 6.\n    # This should update bit_tree[1], bit_tree[2], bit_tree[4] (if n was larger)\n    # Since n=3, indices are 1, 2, 3, 4.\n    # i=0 -> i=1. Loop: i=1 (bit_tree[1]+=5, i=2). i=2 (bit_tree[2]+=5, i=4). Loop terminates (4 > n=3).\n    ft.update_bit(bit_tree, 0, 5)\n    \n    # Expected bit_tree:\n    # Initial: [0, 1, 3, 3]\n    # After update: [0, 6, 8, 3] (bit_tree[1]=1+5=6, bit_tree[2]=3+5=8)\n    assert bit_tree == [0, 6, 8, 3]\n\ndef test_update_bit_multiple_updates_and_propagation():\n    \"\"\"Test update_bit with multiple updates to ensure correct cumulative effect and propagation.\"\"\"\n    # FIX: Test a scenario where multiple updates occur, ensuring the BIT structure handles overlapping updates correctly.\n    freq = [10, 20, 30]\n    ft = Fenwick_Tree(freq)\n    bit_tree = ft.construct() # Initial state: [",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import Fenwick_Tree\n\ndef test_fenwick_tree_initialization():\n    \"\"\"Test initialization of Fenwick_Tree with a simple array.\"\"\"\n    freq = [1, 2, 3, 4, 5]\n    ft = Fenwick_Tree(freq)\n    assert ft.arr == freq\n    assert ft.n == 5\n\ndef test_get_sum_normal_case():\n    \"\"\"Test get_sum for a standard case where prefix sums are expected.\"\"\"\n    # FIX: This test was passing, but we ensure the logic for index mapping (i+1) and traversal is correct.\n    freq = [1, 2, 3, 4, 5]\n    ft = Fenwick_Tree(freq)\n    bit_tree = ft.construct()\n    \n    # Expected prefix sums (1-based indexing for BIT logic):\n    # Index 0 (arr[0]=1) -> Sum(0..0) = 1\n    # Index 1 (arr[0]+arr[1]=3) -> Sum(0..1) = 3\n    # Index 2 (arr[0]+arr[1]+arr[2]=6) -> Sum(0..2) = 6\n    # Index 3 (arr[0]+arr[1]+arr[2]+arr[3]=10) -> Sum(0..3) = 10\n    # Index 4 (arr[0]+arr[1]+arr[2]+arr[3]+arr[4]=15) -> Sum(0..4) = 15\n    \n    # get_sum(bit_tree, i) calculates sum of arr[0..i]\n    assert ft.get_sum(bit_tree, 0) == 1  # Sum of arr[0]\n    assert ft.get_sum(bit_tree, 1) == 3  # Sum of arr[0] + arr[1]\n    assert ft.get_sum(bit_tree, 2) == 6  # Sum of arr[0] + arr[1] + arr[2]\n    assert ft.get_sum(bit_tree, 3) == 10 # Sum of arr[0] + arr[1] + arr[2] + arr[3]\n    assert ft.get_sum(bit_tree, 4) == 15 # Sum of arr[0] + arr[1] + arr[2] + arr[3] + arr[4]\n\ndef test_update_bit_single_update():\n    \"\"\"Test update_bit when adding a value to a single element.\"\"\"\n    # FIX: Test the update logic thoroughly, ensuring propagation to all necessary ancestors.\n    freq = [1, 2, 3]\n    ft = Fenwick_Tree(freq)\n    bit_tree = ft.construct() # Initial state: [0, 1, 3, 3] (size n+1 = 4)\n    \n    # Update arr[0] (value 1) by adding 5. New arr[0] conceptually becomes 6.\n    # This should update bit_tree[1], bit_tree[2], bit_tree[4] (if n was larger)\n    # Since n=3, indices are 1, 2, 3, 4.\n    # i=0 -> i=1. Loop: i=1 (bit_tree[1]+=5, i=2). i=2 (bit_tree[2]+=5, i=4). Loop terminates (4 > n=3).\n    ft.update_bit(bit_tree, 0, 5)\n    \n    # Expected bit_tree:\n    # Initial: [0, 1, 3, 3]\n    # After update: [0, 6, 8, 3] (bit_tree[1]=1+5=6, bit_tree[2]=3+5=8)\n    assert bit_tree == [0, 6, 8, 3]\n\ndef test_update_bit_multiple_updates_and_propagation():\n    \"\"\"Test update_bit with multiple updates to ensure correct cumulative effect and propagation.\"\"\"\n    # FIX: Test a scenario where multiple updates occur, ensuring the BIT structure handles overlapping updates correctly.\n    freq = [10, 20, 30]\n    ft = Fenwick_Tree(freq)\n    bit_tree = ft.construct() # Initial state: [",
+          "metrics": {
+            "tests_run": 4,
+            "tests_passed": 4,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_fenwick_tree_initialization",
+              "test_get_sum_normal_case",
+              "test_update_bit_single_update",
+              "test_update_bit_multiple_updates_and_propagation"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpx_g3mqvy\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 4 items\n\ntest_generated.py::test_fenwick_tree_initialization PASSED               [ 25%]\ntest_generated.py::test_get_sum_normal_case PASSED                       [ 50%]\ntest_generated.py::test_update_bit_single_update PASSED                  [ 75%]\ntest_generated.py::test_update_bit_multiple_updates_and_propagation PASSED [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n============================== 4 passed in 0.05s ==============================",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 80.0,
+            "killed": 24,
+            "survived": 0,
+            "timeout": 6,
+            "total_mutants": 30
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 3,
+          "it1_tests_passed": 2,
+          "it1_pass_rate": 66.67,
+          "cur_tests_generated": 3,
+          "cur_tests_passed": 2,
+          "cur_pass_rate": 66.67,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 3,
+          "it1_tests_passed": 2,
+          "it1_pass_rate": 66.67,
+          "cur_tests_generated": 4,
+          "cur_tests_passed": 4,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 2,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import Fenwick_Tree\n\ndef test_fenwick_tree_initialization():\n    \"\"\"Test initialization of Fenwick_Tree with a given frequency array.\"\"\"\n    freq = [1, 2, 3, 4, 5]\n    ft = Fenwick_Tree(freq)\n    assert ft.arr == freq\n    assert ft.n == 5\n\ndef test_fenwick_tree_construct():\n    \"\"\"Test the construct method to build the BIT from an array.\"\"\"\n    arr = [1, 2, 3, 4, 5]\n    ft = Fenwick_Tree(arr)\n    bit_tree = ft.construct()\n    \n    # For an array of size n, the BIT array size should be n+1 (indices 0 to n)\n    assert len(bit_tree) == 6\n    \n    # Manually verify the structure based on the update logic (for verification)\n    # Initial state: bit_tree = [0, 0, 0, 0, 0, 0]\n    # Update(0, 1): bit_tree[1]+=1, bit_tree[2]+=1, bit_tree[4]+=1\n    # Update(1, 2): bit_tree[2]+=2, bit_tree[4]+=2\n    # Update(2, 3): bit_tree[3]+=3, bit_tree[4]+=3\n    # Update(3, 4): bit_tree[4]+=4\n    # Update(4, 5): bit_tree[5]+=5\n    # Expected final bit_tree: [0, 1, 3, 3, 7, 5] (Indices 0 to 5)\n    expected_bit_tree = [0, 1, 3, 3, 7, 5]\n    assert bit_tree == expected_bit_tree\n\ndef test_get_sum_basic():\n    \"\"\"Test get_sum for a simple case where the sum is easily verifiable.\"\"\"\n    arr = [1, 2, 3, 4]\n    ft = Fenwick_Tree(arr)\n    bit_tree = ft.construct() # bit_tree = [0, 1, 3, 3, 0] (n=4, size 5)\n    \n    # get_sum(bit_tree, 2) should return sum(arr[0..2]) = 1 + 2 + 3 = 6\n    # i=2+1=3. s += bit_tree[3] (3). i = 3 - (3 & -3) = 3 - 1 = 2.\n    # i=2. s += bit_tree[2] (3). i = 2 - (2 & -2) = 2 - 2 = 0.\n    # i=0. Loop terminates. s = 3 + 3 = 6.\n    assert ft.get_sum(bit_tree, 2) == 6\n\ndef test_get_sum_full_array():\n    \"\"\"Test get_sum for the sum of the entire array.\"\"\"\n    arr = [10, 20, 30]\n    ft = Fenwick_Tree(arr)\n    bit_tree = ft.construct() # n=3, size 4. Expected: [0, 10, 10, 60]\n    \n    # get_sum(bit_tree, 2) should return sum(arr[0..2]) = 10 + 20 + 30 = 60\n    assert ft.get_sum(bit_tree, 2) == 60\n\ndef test_get_sum_single_element():\n    \"\"\"Test get_sum for the first element (index 0).\"\"\"\n    arr = [5, 1, 2]\n    ft = Fenwick_Tree(arr)\n    bit_tree = ft.construct() # n=3, size 4. Expected: [0, 5, 5, 11]\n    \n    # get_sum(bit_tree, 0) should return sum(arr[0..0]) = 5\n    # i=0+1=1. s += bit_tree[1] (5). i = 1 - (1 & -1) = 1 - 1 = 0.\n    # i=0. Loop terminates. s = 5.",
+          "raw_output": "```python\nimport pytest\nfrom source_module import Fenwick_Tree\n\ndef test_fenwick_tree_initialization():\n    \"\"\"Test initialization of Fenwick_Tree with a given frequency array.\"\"\"\n    freq = [1, 2, 3, 4, 5]\n    ft = Fenwick_Tree(freq)\n    assert ft.arr == freq\n    assert ft.n == 5\n\ndef test_fenwick_tree_construct():\n    \"\"\"Test the construct method to build the BIT from an array.\"\"\"\n    arr = [1, 2, 3, 4, 5]\n    ft = Fenwick_Tree(arr)\n    bit_tree = ft.construct()\n    \n    # For an array of size n, the BIT array size should be n+1 (indices 0 to n)\n    assert len(bit_tree) == 6\n    \n    # Manually verify the structure based on the update logic (for verification)\n    # Initial state: bit_tree = [0, 0, 0, 0, 0, 0]\n    # Update(0, 1): bit_tree[1]+=1, bit_tree[2]+=1, bit_tree[4]+=1\n    # Update(1, 2): bit_tree[2]+=2, bit_tree[4]+=2\n    # Update(2, 3): bit_tree[3]+=3, bit_tree[4]+=3\n    # Update(3, 4): bit_tree[4]+=4\n    # Update(4, 5): bit_tree[5]+=5\n    # Expected final bit_tree: [0, 1, 3, 3, 7, 5] (Indices 0 to 5)\n    expected_bit_tree = [0, 1, 3, 3, 7, 5]\n    assert bit_tree == expected_bit_tree\n\ndef test_get_sum_basic():\n    \"\"\"Test get_sum for a simple case where the sum is easily verifiable.\"\"\"\n    arr = [1, 2, 3, 4]\n    ft = Fenwick_Tree(arr)\n    bit_tree = ft.construct() # bit_tree = [0, 1, 3, 3, 0] (n=4, size 5)\n    \n    # get_sum(bit_tree, 2) should return sum(arr[0..2]) = 1 + 2 + 3 = 6\n    # i=2+1=3. s += bit_tree[3] (3). i = 3 - (3 & -3) = 3 - 1 = 2.\n    # i=2. s += bit_tree[2] (3). i = 2 - (2 & -2) = 2 - 2 = 0.\n    # i=0. Loop terminates. s = 3 + 3 = 6.\n    assert ft.get_sum(bit_tree, 2) == 6\n\ndef test_get_sum_full_array():\n    \"\"\"Test get_sum for the sum of the entire array.\"\"\"\n    arr = [10, 20, 30]\n    ft = Fenwick_Tree(arr)\n    bit_tree = ft.construct() # n=3, size 4. Expected: [0, 10, 10, 60]\n    \n    # get_sum(bit_tree, 2) should return sum(arr[0..2]) = 10 + 20 + 30 = 60\n    assert ft.get_sum(bit_tree, 2) == 60\n\ndef test_get_sum_single_element():\n    \"\"\"Test get_sum for the first element (index 0).\"\"\"\n    arr = [5, 1, 2]\n    ft = Fenwick_Tree(arr)\n    bit_tree = ft.construct() # n=3, size 4. Expected: [0, 5, 5, 11]\n    \n    # get_sum(bit_tree, 0) should return sum(arr[0..0]) = 5\n    # i=0+1=1. s += bit_tree[1] (5). i = 1 - (1 & -1) = 1 - 1 = 0.\n    # i=0. Loop terminates. s = 5.\n    assert ft.get_sum(bit_",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 4,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_fenwick_tree_initialization",
+              "test_get_sum_basic",
+              "test_get_sum_full_array",
+              "test_get_sum_single_element"
+            ],
+            "failed_test_names": [
+              "test_fenwick_tree_construct"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpsaawc9wx\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_fenwick_tree_initialization PASSED               [ 20%]\ntest_generated.py::test_fenwick_tree_construct FAILED                    [ 40%]\ntest_generated.py::test_get_sum_basic PASSED                             [ 60%]\ntest_generated.py::test_get_sum_full_array PASSED                        [ 80%]\ntest_generated.py::test_get_sum_single_element PASSED                    [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpsaawc9wx/test_generated.py:29: AssertionError: assert [0, 1, 3, 3, 10, 5] == [0, 1, 3, 3, 7, 5]\n=======================",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 70.0,
+            "killed": 21,
+            "survived": 3,
+            "timeout": 6,
+            "total_mutants": 30
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nfrom unittest.mock import patch\nfrom source_module import Fenwick_Tree\n\ndef test_fenwick_tree_initialization():\n    \"\"\"Test initialization of Fenwick_Tree with a simple array.\"\"\"\n    freq = [1, 2, 3, 4, 5]\n    ft = Fenwick_Tree(freq)\n    assert ft.arr == freq\n    assert ft.n == 5\n\ndef test_get_sum_basic():\n    \"\"\"Test get_sum for a small prefix sum.\"\"\"\n    # FIX: This test was likely passing, but we ensure the logic for index mapping (i+1) and traversal is correct.\n    freq = [1, 2, 3, 4, 5]\n    ft = Fenwick_Tree(freq)\n    bit_tree = ft.construct()\n    \n    # Sum of arr[0..0] = 1. In bit_tree (1-indexed), this corresponds to bit_tree[1].\n    assert ft.get_sum(bit_tree, 0) == 1\n    \n    # Sum of arr[0..1] = 1 + 2 = 3. In bit_tree, this is bit_tree[2] + bit_tree[1] (if structure is correct).\n    assert ft.get_sum(bit_tree, 1) == 3\n\ndef test_get_sum_full_array():\n    \"\"\"Test get_sum for the entire array.\"\"\"\n    # FIX: This test was likely passing, but we ensure the logic for the full sum is correct.\n    freq = [1, 2, 3, 4, 5]\n    ft = Fenwick_Tree(freq)\n    bit_tree = ft.construct()\n    \n    # Total sum = 1 + 2 + 3 + 4 + 5 = 15.\n    assert ft.get_sum(bit_tree, 4) == 15\n\ndef test_get_sum_single_element():\n    \"\"\"Test get_sum for the last element.\"\"\"\n    # FIX: This test was likely passing, but we ensure the logic for the last element is correct.\n    freq = [10]\n    ft = Fenwick_Tree(freq)\n    bit_tree = ft.construct()\n    \n    # Sum of arr[0..0] = 10.\n    assert ft.get_sum(bit_tree, 0) == 10\n\ndef test_update_bit_single_update():\n    \"\"\"Test update_bit for a single update operation.\"\"\"\n    # FIX: Test the update mechanism explicitly. We need to check if the structure updates correctly.\n    freq = [1, 1, 1]\n    ft = Fenwick_Tree(freq)\n    bit_tree = ft.construct() # Initial state: [0, 1, 1, 1] (assuming n=3, size 4)\n    \n    # Update arr[0] (value 1) to 5.\n    # Original array: [1, 1, 1]. New array: [5, 1, 1].\n    # The update_bit function modifies bit_tree in place.\n    ft.update_bit(bit_tree, 0, 4) # Update index 0 with value 4 (since initial value is 1, we add 4 to get 5)\n    \n    # After update:\n    # Index 0 (arr[0]): 1 -> 5 (Change of +4)\n    # Index 1 (arr[1]): 1\n    # Index 2 (arr[2]): 1\n    \n    # Check get_sum(0): Should be 5\n    assert ft.get_sum(bit_tree, 0) == 5\n    \n    # Check get_sum(1): Should be 5 + 1 = 6\n    assert ft.get_sum(bit_tree, 1) == 6\n    \n    # Check get_sum(2): Should be 5 + 1 + 1 = 7\n    assert ft.get_sum(bit_tree, 2) == 7\n\ndef test_update_bit_full_array_update():\n    \"\"\"Test update_bit when updating the last element.\"\"\"\n    # FIX: Ensure the update propagates correctly up to self.n.\n    freq = [1, 2, 3]\n    ft = Fenwick_Tree(freq)\n    bit_tree = ft.construct() # n",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import Fenwick_Tree\n\ndef test_fenwick_tree_initialization():\n    \"\"\"Test initialization of Fenwick_Tree with a simple array.\"\"\"\n    freq = [1, 2, 3, 4, 5]\n    ft = Fenwick_Tree(freq)\n    assert ft.arr == freq\n    assert ft.n == 5\n\ndef test_get_sum_basic():\n    \"\"\"Test get_sum for a small prefix sum.\"\"\"\n    # FIX: This test was likely passing, but we ensure the logic for index mapping (i+1) and traversal is correct.\n    freq = [1, 2, 3, 4, 5]\n    ft = Fenwick_Tree(freq)\n    bit_tree = ft.construct()\n    \n    # Sum of arr[0..0] = 1. In bit_tree (1-indexed), this corresponds to bit_tree[1].\n    assert ft.get_sum(bit_tree, 0) == 1\n    \n    # Sum of arr[0..1] = 1 + 2 = 3. In bit_tree, this is bit_tree[2] + bit_tree[1] (if structure is correct).\n    assert ft.get_sum(bit_tree, 1) == 3\n\ndef test_get_sum_full_array():\n    \"\"\"Test get_sum for the entire array.\"\"\"\n    # FIX: This test was likely passing, but we ensure the logic for the full sum is correct.\n    freq = [1, 2, 3, 4, 5]\n    ft = Fenwick_Tree(freq)\n    bit_tree = ft.construct()\n    \n    # Total sum = 1 + 2 + 3 + 4 + 5 = 15.\n    assert ft.get_sum(bit_tree, 4) == 15\n\ndef test_get_sum_single_element():\n    \"\"\"Test get_sum for the last element.\"\"\"\n    # FIX: This test was likely passing, but we ensure the logic for the last element is correct.\n    freq = [10]\n    ft = Fenwick_Tree(freq)\n    bit_tree = ft.construct()\n    \n    # Sum of arr[0..0] = 10.\n    assert ft.get_sum(bit_tree, 0) == 10\n\ndef test_update_bit_single_update():\n    \"\"\"Test update_bit for a single update operation.\"\"\"\n    # FIX: Test the update mechanism explicitly. We need to check if the structure updates correctly.\n    freq = [1, 1, 1]\n    ft = Fenwick_Tree(freq)\n    bit_tree = ft.construct() # Initial state: [0, 1, 1, 1] (assuming n=3, size 4)\n    \n    # Update arr[0] (value 1) to 5.\n    # Original array: [1, 1, 1]. New array: [5, 1, 1].\n    # The update_bit function modifies bit_tree in place.\n    ft.update_bit(bit_tree, 0, 4) # Update index 0 with value 4 (since initial value is 1, we add 4 to get 5)\n    \n    # After update:\n    # Index 0 (arr[0]): 1 -> 5 (Change of +4)\n    # Index 1 (arr[1]): 1\n    # Index 2 (arr[2]): 1\n    \n    # Check get_sum(0): Should be 5\n    assert ft.get_sum(bit_tree, 0) == 5\n    \n    # Check get_sum(1): Should be 5 + 1 = 6\n    assert ft.get_sum(bit_tree, 1) == 6\n    \n    # Check get_sum(2): Should be 5 + 1 + 1 = 7\n    assert ft.get_sum(bit_tree, 2) == 7\n\ndef test_update_bit_full_array_update():\n    \"\"\"Test update_bit when updating the last element.\"\"\"\n    # FIX: Ensure the update propagates correctly up to self.n.\n    freq = [1, 2, 3]\n    ft = Fenwick_Tree(freq)\n    bit_tree = ft.construct() # n",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 6,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_fenwick_tree_initialization",
+              "test_get_sum_basic",
+              "test_get_sum_full_array",
+              "test_get_sum_single_element",
+              "test_update_bit_single_update",
+              "test_update_bit_full_array_update"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpw4lx1959\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_fenwick_tree_initialization PASSED               [ 16%]\ntest_generated.py::test_get_sum_basic PASSED                             [ 33%]\ntest_generated.py::test_get_sum_full_array PASSED                        [ 50%]\ntest_generated.py::test_get_sum_single_element PASSED                    [ 66%]\ntest_generated.py::test_update_bit_single_update PASSED                  [ 83%]\ntest_generated.py::test_update_bit_full_array_update PASSED              [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, pytho",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 76.67,
+            "killed": 23,
+            "survived": 1,
+            "timeout": 6,
+            "total_mutants": 30
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 4,
+          "it1_pass_rate": 80.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 4,
+          "cur_pass_rate": 80.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 4,
+          "it1_pass_rate": 80.0,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 2,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,269 @@
+{
+  "code_id": "7672ac16-6924-462c-862b-a1dcb75866ce",
+  "source_code": "\"\"\"\nIllustrate how to implement inorder traversal in binary search tree.\nAuthor: Gurneet Singh\nhttps://www.geeksforgeeks.org/tree-traversals-inorder-preorder-and-postorder/\n\"\"\"\n\n\nclass BinaryTreeNode:\n    \"\"\"Defining the structure of BinaryTreeNode\"\"\"\n\n    def __init__(self, data: int) -> None:\n        self.data = data\n        self.left_child: BinaryTreeNode | None = None\n        self.right_child: BinaryTreeNode | None = None\n\n\ndef insert(node: BinaryTreeNode | None, new_value: int) -> BinaryTreeNode | None:\n    \"\"\"\n    If the binary search tree is empty, make a new node and declare it as root.\n    >>> node_a = BinaryTreeNode(12345)\n    >>> node_b = insert(node_a, 67890)\n    >>> node_a.left_child == node_b.left_child\n    True\n    >>> node_a.right_child == node_b.right_child\n    True\n    >>> node_a.data == node_b.data\n    True\n    \"\"\"\n    if node is None:\n        node = BinaryTreeNode(new_value)\n        return node\n\n    # binary search tree is not empty,\n    # so we will insert it into the tree\n    # if new_value is less than value of data in node,\n    #  add it to left subtree and proceed recursively\n    if new_value < node.data:\n        node.left_child = insert(node.left_child, new_value)\n    else:\n        # if new_value is greater than value of data in node,\n        #  add it to right subtree and proceed recursively\n        node.right_child = insert(node.right_child, new_value)\n    return node\n\n\ndef inorder(node: None | BinaryTreeNode) -> list[int]:  # if node is None,return\n    \"\"\"\n    >>> inorder(make_tree())\n    [6, 10, 14, 15, 20, 25, 60]\n    \"\"\"\n    if node:\n        inorder_array = inorder(node.left_child)\n        inorder_array = [*inorder_array, node.data]\n        inorder_array = inorder_array + inorder(node.right_child)\n    else:\n        inorder_array = []\n    return inorder_array\n\n\ndef make_tree() -> BinaryTreeNode | None:\n    root = insert(None, 15)\n    insert(root, 10)\n    insert(root, 25)\n    insert(root, 6)\n    insert(root, 14)\n    insert(root, 20)\n    insert(root, 60)\n    return root\n\n\ndef main() -> None:\n    # main function\n    root = make_tree()\n    print(\"Printing values of binary search tree in Inorder Traversal.\")\n    inorder(root)",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import BinaryTreeNode, insert, inorder, make_tree\n\ndef test_binary_tree_node_initialization():\n    \"\"\"Test the __init__ method of BinaryTreeNode.\"\"\"\n    node = BinaryTreeNode(42)\n    assert node.data == 42\n    assert node.left_child is None\n    assert node.right_child is None\n\ndef test_insert_empty_tree_creates_root():\n    \"\"\"Test inserting into an empty tree, which should create the root node.\"\"\"\n    initial_node = None\n    new_value = 50\n    result_node = insert(initial_node, new_value)\n    \n    assert result_node is not None\n    assert result_node.data == new_value\n    assert result_node.left_child is None\n    assert result_node.right_child is None\n\ndef test_insert_insert_smaller_value_goes_left():\n    \"\"\"Test inserting a value smaller than the current node's data into the left subtree.\"\"\"\n    root = BinaryTreeNode(20)\n    new_value = 10\n    result_node = insert(root, new_value)\n    \n    assert result_node is root\n    assert root.left_child is not None\n    assert root.left_child.data == 10\n    assert root.right_child is None\n\ndef test_insert_insert_larger_value_goes_right():\n    \"\"\"Test inserting a value larger than the current node's data into the right subtree.\"\"\"\n    root = BinaryTreeNode(20)\n    new_value = 30\n    result_node = insert(root, new_value)\n    \n    assert result_node is root\n    assert root.left_child is None\n    assert root.right_child is not None\n    assert root.right_child.data == 30\n\ndef test_insert_recursive_insertion_complex():\n    \"\"\"Test a sequence of insertions to build a small BST structure.\"\"\"\n    # Build structure: Root 50, Left 30, Right 70\n    root = BinaryTreeNode(50)\n    insert(root, 30)\n    insert(root, 70)\n    insert(root, 20) # Left of 30\n    insert(root, 40) # Right of 30\n    insert(root, 60) # Left of 70\n    \n    # Check structure integrity (simplified check)\n    assert root.data == 50\n    assert root.left_child.data == 30\n    assert root.right_child.data == 70\n    assert root.left_child.left_child.data == 20\n    assert root.left_child.right_child.data == 40\n    assert root.right_child.left_child.data == 60\n    assert root.left_child.left_child.left_child is None\n    assert root.left_child.left_child.right_child is None\n    assert root.left_child.right_child.left_child is None\n    assert root.left_child.right_child.right_child is None\n    assert root.right_child.left_child.left_child is None\n    assert root.right_child.left_child.right_child is None\n    assert root.right_child.left_child.right_child.right_child is None\n\ndef test_inorder_empty_tree():\n    \"\"\"Test inorder traversal on an empty tree (None node).\"\"\"\n    result = inorder(None)\n    assert result == []\n\ndef test_inorder_single_node_tree():\n    \"\"\"Test inorder traversal on a tree with only one node.\"\"\"\n    root = BinaryTreeNode(100)\n    result = inorder(root)\n    assert result == [100]\n\ndef test_inorder_simple_tree():\n    \"\"\"Test inorder traversal on a simple, unbalanced tree.\"\"\"\n    # Tree structure: 10 -> L: 5, R: 15\n    root = BinaryTreeNode(10)\n    root.left_child = BinaryTreeNode(5)\n    root.right_child = BinaryTreeNode(15)\n    \n    result = inorder(root)\n    assert result == [5, 10, 15]\n\ndef test_inorder_complex_tree_from_make_tree():\n    \"\"\"Test inorder traversal using the structure generated by make_tree().\"\"\"\n    # Expected",
+          "raw_output": "```python\nimport pytest\nfrom source_module import BinaryTreeNode, insert, inorder, make_tree\n\ndef test_binary_tree_node_initialization():\n    \"\"\"Test the __init__ method of BinaryTreeNode.\"\"\"\n    node = BinaryTreeNode(42)\n    assert node.data == 42\n    assert node.left_child is None\n    assert node.right_child is None\n\ndef test_insert_empty_tree_creates_root():\n    \"\"\"Test inserting into an empty tree, which should create the root node.\"\"\"\n    initial_node = None\n    new_value = 50\n    result_node = insert(initial_node, new_value)\n    \n    assert result_node is not None\n    assert result_node.data == new_value\n    assert result_node.left_child is None\n    assert result_node.right_child is None\n\ndef test_insert_insert_smaller_value_goes_left():\n    \"\"\"Test inserting a value smaller than the current node's data into the left subtree.\"\"\"\n    root = BinaryTreeNode(20)\n    new_value = 10\n    result_node = insert(root, new_value)\n    \n    assert result_node is root\n    assert root.left_child is not None\n    assert root.left_child.data == 10\n    assert root.right_child is None\n\ndef test_insert_insert_larger_value_goes_right():\n    \"\"\"Test inserting a value larger than the current node's data into the right subtree.\"\"\"\n    root = BinaryTreeNode(20)\n    new_value = 30\n    result_node = insert(root, new_value)\n    \n    assert result_node is root\n    assert root.left_child is None\n    assert root.right_child is not None\n    assert root.right_child.data == 30\n\ndef test_insert_recursive_insertion_complex():\n    \"\"\"Test a sequence of insertions to build a small BST structure.\"\"\"\n    # Build structure: Root 50, Left 30, Right 70\n    root = BinaryTreeNode(50)\n    insert(root, 30)\n    insert(root, 70)\n    insert(root, 20) # Left of 30\n    insert(root, 40) # Right of 30\n    insert(root, 60) # Left of 70\n    \n    # Check structure integrity (simplified check)\n    assert root.data == 50\n    assert root.left_child.data == 30\n    assert root.right_child.data == 70\n    assert root.left_child.left_child.data == 20\n    assert root.left_child.right_child.data == 40\n    assert root.right_child.left_child.data == 60\n    assert root.left_child.left_child.left_child is None\n    assert root.left_child.left_child.right_child is None\n    assert root.left_child.right_child.left_child is None\n    assert root.left_child.right_child.right_child is None\n    assert root.right_child.left_child.left_child is None\n    assert root.right_child.left_child.right_child is None\n    assert root.right_child.left_child.right_child.right_child is None\n\ndef test_inorder_empty_tree():\n    \"\"\"Test inorder traversal on an empty tree (None node).\"\"\"\n    result = inorder(None)\n    assert result == []\n\ndef test_inorder_single_node_tree():\n    \"\"\"Test inorder traversal on a tree with only one node.\"\"\"\n    root = BinaryTreeNode(100)\n    result = inorder(root)\n    assert result == [100]\n\ndef test_inorder_simple_tree():\n    \"\"\"Test inorder traversal on a simple, unbalanced tree.\"\"\"\n    # Tree structure: 10 -> L: 5, R: 15\n    root = BinaryTreeNode(10)\n    root.left_child = BinaryTreeNode(5)\n    root.right_child = BinaryTreeNode(15)\n    \n    result = inorder(root)\n    assert result == [5, 10, 15]\n\ndef test_inorder_complex_tree_from_make_tree():\n    \"\"\"Test inorder traversal using the structure generated by make_tree().\"\"\"\n    # Expected",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 8,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_binary_tree_node_initialization",
+              "test_insert_empty_tree_creates_root",
+              "test_insert_insert_smaller_value_goes_left",
+              "test_insert_insert_larger_value_goes_right",
+              "test_inorder_empty_tree",
+              "test_inorder_single_node_tree",
+              "test_inorder_simple_tree",
+              "test_inorder_complex_tree_from_make_tree"
+            ],
+            "failed_test_names": [
+              "test_insert_recursive_insertion_complex"
+            ],
+            "line_coverage": 66.67,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpcla09nro\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_binary_tree_node_initialization PASSED           [ 11%]\ntest_generated.py::test_insert_empty_tree_creates_root PASSED            [ 22%]\ntest_generated.py::test_insert_insert_smaller_value_goes_left PASSED     [ 33%]\ntest_generated.py::test_insert_insert_larger_value_goes_right PASSED     [ 44%]\ntest_generated.py::test_insert_recursive_insertion_complex FAILED        [ 55%]\ntest_generated.py::test_inorder_empty_tree PASSED                        [ 66%]\ntest_generated.py::test_inorder_single_node_tree PASSED                  [ 77%]\ntest_generated.py::test_inorder_simple_tree PASSE",
+            "assertion_errors": "",
+            "missing_lines": [
+              61,
+              62,
+              63,
+              64,
+              65,
+              66,
+              67,
+              68,
+              73,
+              74,
+              75
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 44.44,
+            "killed": 12,
+            "survived": 15,
+            "timeout": 0,
+            "total_mutants": 27
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import BinaryTreeNode, insert, inorder, make_tree\n\ndef test_binary_tree_node_initialization():\n    \"\"\"Test the __init__ method of BinaryTreeNode.\"\"\"\n    node = BinaryTreeNode(42)\n    assert node.data == 42\n    assert node.left_child is None\n    assert node.right_child is None\n\ndef test_insert_empty_tree_creates_root():\n    \"\"\"Test inserting into an empty tree, which should create the root node.\"\"\"\n    initial_node = None\n    new_value = 50\n    result_node = insert(initial_node, new_value)\n    \n    assert result_node is not None\n    assert result_node.data == new_value\n    assert result_node.left_child is None\n    assert result_node.right_child is None\n\ndef test_insert_insert_smaller_value_goes_left():\n    \"\"\"Test inserting a value smaller than the current node's data into the left subtree.\"\"\"\n    root = BinaryTreeNode(20)\n    new_value = 10\n    result_node = insert(root, new_value)\n    \n    assert result_node is root\n    assert root.left_child is not None\n    assert root.left_child.data == 10\n    assert root.right_child is None\n\ndef test_insert_insert_larger_value_goes_right():\n    \"\"\"Test inserting a value larger than the current node's data into the right subtree.\"\"\"\n    root = BinaryTreeNode(20)\n    new_value = 30\n    result_node = insert(root, new_value)\n    \n    assert result_node is root\n    assert root.left_child is None\n    assert root.right_child is not None\n    assert root.right_child.data == 30\n\ndef test_insert_recursive_insertion_complex():\n    \"\"\"Test a sequence of insertions to build a small BST structure.\"\"\"\n    # Build structure: Root 50, Left 30, Right 70\n    root = BinaryTreeNode(50)\n    insert(root, 30)\n    insert(root, 70)\n    insert(root, 20) # Left of 30\n    insert(root, 40) # Right of 30\n    insert(root, 60) # Left of 70\n    \n    # Check structure integrity (simplified check)\n    assert root.data == 50\n    assert root.left_child.data == 30\n    assert root.right_child.data == 70\n    assert root.left_child.left_child.data == 20\n    assert root.left_child.right_child.data == 40\n    assert root.right_child.left_child.data == 60\n    assert root.left_child.left_child.left_child is None\n    assert root.left_child.left_child.right_child is None\n    assert root.left_child.right_child.left_child is None\n    assert root.left_child.right_child.right_child is None\n    assert root.right_child.left_child.left_child is None\n    assert root.right_child.left_child.right_child is None\n    assert root.right_child.left_child.right_child.right_child is None\n\ndef test_inorder_empty_tree():\n    \"\"\"Test inorder traversal on an empty tree (None node).\"\"\"\n    result = inorder(None)\n    assert result == []\n\ndef test_inorder_single_node_tree():\n    \"\"\"Test inorder traversal on a tree with only one node.\"\"\"\n    root = BinaryTreeNode(100)\n    result = inorder(root)\n    assert result == [100]\n\ndef test_inorder_simple_tree():\n    \"\"\"Test inorder traversal on a simple, unbalanced tree.\"\"\"\n    # Tree structure: 10 -> L: 5, R: 15\n    root = BinaryTreeNode(10)\n    root.left_child = BinaryTreeNode(5)\n    root.right_child = BinaryTreeNode(15)\n    \n    result = inorder(root)\n    assert result == [5, 10, 15]\n\ndef test_inorder_complex_tree_from_make_tree():\n    \"\"\"Test inorder traversal using the structure generated by make_tree().\"\"\"\n    # Expected",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import MagicMock\nfrom source_module import BinaryTreeNode, insert, inorder, make_tree\n\ndef test_insert_empty_tree_creates_root():\n    \"\"\"\n    FIX: This test verifies the base case in insert where the initial node is None,\n    ensuring a new node is created and returned as the root.\n    \"\"\"\n    new_value = 50\n    result_node = insert(None, new_value)\n    assert isinstance(result_node, BinaryTreeNode)\n    assert result_node.data == new_value\n    assert result_node.left_child is None\n    assert result_node.right_child is None\n\ndef test_insert_insert_smaller_value_goes_left():\n    \"\"\"\n    This test verifies the recursive step where new_value < node.data,\n    ensuring insertion proceeds down the left subtree.\n    \"\"\"\n    # Setup: Create a simple tree structure where insertion goes left\n    node_a = BinaryTreeNode(100)\n    node_a.left_child = BinaryTreeNode(50)\n    \n    new_value = 25\n    result_node = insert(node_a, new_value)\n    \n    # Check that the original node's left child reference is maintained (or updated correctly)\n    assert node_a.left_child is result_node\n    assert result_node.data == 25\n    assert result_node.left_child is None\n    assert result_node.right_child is None\n\ndef test_insert_insert_larger_value_goes_right():\n    \"\"\"\n    This test verifies the recursive step where new_value >= node.data,\n    ensuring insertion proceeds down the right subtree.\n    \"\"\"\n    # Setup: Create a simple tree structure where insertion goes right\n    node_a = BinaryTreeNode(100)\n    node_a.right_child = BinaryTreeNode(150)\n    \n    new_value = 175\n    result_node = insert(node_a, new_value)\n    \n    # Check that the original node's right child reference is maintained (or updated correctly)\n    assert node_a.right_child is result_node\n    assert result_node.data == 175\n    assert result_node.left_child is None\n    assert result_node.right_child is None\n\ndef test_insert_recursive_insertion_complex():\n    \"\"\"\n    FIX: This test specifically targets the complex recursive path that was failing.\n    It mimics the doctest scenario: node_a = BinaryTreeNode(12345), insert(node_a, 67890).\n    It then verifies the structural properties asserted in the doctest.\n    \"\"\"\n    node_a = BinaryTreeNode(12345)\n    node_b = insert(node_a, 67890)\n\n    # Assertions derived directly from the doctest\n    assert node_a.left_child == node_b.left_child\n    assert node_a.right_child == node_b.right_child\n    assert node_a.data == node_b.data\n\n    # Verify the structure created by the insertion (67890 > 12345, so it goes right)\n    assert node_b.data == 67890\n    assert node_b.left_child is None\n    assert node_b.right_child is None\n\ndef test_inorder_empty_tree():\n    \"\"\"\n    This test covers the base case for inorder traversal when the root is None,\n    which should return an empty list.\n    \"\"\"\n    result = inorder(None)\n    assert result == []\n\ndef test_inorder_single_node_tree():\n    \"\"\"\n    This test covers the base case for inorder traversal when the node exists but has no children.\n    \"\"\"\n    node = BinaryTreeNode(42)\n    result = inorder(node)\n    assert result == [42]\n\ndef test_inorder_complex_tree_from_make_tree():\n    \"\"\"\n    This test verifies the inorder traversal against the known correct value provided in the documentation.\n    This covers the full recursive logic of inorder traversal.\n    \"\"\"\n    root = make_tree()\n    expected = [6, 10, 14, 15, 20, 25, 60]\n    result = inorder(root)\n    assert result == expected\n```",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 8,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_binary_tree_node_initialization",
+              "test_insert_empty_tree_creates_root",
+              "test_insert_insert_smaller_value_goes_left",
+              "test_insert_insert_larger_value_goes_right",
+              "test_inorder_empty_tree",
+              "test_inorder_single_node_tree",
+              "test_inorder_simple_tree",
+              "test_inorder_complex_tree_from_make_tree"
+            ],
+            "failed_test_names": [
+              "test_insert_recursive_insertion_complex"
+            ],
+            "line_coverage": 66.67,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpcla09nro\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_binary_tree_node_initialization PASSED           [ 11%]\ntest_generated.py::test_insert_empty_tree_creates_root PASSED            [ 22%]\ntest_generated.py::test_insert_insert_smaller_value_goes_left PASSED     [ 33%]\ntest_generated.py::test_insert_insert_larger_value_goes_right PASSED     [ 44%]\ntest_generated.py::test_insert_recursive_insertion_complex FAILED        [ 55%]\ntest_generated.py::test_inorder_empty_tree PASSED                        [ 66%]\ntest_generated.py::test_inorder_single_node_tree PASSED                  [ 77%]\ntest_generated.py::test_inorder_simple_tree PASSE",
+            "assertion_errors": "",
+            "missing_lines": [
+              61,
+              62,
+              63,
+              64,
+              65,
+              66,
+              67,
+              68,
+              73,
+              74,
+              75
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 44.44,
+            "killed": 12,
+            "survived": 15,
+            "timeout": 0,
+            "total_mutants": 27
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 8,
+          "it1_pass_rate": 88.89,
+          "cur_tests_generated": 9,
+          "cur_tests_passed": 8,
+          "cur_pass_rate": 88.89,
+          "fixed_tests": 0,
+          "cov_it1": 66.67,
+          "cov_current": 66.67,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 8,
+          "it1_pass_rate": 88.89,
+          "cur_tests_generated": 9,
+          "cur_tests_passed": 8,
+          "cur_pass_rate": 88.89,
+          "fixed_tests": 0,
+          "cov_it1": 66.67,
+          "cov_current": 66.67,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import BinaryTreeNode, insert, inorder, make_tree\n\ndef test_binary_tree_node_initialization():\n    \"\"\"Test the __init__ method of BinaryTreeNode.\"\"\"\n    node = BinaryTreeNode(42)\n    assert node.data == 42\n    assert node.left_child is None\n    assert node.right_child is None\n\ndef test_insert_empty_tree():\n    \"\"\"Test inserting a value into an empty tree.\"\"\"\n    initial_node = None\n    new_value = 50\n    result_node = insert(initial_node, new_value)\n    \n    # Check if a node was created\n    assert result_node is not None\n    assert result_node.data == new_value\n    assert result_node.left_child is None\n    assert result_node.right_child is None\n\ndef test_insert_insert_smaller_value():\n    \"\"\"Test inserting a value smaller than the current node's data (left subtree).\"\"\"\n    # Start with root node 10\n    node_a = BinaryTreeNode(10)\n    new_value = 5\n    result_node = insert(node_a, new_value)\n    \n    # Check if the original node's left child was updated\n    assert node_a.left_child is not None\n    assert node_a.left_child.data == 5\n    assert node_a.right_child is None\n\ndef test_insert_insert_larger_value():\n    \"\"\"Test inserting a value larger than the current node's data (right subtree).\"\"\"\n    # Start with root node 10\n    node_a = BinaryTreeNode(10)\n    new_value = 15\n    result_node = insert(node_a, new_value)\n    \n    # Check if the original node's right child was updated\n    assert node_a.right_child is not None\n    assert node_a.right_child.data == 15\n    assert node_a.left_child is None\n\ndef test_insert_insert_equal_value_goes_right():\n    \"\"\"Test inserting a value equal to the current node's data (goes to the right subtree based on implementation).\"\"\"\n    # Based on the implementation: if new_value < node.data go left, else go right.\n    # So, equal values go right.\n    node_a = BinaryTreeNode(10)\n    new_value = 10\n    result_node = insert(node_a, new_value)\n    \n    # Check if the original node's right child was updated\n    assert node_a.right_child is not None\n    assert node_a.right_child.data == 10\n    assert node_a.left_child is None\n\ndef test_insert_complex_structure():\n    \"\"\"Test a sequence of insertions to build a small tree structure.\"\"\"\n    # Insert 50\n    root = BinaryTreeNode(50)\n    # Insert 30 (left of 50)\n    root = insert(root, 30)\n    # Insert 70 (right of 50)\n    root = insert(root, 70)\n    # Insert 20 (left of 30)\n    root = insert(root, 20)\n    # Insert 40 (right of 30)\n    root = insert(root, 40)\n    \n    # Check structure: 50 -> L: 30 (L: 20, R: 40), R: 70\n    assert root.data == 50\n    assert root.left_child.data == 30\n    assert root.right_child.data == 70\n    assert root.left_child.left_child.data == 20\n    assert root.left_child.right_child.data == 40\n    assert root.left_child.left_child.left_child is None\n    assert root.left_child.left_child.right_child is None\n    assert root.right_child.data == 70\n    assert root.right_child.left_child is None\n    assert root.right_child.right_child is None\n\ndef test_inorder_empty_tree():\n    \"\"\"Test inorder traversal on an empty tree (None root).\"\"\"\n    result = inorder(None)\n    assert result == []",
+          "raw_output": "```python\nimport pytest\nfrom source_module import BinaryTreeNode, insert, inorder, make_tree\n\ndef test_binary_tree_node_initialization():\n    \"\"\"Test the __init__ method of BinaryTreeNode.\"\"\"\n    node = BinaryTreeNode(42)\n    assert node.data == 42\n    assert node.left_child is None\n    assert node.right_child is None\n\ndef test_insert_empty_tree():\n    \"\"\"Test inserting a value into an empty tree.\"\"\"\n    initial_node = None\n    new_value = 50\n    result_node = insert(initial_node, new_value)\n    \n    # Check if a node was created\n    assert result_node is not None\n    assert result_node.data == new_value\n    assert result_node.left_child is None\n    assert result_node.right_child is None\n\ndef test_insert_insert_smaller_value():\n    \"\"\"Test inserting a value smaller than the current node's data (left subtree).\"\"\"\n    # Start with root node 10\n    node_a = BinaryTreeNode(10)\n    new_value = 5\n    result_node = insert(node_a, new_value)\n    \n    # Check if the original node's left child was updated\n    assert node_a.left_child is not None\n    assert node_a.left_child.data == 5\n    assert node_a.right_child is None\n\ndef test_insert_insert_larger_value():\n    \"\"\"Test inserting a value larger than the current node's data (right subtree).\"\"\"\n    # Start with root node 10\n    node_a = BinaryTreeNode(10)\n    new_value = 15\n    result_node = insert(node_a, new_value)\n    \n    # Check if the original node's right child was updated\n    assert node_a.right_child is not None\n    assert node_a.right_child.data == 15\n    assert node_a.left_child is None\n\ndef test_insert_insert_equal_value_goes_right():\n    \"\"\"Test inserting a value equal to the current node's data (goes to the right subtree based on implementation).\"\"\"\n    # Based on the implementation: if new_value < node.data go left, else go right.\n    # So, equal values go right.\n    node_a = BinaryTreeNode(10)\n    new_value = 10\n    result_node = insert(node_a, new_value)\n    \n    # Check if the original node's right child was updated\n    assert node_a.right_child is not None\n    assert node_a.right_child.data == 10\n    assert node_a.left_child is None\n\ndef test_insert_complex_structure():\n    \"\"\"Test a sequence of insertions to build a small tree structure.\"\"\"\n    # Insert 50\n    root = BinaryTreeNode(50)\n    # Insert 30 (left of 50)\n    root = insert(root, 30)\n    # Insert 70 (right of 50)\n    root = insert(root, 70)\n    # Insert 20 (left of 30)\n    root = insert(root, 20)\n    # Insert 40 (right of 30)\n    root = insert(root, 40)\n    \n    # Check structure: 50 -> L: 30 (L: 20, R: 40), R: 70\n    assert root.data == 50\n    assert root.left_child.data == 30\n    assert root.right_child.data == 70\n    assert root.left_child.left_child.data == 20\n    assert root.left_child.right_child.data == 40\n    assert root.left_child.left_child.left_child is None\n    assert root.left_child.left_child.right_child is None\n    assert root.right_child.data == 70\n    assert root.right_child.left_child is None\n    assert root.right_child.right_child is None\n\ndef test_inorder_empty_tree():\n    \"\"\"Test inorder traversal on an empty tree (None root).\"\"\"\n    result = inorder(None)\n    assert result == []\n\ndef test_inorder_single_node_tree():\n    ",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 7,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_binary_tree_node_initialization",
+              "test_insert_empty_tree",
+              "test_insert_insert_smaller_value",
+              "test_insert_insert_larger_value",
+              "test_insert_insert_equal_value_goes_right",
+              "test_insert_complex_structure",
+              "test_inorder_empty_tree"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 57.58,
+            "branch_coverage": 83.33,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp_mxybqfe\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_binary_tree_node_initialization PASSED           [ 14%]\ntest_generated.py::test_insert_empty_tree PASSED                         [ 28%]\ntest_generated.py::test_insert_insert_smaller_value PASSED               [ 42%]\ntest_generated.py::test_insert_insert_larger_value PASSED                [ 57%]\ntest_generated.py::test_insert_insert_equal_value_goes_right PASSED      [ 71%]\ntest_generated.py::test_insert_complex_structure PASSED                  [ 85%]\ntest_generated.py::test_inorder_empty_tree PASSED                        [100%]\n\n================================ tests coverage ",
+            "assertion_errors": "",
+            "missing_lines": [
+              52,
+              53,
+              54,
+              61,
+              62,
+              63,
+              64,
+              65,
+              66,
+              67,
+              68,
+              73,
+              74,
+              75
+            ],
+            "missing_branches": [
+              "51->52"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 33.33,
+            "killed": 9,
+            "survived": 18,
+            "timeout": 0,
+            "total_mutants": 27
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import BinaryTreeNode, insert, inorder, make_tree\n\ndef test_binary_tree_node_initialization():\n    \"\"\"Test the __init__ method of BinaryTreeNode.\"\"\"\n    node = BinaryTreeNode(42)\n    assert node.data == 42\n    assert node.left_child is None\n    assert node.right_child is None\n\ndef test_insert_empty_tree():\n    \"\"\"Test inserting a value into an empty tree.\"\"\"\n    initial_node = None\n    new_value = 50\n    result_node = insert(initial_node, new_value)\n    \n    # Check if a node was created\n    assert result_node is not None\n    assert result_node.data == new_value\n    assert result_node.left_child is None\n    assert result_node.right_child is None\n\ndef test_insert_insert_smaller_value():\n    \"\"\"Test inserting a value smaller than the current node's data (left subtree).\"\"\"\n    # Start with root node 10\n    node_a = BinaryTreeNode(10)\n    new_value = 5\n    result_node = insert(node_a, new_value)\n    \n    # Check if the original node's left child was updated\n    assert node_a.left_child is not None\n    assert node_a.left_child.data == 5\n    assert node_a.right_child is None\n\ndef test_insert_insert_larger_value():\n    \"\"\"Test inserting a value larger than the current node's data (right subtree).\"\"\"\n    # Start with root node 10\n    node_a = BinaryTreeNode(10)\n    new_value = 15\n    result_node = insert(node_a, new_value)\n    \n    # Check if the original node's right child was updated\n    assert node_a.right_child is not None\n    assert node_a.right_child.data == 15\n    assert node_a.left_child is None\n\ndef test_insert_insert_equal_value_goes_right():\n    \"\"\"Test inserting a value equal to the current node's data (goes to the right subtree based on implementation).\"\"\"\n    # Based on the implementation: if new_value < node.data go left, else go right.\n    # So, equal values go right.\n    node_a = BinaryTreeNode(10)\n    new_value = 10\n    result_node = insert(node_a, new_value)\n    \n    # Check if the original node's right child was updated\n    assert node_a.right_child is not None\n    assert node_a.right_child.data == 10\n    assert node_a.left_child is None\n\ndef test_insert_complex_structure():\n    \"\"\"Test a sequence of insertions to build a small tree structure.\"\"\"\n    # Insert 50\n    root = BinaryTreeNode(50)\n    # Insert 30 (left of 50)\n    root = insert(root, 30)\n    # Insert 70 (right of 50)\n    root = insert(root, 70)\n    # Insert 20 (left of 30)\n    root = insert(root, 20)\n    # Insert 40 (right of 30)\n    root = insert(root, 40)\n    \n    # Check structure: 50 -> L: 30 (L: 20, R: 40), R: 70\n    assert root.data == 50\n    assert root.left_child.data == 30\n    assert root.right_child.data == 70\n    assert root.left_child.left_child.data == 20\n    assert root.left_child.right_child.data == 40\n    assert root.left_child.left_child.left_child is None\n    assert root.left_child.left_child.right_child is None\n    assert root.right_child.data == 70\n    assert root.right_child.left_child is None\n    assert root.right_child.right_child is None\n\ndef test_inorder_empty_tree():\n    \"\"\"Test inorder traversal on an empty tree (None root).\"\"\"\n    result = inorder(None)\n    assert result == []\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import MagicMock\nfrom source_module import BinaryTreeNode, insert, inorder, make_tree\n\ndef test_insert_empty_tree_returns_new_node():\n    \"\"\"\n    FIX: Ensure the base case in insert() correctly creates and returns a new node \n    when the initial node is None. This covers the first branch of insert.\n    \"\"\"\n    # Setup: Start with None (empty tree)\n    node_a = None\n    new_value = 50\n    \n    # Action\n    result_node = insert(node_a, new_value)\n    \n    # Assertion: Check if a node was created and its data is correct\n    assert result_node is not None\n    assert result_node.data == new_value\n    assert result_node.left_child is None\n    assert result_node.right_child is None\n\ndef test_insert_insert_smaller_value_goes_left():\n    \"\"\"\n    FIX: Test the recursive case where new_value < node.data, ensuring insertion \n    happens in the left subtree. This covers the first conditional branch in insert.\n    \"\"\"\n    # Setup: Create a base node\n    node_a = BinaryTreeNode(100)\n    new_value = 50\n    \n    # Action\n    result_node = insert(node_a, new_value)\n    \n    # Assertion: Check structure\n    assert result_node is node_a\n    assert node_a.left_child is not None\n    assert node_a.left_child.data == new_value\n    assert node_a.right_child is None\n\ndef test_insert_insert_larger_value_goes_right():\n    \"\"\"\n    FIX: Test the recursive case where new_value >= node.data (specifically >), \n    ensuring insertion happens in the right subtree. This covers the 'else' branch in insert.\n    \"\"\"\n    # Setup: Create a base node\n    node_a = BinaryTreeNode(100)\n    new_value = 150\n    \n    # Action\n    result_node = insert(node_a, new_value)\n    \n    # Assertion: Check structure\n    assert result_node is node_a\n    assert node_a.left_child is None\n    assert node_a.right_child is not None\n    assert node_a.right_child.data == new_value\n\ndef test_insert_insert_equal_value_goes_right():\n    \"\"\"\n    FIX: Test the boundary condition where new_value == node.data. Based on the source code \n    (new_value < node.data goes left, else goes right), equal values go to the right subtree.\n    \"\"\"\n    # Setup: Create a base node\n    node_a = BinaryTreeNode(100)\n    new_value = 100\n    \n    # Action\n    result_node = insert(node_a, new_value)\n    \n    # Assertion: Check structure (should go to the right branch)\n    assert result_node is node_a\n    assert node_a.left_child is None\n    assert node_a.right_child is not None\n    assert node_a.right_child.data == new_value\n\ndef test_inorder_empty_tree():\n    \"\"\"\n    FIX: Test the base case for inorder traversal when the root is None, ensuring it returns an empty list.\n    This covers the 'else' branch in inorder().\n    \"\"\"\n    # Setup: Empty tree\n    node = None\n    \n    # Action\n    result = inorder(node)\n    \n    # Assertion\n    assert result == []\n\ndef test_inorder_complex_tree_from_make_tree():\n    \"\"\"\n    FIX: Verify the inorder traversal result matches the documented expected output \n    for the tree constructed by make_tree(). This covers the recursive logic of inorder().\n    \"\"\"\n    # Setup: Build the tree using the provided function\n    root = make_tree()\n    expected = [6, 10, 14, 15, 20, 25, 60]\n    \n    # Action\n    result = inorder(root)\n    \n    # Assertion\n    assert result == expected",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import MagicMock\nfrom source_module import BinaryTreeNode, insert, inorder, make_tree\n\ndef test_insert_empty_tree_returns_new_node():\n    \"\"\"\n    FIX: Ensure the base case in insert() correctly creates and returns a new node \n    when the initial node is None. This covers the first branch of insert.\n    \"\"\"\n    # Setup: Start with None (empty tree)\n    node_a = None\n    new_value = 50\n    \n    # Action\n    result_node = insert(node_a, new_value)\n    \n    # Assertion: Check if a node was created and its data is correct\n    assert result_node is not None\n    assert result_node.data == new_value\n    assert result_node.left_child is None\n    assert result_node.right_child is None\n\ndef test_insert_insert_smaller_value_goes_left():\n    \"\"\"\n    FIX: Test the recursive case where new_value < node.data, ensuring insertion \n    happens in the left subtree. This covers the first conditional branch in insert.\n    \"\"\"\n    # Setup: Create a base node\n    node_a = BinaryTreeNode(100)\n    new_value = 50\n    \n    # Action\n    result_node = insert(node_a, new_value)\n    \n    # Assertion: Check structure\n    assert result_node is node_a\n    assert node_a.left_child is not None\n    assert node_a.left_child.data == new_value\n    assert node_a.right_child is None\n\ndef test_insert_insert_larger_value_goes_right():\n    \"\"\"\n    FIX: Test the recursive case where new_value >= node.data (specifically >), \n    ensuring insertion happens in the right subtree. This covers the 'else' branch in insert.\n    \"\"\"\n    # Setup: Create a base node\n    node_a = BinaryTreeNode(100)\n    new_value = 150\n    \n    # Action\n    result_node = insert(node_a, new_value)\n    \n    # Assertion: Check structure\n    assert result_node is node_a\n    assert node_a.left_child is None\n    assert node_a.right_child is not None\n    assert node_a.right_child.data == new_value\n\ndef test_insert_insert_equal_value_goes_right():\n    \"\"\"\n    FIX: Test the boundary condition where new_value == node.data. Based on the source code \n    (new_value < node.data goes left, else goes right), equal values go to the right subtree.\n    \"\"\"\n    # Setup: Create a base node\n    node_a = BinaryTreeNode(100)\n    new_value = 100\n    \n    # Action\n    result_node = insert(node_a, new_value)\n    \n    # Assertion: Check structure (should go to the right branch)\n    assert result_node is node_a\n    assert node_a.left_child is None\n    assert node_a.right_child is not None\n    assert node_a.right_child.data == new_value\n\ndef test_inorder_empty_tree():\n    \"\"\"\n    FIX: Test the base case for inorder traversal when the root is None, ensuring it returns an empty list.\n    This covers the 'else' branch in inorder().\n    \"\"\"\n    # Setup: Empty tree\n    node = None\n    \n    # Action\n    result = inorder(node)\n    \n    # Assertion\n    assert result == []\n\ndef test_inorder_complex_tree_from_make_tree():\n    \"\"\"\n    FIX: Verify the inorder traversal result matches the documented expected output \n    for the tree constructed by make_tree(). This covers the recursive logic of inorder().\n    \"\"\"\n    # Setup: Build the tree using the provided function\n    root = make_tree()\n    expected = [6, 10, 14, 15, 20, 25, 60]\n    \n    # Action\n    result = inorder(root)\n    \n    # Assertion\n    assert result == expected\n```",
+          "metrics": {
+            "tests_run": 11,
+            "tests_passed": 11,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_binary_tree_node_initialization",
+              "test_insert_empty_tree",
+              "test_insert_insert_smaller_value",
+              "test_insert_insert_larger_value",
+              "test_insert_insert_equal_value_goes_right",
+              "test_insert_complex_structure",
+              "test_inorder_empty_tree",
+              "test_insert_empty_tree_returns_new_node",
+              "test_insert_insert_smaller_value_goes_left",
+              "test_insert_insert_larger_value_goes_right",
+              "test_inorder_complex_tree_from_make_tree"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 90.91,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpr_lhdv61\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 11 items\n\ntest_generated.py::test_binary_tree_node_initialization PASSED           [  9%]\ntest_generated.py::test_insert_empty_tree PASSED                         [ 18%]\ntest_generated.py::test_insert_insert_smaller_value PASSED               [ 27%]\ntest_generated.py::test_insert_insert_larger_value PASSED                [ 36%]\ntest_generated.py::test_insert_insert_equal_value_goes_right PASSED      [ 45%]\ntest_generated.py::test_insert_complex_structure PASSED                  [ 54%]\ntest_generated.py::test_inorder_empty_tree PASSED                        [ 63%]\ntest_generated.py::test_insert_empty_tree_return",
+            "assertion_errors": "",
+            "missing_lines": [
+              73,
+              74,
+              75
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 77.78,
+            "killed": 21,
+            "survived": 6,
+            "timeout": 0,
+            "total_mutants": 27
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 7,
+          "cur_tests_passed": 7,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 57.58,
+          "cov_current": 57.58,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 11,
+          "cur_tests_passed": 11,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 4,
+          "cov_it1": 57.58,
+          "cov_current": 90.91,
+          "cov_improvement": 33.33
+        }
+      ]
+    }
+  }
+}

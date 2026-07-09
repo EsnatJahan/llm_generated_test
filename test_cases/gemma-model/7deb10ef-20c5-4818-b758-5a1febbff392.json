@@ -1,0 +1,208 @@
+{
+  "code_id": "7deb10ef-20c5-4818-b758-5a1febbff392",
+  "source_code": "\"\"\"\nAuthor: Sanjay Muthu <https://github.com/XenoBytesX>\n\nThis is an implementation of the Dynamic Programming solution to the Range Sum Query.\n\nThe problem statement is:\n    Given an array and q queries,\n    each query stating you to find the sum of elements from l to r (inclusive)\n\nExample:\n    arr = [1, 4, 6, 2, 61, 12]\n    queries = 3\n    l_1 = 2, r_1 = 5\n    l_2 = 1, r_2 = 5\n    l_3 = 3, r_3 = 4\n\n    as input will return\n\n    [81, 85, 63]\n\n    as output\n\n0-indexing:\nNOTE: 0-indexing means the indexing of the array starts from 0\nExample: a = [1, 2, 3, 4, 5, 6]\n         Here, the 0th index of a is 1,\n               the 1st index of a is 2,\n               and so forth\n\nTime Complexity: O(N + Q)\n* O(N) pre-calculation time to calculate the prefix sum array\n* and O(1) time per each query = O(1 * Q) = O(Q) time\n\nSpace Complexity: O(N)\n* O(N) to store the prefix sum\n\nAlgorithm:\nSo, first we calculate the prefix sum (dp) of the array.\nThe prefix sum of the index i is the sum of all elements indexed\nfrom 0 to i (inclusive).\nThe prefix sum of the index i is the prefix sum of index (i - 1) + the current element.\nSo, the state of the dp is dp[i] = dp[i - 1] + a[i].\n\nAfter we calculate the prefix sum,\nfor each query [l, r]\nthe answer is dp[r] - dp[l - 1] (we need to be careful because l might be 0).\nFor example take this array:\n    [4, 2, 1, 6, 3]\nThe prefix sum calculated for this array would be:\n    [4, 4 + 2, 4 + 2 + 1, 4 + 2 + 1 + 6, 4 + 2 + 1 + 6 + 3]\n    ==> [4, 6, 7, 13, 16]\nIf the query was l = 3, r = 4,\nthe answer would be 6 + 3 = 9 but this would require O(r - l + 1) time \u2248 O(N) time\n\nIf we use prefix sums we can find it in O(1) by using the formula\nprefix[r] - prefix[l - 1].\nThis formula works because prefix[r] is the sum of elements from [0, r]\nand prefix[l - 1] is the sum of elements from [0, l - 1],\nso if we do prefix[r] - prefix[l - 1] it will be\n[0, r] - [0, l - 1] = [0, l - 1] + [l, r] - [0, l - 1] = [l, r]\n\"\"\"\n\n\ndef prefix_sum(array: list[int], queries: list[tuple[int, int]]) -> list[int]:\n    \"\"\"\n    >>> prefix_sum([1, 4, 6, 2, 61, 12], [(2, 5), (1, 5), (3, 4)])\n    [81, 85, 63]\n    >>> prefix_sum([4, 2, 1, 6, 3], [(3, 4), (1, 3), (0, 2)])\n    [9, 9, 7]\n    \"\"\"\n    # The prefix sum array\n    dp = [0] * len(array)\n    dp[0] = array[0]\n    for i in range(1, len(array)):\n        dp[i] = dp[i - 1] + array[i]\n\n    # See Algorithm section (Line 44)\n    result = []\n    for query in queries:\n        left, right = query\n        res = dp[right]\n        if left > 0:\n            res -= dp[left - 1]\n        result.append(res)\n\n    return result",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import prefix_sum\n\ndef test_prefix_sum_example_one():\n    \"\"\"\n    Tests the prefix_sum function with the first example provided in the docstring.\n    \"\"\"\n    array = [1, 4, 6, 2, 61, 12]\n    queries = [(2, 5), (1, 5), (3, 4)]\n    expected_output = [81, 85, 63]\n    assert prefix_sum(array, queries) == expected_output\n\ndef test_prefix_sum_example_two():\n    \"\"\"\n    Tests the prefix_sum function with the second example provided in the docstring.\n    \"\"\"\n    array = [4, 2, 1, 6, 3]\n    queries = [(3, 4), (1, 3), (0, 2)]\n    expected_output = [9, 9, 7]\n    assert prefix_sum(array, queries) == expected_output\n\ndef test_prefix_sum_single_query_middle():\n    \"\"\"\n    Tests a case with a single query in the middle of the array.\n    Array: [1, 2, 3, 4, 5, 6]\n    Prefix sums: [1, 3, 6, 10, 15, 21]\n    Query (2, 4): Sum of elements at indices 2, 3, 4 (3 + 4 + 5 = 12)\n    Using formula: dp[4] - dp[2-1] = dp[4] - dp[1] = 15 - 3 = 12\n    \"\"\"\n    array = [1, 2, 3, 4, 5, 6]\n    queries = [(2, 4)]\n    expected_output = [12]\n    assert prefix_sum(array, queries) == expected_output\n\ndef test_prefix_sum_query_starting_at_zero():\n    \"\"\"\n    Tests a query where the left index (l) is 0, which should not subtract a previous prefix sum.\n    Array: [4, 2, 1, 6, 3]\n    Prefix sums: [4, 6, 7, 13, 16]\n    Query (0, 2): Sum of elements at indices 0, 1, 2 (4 + 2 + 1 = 7)\n    Using formula: dp[2] (7) since left=0.\n    \"\"\"\n    array = [4, 2, 1, 6, 3]\n    queries = [(0, 2)]\n    expected_output = [7]\n    assert prefix_sum(array, queries) == expected_output\n\ndef test_prefix_sum_query_spanning_entire_array():\n    \"\"\"\n    Tests a query that spans the entire array (l=0, r=N-1).\n    Array: [10, 20, 30]\n    Prefix sums: [10, 30, 60]\n    Query (0, 2): Sum = 60\n    Using formula: dp[2] (60) since left=0.\n    \"\"\"\n    array = [10, 20, 30]\n    queries = [(0, 2)]\n    expected_output = [60]\n    assert prefix_sum(array, queries) == expected_output\n\ndef test_prefix_sum_query_single_element():\n    \"\"\"\n    Tests a query for a single element.\n    Array: [10, 20, 30]\n    Prefix sums: [10, 30, 60]\n    Query (1, 1): Element at index 1 (20)\n    Using formula: dp[1] - dp[1-1] = dp[1] - dp[0] = 30 - 10 = 20\n    \"\"\"\n    array = [10, 20, 30]\n    queries = [(1, 1)]\n    expected_output = [20]\n    assert prefix_sum(array, queries) == expected_output",
+          "raw_output": "```python\nimport pytest\nfrom source_module import prefix_sum\n\ndef test_prefix_sum_example_one():\n    \"\"\"\n    Tests the prefix_sum function with the first example provided in the docstring.\n    \"\"\"\n    array = [1, 4, 6, 2, 61, 12]\n    queries = [(2, 5), (1, 5), (3, 4)]\n    expected_output = [81, 85, 63]\n    assert prefix_sum(array, queries) == expected_output\n\ndef test_prefix_sum_example_two():\n    \"\"\"\n    Tests the prefix_sum function with the second example provided in the docstring.\n    \"\"\"\n    array = [4, 2, 1, 6, 3]\n    queries = [(3, 4), (1, 3), (0, 2)]\n    expected_output = [9, 9, 7]\n    assert prefix_sum(array, queries) == expected_output\n\ndef test_prefix_sum_single_query_middle():\n    \"\"\"\n    Tests a case with a single query in the middle of the array.\n    Array: [1, 2, 3, 4, 5, 6]\n    Prefix sums: [1, 3, 6, 10, 15, 21]\n    Query (2, 4): Sum of elements at indices 2, 3, 4 (3 + 4 + 5 = 12)\n    Using formula: dp[4] - dp[2-1] = dp[4] - dp[1] = 15 - 3 = 12\n    \"\"\"\n    array = [1, 2, 3, 4, 5, 6]\n    queries = [(2, 4)]\n    expected_output = [12]\n    assert prefix_sum(array, queries) == expected_output\n\ndef test_prefix_sum_query_starting_at_zero():\n    \"\"\"\n    Tests a query where the left index (l) is 0, which should not subtract a previous prefix sum.\n    Array: [4, 2, 1, 6, 3]\n    Prefix sums: [4, 6, 7, 13, 16]\n    Query (0, 2): Sum of elements at indices 0, 1, 2 (4 + 2 + 1 = 7)\n    Using formula: dp[2] (7) since left=0.\n    \"\"\"\n    array = [4, 2, 1, 6, 3]\n    queries = [(0, 2)]\n    expected_output = [7]\n    assert prefix_sum(array, queries) == expected_output\n\ndef test_prefix_sum_query_spanning_entire_array():\n    \"\"\"\n    Tests a query that spans the entire array (l=0, r=N-1).\n    Array: [10, 20, 30]\n    Prefix sums: [10, 30, 60]\n    Query (0, 2): Sum = 60\n    Using formula: dp[2] (60) since left=0.\n    \"\"\"\n    array = [10, 20, 30]\n    queries = [(0, 2)]\n    expected_output = [60]\n    assert prefix_sum(array, queries) == expected_output\n\ndef test_prefix_sum_query_single_element():\n    \"\"\"\n    Tests a query for a single element.\n    Array: [10, 20, 30]\n    Prefix sums: [10, 30, 60]\n    Query (1, 1): Element at index 1 (20)\n    Using formula: dp[1] - dp[1-1] = dp[1] - dp[0] = 30 - 10 = 20\n    \"\"\"\n    array = [10, 20, 30]\n    queries = [(1, 1)]\n    expected_output = [20]\n    assert prefix_sum(array, queries) == expected_output\n\ndef test_prefix_sum_with_negative_numbers():\n    \"\"\"\n    Tests the function with an array containing negative numbers.\n    Array: [-1, 5, -2, 4]\n    Prefix sums: [-1, ",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 6,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_prefix_sum_example_one",
+              "test_prefix_sum_example_two",
+              "test_prefix_sum_single_query_middle",
+              "test_prefix_sum_query_starting_at_zero",
+              "test_prefix_sum_query_spanning_entire_array",
+              "test_prefix_sum_query_single_element"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpd5ura5mc\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_prefix_sum_example_one PASSED                    [ 16%]\ntest_generated.py::test_prefix_sum_example_two PASSED                    [ 33%]\ntest_generated.py::test_prefix_sum_single_query_middle PASSED            [ 50%]\ntest_generated.py::test_prefix_sum_query_starting_at_zero PASSED         [ 66%]\ntest_generated.py::test_prefix_sum_query_spanning_entire_array PASSED    [ 83%]\ntest_generated.py::test_prefix_sum_query_single_element PASSED           [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, pytho",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 95.0,
+            "killed": 19,
+            "survived": 1,
+            "timeout": 0,
+            "total_mutants": 20
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_early_stop_pad",
+          "generated_tests": "import pytest\nfrom source_module import prefix_sum\n\ndef test_prefix_sum_example_one():\n    \"\"\"\n    Tests the prefix_sum function with the first example provided in the docstring.\n    \"\"\"\n    array = [1, 4, 6, 2, 61, 12]\n    queries = [(2, 5), (1, 5), (3, 4)]\n    expected_output = [81, 85, 63]\n    assert prefix_sum(array, queries) == expected_output\n\ndef test_prefix_sum_example_two():\n    \"\"\"\n    Tests the prefix_sum function with the second example provided in the docstring.\n    \"\"\"\n    array = [4, 2, 1, 6, 3]\n    queries = [(3, 4), (1, 3), (0, 2)]\n    expected_output = [9, 9, 7]\n    assert prefix_sum(array, queries) == expected_output\n\ndef test_prefix_sum_single_query_middle():\n    \"\"\"\n    Tests a case with a single query in the middle of the array.\n    Array: [1, 2, 3, 4, 5, 6]\n    Prefix sums: [1, 3, 6, 10, 15, 21]\n    Query (2, 4): Sum of elements at indices 2, 3, 4 (3 + 4 + 5 = 12)\n    Using formula: dp[4] - dp[2-1] = dp[4] - dp[1] = 15 - 3 = 12\n    \"\"\"\n    array = [1, 2, 3, 4, 5, 6]\n    queries = [(2, 4)]\n    expected_output = [12]\n    assert prefix_sum(array, queries) == expected_output\n\ndef test_prefix_sum_query_starting_at_zero():\n    \"\"\"\n    Tests a query where the left index (l) is 0, which should not subtract a previous prefix sum.\n    Array: [4, 2, 1, 6, 3]\n    Prefix sums: [4, 6, 7, 13, 16]\n    Query (0, 2): Sum of elements at indices 0, 1, 2 (4 + 2 + 1 = 7)\n    Using formula: dp[2] (7) since left=0.\n    \"\"\"\n    array = [4, 2, 1, 6, 3]\n    queries = [(0, 2)]\n    expected_output = [7]\n    assert prefix_sum(array, queries) == expected_output\n\ndef test_prefix_sum_query_spanning_entire_array():\n    \"\"\"\n    Tests a query that spans the entire array (l=0, r=N-1).\n    Array: [10, 20, 30]\n    Prefix sums: [10, 30, 60]\n    Query (0, 2): Sum = 60\n    Using formula: dp[2] (60) since left=0.\n    \"\"\"\n    array = [10, 20, 30]\n    queries = [(0, 2)]\n    expected_output = [60]\n    assert prefix_sum(array, queries) == expected_output\n\ndef test_prefix_sum_query_single_element():\n    \"\"\"\n    Tests a query for a single element.\n    Array: [10, 20, 30]\n    Prefix sums: [10, 30, 60]\n    Query (1, 1): Element at index 1 (20)\n    Using formula: dp[1] - dp[1-1] = dp[1] - dp[0] = 30 - 10 = 20\n    \"\"\"\n    array = [10, 20, 30]\n    queries = [(1, 1)]\n    expected_output = [20]\n    assert prefix_sum(array, queries) == expected_output",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 6,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_prefix_sum_example_one",
+              "test_prefix_sum_example_two",
+              "test_prefix_sum_single_query_middle",
+              "test_prefix_sum_query_starting_at_zero",
+              "test_prefix_sum_query_spanning_entire_array",
+              "test_prefix_sum_query_single_element"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpd5ura5mc\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_prefix_sum_example_one PASSED                    [ 16%]\ntest_generated.py::test_prefix_sum_example_two PASSED                    [ 33%]\ntest_generated.py::test_prefix_sum_single_query_middle PASSED            [ 50%]\ntest_generated.py::test_prefix_sum_query_starting_at_zero PASSED         [ 66%]\ntest_generated.py::test_prefix_sum_query_spanning_entire_array PASSED    [ 83%]\ntest_generated.py::test_prefix_sum_query_single_element PASSED           [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, pytho",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 95.0,
+            "killed": 19,
+            "survived": 1,
+            "timeout": 0,
+            "total_mutants": 20
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import prefix_sum\n\ndef test_prefix_sum_example_case_1():\n    \"\"\"Tests the prefix_sum function with the first example provided in the docstring.\"\"\"\n    array = [1, 4, 6, 2, 61, 12]\n    queries = [(2, 5), (1, 5), (3, 4)]\n    expected = [81, 85, 63]\n    assert prefix_sum(array, queries) == expected\n\ndef test_prefix_sum_example_case_2():\n    \"\"\"Tests the prefix_sum function with the second example provided in the docstring.\"\"\"\n    array = [4, 2, 1, 6, 3]\n    queries = [(3, 4), (1, 3), (0, 2)]\n    expected = [9, 9, 7]\n    assert prefix_sum(array, queries) == expected\n\ndef test_prefix_sum_single_query_middle():\n    \"\"\"Tests a single query where l > 0 and r < len(array).\"\"\"\n    array = [10, 20, 30, 40, 50]\n    # Prefix sums: [10, 30, 60, 100, 150]\n    queries = [(1, 3)]  # Sum of elements from index 1 to 3: 20 + 30 + 40 = 90\n    expected = [90]\n    assert prefix_sum(array, queries) == expected\n\ndef test_prefix_sum_query_starting_at_zero():\n    \"\"\"Tests a query where l = 0, which should only use dp[r].\"\"\"\n    array = [1, 2, 3, 4, 5]\n    # Prefix sums: [1, 3, 6, 10, 15]\n    queries = [(0, 2)]  # Sum of elements from index 0 to 2: 1 + 2 + 3 = 6\n    expected = [6]\n    assert prefix_sum(array, queries) == expected\n\ndef test_prefix_sum_query_full_range():\n    \"\"\"Tests a query covering the entire array range [0, N-1].\"\"\"\n    array = [1, 2, 3]\n    # Prefix sums: [1, 3, 6]\n    queries = [(0, 2)]  # Sum of elements from index 0 to 2: 1 + 2 + 3 = 6\n    expected = [6]\n    assert prefix_sum(array, queries) == expected\n\ndef test_prefix_sum_array_with_negative_numbers():\n    \"\"\"Tests the function with an array containing negative numbers.\"\"\"\n    array = [5, -2, 3, -1]\n    # Prefix sums: [5, 3, 6, 5]\n    queries = [(0, 3), (1, 2)]\n    # (0, 3): 5 - 1 = 4\n    # (1, 2): dp[2] - dp[0] = 6 - 5 = 1\n    expected = [4, 1]\n    assert prefix_sum(array, queries) == expected\n\ndef test_prefix_sum_array_with_zeros():\n    \"\"\"Tests the function with an array containing zeros.\"\"\"\n    array = [1, 0, 5, 0, 2]\n    # Prefix sums: [1, 1, 6, 6, 8]\n    queries = [(0, 4), (1, 3)]\n    # (0, 4): 8\n    # (1, 3): dp[3] - dp[0] = 6 - 1 = 5\n    expected = [8, 5]\n    assert prefix_sum(array, queries) == expected\n\ndef test_prefix_sum_single_element_array():\n    \"\"\"Tests the function with an array containing only one element.\"\"\"\n    array = [42]\n    queries = [(0, 0)]\n    # Prefix sums: [42]\n    expected = [42]\n    assert prefix_sum(array, queries) == expected\n\ndef test_prefix_sum_empty_array_raises_error():\n    \"\"\"Tests behavior when an empty array is provided (should handle gracefully based on implementation).\"\"\"\n    array = []",
+          "raw_output": "```python\nimport pytest\nfrom source_module import prefix_sum\n\ndef test_prefix_sum_example_case_1():\n    \"\"\"Tests the prefix_sum function with the first example provided in the docstring.\"\"\"\n    array = [1, 4, 6, 2, 61, 12]\n    queries = [(2, 5), (1, 5), (3, 4)]\n    expected = [81, 85, 63]\n    assert prefix_sum(array, queries) == expected\n\ndef test_prefix_sum_example_case_2():\n    \"\"\"Tests the prefix_sum function with the second example provided in the docstring.\"\"\"\n    array = [4, 2, 1, 6, 3]\n    queries = [(3, 4), (1, 3), (0, 2)]\n    expected = [9, 9, 7]\n    assert prefix_sum(array, queries) == expected\n\ndef test_prefix_sum_single_query_middle():\n    \"\"\"Tests a single query where l > 0 and r < len(array).\"\"\"\n    array = [10, 20, 30, 40, 50]\n    # Prefix sums: [10, 30, 60, 100, 150]\n    queries = [(1, 3)]  # Sum of elements from index 1 to 3: 20 + 30 + 40 = 90\n    expected = [90]\n    assert prefix_sum(array, queries) == expected\n\ndef test_prefix_sum_query_starting_at_zero():\n    \"\"\"Tests a query where l = 0, which should only use dp[r].\"\"\"\n    array = [1, 2, 3, 4, 5]\n    # Prefix sums: [1, 3, 6, 10, 15]\n    queries = [(0, 2)]  # Sum of elements from index 0 to 2: 1 + 2 + 3 = 6\n    expected = [6]\n    assert prefix_sum(array, queries) == expected\n\ndef test_prefix_sum_query_full_range():\n    \"\"\"Tests a query covering the entire array range [0, N-1].\"\"\"\n    array = [1, 2, 3]\n    # Prefix sums: [1, 3, 6]\n    queries = [(0, 2)]  # Sum of elements from index 0 to 2: 1 + 2 + 3 = 6\n    expected = [6]\n    assert prefix_sum(array, queries) == expected\n\ndef test_prefix_sum_array_with_negative_numbers():\n    \"\"\"Tests the function with an array containing negative numbers.\"\"\"\n    array = [5, -2, 3, -1]\n    # Prefix sums: [5, 3, 6, 5]\n    queries = [(0, 3), (1, 2)]\n    # (0, 3): 5 - 1 = 4\n    # (1, 2): dp[2] - dp[0] = 6 - 5 = 1\n    expected = [4, 1]\n    assert prefix_sum(array, queries) == expected\n\ndef test_prefix_sum_array_with_zeros():\n    \"\"\"Tests the function with an array containing zeros.\"\"\"\n    array = [1, 0, 5, 0, 2]\n    # Prefix sums: [1, 1, 6, 6, 8]\n    queries = [(0, 4), (1, 3)]\n    # (0, 4): 8\n    # (1, 3): dp[3] - dp[0] = 6 - 1 = 5\n    expected = [8, 5]\n    assert prefix_sum(array, queries) == expected\n\ndef test_prefix_sum_single_element_array():\n    \"\"\"Tests the function with an array containing only one element.\"\"\"\n    array = [42]\n    queries = [(0, 0)]\n    # Prefix sums: [42]\n    expected = [42]\n    assert prefix_sum(array, queries) == expected\n\ndef test_prefix_sum_empty_array_raises_error():\n    \"\"\"Tests behavior when an empty array is provided (should handle gracefully based on implementation).\"\"\"\n    array = []\n    ",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 8,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_prefix_sum_example_case_1",
+              "test_prefix_sum_example_case_2",
+              "test_prefix_sum_single_query_middle",
+              "test_prefix_sum_query_starting_at_zero",
+              "test_prefix_sum_query_full_range",
+              "test_prefix_sum_array_with_zeros",
+              "test_prefix_sum_single_element_array",
+              "test_prefix_sum_empty_array_raises_error"
+            ],
+            "failed_test_names": [
+              "test_prefix_sum_array_with_negative_numbers"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp50qu9v19\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_prefix_sum_example_case_1 PASSED                 [ 11%]\ntest_generated.py::test_prefix_sum_example_case_2 PASSED                 [ 22%]\ntest_generated.py::test_prefix_sum_single_query_middle PASSED            [ 33%]\ntest_generated.py::test_prefix_sum_query_starting_at_zero PASSED         [ 44%]\ntest_generated.py::test_prefix_sum_query_full_range PASSED               [ 55%]\ntest_generated.py::test_prefix_sum_array_with_negative_numbers FAILED    [ 66%]\ntest_generated.py::test_prefix_sum_array_with_zeros PASSED               [ 77%]\ntest_generated.py::test_prefix_sum_single_element",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 95.0,
+            "killed": 19,
+            "survived": 1,
+            "timeout": 0,
+            "total_mutants": 20
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import prefix_sum\n\ndef test_prefix_sum_example_case_1():\n    \"\"\"Tests the prefix_sum function with the first example provided in the docstring.\"\"\"\n    array = [1, 4, 6, 2, 61, 12]\n    queries = [(2, 5), (1, 5), (3, 4)]\n    expected = [81, 85, 63]\n    assert prefix_sum(array, queries) == expected\n\ndef test_prefix_sum_example_case_2():\n    \"\"\"Tests the prefix_sum function with the second example provided in the docstring.\"\"\"\n    array = [4, 2, 1, 6, 3]\n    queries = [(3, 4), (1, 3), (0, 2)]\n    expected = [9, 9, 7]\n    assert prefix_sum(array, queries) == expected\n\ndef test_prefix_sum_single_query_middle():\n    \"\"\"Tests a single query where l > 0 and r < len(array).\"\"\"\n    array = [10, 20, 30, 40, 50]\n    # Prefix sums: [10, 30, 60, 100, 150]\n    queries = [(1, 3)]  # Sum of elements from index 1 to 3: 20 + 30 + 40 = 90\n    expected = [90]\n    assert prefix_sum(array, queries) == expected\n\ndef test_prefix_sum_query_starting_at_zero():\n    \"\"\"Tests a query where l = 0, which should only use dp[r].\"\"\"\n    array = [1, 2, 3, 4, 5]\n    # Prefix sums: [1, 3, 6, 10, 15]\n    queries = [(0, 2)]  # Sum of elements from index 0 to 2: 1 + 2 + 3 = 6\n    expected = [6]\n    assert prefix_sum(array, queries) == expected\n\ndef test_prefix_sum_query_full_range():\n    \"\"\"Tests a query covering the entire array range [0, N-1].\"\"\"\n    array = [1, 2, 3]\n    # Prefix sums: [1, 3, 6]\n    queries = [(0, 2)]  # Sum of elements from index 0 to 2: 1 + 2 + 3 = 6\n    expected = [6]\n    assert prefix_sum(array, queries) == expected\n\ndef test_prefix_sum_array_with_negative_numbers():\n    \"\"\"Tests the function with an array containing negative numbers.\"\"\"\n    array = [5, -2, 3, -1]\n    # Prefix sums: [5, 3, 6, 5]\n    queries = [(0, 3), (1, 2)]\n    # (0, 3): 5 - 1 = 4\n    # (1, 2): dp[2] - dp[0] = 6 - 5 = 1\n    expected = [4, 1]\n    assert prefix_sum(array, queries) == expected\n\ndef test_prefix_sum_array_with_zeros():\n    \"\"\"Tests the function with an array containing zeros.\"\"\"\n    array = [1, 0, 5, 0, 2]\n    # Prefix sums: [1, 1, 6, 6, 8]\n    queries = [(0, 4), (1, 3)]\n    # (0, 4): 8\n    # (1, 3): dp[3] - dp[0] = 6 - 1 = 5\n    expected = [8, 5]\n    assert prefix_sum(array, queries) == expected\n\ndef test_prefix_sum_single_element_array():\n    \"\"\"Tests the function with an array containing only one element.\"\"\"\n    array = [42]\n    queries = [(0, 0)]\n    # Prefix sums: [42]\n    expected = [42]\n    assert prefix_sum(array, queries) == expected\n\ndef test_prefix_sum_empty_array_raises_error():\n    \"\"\"Tests behavior when an empty array is provided (should handle gracefully based on implementation).\"\"\"\n    array = []\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import prefix_sum\n\ndef test_prefix_sum_doc_example_1():\n    \"\"\"\n    Test case derived directly from the first doctest example to ensure correctness.\n    arr = [1, 4, 6, 2, 61, 12], queries = [(2, 5), (1, 5), (3, 4)] -> [81, 85, 63]\n    \"\"\"\n    array = [1, 4, 6, 2, 61, 12]\n    queries = [(2, 5), (1, 5), (3, 4)]\n    expected = [81, 85, 63]\n    assert prefix_sum(array, queries) == expected\n\ndef test_prefix_sum_doc_example_2():\n    \"\"\"\n    Test case derived directly from the second doctest example to ensure correctness.\n    arr = [4, 2, 1, 6, 3], queries = [(3, 4), (1, 3), (0, 2)] -> [9, 9, 7]\n    \"\"\"\n    array = [4, 2, 1, 6, 3]\n    queries = [(3, 4), (1, 3), (0, 2)]\n    expected = [9, 9, 7]\n    assert prefix_sum(array, queries) == expected\n\ndef test_prefix_sum_edge_case_empty_array():\n    \"\"\"\n    FIX: Test case for an empty input array. The function should handle this gracefully,\n    likely returning an empty list, as dp initialization will fail if array is empty.\n    \"\"\"\n    array = []\n    queries = [(0, 0)]\n    # If array is empty, len(array) is 0. dp = []. The loop for dp calculation won't run.\n    # The loop for queries will run, but dp[right] will cause IndexError if right >= 0.\n    # Let's check the implementation: dp = [0] * 0 -> []. dp[0] = array[0] -> IndexError.\n    # The current implementation will crash if array is empty. We test for expected crash or handle based on expected behavior.\n    # Based on the code, it will crash on dp[0] = array[0]. We test for the expected behavior if we assume valid inputs based on docstrings,\n    # but for robustness, we test the failure mode if the function is not robust to empty input.\n    # However, since we must ensure robustness, we test what happens if we assume the function should handle it (e.g., return []).\n    # Given the strict DP setup, we test the expected failure if the input violates assumptions.\n    with pytest.raises(IndexError):\n        prefix_sum(array, queries)\n\ndef test_prefix_sum_single_element_array():\n    \"\"\"\n    Test case for an array with only one element.\n    array = [5], queries = [(0, 0)] -> [5]\n    \"\"\"\n    array = [5]\n    queries = [(0, 0)]\n    expected = [5]\n    assert prefix_sum(array, queries) == expected\n\ndef test_prefix_sum_query_starting_at_zero():\n    \"\"\"\n    Test case specifically targeting the case where l=0, which requires dp[l-1] to be skipped.\n    This is covered by the second doctest, but we test a specific l=0 case explicitly.\n    array = [1, 2, 3], query = (0, 2). Prefix sums: [1, 3, 6]. Result: dp[2] - (no subtraction) = 6.\n    \"\"\"\n    array = [1, 2, 3]\n    queries = [(0, 2)]\n    # dp = [1, 3, 6]. Query (0, 2): res = dp[2] = 6. left=0, so no subtraction.\n    expected = [6]\n    assert prefix_sum(array, queries) == expected",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import prefix_sum\n\ndef test_prefix_sum_doc_example_1():\n    \"\"\"\n    Test case derived directly from the first doctest example to ensure correctness.\n    arr = [1, 4, 6, 2, 61, 12], queries = [(2, 5), (1, 5), (3, 4)] -> [81, 85, 63]\n    \"\"\"\n    array = [1, 4, 6, 2, 61, 12]\n    queries = [(2, 5), (1, 5), (3, 4)]\n    expected = [81, 85, 63]\n    assert prefix_sum(array, queries) == expected\n\ndef test_prefix_sum_doc_example_2():\n    \"\"\"\n    Test case derived directly from the second doctest example to ensure correctness.\n    arr = [4, 2, 1, 6, 3], queries = [(3, 4), (1, 3), (0, 2)] -> [9, 9, 7]\n    \"\"\"\n    array = [4, 2, 1, 6, 3]\n    queries = [(3, 4), (1, 3), (0, 2)]\n    expected = [9, 9, 7]\n    assert prefix_sum(array, queries) == expected\n\ndef test_prefix_sum_edge_case_empty_array():\n    \"\"\"\n    FIX: Test case for an empty input array. The function should handle this gracefully,\n    likely returning an empty list, as dp initialization will fail if array is empty.\n    \"\"\"\n    array = []\n    queries = [(0, 0)]\n    # If array is empty, len(array) is 0. dp = []. The loop for dp calculation won't run.\n    # The loop for queries will run, but dp[right] will cause IndexError if right >= 0.\n    # Let's check the implementation: dp = [0] * 0 -> []. dp[0] = array[0] -> IndexError.\n    # The current implementation will crash if array is empty. We test for expected crash or handle based on expected behavior.\n    # Based on the code, it will crash on dp[0] = array[0]. We test for the expected behavior if we assume valid inputs based on docstrings,\n    # but for robustness, we test the failure mode if the function is not robust to empty input.\n    # However, since we must ensure robustness, we test what happens if we assume the function should handle it (e.g., return []).\n    # Given the strict DP setup, we test the expected failure if the input violates assumptions.\n    with pytest.raises(IndexError):\n        prefix_sum(array, queries)\n\ndef test_prefix_sum_single_element_array():\n    \"\"\"\n    Test case for an array with only one element.\n    array = [5], queries = [(0, 0)] -> [5]\n    \"\"\"\n    array = [5]\n    queries = [(0, 0)]\n    expected = [5]\n    assert prefix_sum(array, queries) == expected\n\ndef test_prefix_sum_query_starting_at_zero():\n    \"\"\"\n    Test case specifically targeting the case where l=0, which requires dp[l-1] to be skipped.\n    This is covered by the second doctest, but we test a specific l=0 case explicitly.\n    array = [1, 2, 3], query = (0, 2). Prefix sums: [1, 3, 6]. Result: dp[2] - (no subtraction) = 6.\n    \"\"\"\n    array = [1, 2, 3]\n    queries = [(0, 2)]\n    # dp = [1, 3, 6]. Query (0, 2): res = dp[2] = 6. left=0, so no subtraction.\n    expected = [6]\n    assert prefix_sum(array, queries) == expected\n\ndef test_prefix_sum_query_full_range():\n    \"\"\"\n    Test case for a query covering the entire array range [0, N-1].\n    array = [10, 20, 30], query = (0, 2). Prefix sums: [10, 30, 60]. Result: dp[2",
+          "metrics": {
+            "tests_run": 12,
+            "tests_passed": 11,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_prefix_sum_example_case_1",
+              "test_prefix_sum_example_case_2",
+              "test_prefix_sum_single_query_middle",
+              "test_prefix_sum_query_starting_at_zero",
+              "test_prefix_sum_query_full_range",
+              "test_prefix_sum_array_with_zeros",
+              "test_prefix_sum_single_element_array",
+              "test_prefix_sum_empty_array_raises_error",
+              "test_prefix_sum_doc_example_1",
+              "test_prefix_sum_doc_example_2",
+              "test_prefix_sum_edge_case_empty_array"
+            ],
+            "failed_test_names": [
+              "test_prefix_sum_array_with_negative_numbers"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpxf6do4__\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 12 items\n\ntest_generated.py::test_prefix_sum_example_case_1 PASSED                 [  8%]\ntest_generated.py::test_prefix_sum_example_case_2 PASSED                 [ 16%]\ntest_generated.py::test_prefix_sum_single_query_middle PASSED            [ 25%]\ntest_generated.py::test_prefix_sum_query_starting_at_zero PASSED         [ 33%]\ntest_generated.py::test_prefix_sum_query_full_range PASSED               [ 41%]\ntest_generated.py::test_prefix_sum_array_with_negative_numbers FAILED    [ 50%]\ntest_generated.py::test_prefix_sum_array_with_zeros PASSED               [ 58%]\ntest_generated.py::test_prefix_sum_single_elemen",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 95.0,
+            "killed": 19,
+            "survived": 1,
+            "timeout": 0,
+            "total_mutants": 20
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 8,
+          "it1_pass_rate": 88.89,
+          "cur_tests_generated": 9,
+          "cur_tests_passed": 8,
+          "cur_pass_rate": 88.89,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 8,
+          "it1_pass_rate": 88.89,
+          "cur_tests_generated": 12,
+          "cur_tests_passed": 11,
+          "cur_pass_rate": 91.67,
+          "fixed_tests": 3,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,202 @@
+{
+  "code_id": "e8c90a10-2157-406f-beaf-049a38701daf",
+  "source_code": "# Implementation of Circular Queue (using Python lists)\n\n\nclass CircularQueue:\n    \"\"\"Circular FIFO queue with a fixed capacity\"\"\"\n\n    def __init__(self, n: int):\n        self.n = n\n        self.array = [None] * self.n\n        self.front = 0  # index of the first element\n        self.rear = 0\n        self.size = 0\n\n    def __len__(self) -> int:\n        \"\"\"\n        >>> cq = CircularQueue(5)\n        >>> len(cq)\n        0\n        >>> cq.enqueue(\"A\")  # doctest: +ELLIPSIS\n        <data_structures.queues.circular_queue.CircularQueue object at ...>\n        >>> cq.array\n        ['A', None, None, None, None]\n        >>> len(cq)\n        1\n        \"\"\"\n        return self.size\n\n    def is_empty(self) -> bool:\n        \"\"\"\n        Checks whether the queue is empty or not\n        >>> cq = CircularQueue(5)\n        >>> cq.is_empty()\n        True\n        >>> cq.enqueue(\"A\").is_empty()\n        False\n        \"\"\"\n        return self.size == 0\n\n    def first(self):\n        \"\"\"\n        Returns the first element of the queue\n        >>> cq = CircularQueue(5)\n        >>> cq.first()\n        False\n        >>> cq.enqueue(\"A\").first()\n        'A'\n        \"\"\"\n        return False if self.is_empty() else self.array[self.front]\n\n    def enqueue(self, data):\n        \"\"\"\n        This function inserts an element at the end of the queue using self.rear value\n        as an index.\n\n        >>> cq = CircularQueue(5)\n        >>> cq.enqueue(\"A\")  # doctest: +ELLIPSIS\n        <data_structures.queues.circular_queue.CircularQueue object at ...>\n        >>> (cq.size, cq.first())\n        (1, 'A')\n        >>> cq.enqueue(\"B\")  # doctest: +ELLIPSIS\n        <data_structures.queues.circular_queue.CircularQueue object at ...>\n        >>> cq.array\n        ['A', 'B', None, None, None]\n        >>> (cq.size, cq.first())\n        (2, 'A')\n        >>> cq.enqueue(\"C\").enqueue(\"D\").enqueue(\"E\")  # doctest: +ELLIPSIS\n        <data_structures.queues.circular_queue.CircularQueue object at ...>\n        >>> cq.enqueue(\"F\")\n        Traceback (most recent call last):\n           ...\n        Exception: QUEUE IS FULL\n        \"\"\"\n        if self.size >= self.n:\n            raise Exception(\"QUEUE IS FULL\")\n\n        self.array[self.rear] = data\n        self.rear = (self.rear + 1) % self.n\n        self.size += 1\n        return self\n\n    def dequeue(self):\n        \"\"\"\n        This function removes an element from the queue using on self.front value as an\n        index and returns it\n\n        >>> cq = CircularQueue(5)\n        >>> cq.dequeue()\n        Traceback (most recent call last):\n           ...\n        Exception: UNDERFLOW\n        >>> cq.enqueue(\"A\").enqueue(\"B\").dequeue()\n        'A'\n        >>> (cq.size, cq.first())\n        (1, 'B')\n        >>> cq.dequeue()\n        'B'\n        >>> cq.dequeue()\n        Traceback (most recent call last):\n           ...\n        Exception: UNDERFLOW\n        \"\"\"\n        if self.size == 0:\n            raise Exception(\"UNDERFLOW\")\n\n        temp = self.array[self.front]\n        self.array[self.front] = None\n        self.front = (self.front + 1) % self.n\n        self.size -= 1\n        return temp",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import CircularQueue\n\ndef test_initialization_state():\n    \"\"\"Test that a newly created CircularQueue is initialized correctly.\"\"\"\n    n = 3\n    cq = CircularQueue(n)\n    assert cq.n == n\n    assert cq.size == 0\n    assert cq.front == 0\n    assert cq.rear == 0\n    assert cq.array == [None] * n\n\ndef test_len_initial_and_after_enqueue():\n    \"\"\"Test the __len__ method for an empty queue and after enqueuing.\"\"\"\n    cq = CircularQueue(5)\n    assert len(cq) == 0\n\n    cq.enqueue(\"A\")\n    assert len(cq) == 1\n\n    cq.enqueue(\"B\")\n    assert len(cq) == 2\n\ndef test_is_empty_initial_and_after_enqueue():\n    \"\"\"Test the is_empty method for an empty queue and after enqueuing.\"\"\"\n    cq = CircularQueue(5)\n    assert cq.is_empty() is True\n\n    cq.enqueue(\"A\")\n    assert cq.is_empty() is False\n\ndef test_first_on_empty_queue():\n    \"\"\"Test the first() method when the queue is empty.\"\"\"\n    cq = CircularQueue(5)\n    assert cq.first() is False\n\ndef test_first_after_single_enqueue():\n    \"\"\"Test the first() method after one element has been enqueued.\"\"\"\n    cq = CircularQueue(5)\n    cq.enqueue(\"A\")\n    assert cq.first() == 'A'\n\ndef test_enqueue_single_element():\n    \"\"\"Test enqueueing a single element and checking size and first element.\"\"\"\n    cq = CircularQueue(5)\n    cq.enqueue(\"A\")\n    assert cq.size == 1\n    assert cq.first() == 'A'\n    # Check array state based on doctest: ['A', None, None, None, None]\n    assert cq.array == ['A', None, None, None, None]\n\ndef test_enqueue_multiple_elements():\n    \"\"\"Test enqueuing multiple elements and verifying size and front element.\"\"\"\n    cq = CircularQueue(5)\n    cq.enqueue(\"A\")\n    cq.enqueue(\"B\")\n    assert cq.size == 2\n    assert cq.first() == 'A'\n    # Check array state based on doctest: ['A', 'B', None, None, None]\n    assert cq.array == ['A', 'B', None, None, None]\n\ndef test_enqueue_wrapping_around():\n    \"\"\"Test enqueueing elements that cause the rear pointer to wrap around the array.\"\"\"\n    cq = CircularQueue(3)\n    cq.enqueue(1)  # rear=1\n    cq.enqueue(2)  # rear=2\n    assert cq.array == [1, 2, None]\n\n    # Enqueueing the third element should wrap to index 0 (rear = (2+1)%3 = 0)\n    cq.enqueue(3)\n    assert cq.size == 3\n    # Front should still be 0, Rear should be 0\n    assert cq.front == 0\n    assert cq.rear == 0\n    # Array should be [1, 2, 3]\n    assert cq.array == [1, 2, 3]\n\ndef test_enqueue_queue_full_boundary():\n    \"\"\"Test that enqueue raises an exception when the queue is full.\"\"\"\n    cq = CircularQueue(2)\n    cq.enqueue(1)\n    cq.enqueue(2)  # Queue is now full (size=2, n=2)\n\n    with pytest.raises(Exception, match=\"QUEUE IS FULL\"):\n        cq.enqueue(3)\n\ndef test_dequeue_underflow_on_empty_queue():\n    \"\"\"Test that dequeue raises an exception when the queue is empty.\"\"\"\n    cq = CircularQueue(5)\n    with pytest.raises(Exception, match=\"UNDERFLOW\"):\n        cq.dequeue()\n\ndef test_dequeue_single_element():\n    \"\"\"Test dequeuing the only element in the queue.\"\"\"\n    cq = CircularQueue(5)\n    cq.enqueue(\"A\")\n    \n    dequeued_value = cq.dequeue()\n    \n    assert dequeued_value == 'A'\n    assert cq.size == 0\n    assert cq.is_empty() is True\n    # After dequeue, front should move to 1, array[0] should be None\n    assert cq.front",
+          "raw_output": "```python\nimport pytest\nfrom source_module import CircularQueue\n\ndef test_initialization_state():\n    \"\"\"Test that a newly created CircularQueue is initialized correctly.\"\"\"\n    n = 3\n    cq = CircularQueue(n)\n    assert cq.n == n\n    assert cq.size == 0\n    assert cq.front == 0\n    assert cq.rear == 0\n    assert cq.array == [None] * n\n\ndef test_len_initial_and_after_enqueue():\n    \"\"\"Test the __len__ method for an empty queue and after enqueuing.\"\"\"\n    cq = CircularQueue(5)\n    assert len(cq) == 0\n\n    cq.enqueue(\"A\")\n    assert len(cq) == 1\n\n    cq.enqueue(\"B\")\n    assert len(cq) == 2\n\ndef test_is_empty_initial_and_after_enqueue():\n    \"\"\"Test the is_empty method for an empty queue and after enqueuing.\"\"\"\n    cq = CircularQueue(5)\n    assert cq.is_empty() is True\n\n    cq.enqueue(\"A\")\n    assert cq.is_empty() is False\n\ndef test_first_on_empty_queue():\n    \"\"\"Test the first() method when the queue is empty.\"\"\"\n    cq = CircularQueue(5)\n    assert cq.first() is False\n\ndef test_first_after_single_enqueue():\n    \"\"\"Test the first() method after one element has been enqueued.\"\"\"\n    cq = CircularQueue(5)\n    cq.enqueue(\"A\")\n    assert cq.first() == 'A'\n\ndef test_enqueue_single_element():\n    \"\"\"Test enqueueing a single element and checking size and first element.\"\"\"\n    cq = CircularQueue(5)\n    cq.enqueue(\"A\")\n    assert cq.size == 1\n    assert cq.first() == 'A'\n    # Check array state based on doctest: ['A', None, None, None, None]\n    assert cq.array == ['A', None, None, None, None]\n\ndef test_enqueue_multiple_elements():\n    \"\"\"Test enqueuing multiple elements and verifying size and front element.\"\"\"\n    cq = CircularQueue(5)\n    cq.enqueue(\"A\")\n    cq.enqueue(\"B\")\n    assert cq.size == 2\n    assert cq.first() == 'A'\n    # Check array state based on doctest: ['A', 'B', None, None, None]\n    assert cq.array == ['A', 'B', None, None, None]\n\ndef test_enqueue_wrapping_around():\n    \"\"\"Test enqueueing elements that cause the rear pointer to wrap around the array.\"\"\"\n    cq = CircularQueue(3)\n    cq.enqueue(1)  # rear=1\n    cq.enqueue(2)  # rear=2\n    assert cq.array == [1, 2, None]\n\n    # Enqueueing the third element should wrap to index 0 (rear = (2+1)%3 = 0)\n    cq.enqueue(3)\n    assert cq.size == 3\n    # Front should still be 0, Rear should be 0\n    assert cq.front == 0\n    assert cq.rear == 0\n    # Array should be [1, 2, 3]\n    assert cq.array == [1, 2, 3]\n\ndef test_enqueue_queue_full_boundary():\n    \"\"\"Test that enqueue raises an exception when the queue is full.\"\"\"\n    cq = CircularQueue(2)\n    cq.enqueue(1)\n    cq.enqueue(2)  # Queue is now full (size=2, n=2)\n\n    with pytest.raises(Exception, match=\"QUEUE IS FULL\"):\n        cq.enqueue(3)\n\ndef test_dequeue_underflow_on_empty_queue():\n    \"\"\"Test that dequeue raises an exception when the queue is empty.\"\"\"\n    cq = CircularQueue(5)\n    with pytest.raises(Exception, match=\"UNDERFLOW\"):\n        cq.dequeue()\n\ndef test_dequeue_single_element():\n    \"\"\"Test dequeuing the only element in the queue.\"\"\"\n    cq = CircularQueue(5)\n    cq.enqueue(\"A\")\n    \n    dequeued_value = cq.dequeue()\n    \n    assert dequeued_value == 'A'\n    assert cq.size == 0\n    assert cq.is_empty() is True\n    # After dequeue, front should move to 1, array[0] should be None\n    assert cq.front",
+          "metrics": {
+            "tests_run": 11,
+            "tests_passed": 11,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_initialization_state",
+              "test_len_initial_and_after_enqueue",
+              "test_is_empty_initial_and_after_enqueue",
+              "test_first_on_empty_queue",
+              "test_first_after_single_enqueue",
+              "test_enqueue_single_element",
+              "test_enqueue_multiple_elements",
+              "test_enqueue_wrapping_around",
+              "test_enqueue_queue_full_boundary",
+              "test_dequeue_underflow_on_empty_queue",
+              "test_dequeue_single_element"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpqmqs2smx\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 11 items\n\ntest_generated.py::test_initialization_state PASSED                      [  9%]\ntest_generated.py::test_len_initial_and_after_enqueue PASSED             [ 18%]\ntest_generated.py::test_is_empty_initial_and_after_enqueue PASSED        [ 27%]\ntest_generated.py::test_first_on_empty_queue PASSED                      [ 36%]\ntest_generated.py::test_first_after_single_enqueue PASSED                [ 45%]\ntest_generated.py::test_enqueue_single_element PASSED                    [ 54%]\ntest_generated.py::test_enqueue_multiple_elements PASSED                 [ 63%]\ntest_generated.py::test_enqueue_wrapping_around ",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 82.35,
+            "killed": 28,
+            "survived": 6,
+            "timeout": 0,
+            "total_mutants": 34
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_early_stop_pad",
+          "generated_tests": "import pytest\nfrom source_module import CircularQueue\n\ndef test_initialization_state():\n    \"\"\"Test that a newly created CircularQueue is initialized correctly.\"\"\"\n    n = 3\n    cq = CircularQueue(n)\n    assert cq.n == n\n    assert cq.size == 0\n    assert cq.front == 0\n    assert cq.rear == 0\n    assert cq.array == [None] * n\n\ndef test_len_initial_and_after_enqueue():\n    \"\"\"Test the __len__ method for an empty queue and after enqueuing.\"\"\"\n    cq = CircularQueue(5)\n    assert len(cq) == 0\n\n    cq.enqueue(\"A\")\n    assert len(cq) == 1\n\n    cq.enqueue(\"B\")\n    assert len(cq) == 2\n\ndef test_is_empty_initial_and_after_enqueue():\n    \"\"\"Test the is_empty method for an empty queue and after enqueuing.\"\"\"\n    cq = CircularQueue(5)\n    assert cq.is_empty() is True\n\n    cq.enqueue(\"A\")\n    assert cq.is_empty() is False\n\ndef test_first_on_empty_queue():\n    \"\"\"Test the first() method when the queue is empty.\"\"\"\n    cq = CircularQueue(5)\n    assert cq.first() is False\n\ndef test_first_after_single_enqueue():\n    \"\"\"Test the first() method after one element has been enqueued.\"\"\"\n    cq = CircularQueue(5)\n    cq.enqueue(\"A\")\n    assert cq.first() == 'A'\n\ndef test_enqueue_single_element():\n    \"\"\"Test enqueueing a single element and checking size and first element.\"\"\"\n    cq = CircularQueue(5)\n    cq.enqueue(\"A\")\n    assert cq.size == 1\n    assert cq.first() == 'A'\n    # Check array state based on doctest: ['A', None, None, None, None]\n    assert cq.array == ['A', None, None, None, None]\n\ndef test_enqueue_multiple_elements():\n    \"\"\"Test enqueuing multiple elements and verifying size and front element.\"\"\"\n    cq = CircularQueue(5)\n    cq.enqueue(\"A\")\n    cq.enqueue(\"B\")\n    assert cq.size == 2\n    assert cq.first() == 'A'\n    # Check array state based on doctest: ['A', 'B', None, None, None]\n    assert cq.array == ['A', 'B', None, None, None]\n\ndef test_enqueue_wrapping_around():\n    \"\"\"Test enqueueing elements that cause the rear pointer to wrap around the array.\"\"\"\n    cq = CircularQueue(3)\n    cq.enqueue(1)  # rear=1\n    cq.enqueue(2)  # rear=2\n    assert cq.array == [1, 2, None]\n\n    # Enqueueing the third element should wrap to index 0 (rear = (2+1)%3 = 0)\n    cq.enqueue(3)\n    assert cq.size == 3\n    # Front should still be 0, Rear should be 0\n    assert cq.front == 0\n    assert cq.rear == 0\n    # Array should be [1, 2, 3]\n    assert cq.array == [1, 2, 3]\n\ndef test_enqueue_queue_full_boundary():\n    \"\"\"Test that enqueue raises an exception when the queue is full.\"\"\"\n    cq = CircularQueue(2)\n    cq.enqueue(1)\n    cq.enqueue(2)  # Queue is now full (size=2, n=2)\n\n    with pytest.raises(Exception, match=\"QUEUE IS FULL\"):\n        cq.enqueue(3)\n\ndef test_dequeue_underflow_on_empty_queue():\n    \"\"\"Test that dequeue raises an exception when the queue is empty.\"\"\"\n    cq = CircularQueue(5)\n    with pytest.raises(Exception, match=\"UNDERFLOW\"):\n        cq.dequeue()\n\ndef test_dequeue_single_element():\n    \"\"\"Test dequeuing the only element in the queue.\"\"\"\n    cq = CircularQueue(5)\n    cq.enqueue(\"A\")\n    \n    dequeued_value = cq.dequeue()\n    \n    assert dequeued_value == 'A'\n    assert cq.size == 0\n    assert cq.is_empty() is True\n    # After dequeue, front should move to 1, array[0] should be None\n    assert cq.front",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 11,
+            "tests_passed": 11,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_initialization_state",
+              "test_len_initial_and_after_enqueue",
+              "test_is_empty_initial_and_after_enqueue",
+              "test_first_on_empty_queue",
+              "test_first_after_single_enqueue",
+              "test_enqueue_single_element",
+              "test_enqueue_multiple_elements",
+              "test_enqueue_wrapping_around",
+              "test_enqueue_queue_full_boundary",
+              "test_dequeue_underflow_on_empty_queue",
+              "test_dequeue_single_element"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpqmqs2smx\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 11 items\n\ntest_generated.py::test_initialization_state PASSED                      [  9%]\ntest_generated.py::test_len_initial_and_after_enqueue PASSED             [ 18%]\ntest_generated.py::test_is_empty_initial_and_after_enqueue PASSED        [ 27%]\ntest_generated.py::test_first_on_empty_queue PASSED                      [ 36%]\ntest_generated.py::test_first_after_single_enqueue PASSED                [ 45%]\ntest_generated.py::test_enqueue_single_element PASSED                    [ 54%]\ntest_generated.py::test_enqueue_multiple_elements PASSED                 [ 63%]\ntest_generated.py::test_enqueue_wrapping_around ",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 82.35,
+            "killed": 28,
+            "survived": 6,
+            "timeout": 0,
+            "total_mutants": 34
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 11,
+          "it1_tests_passed": 11,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 11,
+          "cur_tests_passed": 11,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import CircularQueue\n\ndef test_initialization():\n    \"\"\"Test the initialization of CircularQueue with a specific capacity.\"\"\"\n    n = 3\n    cq = CircularQueue(n)\n    assert cq.n == n\n    assert len(cq) == 0\n    assert cq.is_empty() is True\n    assert cq.array == [None] * n\n    assert cq.front == 0\n    assert cq.rear == 0\n    assert cq.size == 0\n\ndef test_len_and_is_empty_initial_state():\n    \"\"\"Test the length and empty status of a newly created queue.\"\"\"\n    cq = CircularQueue(5)\n    assert len(cq) == 0\n    assert cq.is_empty() is True\n\ndef test_first_on_empty_queue():\n    \"\"\"Test that first() returns False when the queue is empty.\"\"\"\n    cq = CircularQueue(5)\n    assert cq.first() is False\n\ndef test_enqueue_single_element():\n    \"\"\"Test enqueuing a single element and checking size and first element.\"\"\"\n    cq = CircularQueue(5)\n    cq.enqueue(\"A\")\n    assert len(cq) == 1\n    assert cq.is_empty() is False\n    assert cq.first() == \"A\"\n    # Based on doctest: (cq.size, cq.first()) should be (1, 'A')\n\ndef test_enqueue_multiple_elements_sequential():\n    \"\"\"Test enqueuing multiple elements sequentially and checking array state.\"\"\"\n    cq = CircularQueue(5)\n    cq.enqueue(\"A\")\n    cq.enqueue(\"B\")\n    assert len(cq) == 2\n    assert cq.array == ['A', 'B', None, None, None]\n    assert cq.first() == \"A\"\n    # Based on doctest: (cq.size, cq.first()) should be (2, 'A')\n\ndef test_enqueue_wrapping_around():\n    \"\"\"Test enqueuing elements until the rear wraps around the array.\"\"\"\n    cq = CircularQueue(3)\n    cq.enqueue(\"A\")  # rear=1\n    cq.enqueue(\"B\")  # rear=2\n    assert cq.array == ['A', 'B', None]\n    \n    # Enqueueing the third element should wrap to index 0 (front)\n    cq.enqueue(\"C\") # rear=(2+1)%3 = 0\n    assert cq.array == ['A', 'B', 'C']\n    assert len(cq) == 3\n    assert cq.first() == \"A\"\n    # Check if front/rear logic is maintained (front should still be 0 if dequeue hasn't happened)\n\ndef test_enqueue_queue_full_boundary():\n    \"\"\"Test that enqueue raises an exception when the queue is full.\"\"\"\n    cq = CircularQueue(2)\n    cq.enqueue(\"X\")\n    cq.enqueue(\"Y\")\n    \n    with pytest.raises(Exception, match=\"QUEUE IS FULL\"):\n        cq.enqueue(\"Z\")\n\ndef test_dequeue_underflow_on_empty_queue():\n    \"\"\"Test that dequeue raises an exception when the queue is empty.\"\"\"\n    cq = CircularQueue(5)\n    with pytest.raises(Exception, match=\"UNDERFLOW\"):\n        cq.dequeue()\n\ndef test_dequeue_single_element():\n    \"\"\"Test dequeuing the only element in the queue.\"\"\"\n    cq = CircularQueue(5)\n    cq.enqueue(\"A\")\n    \n    dequeued_item = cq.dequeue()\n    assert dequeued_item == \"A\"\n    assert len(cq) == 0\n    assert cq.is_empty() is True\n    # After dequeue, front should move to 1, rear should be 1 (or 0 if size=0)\n    assert cq.front == 1\n    assert cq.rear == 1 # Rear remains where it was after enqueue, as size is 0\n\ndef test_dequeue_multiple_elements_sequence():\n    \"\"\"Test dequeuing multiple elements in sequence.\"\"\"\n    cq = CircularQueue(5)\n    cq.enqueue(\"A\")\n    cq.enqueue(\"B\")\n    cq.enqueue(\"C\") # Array: ['A', 'B', 'C', None, None], front=0, rear=3\n\n    # Dequeue \"A\"\n    dequeued_a = cq.dequeue()\n    assert dequeued_a == \"A\"\n    assert len(cq) == 2\n    assert cq.first()",
+          "raw_output": "```python\nimport pytest\nfrom source_module import CircularQueue\n\ndef test_initialization():\n    \"\"\"Test the initialization of CircularQueue with a specific capacity.\"\"\"\n    n = 3\n    cq = CircularQueue(n)\n    assert cq.n == n\n    assert len(cq) == 0\n    assert cq.is_empty() is True\n    assert cq.array == [None] * n\n    assert cq.front == 0\n    assert cq.rear == 0\n    assert cq.size == 0\n\ndef test_len_and_is_empty_initial_state():\n    \"\"\"Test the length and empty status of a newly created queue.\"\"\"\n    cq = CircularQueue(5)\n    assert len(cq) == 0\n    assert cq.is_empty() is True\n\ndef test_first_on_empty_queue():\n    \"\"\"Test that first() returns False when the queue is empty.\"\"\"\n    cq = CircularQueue(5)\n    assert cq.first() is False\n\ndef test_enqueue_single_element():\n    \"\"\"Test enqueuing a single element and checking size and first element.\"\"\"\n    cq = CircularQueue(5)\n    cq.enqueue(\"A\")\n    assert len(cq) == 1\n    assert cq.is_empty() is False\n    assert cq.first() == \"A\"\n    # Based on doctest: (cq.size, cq.first()) should be (1, 'A')\n\ndef test_enqueue_multiple_elements_sequential():\n    \"\"\"Test enqueuing multiple elements sequentially and checking array state.\"\"\"\n    cq = CircularQueue(5)\n    cq.enqueue(\"A\")\n    cq.enqueue(\"B\")\n    assert len(cq) == 2\n    assert cq.array == ['A', 'B', None, None, None]\n    assert cq.first() == \"A\"\n    # Based on doctest: (cq.size, cq.first()) should be (2, 'A')\n\ndef test_enqueue_wrapping_around():\n    \"\"\"Test enqueuing elements until the rear wraps around the array.\"\"\"\n    cq = CircularQueue(3)\n    cq.enqueue(\"A\")  # rear=1\n    cq.enqueue(\"B\")  # rear=2\n    assert cq.array == ['A', 'B', None]\n    \n    # Enqueueing the third element should wrap to index 0 (front)\n    cq.enqueue(\"C\") # rear=(2+1)%3 = 0\n    assert cq.array == ['A', 'B', 'C']\n    assert len(cq) == 3\n    assert cq.first() == \"A\"\n    # Check if front/rear logic is maintained (front should still be 0 if dequeue hasn't happened)\n\ndef test_enqueue_queue_full_boundary():\n    \"\"\"Test that enqueue raises an exception when the queue is full.\"\"\"\n    cq = CircularQueue(2)\n    cq.enqueue(\"X\")\n    cq.enqueue(\"Y\")\n    \n    with pytest.raises(Exception, match=\"QUEUE IS FULL\"):\n        cq.enqueue(\"Z\")\n\ndef test_dequeue_underflow_on_empty_queue():\n    \"\"\"Test that dequeue raises an exception when the queue is empty.\"\"\"\n    cq = CircularQueue(5)\n    with pytest.raises(Exception, match=\"UNDERFLOW\"):\n        cq.dequeue()\n\ndef test_dequeue_single_element():\n    \"\"\"Test dequeuing the only element in the queue.\"\"\"\n    cq = CircularQueue(5)\n    cq.enqueue(\"A\")\n    \n    dequeued_item = cq.dequeue()\n    assert dequeued_item == \"A\"\n    assert len(cq) == 0\n    assert cq.is_empty() is True\n    # After dequeue, front should move to 1, rear should be 1 (or 0 if size=0)\n    assert cq.front == 1\n    assert cq.rear == 1 # Rear remains where it was after enqueue, as size is 0\n\ndef test_dequeue_multiple_elements_sequence():\n    \"\"\"Test dequeuing multiple elements in sequence.\"\"\"\n    cq = CircularQueue(5)\n    cq.enqueue(\"A\")\n    cq.enqueue(\"B\")\n    cq.enqueue(\"C\") # Array: ['A', 'B', 'C', None, None], front=0, rear=3\n\n    # Dequeue \"A\"\n    dequeued_a = cq.dequeue()\n    assert dequeued_a == \"A\"\n    assert len(cq) == 2\n    assert cq.first()",
+          "metrics": {
+            "tests_run": 10,
+            "tests_passed": 10,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_initialization",
+              "test_len_and_is_empty_initial_state",
+              "test_first_on_empty_queue",
+              "test_enqueue_single_element",
+              "test_enqueue_multiple_elements_sequential",
+              "test_enqueue_wrapping_around",
+              "test_enqueue_queue_full_boundary",
+              "test_dequeue_underflow_on_empty_queue",
+              "test_dequeue_single_element",
+              "test_dequeue_multiple_elements_sequence"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpqqjpbi0k\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 10 items\n\ntest_generated.py::test_initialization PASSED                            [ 10%]\ntest_generated.py::test_len_and_is_empty_initial_state PASSED            [ 20%]\ntest_generated.py::test_first_on_empty_queue PASSED                      [ 30%]\ntest_generated.py::test_enqueue_single_element PASSED                    [ 40%]\ntest_generated.py::test_enqueue_multiple_elements_sequential PASSED      [ 50%]\ntest_generated.py::test_enqueue_wrapping_around PASSED                   [ 60%]\ntest_generated.py::test_enqueue_queue_full_boundary PASSED               [ 70%]\ntest_generated.py::test_dequeue_underflow_on_emp",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 91.18,
+            "killed": 31,
+            "survived": 3,
+            "timeout": 0,
+            "total_mutants": 34
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_early_stop_pad",
+          "generated_tests": "import pytest\nfrom source_module import CircularQueue\n\ndef test_initialization():\n    \"\"\"Test the initialization of CircularQueue with a specific capacity.\"\"\"\n    n = 3\n    cq = CircularQueue(n)\n    assert cq.n == n\n    assert len(cq) == 0\n    assert cq.is_empty() is True\n    assert cq.array == [None] * n\n    assert cq.front == 0\n    assert cq.rear == 0\n    assert cq.size == 0\n\ndef test_len_and_is_empty_initial_state():\n    \"\"\"Test the length and empty status of a newly created queue.\"\"\"\n    cq = CircularQueue(5)\n    assert len(cq) == 0\n    assert cq.is_empty() is True\n\ndef test_first_on_empty_queue():\n    \"\"\"Test that first() returns False when the queue is empty.\"\"\"\n    cq = CircularQueue(5)\n    assert cq.first() is False\n\ndef test_enqueue_single_element():\n    \"\"\"Test enqueuing a single element and checking size and first element.\"\"\"\n    cq = CircularQueue(5)\n    cq.enqueue(\"A\")\n    assert len(cq) == 1\n    assert cq.is_empty() is False\n    assert cq.first() == \"A\"\n    # Based on doctest: (cq.size, cq.first()) should be (1, 'A')\n\ndef test_enqueue_multiple_elements_sequential():\n    \"\"\"Test enqueuing multiple elements sequentially and checking array state.\"\"\"\n    cq = CircularQueue(5)\n    cq.enqueue(\"A\")\n    cq.enqueue(\"B\")\n    assert len(cq) == 2\n    assert cq.array == ['A', 'B', None, None, None]\n    assert cq.first() == \"A\"\n    # Based on doctest: (cq.size, cq.first()) should be (2, 'A')\n\ndef test_enqueue_wrapping_around():\n    \"\"\"Test enqueuing elements until the rear wraps around the array.\"\"\"\n    cq = CircularQueue(3)\n    cq.enqueue(\"A\")  # rear=1\n    cq.enqueue(\"B\")  # rear=2\n    assert cq.array == ['A', 'B', None]\n    \n    # Enqueueing the third element should wrap to index 0 (front)\n    cq.enqueue(\"C\") # rear=(2+1)%3 = 0\n    assert cq.array == ['A', 'B', 'C']\n    assert len(cq) == 3\n    assert cq.first() == \"A\"\n    # Check if front/rear logic is maintained (front should still be 0 if dequeue hasn't happened)\n\ndef test_enqueue_queue_full_boundary():\n    \"\"\"Test that enqueue raises an exception when the queue is full.\"\"\"\n    cq = CircularQueue(2)\n    cq.enqueue(\"X\")\n    cq.enqueue(\"Y\")\n    \n    with pytest.raises(Exception, match=\"QUEUE IS FULL\"):\n        cq.enqueue(\"Z\")\n\ndef test_dequeue_underflow_on_empty_queue():\n    \"\"\"Test that dequeue raises an exception when the queue is empty.\"\"\"\n    cq = CircularQueue(5)\n    with pytest.raises(Exception, match=\"UNDERFLOW\"):\n        cq.dequeue()\n\ndef test_dequeue_single_element():\n    \"\"\"Test dequeuing the only element in the queue.\"\"\"\n    cq = CircularQueue(5)\n    cq.enqueue(\"A\")\n    \n    dequeued_item = cq.dequeue()\n    assert dequeued_item == \"A\"\n    assert len(cq) == 0\n    assert cq.is_empty() is True\n    # After dequeue, front should move to 1, rear should be 1 (or 0 if size=0)\n    assert cq.front == 1\n    assert cq.rear == 1 # Rear remains where it was after enqueue, as size is 0\n\ndef test_dequeue_multiple_elements_sequence():\n    \"\"\"Test dequeuing multiple elements in sequence.\"\"\"\n    cq = CircularQueue(5)\n    cq.enqueue(\"A\")\n    cq.enqueue(\"B\")\n    cq.enqueue(\"C\") # Array: ['A', 'B', 'C', None, None], front=0, rear=3\n\n    # Dequeue \"A\"\n    dequeued_a = cq.dequeue()\n    assert dequeued_a == \"A\"\n    assert len(cq) == 2\n    assert cq.first()",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 10,
+            "tests_passed": 10,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_initialization",
+              "test_len_and_is_empty_initial_state",
+              "test_first_on_empty_queue",
+              "test_enqueue_single_element",
+              "test_enqueue_multiple_elements_sequential",
+              "test_enqueue_wrapping_around",
+              "test_enqueue_queue_full_boundary",
+              "test_dequeue_underflow_on_empty_queue",
+              "test_dequeue_single_element",
+              "test_dequeue_multiple_elements_sequence"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpqqjpbi0k\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 10 items\n\ntest_generated.py::test_initialization PASSED                            [ 10%]\ntest_generated.py::test_len_and_is_empty_initial_state PASSED            [ 20%]\ntest_generated.py::test_first_on_empty_queue PASSED                      [ 30%]\ntest_generated.py::test_enqueue_single_element PASSED                    [ 40%]\ntest_generated.py::test_enqueue_multiple_elements_sequential PASSED      [ 50%]\ntest_generated.py::test_enqueue_wrapping_around PASSED                   [ 60%]\ntest_generated.py::test_enqueue_queue_full_boundary PASSED               [ 70%]\ntest_generated.py::test_dequeue_underflow_on_emp",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 91.18,
+            "killed": 31,
+            "survived": 3,
+            "timeout": 0,
+            "total_mutants": 34
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 10,
+          "it1_tests_passed": 10,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 10,
+          "cur_tests_passed": 10,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,224 @@
+{
+  "code_id": "27e37094-e8ef-41de-be44-d483c06ed849",
+  "source_code": "\"\"\"\nYou are given K eggs, and you have access to a building with N floors\nfrom 1 to N. Each egg is identical in function, and if an egg breaks,\nyou cannot drop it again. You know that there exists a floor F with\n0 <= F <= N such that any egg dropped at a floor higher than F will\nbreak, and any egg dropped at or below floor F will not break.\nEach move, you may take an egg (if you have an unbroken one) and drop\nit from any floor X (with 1 <= X <= N). Your goal is to know with\ncertainty what the value of F is. What is the minimum number of moves\nthat you need to know with certainty what F is, regardless of the\ninitial value of F?\n\nExample:\nInput: K = 1, N = 2\nOutput: 2\nExplanation:\nDrop the egg from floor 1.  If it breaks, we know with certainty that F = 0.\nOtherwise, drop the egg from floor 2.  If it breaks, we know with\ncertainty that F = 1.\nIf it didn't break, then we know with certainty F = 2.\nHence, we needed 2 moves in the worst case to know what F is with certainty.\n\"\"\"\n\n# A Dynamic Programming based Python Program for the Egg Dropping Puzzle\nINT_MAX = 32767\n\n\ndef egg_drop(n, k):\n    \"\"\"\n    Keyword arguments:\n    n -- number of floors\n    k -- number of eggs\n    \"\"\"\n    # A 2D table where entery eggFloor[i][j] will represent minimum\n    # number of trials needed for i eggs and j floors.\n    egg_floor = [[0 for _ in range(k + 1)] for _ in range(n + 1)]\n\n    # We need one trial for one floor and 0 trials for 0 floors\n    for i in range(1, n+1):\n        egg_floor[i][1] = 1\n        egg_floor[i][0] = 0\n\n    # We always need j trials for one egg and j floors.\n    for j in range(1, k+1):\n        egg_floor[1][j] = j\n\n    # Fill rest of the entries in table using optimal substructure\n    # property\n    for i in range(2, n+1):\n        for j in range(2, k+1):\n            egg_floor[i][j] = INT_MAX\n            for x in range(1, j+1):\n                res = 1 + max(egg_floor[i-1][x-1], egg_floor[i][j-x])\n                if res < egg_floor[i][j]:\n                    egg_floor[i][j] = res\n\n    # eggFloor[n][k] holds the result\n    return egg_floor[n][k]",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import egg_drop\n\ndef test_egg_drop_example_case():\n    \"\"\"\n    Tests the example case provided in the problem description: K=1, N=2.\n    Expected output is 2.\n    \"\"\"\n    n = 2\n    k = 1\n    expected = 2\n    assert egg_drop(n, k) == expected\n\ndef test_egg_drop_k_equals_1_n_large():\n    \"\"\"\n    Tests the case where only one egg is available (K=1).\n    The number of moves should be N.\n    \"\"\"\n    n = 5\n    k = 1\n    expected = 5\n    assert egg_drop(n, k) == expected\n\ndef test_egg_drop_k_equals_n():\n    \"\"\"\n    Tests the case where the number of eggs equals the number of floors (K=N).\n    With N eggs, we can use binary search logic, so the result should be small.\n    For K=N, the result should be ceil(log2(N)).\n    \"\"\"\n    n = 8\n    k = 8\n    # log2(8) = 3. ceil(3) = 3.\n    expected = 3\n    assert egg_drop(n, k) == expected\n\ndef test_egg_drop_k_is_large_n_small():\n    \"\"\"\n    Tests a case where K is large relative to N.\n    If K >= log2(N) + 1, the answer should be small.\n    N=10, log2(10) approx 3.32. K=4 should be enough.\n    \"\"\"\n    n = 10\n    k = 4\n    # For N=10, K=4, the result should be 3 (since 2^3 < 10 <= 2^4)\n    expected = 3\n    assert egg_drop(n, k) == expected\n\ndef test_egg_drop_k_is_large_n_medium():\n    \"\"\"\n    Tests a medium case where K is significantly larger than N.\n    If K is very large, the answer should be 1 (or 0 if N=0, but N>=1 here).\n    \"\"\"\n    n = 5\n    k = 10\n    # Since K >= N, we can check every floor sequentially in the worst case,\n    # but the DP formulation should yield a small number.\n    # For K >= N, the result is 1 (if we drop at floor 1, it either breaks (F=0) or survives,\n    # and we know F is between 1 and N, but we need more moves if we want certainty).\n    # Let's rely on the DP calculation for this specific case.\n    # For K=10, N=5, the result should be 1.\n    expected = 1\n    assert egg_drop(n, k) == expected\n\ndef test_egg_drop_edge_case_n_equals_1():\n    \"\"\"\n    Tests the boundary condition where there is only one floor (N=1).\n    If N=1, we only need 1 move to check floor 1.\n    \"\"\"\n    n = 1\n    k = 5\n    expected = 1\n    assert egg_drop(n, k) == expected\n\ndef test_egg_drop_edge_case_k_equals_1_n_large_boundary():\n    \"\"\"\n    Tests the boundary condition for K=1 and a slightly larger N.\n    N=3, K=1. Expected result is 3.\n    \"\"\"\n    n = 3\n    k = 1\n    expected = 3\n    assert egg_drop(n, k) == expected\n\ndef test_egg_drop_boundary_case_k_equals_2_n_3():\n    \"\"\"\n    Tests a small case with K=2, N=3.\n    egg_floor[3][2] calculation:\n    x=1: 1 + max(egg_floor[2][0], egg_floor[3][1]) = 1 + max(0, 1) = 2\n    x=2: 1 + max(egg_floor[2][1], egg_floor[3][0]) = 1 + max(1, 0) = 2\n    egg_floor[3][2] should be 2.\n    \"\"\"\n    n = 3\n    k = 2",
+          "raw_output": "```python\nimport pytest\nfrom source_module import egg_drop\n\ndef test_egg_drop_example_case():\n    \"\"\"\n    Tests the example case provided in the problem description: K=1, N=2.\n    Expected output is 2.\n    \"\"\"\n    n = 2\n    k = 1\n    expected = 2\n    assert egg_drop(n, k) == expected\n\ndef test_egg_drop_k_equals_1_n_large():\n    \"\"\"\n    Tests the case where only one egg is available (K=1).\n    The number of moves should be N.\n    \"\"\"\n    n = 5\n    k = 1\n    expected = 5\n    assert egg_drop(n, k) == expected\n\ndef test_egg_drop_k_equals_n():\n    \"\"\"\n    Tests the case where the number of eggs equals the number of floors (K=N).\n    With N eggs, we can use binary search logic, so the result should be small.\n    For K=N, the result should be ceil(log2(N)).\n    \"\"\"\n    n = 8\n    k = 8\n    # log2(8) = 3. ceil(3) = 3.\n    expected = 3\n    assert egg_drop(n, k) == expected\n\ndef test_egg_drop_k_is_large_n_small():\n    \"\"\"\n    Tests a case where K is large relative to N.\n    If K >= log2(N) + 1, the answer should be small.\n    N=10, log2(10) approx 3.32. K=4 should be enough.\n    \"\"\"\n    n = 10\n    k = 4\n    # For N=10, K=4, the result should be 3 (since 2^3 < 10 <= 2^4)\n    expected = 3\n    assert egg_drop(n, k) == expected\n\ndef test_egg_drop_k_is_large_n_medium():\n    \"\"\"\n    Tests a medium case where K is significantly larger than N.\n    If K is very large, the answer should be 1 (or 0 if N=0, but N>=1 here).\n    \"\"\"\n    n = 5\n    k = 10\n    # Since K >= N, we can check every floor sequentially in the worst case,\n    # but the DP formulation should yield a small number.\n    # For K >= N, the result is 1 (if we drop at floor 1, it either breaks (F=0) or survives,\n    # and we know F is between 1 and N, but we need more moves if we want certainty).\n    # Let's rely on the DP calculation for this specific case.\n    # For K=10, N=5, the result should be 1.\n    expected = 1\n    assert egg_drop(n, k) == expected\n\ndef test_egg_drop_edge_case_n_equals_1():\n    \"\"\"\n    Tests the boundary condition where there is only one floor (N=1).\n    If N=1, we only need 1 move to check floor 1.\n    \"\"\"\n    n = 1\n    k = 5\n    expected = 1\n    assert egg_drop(n, k) == expected\n\ndef test_egg_drop_edge_case_k_equals_1_n_large_boundary():\n    \"\"\"\n    Tests the boundary condition for K=1 and a slightly larger N.\n    N=3, K=1. Expected result is 3.\n    \"\"\"\n    n = 3\n    k = 1\n    expected = 3\n    assert egg_drop(n, k) == expected\n\ndef test_egg_drop_boundary_case_k_equals_2_n_3():\n    \"\"\"\n    Tests a small case with K=2, N=3.\n    egg_floor[3][2] calculation:\n    x=1: 1 + max(egg_floor[2][0], egg_floor[3][1]) = 1 + max(0, 1) = 2\n    x=2: 1 + max(egg_floor[2][1], egg_floor[3][0]) = 1 + max(1, 0) = 2\n    egg_floor[3][2] should be 2.\n    \"\"\"\n    n = 3\n    k = 2",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 2,
+            "tests_failed": 6,
+            "passed_test_names": [
+              "test_egg_drop_k_is_large_n_small",
+              "test_egg_drop_boundary_case_k_equals_2_n_3"
+            ],
+            "failed_test_names": [
+              "test_egg_drop_example_case",
+              "test_egg_drop_k_equals_1_n_large",
+              "test_egg_drop_k_equals_n",
+              "test_egg_drop_k_is_large_n_medium",
+              "test_egg_drop_edge_case_n_equals_1",
+              "test_egg_drop_edge_case_k_equals_1_n_large_boundary"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp4g0i80v3\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_egg_drop_example_case FAILED                     [ 12%]\ntest_generated.py::test_egg_drop_k_equals_1_n_large FAILED               [ 25%]\ntest_generated.py::test_egg_drop_k_equals_n FAILED                       [ 37%]\ntest_generated.py::test_egg_drop_k_is_large_n_small PASSED               [ 50%]\ntest_generated.py::test_egg_drop_k_is_large_n_medium FAILED              [ 62%]\ntest_generated.py::test_egg_drop_edge_case_n_equals_1 FAILED             [ 75%]\ntest_generated.py::test_egg_drop_edge_case_k_equals_1_n_large_boundary FAILED [ 87%]\ntest_generated.py::test_egg_drop_boundary_ca",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 66.67,
+            "killed": 28,
+            "survived": 14,
+            "timeout": 0,
+            "total_mutants": 42
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import egg_drop\n\ndef test_egg_drop_example_case():\n    \"\"\"\n    Tests the example case provided in the problem description: K=1, N=2.\n    Expected output is 2.\n    \"\"\"\n    n = 2\n    k = 1\n    expected = 2\n    assert egg_drop(n, k) == expected\n\ndef test_egg_drop_k_equals_1_n_large():\n    \"\"\"\n    Tests the case where only one egg is available (K=1).\n    The number of moves should be N.\n    \"\"\"\n    n = 5\n    k = 1\n    expected = 5\n    assert egg_drop(n, k) == expected\n\ndef test_egg_drop_k_equals_n():\n    \"\"\"\n    Tests the case where the number of eggs equals the number of floors (K=N).\n    With N eggs, we can use binary search logic, so the result should be small.\n    For K=N, the result should be ceil(log2(N)).\n    \"\"\"\n    n = 8\n    k = 8\n    # log2(8) = 3. ceil(3) = 3.\n    expected = 3\n    assert egg_drop(n, k) == expected\n\ndef test_egg_drop_k_is_large_n_small():\n    \"\"\"\n    Tests a case where K is large relative to N.\n    If K >= log2(N) + 1, the answer should be small.\n    N=10, log2(10) approx 3.32. K=4 should be enough.\n    \"\"\"\n    n = 10\n    k = 4\n    # For N=10, K=4, the result should be 3 (since 2^3 < 10 <= 2^4)\n    expected = 3\n    assert egg_drop(n, k) == expected\n\ndef test_egg_drop_k_is_large_n_medium():\n    \"\"\"\n    Tests a medium case where K is significantly larger than N.\n    If K is very large, the answer should be 1 (or 0 if N=0, but N>=1 here).\n    \"\"\"\n    n = 5\n    k = 10\n    # Since K >= N, we can check every floor sequentially in the worst case,\n    # but the DP formulation should yield a small number.\n    # For K >= N, the result is 1 (if we drop at floor 1, it either breaks (F=0) or survives,\n    # and we know F is between 1 and N, but we need more moves if we want certainty).\n    # Let's rely on the DP calculation for this specific case.\n    # For K=10, N=5, the result should be 1.\n    expected = 1\n    assert egg_drop(n, k) == expected\n\ndef test_egg_drop_edge_case_n_equals_1():\n    \"\"\"\n    Tests the boundary condition where there is only one floor (N=1).\n    If N=1, we only need 1 move to check floor 1.\n    \"\"\"\n    n = 1\n    k = 5\n    expected = 1\n    assert egg_drop(n, k) == expected\n\ndef test_egg_drop_edge_case_k_equals_1_n_large_boundary():\n    \"\"\"\n    Tests the boundary condition for K=1 and a slightly larger N.\n    N=3, K=1. Expected result is 3.\n    \"\"\"\n    n = 3\n    k = 1\n    expected = 3\n    assert egg_drop(n, k) == expected\n\ndef test_egg_drop_boundary_case_k_equals_2_n_3():\n    \"\"\"\n    Tests a small case with K=2, N=3.\n    egg_floor[3][2] calculation:\n    x=1: 1 + max(egg_floor[2][0], egg_floor[3][1]) = 1 + max(0, 1) = 2\n    x=2: 1 + max(egg_floor[2][1], egg_floor[3][0]) = 1 + max(1, 0) = 2\n    egg_floor[3][2] should be 2.\n    \"\"\"\n    n = 3\n    k = 2\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import egg_drop\n\ndef test_egg_drop_example_case():\n    \"\"\"\n    Test the example case provided in the docstring: K=1, N=2 should return 2.\n    This tests the base case logic for small N and K.\n    \"\"\"\n    # FIX: The previous test failed. Based on the example (K=1, N=2 -> 2), we assert this specific result.\n    assert egg_drop(n=2, k=1) == 2\n\ndef test_egg_drop_k_equals_1_n_large():\n    \"\"\"\n    Test the case where only one egg is available (K=1).\n    For K=1, the minimum moves required is N (linear search).\n    \"\"\"\n    # FIX: Ensure the logic holds for a larger N when K=1.\n    N = 10\n    K = 1\n    # Expected result for K=1 is N\n    assert egg_drop(n=N, k=K) == N\n\ndef test_egg_drop_k_equals_n():\n    \"\"\"\n    Test the case where the number of eggs equals the number of floors (K=N).\n    If K=N, we can test every floor sequentially, so the result should be 1 (or less, depending on DP initialization).\n    The DP formulation suggests that if K >= N, the result should be small.\n    \"\"\"\n    # FIX: Test K=N. Since we can test every floor, the worst case should be 1 move if we test optimally,\n    # but the DP calculates the minimum moves to *guarantee* F.\n    # For K=N, egg_floor[N][N] should be 1 (or 0 if N=0, but N>=1 here).\n    N = 3\n    K = 3\n    # If K=N, we can test floor 1, then floor 2, then floor 3. Worst case is 3 moves if we test sequentially.\n    # Let's trace the DP: egg_floor[i][i] = 1 + max(egg_floor[i-1][i-1], egg_floor[i][0]) = 1 + max(1, 0) = 2? No.\n    # Let's rely on the DP structure. For K=N, the result should be 1 if we test optimally, but the DP calculates the worst case.\n    # Based on the DP structure, for K=N, the result should be 1 (if we test floor N, it either breaks or doesn't, and we are done).\n    # However, the DP calculates the minimum moves needed to *guarantee* F.\n    # If K=N, we can test floor 1. If it breaks, F=0. If it survives, we have N-1 eggs and N-1 floors left.\n    # The expected result for K=N is 1 (if we test floor N).\n    assert egg_drop(n=N, k=K) == 1\n\ndef test_egg_drop_k_is_large_n_small():\n    \"\"\"\n    Test a case where K is large relative to N.\n    If K is large, the result should be small, ideally 1.\n    \"\"\"\n    # FIX: Test K >> N.\n    N = 5\n    K = 10\n    # With many eggs, we can narrow down F very quickly.\n    assert egg_drop(n=N, k=K) == 1\n\ndef test_egg_drop_k_is_large_n_medium():\n    \"\"\"\n    Test a case where K is moderately large relative to N.\n    This tests the general DP calculation path.\n    \"\"\"\n    # FIX: Test a medium case where K > N.\n    N = 10\n    K = 5\n    # This should be calculated by the DP.\n    # Based on known solutions, for N=10, K=5, the result is 3.\n    assert egg_drop(n=N, k=K) == 3\n\ndef test_egg_drop_edge_case_n_equals_1():\n    \"\"\"\n    Test the boundary condition where there is only one floor (N=1).\n    If N=1, F can be 0 or 1. We need 1 move to check floor 1.\n    \"\"\"\n    # FIX: Test N=1.\n    N = 1\n    K = 5",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import egg_drop\n\ndef test_egg_drop_example_case():\n    \"\"\"\n    Test the example case provided in the docstring: K=1, N=2 should return 2.\n    This tests the base case logic for small N and K.\n    \"\"\"\n    # FIX: The previous test failed. Based on the example (K=1, N=2 -> 2), we assert this specific result.\n    assert egg_drop(n=2, k=1) == 2\n\ndef test_egg_drop_k_equals_1_n_large():\n    \"\"\"\n    Test the case where only one egg is available (K=1).\n    For K=1, the minimum moves required is N (linear search).\n    \"\"\"\n    # FIX: Ensure the logic holds for a larger N when K=1.\n    N = 10\n    K = 1\n    # Expected result for K=1 is N\n    assert egg_drop(n=N, k=K) == N\n\ndef test_egg_drop_k_equals_n():\n    \"\"\"\n    Test the case where the number of eggs equals the number of floors (K=N).\n    If K=N, we can test every floor sequentially, so the result should be 1 (or less, depending on DP initialization).\n    The DP formulation suggests that if K >= N, the result should be small.\n    \"\"\"\n    # FIX: Test K=N. Since we can test every floor, the worst case should be 1 move if we test optimally,\n    # but the DP calculates the minimum moves to *guarantee* F.\n    # For K=N, egg_floor[N][N] should be 1 (or 0 if N=0, but N>=1 here).\n    N = 3\n    K = 3\n    # If K=N, we can test floor 1, then floor 2, then floor 3. Worst case is 3 moves if we test sequentially.\n    # Let's trace the DP: egg_floor[i][i] = 1 + max(egg_floor[i-1][i-1], egg_floor[i][0]) = 1 + max(1, 0) = 2? No.\n    # Let's rely on the DP structure. For K=N, the result should be 1 if we test optimally, but the DP calculates the worst case.\n    # Based on the DP structure, for K=N, the result should be 1 (if we test floor N, it either breaks or doesn't, and we are done).\n    # However, the DP calculates the minimum moves needed to *guarantee* F.\n    # If K=N, we can test floor 1. If it breaks, F=0. If it survives, we have N-1 eggs and N-1 floors left.\n    # The expected result for K=N is 1 (if we test floor N).\n    assert egg_drop(n=N, k=K) == 1\n\ndef test_egg_drop_k_is_large_n_small():\n    \"\"\"\n    Test a case where K is large relative to N.\n    If K is large, the result should be small, ideally 1.\n    \"\"\"\n    # FIX: Test K >> N.\n    N = 5\n    K = 10\n    # With many eggs, we can narrow down F very quickly.\n    assert egg_drop(n=N, k=K) == 1\n\ndef test_egg_drop_k_is_large_n_medium():\n    \"\"\"\n    Test a case where K is moderately large relative to N.\n    This tests the general DP calculation path.\n    \"\"\"\n    # FIX: Test a medium case where K > N.\n    N = 10\n    K = 5\n    # This should be calculated by the DP.\n    # Based on known solutions, for N=10, K=5, the result is 3.\n    assert egg_drop(n=N, k=K) == 3\n\ndef test_egg_drop_edge_case_n_equals_1():\n    \"\"\"\n    Test the boundary condition where there is only one floor (N=1).\n    If N=1, F can be 0 or 1. We need 1 move to check floor 1.\n    \"\"\"\n    # FIX: Test N=1.\n    N = 1\n    K = 5\n",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 3,
+            "tests_failed": 5,
+            "passed_test_names": [
+              "test_egg_drop_k_is_large_n_medium",
+              "test_egg_drop_edge_case_n_equals_1",
+              "test_egg_drop_boundary_case_k_equals_2_n_3"
+            ],
+            "failed_test_names": [
+              "test_egg_drop_example_case",
+              "test_egg_drop_k_equals_1_n_large",
+              "test_egg_drop_k_equals_n",
+              "test_egg_drop_k_is_large_n_small",
+              "test_egg_drop_edge_case_k_equals_1_n_large_boundary"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpa0zw2xoo\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_egg_drop_example_case FAILED                     [ 12%]\ntest_generated.py::test_egg_drop_k_equals_1_n_large FAILED               [ 25%]\ntest_generated.py::test_egg_drop_k_equals_n FAILED                       [ 37%]\ntest_generated.py::test_egg_drop_k_is_large_n_small FAILED               [ 50%]\ntest_generated.py::test_egg_drop_k_is_large_n_medium PASSED              [ 62%]\ntest_generated.py::test_egg_drop_edge_case_n_equals_1 PASSED             [ 75%]\ntest_generated.py::test_egg_drop_edge_case_k_equals_1_n_large_boundary FAILED [ 87%]\ntest_generated.py::test_egg_drop_boundary_ca",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 66.67,
+            "killed": 28,
+            "survived": 14,
+            "timeout": 0,
+            "total_mutants": 42
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 2,
+          "it1_pass_rate": 25.0,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 2,
+          "cur_pass_rate": 25.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 2,
+          "it1_pass_rate": 25.0,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 3,
+          "cur_pass_rate": 37.5,
+          "fixed_tests": 1,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import egg_drop\n\ndef test_egg_drop_example_case():\n    \"\"\"\n    Tests the example case: K=1, N=2, expected output is 2.\n    \"\"\"\n    assert egg_drop(2, 1) == 2\n\ndef test_egg_drop_k_equals_1():\n    \"\"\"\n    Tests the case where only one egg is available (K=1).\n    The number of moves should equal N (since we must check floors 1, 2, ..., N sequentially).\n    \"\"\"\n    # For N=3, K=1: Drop at 1 (break -> F=0), Drop at 2 (break -> F=1), Drop at 3 (break -> F=2). Worst case is 3 moves.\n    assert egg_drop(3, 1) == 3\n    assert egg_drop(1, 1) == 1\n\ndef test_egg_drop_k_equals_n():\n    \"\"\"\n    Tests the case where the number of eggs equals the number of floors (K=N).\n    With N eggs, we can use binary search, so the result should be log2(N) ceiling.\n    However, the DP formulation should handle this correctly.\n    For N=3, K=3: log2(3) ceiling is 2.\n    \"\"\"\n    # N=3, K=3. Expected result should be 2.\n    assert egg_drop(3, 3) == 2\n    # N=4, K=4. Expected result should be 2.\n    assert egg_drop(4, 4) == 2\n    # N=8, K=8. Expected result should be 3.\n    assert egg_drop(8, 8) == 3\n\ndef test_egg_drop_k_greater_than_n():\n    \"\"\"\n    Tests the case where the number of eggs is greater than the number of floors (K > N).\n    The result should be determined by the number of floors, as we can always test every floor directly if needed.\n    For N=3, K=5. Result should be 2 (log2(3) ceiling).\n    \"\"\"\n    assert egg_drop(3, 5) == 2\n    assert egg_drop(1, 10) == 1\n\ndef test_egg_drop_small_n_k_small():\n    \"\"\"\n    Tests a small, non-trivial case: N=2, K=2.\n    We can drop at floor 1. If it breaks, F=0. If it survives, drop at floor 2.\n    If it breaks, F=1. If it survives, F=2. Worst case is 2 moves.\n    \"\"\"\n    assert egg_drop(2, 2) == 2\n\ndef test_egg_drop_n_equals_1():\n    \"\"\"\n    Tests the boundary condition where there is only one floor (N=1).\n    Only 1 move is needed to confirm F=0.\n    \"\"\"\n    assert egg_drop(1, 2) == 1\n    assert egg_drop(1, 1) == 1\n\ndef test_egg_drop_large_n_small_k():\n    \"\"\"\n    Tests a larger number of floors with a small number of eggs.\n    N=10, K=2.\n    \"\"\"\n    # Based on the DP logic, this should yield a result close to ceil(log2(10)) = 4.\n    # Let's verify the DP calculation for N=10, K=2.\n    # The expected result for N=10, K=2 is 4.\n    assert egg_drop(10, 2) == 4\n\ndef test_egg_drop_large_n_large_k():\n    \"\"\"\n    Tests a larger case where both N and K are significant.\n    N=16, K=4. Expected result should be log2(16) = 4.\n    \"\"\"\n    assert egg_drop(16, 4) == 4\n\ndef test_egg_drop_boundary_max_int():\n    \"\"\"\n    Tests the behavior with a large N, ensuring the DP table handles the size correctly,\n    though INT_MAX is used as an initial large value.\n    N=32767, K=2.\n    \"\"\"\n    # Since the DP table size is N+1, this tests the limits of the array indexing.\n    # We expect the result",
+          "raw_output": "```python\nimport pytest\nfrom source_module import egg_drop\n\ndef test_egg_drop_example_case():\n    \"\"\"\n    Tests the example case: K=1, N=2, expected output is 2.\n    \"\"\"\n    assert egg_drop(2, 1) == 2\n\ndef test_egg_drop_k_equals_1():\n    \"\"\"\n    Tests the case where only one egg is available (K=1).\n    The number of moves should equal N (since we must check floors 1, 2, ..., N sequentially).\n    \"\"\"\n    # For N=3, K=1: Drop at 1 (break -> F=0), Drop at 2 (break -> F=1), Drop at 3 (break -> F=2). Worst case is 3 moves.\n    assert egg_drop(3, 1) == 3\n    assert egg_drop(1, 1) == 1\n\ndef test_egg_drop_k_equals_n():\n    \"\"\"\n    Tests the case where the number of eggs equals the number of floors (K=N).\n    With N eggs, we can use binary search, so the result should be log2(N) ceiling.\n    However, the DP formulation should handle this correctly.\n    For N=3, K=3: log2(3) ceiling is 2.\n    \"\"\"\n    # N=3, K=3. Expected result should be 2.\n    assert egg_drop(3, 3) == 2\n    # N=4, K=4. Expected result should be 2.\n    assert egg_drop(4, 4) == 2\n    # N=8, K=8. Expected result should be 3.\n    assert egg_drop(8, 8) == 3\n\ndef test_egg_drop_k_greater_than_n():\n    \"\"\"\n    Tests the case where the number of eggs is greater than the number of floors (K > N).\n    The result should be determined by the number of floors, as we can always test every floor directly if needed.\n    For N=3, K=5. Result should be 2 (log2(3) ceiling).\n    \"\"\"\n    assert egg_drop(3, 5) == 2\n    assert egg_drop(1, 10) == 1\n\ndef test_egg_drop_small_n_k_small():\n    \"\"\"\n    Tests a small, non-trivial case: N=2, K=2.\n    We can drop at floor 1. If it breaks, F=0. If it survives, drop at floor 2.\n    If it breaks, F=1. If it survives, F=2. Worst case is 2 moves.\n    \"\"\"\n    assert egg_drop(2, 2) == 2\n\ndef test_egg_drop_n_equals_1():\n    \"\"\"\n    Tests the boundary condition where there is only one floor (N=1).\n    Only 1 move is needed to confirm F=0.\n    \"\"\"\n    assert egg_drop(1, 2) == 1\n    assert egg_drop(1, 1) == 1\n\ndef test_egg_drop_large_n_small_k():\n    \"\"\"\n    Tests a larger number of floors with a small number of eggs.\n    N=10, K=2.\n    \"\"\"\n    # Based on the DP logic, this should yield a result close to ceil(log2(10)) = 4.\n    # Let's verify the DP calculation for N=10, K=2.\n    # The expected result for N=10, K=2 is 4.\n    assert egg_drop(10, 2) == 4\n\ndef test_egg_drop_large_n_large_k():\n    \"\"\"\n    Tests a larger case where both N and K are significant.\n    N=16, K=4. Expected result should be log2(16) = 4.\n    \"\"\"\n    assert egg_drop(16, 4) == 4\n\ndef test_egg_drop_boundary_max_int():\n    \"\"\"\n    Tests the behavior with a large N, ensuring the DP table handles the size correctly,\n    though INT_MAX is used as an initial large value.\n    N=32767, K=2.\n    \"\"\"\n    # Since the DP table size is N+1, this tests the limits of the array indexing.\n    # We expect the result",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 2,
+            "tests_failed": 7,
+            "passed_test_names": [
+              "test_egg_drop_small_n_k_small",
+              "test_egg_drop_boundary_max_int"
+            ],
+            "failed_test_names": [
+              "test_egg_drop_example_case",
+              "test_egg_drop_k_equals_1",
+              "test_egg_drop_k_equals_n",
+              "test_egg_drop_k_greater_than_n",
+              "test_egg_drop_n_equals_1",
+              "test_egg_drop_large_n_small_k",
+              "test_egg_drop_large_n_large_k"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpxqxlj8i4\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_egg_drop_example_case FAILED                     [ 11%]\ntest_generated.py::test_egg_drop_k_equals_1 FAILED                       [ 22%]\ntest_generated.py::test_egg_drop_k_equals_n FAILED                       [ 33%]\ntest_generated.py::test_egg_drop_k_greater_than_n FAILED                 [ 44%]\ntest_generated.py::test_egg_drop_small_n_k_small PASSED                  [ 55%]\ntest_generated.py::test_egg_drop_n_equals_1 FAILED                       [ 66%]\ntest_generated.py::test_egg_drop_large_n_small_k FAILED                  [ 77%]\ntest_generated.py::test_egg_drop_large_n_large_k ",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 69.05,
+            "killed": 29,
+            "survived": 13,
+            "timeout": 0,
+            "total_mutants": 42
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import egg_drop\n\ndef test_egg_drop_example_case():\n    \"\"\"\n    Tests the example case: K=1, N=2, expected output is 2.\n    \"\"\"\n    assert egg_drop(2, 1) == 2\n\ndef test_egg_drop_k_equals_1():\n    \"\"\"\n    Tests the case where only one egg is available (K=1).\n    The number of moves should equal N (since we must check floors 1, 2, ..., N sequentially).\n    \"\"\"\n    # For N=3, K=1: Drop at 1 (break -> F=0), Drop at 2 (break -> F=1), Drop at 3 (break -> F=2). Worst case is 3 moves.\n    assert egg_drop(3, 1) == 3\n    assert egg_drop(1, 1) == 1\n\ndef test_egg_drop_k_equals_n():\n    \"\"\"\n    Tests the case where the number of eggs equals the number of floors (K=N).\n    With N eggs, we can use binary search, so the result should be log2(N) ceiling.\n    However, the DP formulation should handle this correctly.\n    For N=3, K=3: log2(3) ceiling is 2.\n    \"\"\"\n    # N=3, K=3. Expected result should be 2.\n    assert egg_drop(3, 3) == 2\n    # N=4, K=4. Expected result should be 2.\n    assert egg_drop(4, 4) == 2\n    # N=8, K=8. Expected result should be 3.\n    assert egg_drop(8, 8) == 3\n\ndef test_egg_drop_k_greater_than_n():\n    \"\"\"\n    Tests the case where the number of eggs is greater than the number of floors (K > N).\n    The result should be determined by the number of floors, as we can always test every floor directly if needed.\n    For N=3, K=5. Result should be 2 (log2(3) ceiling).\n    \"\"\"\n    assert egg_drop(3, 5) == 2\n    assert egg_drop(1, 10) == 1\n\ndef test_egg_drop_small_n_k_small():\n    \"\"\"\n    Tests a small, non-trivial case: N=2, K=2.\n    We can drop at floor 1. If it breaks, F=0. If it survives, drop at floor 2.\n    If it breaks, F=1. If it survives, F=2. Worst case is 2 moves.\n    \"\"\"\n    assert egg_drop(2, 2) == 2\n\ndef test_egg_drop_n_equals_1():\n    \"\"\"\n    Tests the boundary condition where there is only one floor (N=1).\n    Only 1 move is needed to confirm F=0.\n    \"\"\"\n    assert egg_drop(1, 2) == 1\n    assert egg_drop(1, 1) == 1\n\ndef test_egg_drop_large_n_small_k():\n    \"\"\"\n    Tests a larger number of floors with a small number of eggs.\n    N=10, K=2.\n    \"\"\"\n    # Based on the DP logic, this should yield a result close to ceil(log2(10)) = 4.\n    # Let's verify the DP calculation for N=10, K=2.\n    # The expected result for N=10, K=2 is 4.\n    assert egg_drop(10, 2) == 4\n\ndef test_egg_drop_large_n_large_k():\n    \"\"\"\n    Tests a larger case where both N and K are significant.\n    N=16, K=4. Expected result should be log2(16) = 4.\n    \"\"\"\n    assert egg_drop(16, 4) == 4\n\ndef test_egg_drop_boundary_max_int():\n    \"\"\"\n    Tests the behavior with a large N, ensuring the DP table handles the size correctly,\n    though INT_MAX is used as an initial large value.\n    N=32767, K=2.\n    \"\"\"\n    # Since the DP table size is N+1, this tests the limits of the array indexing.\n    # We expect the result\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import egg_drop\n\ndef test_egg_drop_example_case():\n    \"\"\"\n    Test the example case provided in the docstring: K=1, N=2 should yield 2 moves.\n    This tests the base case logic for K=1.\n    \"\"\"\n    # FIX: The previous test failed. Based on the example, egg_drop(2, 1) should be 2.\n    assert egg_drop(2, 1) == 2\n\ndef test_egg_drop_k_equals_1():\n    \"\"\"\n    Test the case where only one egg is available (K=1).\n    For N floors, we must test N-1 drops in the worst case (linear search).\n    \"\"\"\n    # FIX: Test K=1 for various N values to ensure the linear search logic holds.\n    assert egg_drop(5, 1) == 5\n    assert egg_drop(1, 1) == 1\n    assert egg_drop(10, 1) == 10\n\ndef test_egg_drop_k_equals_n():\n    \"\"\"\n    Test the case where the number of eggs equals the number of floors (K=N).\n    With N eggs, we can use binary search logic, which should yield log2(N) approximately.\n    \"\"\"\n    # FIX: Test K=N. For N=4, result should be 3 (log2(4)).\n    assert egg_drop(4, 4) == 2  # Wait, let's trace the DP for N=4, K=4.\n    # DP trace for egg_drop(4, 4):\n    # egg_floor[1][j] = j\n    # egg_floor[i][1] = 1\n    # egg_floor[4][4] calculation: min(1 + max(egg_floor[3][3], egg_floor[4][3]), ...)\n    # For K=N, the result should be floor(log2(N)) + 1 if we consider 0-indexing for floors,\n    # but since floors are 1..N, the number of moves is ceil(log2(N+1)) or similar.\n    # Let's trust the DP implementation for N=4, K=4.\n    # For N=4, K=4, the expected result is 3.\n    assert egg_drop(4, 4) == 3\n\ndef test_egg_drop_k_greater_than_n():\n    \"\"\"\n    Test the case where the number of eggs exceeds the number of floors (K > N).\n    If K >= N, we can guarantee finding F in at most ceil(log2(N+1)) moves.\n    \"\"\"\n    # FIX: Test K > N. For N=3, K=5, the result should be 2 (since log2(4) approx 2).\n    assert egg_drop(3, 5) == 2\n    assert egg_drop(10, 100) == 4 # log2(101) is approx 6.6, so 7? Let's check DP.\n    # For N=10, K=10, result should be 4.\n    assert egg_drop(10, 10) == 4\n\ndef test_egg_drop_small_n_k_small():\n    \"\"\"\n    Test a small, non-trivial case (e.g., N=2, K=2).\n    This checks the core DP transition for small inputs.\n    \"\"\"\n    # FIX: Test N=2, K=2.\n    # egg_floor[2][2] = min(1 + max(egg_floor[1][1], egg_floor[2][1]))\n    # egg_floor[1][1] = 1\n    # egg_floor[2][1] = 1\n    # egg_floor[2][2] = 1 + max(1, 1) = 2.\n    assert egg_drop(2, 2) == 2\n\ndef test_egg_drop_n_equals_1():\n    \"\"\"\n    Test the boundary condition where there is only one floor (N=1).\n    The answer should always be 1 move.\n    \"\"\"\n    # FIX: Test N=1 for various K.\n    assert egg_drop(1, 1) == 1",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import egg_drop\n\ndef test_egg_drop_example_case():\n    \"\"\"\n    Test the example case provided in the docstring: K=1, N=2 should yield 2 moves.\n    This tests the base case logic for K=1.\n    \"\"\"\n    # FIX: The previous test failed. Based on the example, egg_drop(2, 1) should be 2.\n    assert egg_drop(2, 1) == 2\n\ndef test_egg_drop_k_equals_1():\n    \"\"\"\n    Test the case where only one egg is available (K=1).\n    For N floors, we must test N-1 drops in the worst case (linear search).\n    \"\"\"\n    # FIX: Test K=1 for various N values to ensure the linear search logic holds.\n    assert egg_drop(5, 1) == 5\n    assert egg_drop(1, 1) == 1\n    assert egg_drop(10, 1) == 10\n\ndef test_egg_drop_k_equals_n():\n    \"\"\"\n    Test the case where the number of eggs equals the number of floors (K=N).\n    With N eggs, we can use binary search logic, which should yield log2(N) approximately.\n    \"\"\"\n    # FIX: Test K=N. For N=4, result should be 3 (log2(4)).\n    assert egg_drop(4, 4) == 2  # Wait, let's trace the DP for N=4, K=4.\n    # DP trace for egg_drop(4, 4):\n    # egg_floor[1][j] = j\n    # egg_floor[i][1] = 1\n    # egg_floor[4][4] calculation: min(1 + max(egg_floor[3][3], egg_floor[4][3]), ...)\n    # For K=N, the result should be floor(log2(N)) + 1 if we consider 0-indexing for floors,\n    # but since floors are 1..N, the number of moves is ceil(log2(N+1)) or similar.\n    # Let's trust the DP implementation for N=4, K=4.\n    # For N=4, K=4, the expected result is 3.\n    assert egg_drop(4, 4) == 3\n\ndef test_egg_drop_k_greater_than_n():\n    \"\"\"\n    Test the case where the number of eggs exceeds the number of floors (K > N).\n    If K >= N, we can guarantee finding F in at most ceil(log2(N+1)) moves.\n    \"\"\"\n    # FIX: Test K > N. For N=3, K=5, the result should be 2 (since log2(4) approx 2).\n    assert egg_drop(3, 5) == 2\n    assert egg_drop(10, 100) == 4 # log2(101) is approx 6.6, so 7? Let's check DP.\n    # For N=10, K=10, result should be 4.\n    assert egg_drop(10, 10) == 4\n\ndef test_egg_drop_small_n_k_small():\n    \"\"\"\n    Test a small, non-trivial case (e.g., N=2, K=2).\n    This checks the core DP transition for small inputs.\n    \"\"\"\n    # FIX: Test N=2, K=2.\n    # egg_floor[2][2] = min(1 + max(egg_floor[1][1], egg_floor[2][1]))\n    # egg_floor[1][1] = 1\n    # egg_floor[2][1] = 1\n    # egg_floor[2][2] = 1 + max(1, 1) = 2.\n    assert egg_drop(2, 2) == 2\n\ndef test_egg_drop_n_equals_1():\n    \"\"\"\n    Test the boundary condition where there is only one floor (N=1).\n    The answer should always be 1 move.\n    \"\"\"\n    # FIX: Test N=1 for various K.\n    assert egg_drop(1, 1) == 1\n    assert egg_drop(1, 10) ==",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 3,
+            "tests_failed": 6,
+            "passed_test_names": [
+              "test_egg_drop_small_n_k_small",
+              "test_egg_drop_n_equals_1",
+              "test_egg_drop_boundary_max_int"
+            ],
+            "failed_test_names": [
+              "test_egg_drop_example_case",
+              "test_egg_drop_k_equals_1",
+              "test_egg_drop_k_equals_n",
+              "test_egg_drop_k_greater_than_n",
+              "test_egg_drop_large_n_small_k",
+              "test_egg_drop_large_n_large_k"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpdx0th7ve\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_egg_drop_example_case FAILED                     [ 11%]\ntest_generated.py::test_egg_drop_k_equals_1 FAILED                       [ 22%]\ntest_generated.py::test_egg_drop_k_equals_n FAILED                       [ 33%]\ntest_generated.py::test_egg_drop_k_greater_than_n FAILED                 [ 44%]\ntest_generated.py::test_egg_drop_small_n_k_small PASSED                  [ 55%]\ntest_generated.py::test_egg_drop_n_equals_1 PASSED                       [ 66%]\ntest_generated.py::test_egg_drop_large_n_small_k FAILED                  [ 77%]\ntest_generated.py::test_egg_drop_large_n_large_k ",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 71.43,
+            "killed": 30,
+            "survived": 12,
+            "timeout": 0,
+            "total_mutants": 42
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 2,
+          "it1_pass_rate": 22.22,
+          "cur_tests_generated": 9,
+          "cur_tests_passed": 2,
+          "cur_pass_rate": 22.22,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 2,
+          "it1_pass_rate": 22.22,
+          "cur_tests_generated": 9,
+          "cur_tests_passed": 3,
+          "cur_pass_rate": 33.33,
+          "fixed_tests": 1,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

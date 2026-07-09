@@ -1,0 +1,192 @@
+{
+  "code_id": "dd03c7e3-49f2-4fc8-b425-f7d185f25bbd",
+  "source_code": "import math\n\n\nclass Graph:\n    def __init__(self, n=0):  # a graph with Node 0,1,...,N-1\n        self.n = n\n        self.w = [\n            [math.inf for j in range(n)] for i in range(n)\n        ]  # adjacency matrix for weight\n        self.dp = [\n            [math.inf for j in range(n)] for i in range(n)\n        ]  # dp[i][j] stores minimum distance from i to j\n\n    def add_edge(self, u, v, w):\n        \"\"\"\n        Adds a directed edge from node u\n        to node v with weight w.\n\n        >>> g = Graph(3)\n        >>> g.add_edge(0, 1, 5)\n        >>> g.dp[0][1]\n        5\n        \"\"\"\n        self.dp[u][v] = w\n\n    def floyd_warshall(self):\n        \"\"\"\n        Computes the shortest paths between all pairs of\n        nodes using the Floyd-Warshall algorithm.\n\n        >>> g = Graph(3)\n        >>> g.add_edge(0, 1, 1)\n        >>> g.add_edge(1, 2, 2)\n        >>> g.floyd_warshall()\n        >>> g.show_min(0, 2)\n        3\n        >>> g.show_min(2, 0)\n        inf\n        \"\"\"\n        for k in range(self.n):\n            for i in range(self.n):\n                for j in range(self.n):\n                    self.dp[i][j] = min(self.dp[i][j], self.dp[i][k] + self.dp[k][j])\n\n    def show_min(self, u, v):\n        \"\"\"\n        Returns the minimum distance from node u to node v.\n\n        >>> g = Graph(3)\n        >>> g.add_edge(0, 1, 3)\n        >>> g.add_edge(1, 2, 4)\n        >>> g.floyd_warshall()\n        >>> g.show_min(0, 2)\n        7\n        >>> g.show_min(1, 0)\n        inf\n        \"\"\"\n        return self.dp[u][v]",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nimport math\nfrom source_module import Graph\n\n@pytest.fixture\ndef graph_3_nodes():\n    \"\"\"Fixture for a Graph object with 3 nodes (0, 1, 2).\"\"\"\n    g = Graph(3)\n    return g\n\ndef test_graph_initialization_default():\n    \"\"\"Test graph initialization with default n=0.\"\"\"\n    g = Graph()\n    assert g.n == 0\n    assert len(g.w) == 0\n    assert len(g.dp) == 0\n\ndef test_graph_initialization_with_n(graph_3_nodes):\n    \"\"\"Test graph initialization with a specified number of nodes.\"\"\"\n    assert graph_3_nodes.n == 3\n    assert len(graph_3_nodes.w) == 3\n    assert len(graph_3_nodes.dp) == 3\n    # Check initial infinity values (math.inf)\n    assert graph_3_nodes.dp[0][2] == math.inf\n\ndef test_add_edge_sets_direct_distance(graph_3_nodes):\n    \"\"\"Test add_edge sets the direct distance correctly.\"\"\"\n    u, v, w = 0, 1, 5\n    graph_3_nodes.add_edge(u, v, w)\n    # Check the specific entry dp[u][v]\n    assert graph_3_nodes.dp[u][v] == w\n\ndef test_add_edge_multiple_edges_overwrite(graph_3_nodes):\n    \"\"\"Test that adding an edge overwrites previous direct distance.\"\"\"\n    # Initial state: dp[0][1] is inf\n    graph_3_nodes.add_edge(0, 1, 10)\n    assert graph_3_nodes.dp[0][1] == 10\n\n    # Overwrite\n    graph_3_nodes.add_edge(0, 1, 3)\n    assert graph_3_nodes.dp[0][1] == 3\n\ndef test_add_edge_invalid_node_index():\n    \"\"\"Test behavior when adding an edge with an index out of bounds (should raise IndexError).\"\"\"\n    g = Graph(2)\n    with pytest.raises(IndexError):\n        g.add_edge(0, 2, 10)\n    with pytest.raises(IndexError):\n        g.add_edge(1, 5, 10)\n\ndef test_floyd_warshall_simple_path(graph_3_nodes):\n    \"\"\"Test Floyd-Warshall on a simple path (0 -> 1 -> 2).\"\"\"\n    g = graph_3_nodes\n    # Setup: 0 -> 1 (weight 1), 1 -> 2 (weight 2)\n    g.add_edge(0, 1, 1)\n    g.add_edge(1, 2, 2)\n\n    g.floyd_warshall()\n\n    # Expected: dp[0][2] = 1 + 2 = 3\n    assert g.show_min(0, 2) == 3\n\n    # Expected: dp[0][1] = 1\n    assert g.show_min(0, 1) == 1\n\n    # Expected: dp[2][0] = inf (no path back)\n    assert g.show_min(2, 0) == math.inf\n\ndef test_floyd_warshall_with_intermediate_node_optimization(graph_3_nodes):\n    \"\"\"Test Floyd-Warshall where an intermediate node provides a shorter path.\"\"\"\n    g = Graph(3)\n    # Setup: 0 -> 1 (weight 5), 0 -> 2 (weight 1), 2 -> 1 (weight 1)\n    g.add_edge(0, 1, 5)\n    g.add_edge(0, 2, 1)\n    g.add_edge(2, 1, 1)\n\n    g.floyd_warshall()\n\n    # Path 0 -> 1: Direct is 5. Via 2: 0->2 (1) + 2->1 (1) = 2. Should be 2.\n    assert g.show_min(0, 1) == 2\n\n    # Path 0 -> 2: Direct is 1.\n    assert g.show_min(0, 2) == 1\n\n    # Path 1 -> 0: Should",
+          "raw_output": "```python\nimport pytest\nimport math\nfrom source_module import Graph\n\n@pytest.fixture\ndef graph_3_nodes():\n    \"\"\"Fixture for a Graph object with 3 nodes (0, 1, 2).\"\"\"\n    g = Graph(3)\n    return g\n\ndef test_graph_initialization_default():\n    \"\"\"Test graph initialization with default n=0.\"\"\"\n    g = Graph()\n    assert g.n == 0\n    assert len(g.w) == 0\n    assert len(g.dp) == 0\n\ndef test_graph_initialization_with_n(graph_3_nodes):\n    \"\"\"Test graph initialization with a specified number of nodes.\"\"\"\n    assert graph_3_nodes.n == 3\n    assert len(graph_3_nodes.w) == 3\n    assert len(graph_3_nodes.dp) == 3\n    # Check initial infinity values (math.inf)\n    assert graph_3_nodes.dp[0][2] == math.inf\n\ndef test_add_edge_sets_direct_distance(graph_3_nodes):\n    \"\"\"Test add_edge sets the direct distance correctly.\"\"\"\n    u, v, w = 0, 1, 5\n    graph_3_nodes.add_edge(u, v, w)\n    # Check the specific entry dp[u][v]\n    assert graph_3_nodes.dp[u][v] == w\n\ndef test_add_edge_multiple_edges_overwrite(graph_3_nodes):\n    \"\"\"Test that adding an edge overwrites previous direct distance.\"\"\"\n    # Initial state: dp[0][1] is inf\n    graph_3_nodes.add_edge(0, 1, 10)\n    assert graph_3_nodes.dp[0][1] == 10\n\n    # Overwrite\n    graph_3_nodes.add_edge(0, 1, 3)\n    assert graph_3_nodes.dp[0][1] == 3\n\ndef test_add_edge_invalid_node_index():\n    \"\"\"Test behavior when adding an edge with an index out of bounds (should raise IndexError).\"\"\"\n    g = Graph(2)\n    with pytest.raises(IndexError):\n        g.add_edge(0, 2, 10)\n    with pytest.raises(IndexError):\n        g.add_edge(1, 5, 10)\n\ndef test_floyd_warshall_simple_path(graph_3_nodes):\n    \"\"\"Test Floyd-Warshall on a simple path (0 -> 1 -> 2).\"\"\"\n    g = graph_3_nodes\n    # Setup: 0 -> 1 (weight 1), 1 -> 2 (weight 2)\n    g.add_edge(0, 1, 1)\n    g.add_edge(1, 2, 2)\n\n    g.floyd_warshall()\n\n    # Expected: dp[0][2] = 1 + 2 = 3\n    assert g.show_min(0, 2) == 3\n\n    # Expected: dp[0][1] = 1\n    assert g.show_min(0, 1) == 1\n\n    # Expected: dp[2][0] = inf (no path back)\n    assert g.show_min(2, 0) == math.inf\n\ndef test_floyd_warshall_with_intermediate_node_optimization(graph_3_nodes):\n    \"\"\"Test Floyd-Warshall where an intermediate node provides a shorter path.\"\"\"\n    g = Graph(3)\n    # Setup: 0 -> 1 (weight 5), 0 -> 2 (weight 1), 2 -> 1 (weight 1)\n    g.add_edge(0, 1, 5)\n    g.add_edge(0, 2, 1)\n    g.add_edge(2, 1, 1)\n\n    g.floyd_warshall()\n\n    # Path 0 -> 1: Direct is 5. Via 2: 0->2 (1) + 2->1 (1) = 2. Should be 2.\n    assert g.show_min(0, 1) == 2\n\n    # Path 0 -> 2: Direct is 1.\n    assert g.show_min(0, 2) == 1\n\n    # Path 1 -> 0: Should",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 7,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_graph_initialization_default",
+              "test_graph_initialization_with_n",
+              "test_add_edge_sets_direct_distance",
+              "test_add_edge_multiple_edges_overwrite",
+              "test_add_edge_invalid_node_index",
+              "test_floyd_warshall_simple_path",
+              "test_floyd_warshall_with_intermediate_node_optimization"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpv20ogu0n\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_graph_initialization_default PASSED              [ 14%]\ntest_generated.py::test_graph_initialization_with_n PASSED               [ 28%]\ntest_generated.py::test_add_edge_sets_direct_distance PASSED             [ 42%]\ntest_generated.py::test_add_edge_multiple_edges_overwrite PASSED         [ 57%]\ntest_generated.py::test_add_edge_invalid_node_index PASSED               [ 71%]\ntest_generated.py::test_floyd_warshall_simple_path PASSED                [ 85%]\ntest_generated.py::test_floyd_warshall_with_intermediate_node_optimization PASSED [100%]\n\n================================ tests ",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 100.0,
+            "killed": 7,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 7
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_early_stop_pad",
+          "generated_tests": "import pytest\nimport math\nfrom source_module import Graph\n\n@pytest.fixture\ndef graph_3_nodes():\n    \"\"\"Fixture for a Graph object with 3 nodes (0, 1, 2).\"\"\"\n    g = Graph(3)\n    return g\n\ndef test_graph_initialization_default():\n    \"\"\"Test graph initialization with default n=0.\"\"\"\n    g = Graph()\n    assert g.n == 0\n    assert len(g.w) == 0\n    assert len(g.dp) == 0\n\ndef test_graph_initialization_with_n(graph_3_nodes):\n    \"\"\"Test graph initialization with a specified number of nodes.\"\"\"\n    assert graph_3_nodes.n == 3\n    assert len(graph_3_nodes.w) == 3\n    assert len(graph_3_nodes.dp) == 3\n    # Check initial infinity values (math.inf)\n    assert graph_3_nodes.dp[0][2] == math.inf\n\ndef test_add_edge_sets_direct_distance(graph_3_nodes):\n    \"\"\"Test add_edge sets the direct distance correctly.\"\"\"\n    u, v, w = 0, 1, 5\n    graph_3_nodes.add_edge(u, v, w)\n    # Check the specific entry dp[u][v]\n    assert graph_3_nodes.dp[u][v] == w\n\ndef test_add_edge_multiple_edges_overwrite(graph_3_nodes):\n    \"\"\"Test that adding an edge overwrites previous direct distance.\"\"\"\n    # Initial state: dp[0][1] is inf\n    graph_3_nodes.add_edge(0, 1, 10)\n    assert graph_3_nodes.dp[0][1] == 10\n\n    # Overwrite\n    graph_3_nodes.add_edge(0, 1, 3)\n    assert graph_3_nodes.dp[0][1] == 3\n\ndef test_add_edge_invalid_node_index():\n    \"\"\"Test behavior when adding an edge with an index out of bounds (should raise IndexError).\"\"\"\n    g = Graph(2)\n    with pytest.raises(IndexError):\n        g.add_edge(0, 2, 10)\n    with pytest.raises(IndexError):\n        g.add_edge(1, 5, 10)\n\ndef test_floyd_warshall_simple_path(graph_3_nodes):\n    \"\"\"Test Floyd-Warshall on a simple path (0 -> 1 -> 2).\"\"\"\n    g = graph_3_nodes\n    # Setup: 0 -> 1 (weight 1), 1 -> 2 (weight 2)\n    g.add_edge(0, 1, 1)\n    g.add_edge(1, 2, 2)\n\n    g.floyd_warshall()\n\n    # Expected: dp[0][2] = 1 + 2 = 3\n    assert g.show_min(0, 2) == 3\n\n    # Expected: dp[0][1] = 1\n    assert g.show_min(0, 1) == 1\n\n    # Expected: dp[2][0] = inf (no path back)\n    assert g.show_min(2, 0) == math.inf\n\ndef test_floyd_warshall_with_intermediate_node_optimization(graph_3_nodes):\n    \"\"\"Test Floyd-Warshall where an intermediate node provides a shorter path.\"\"\"\n    g = Graph(3)\n    # Setup: 0 -> 1 (weight 5), 0 -> 2 (weight 1), 2 -> 1 (weight 1)\n    g.add_edge(0, 1, 5)\n    g.add_edge(0, 2, 1)\n    g.add_edge(2, 1, 1)\n\n    g.floyd_warshall()\n\n    # Path 0 -> 1: Direct is 5. Via 2: 0->2 (1) + 2->1 (1) = 2. Should be 2.\n    assert g.show_min(0, 1) == 2\n\n    # Path 0 -> 2: Direct is 1.\n    assert g.show_min(0, 2) == 1\n\n    # Path 1 -> 0: Should",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 7,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_graph_initialization_default",
+              "test_graph_initialization_with_n",
+              "test_add_edge_sets_direct_distance",
+              "test_add_edge_multiple_edges_overwrite",
+              "test_add_edge_invalid_node_index",
+              "test_floyd_warshall_simple_path",
+              "test_floyd_warshall_with_intermediate_node_optimization"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpv20ogu0n\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_graph_initialization_default PASSED              [ 14%]\ntest_generated.py::test_graph_initialization_with_n PASSED               [ 28%]\ntest_generated.py::test_add_edge_sets_direct_distance PASSED             [ 42%]\ntest_generated.py::test_add_edge_multiple_edges_overwrite PASSED         [ 57%]\ntest_generated.py::test_add_edge_invalid_node_index PASSED               [ 71%]\ntest_generated.py::test_floyd_warshall_simple_path PASSED                [ 85%]\ntest_generated.py::test_floyd_warshall_with_intermediate_node_optimization PASSED [100%]\n\n================================ tests ",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 100.0,
+            "killed": 7,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 7
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 7,
+          "cur_tests_passed": 7,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nimport math\nfrom source_module import Graph\n\n@pytest.fixture\ndef graph_3_nodes():\n    \"\"\"Fixture for a Graph object with 3 nodes (0, 1, 2).\"\"\"\n    return Graph(3)\n\ndef test_graph_initialization_default():\n    \"\"\"Test initialization with default n=0.\"\"\"\n    g = Graph()\n    assert g.n == 0\n    assert len(g.w) == 0\n    assert len(g.dp) == 0\n\ndef test_graph_initialization_with_n():\n    \"\"\"Test initialization with a specific number of nodes n.\"\"\"\n    g = Graph(5)\n    assert g.n == 5\n    assert len(g.w) == 5\n    assert len(g.dp) == 5\n    # Check initial infinity values (using math.inf)\n    assert g.dp[0][4] == math.inf\n\ndef test_add_edge_sets_dp_value():\n    \"\"\"Test add_edge correctly sets the direct distance in dp matrix.\"\"\"\n    g = Graph(3)\n    g.add_edge(0, 1, 5)\n    assert g.dp[0][1] == 5\n    # Check that other initial distances remain infinity\n    assert g.dp[0][2] == math.inf\n    assert g.dp[2][0] == math.inf\n\ndef test_add_edge_multiple_edges_overwrite():\n    \"\"\"Test that adding an edge overwrites previous direct distance.\"\"\"\n    g = Graph(2)\n    g.add_edge(0, 1, 10)\n    assert g.dp[0][1] == 10\n    g.add_edge(0, 1, 3)\n    assert g.dp[0][1] == 3\n\ndef test_add_edge_invalid_node_index():\n    \"\"\"Test behavior when adding an edge with an index out of bounds (should raise IndexError).\"\"\"\n    g = Graph(2)\n    with pytest.raises(IndexError):\n        g.add_edge(0, 2, 1)\n    with pytest.raises(IndexError):\n        g.add_edge(1, 5, 1)\n\ndef test_floyd_warshall_simple_path():\n    \"\"\"Test Floyd-Warshall on a simple path (0 -> 1 -> 2).\"\"\"\n    g = Graph(3)\n    g.add_edge(0, 1, 1)\n    g.add_edge(1, 2, 2)\n    g.floyd_warshall()\n\n    # Expected: dp[0][2] = 1 + 2 = 3\n    assert g.show_min(0, 2) == 3\n    # Expected: dp[0][1] = 1\n    assert g.show_min(0, 1) == 1\n    # Expected: dp[2][0] = inf (no path back)\n    assert g.show_min(2, 0) == math.inf\n\ndef test_floyd_warshall_known_case_1():\n    \"\"\"Test Floyd-Warshall based on known correct values (0->1, 1->2).\"\"\"\n    g = Graph(3)\n    g.add_edge(0, 1, 1)\n    g.add_edge(1, 2, 2)\n    g.floyd_warshall()\n    assert g.show_min(0, 2) == 3\n    assert g.show_min(2, 0) == math.inf\n\ndef test_floyd_warshall_known_case_2():\n    \"\"\"Test Floyd-Warshall based on known correct values (0->1, 1->2).\"\"\"\n    g = Graph(3)\n    g.add_edge(0, 1, 3)\n    g.add_edge(1, 2, 4)\n    g.floyd_warshall()\n    assert g.show_min(0, 2) == 7\n    assert g.show_min(1, 0) == math.inf\n\ndef test_floyd_warshall_with_self_loops_and_multiple_paths():\n    \"\"\"Test Floyd-Warshall with multiple paths and self-loops.\"\"\"\n    g = Graph(3)\n    g.add_edge(0, 1, 1)",
+          "raw_output": "```python\nimport pytest\nimport math\nfrom source_module import Graph\n\n@pytest.fixture\ndef graph_3_nodes():\n    \"\"\"Fixture for a Graph object with 3 nodes (0, 1, 2).\"\"\"\n    return Graph(3)\n\ndef test_graph_initialization_default():\n    \"\"\"Test initialization with default n=0.\"\"\"\n    g = Graph()\n    assert g.n == 0\n    assert len(g.w) == 0\n    assert len(g.dp) == 0\n\ndef test_graph_initialization_with_n():\n    \"\"\"Test initialization with a specific number of nodes n.\"\"\"\n    g = Graph(5)\n    assert g.n == 5\n    assert len(g.w) == 5\n    assert len(g.dp) == 5\n    # Check initial infinity values (using math.inf)\n    assert g.dp[0][4] == math.inf\n\ndef test_add_edge_sets_dp_value():\n    \"\"\"Test add_edge correctly sets the direct distance in dp matrix.\"\"\"\n    g = Graph(3)\n    g.add_edge(0, 1, 5)\n    assert g.dp[0][1] == 5\n    # Check that other initial distances remain infinity\n    assert g.dp[0][2] == math.inf\n    assert g.dp[2][0] == math.inf\n\ndef test_add_edge_multiple_edges_overwrite():\n    \"\"\"Test that adding an edge overwrites previous direct distance.\"\"\"\n    g = Graph(2)\n    g.add_edge(0, 1, 10)\n    assert g.dp[0][1] == 10\n    g.add_edge(0, 1, 3)\n    assert g.dp[0][1] == 3\n\ndef test_add_edge_invalid_node_index():\n    \"\"\"Test behavior when adding an edge with an index out of bounds (should raise IndexError).\"\"\"\n    g = Graph(2)\n    with pytest.raises(IndexError):\n        g.add_edge(0, 2, 1)\n    with pytest.raises(IndexError):\n        g.add_edge(1, 5, 1)\n\ndef test_floyd_warshall_simple_path():\n    \"\"\"Test Floyd-Warshall on a simple path (0 -> 1 -> 2).\"\"\"\n    g = Graph(3)\n    g.add_edge(0, 1, 1)\n    g.add_edge(1, 2, 2)\n    g.floyd_warshall()\n\n    # Expected: dp[0][2] = 1 + 2 = 3\n    assert g.show_min(0, 2) == 3\n    # Expected: dp[0][1] = 1\n    assert g.show_min(0, 1) == 1\n    # Expected: dp[2][0] = inf (no path back)\n    assert g.show_min(2, 0) == math.inf\n\ndef test_floyd_warshall_known_case_1():\n    \"\"\"Test Floyd-Warshall based on known correct values (0->1, 1->2).\"\"\"\n    g = Graph(3)\n    g.add_edge(0, 1, 1)\n    g.add_edge(1, 2, 2)\n    g.floyd_warshall()\n    assert g.show_min(0, 2) == 3\n    assert g.show_min(2, 0) == math.inf\n\ndef test_floyd_warshall_known_case_2():\n    \"\"\"Test Floyd-Warshall based on known correct values (0->1, 1->2).\"\"\"\n    g = Graph(3)\n    g.add_edge(0, 1, 3)\n    g.add_edge(1, 2, 4)\n    g.floyd_warshall()\n    assert g.show_min(0, 2) == 7\n    assert g.show_min(1, 0) == math.inf\n\ndef test_floyd_warshall_with_self_loops_and_multiple_paths():\n    \"\"\"Test Floyd-Warshall with multiple paths and self-loops.\"\"\"\n    g = Graph(3)\n    g.add_edge(0, 1, 1)\n    g.add_edge(",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 9,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_graph_initialization_default",
+              "test_graph_initialization_with_n",
+              "test_add_edge_sets_dp_value",
+              "test_add_edge_multiple_edges_overwrite",
+              "test_add_edge_invalid_node_index",
+              "test_floyd_warshall_simple_path",
+              "test_floyd_warshall_known_case_1",
+              "test_floyd_warshall_known_case_2",
+              "test_floyd_warshall_with_self_loops_and_multiple_paths"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpddapyot5\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_graph_initialization_default PASSED              [ 11%]\ntest_generated.py::test_graph_initialization_with_n PASSED               [ 22%]\ntest_generated.py::test_add_edge_sets_dp_value PASSED                    [ 33%]\ntest_generated.py::test_add_edge_multiple_edges_overwrite PASSED         [ 44%]\ntest_generated.py::test_add_edge_invalid_node_index PASSED               [ 55%]\ntest_generated.py::test_floyd_warshall_simple_path PASSED                [ 66%]\ntest_generated.py::test_floyd_warshall_known_case_1 PASSED               [ 77%]\ntest_generated.py::test_floyd_warshall_known_case",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 100.0,
+            "killed": 7,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 7
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_early_stop_pad",
+          "generated_tests": "import pytest\nimport math\nfrom source_module import Graph\n\n@pytest.fixture\ndef graph_3_nodes():\n    \"\"\"Fixture for a Graph object with 3 nodes (0, 1, 2).\"\"\"\n    return Graph(3)\n\ndef test_graph_initialization_default():\n    \"\"\"Test initialization with default n=0.\"\"\"\n    g = Graph()\n    assert g.n == 0\n    assert len(g.w) == 0\n    assert len(g.dp) == 0\n\ndef test_graph_initialization_with_n():\n    \"\"\"Test initialization with a specific number of nodes n.\"\"\"\n    g = Graph(5)\n    assert g.n == 5\n    assert len(g.w) == 5\n    assert len(g.dp) == 5\n    # Check initial infinity values (using math.inf)\n    assert g.dp[0][4] == math.inf\n\ndef test_add_edge_sets_dp_value():\n    \"\"\"Test add_edge correctly sets the direct distance in dp matrix.\"\"\"\n    g = Graph(3)\n    g.add_edge(0, 1, 5)\n    assert g.dp[0][1] == 5\n    # Check that other initial distances remain infinity\n    assert g.dp[0][2] == math.inf\n    assert g.dp[2][0] == math.inf\n\ndef test_add_edge_multiple_edges_overwrite():\n    \"\"\"Test that adding an edge overwrites previous direct distance.\"\"\"\n    g = Graph(2)\n    g.add_edge(0, 1, 10)\n    assert g.dp[0][1] == 10\n    g.add_edge(0, 1, 3)\n    assert g.dp[0][1] == 3\n\ndef test_add_edge_invalid_node_index():\n    \"\"\"Test behavior when adding an edge with an index out of bounds (should raise IndexError).\"\"\"\n    g = Graph(2)\n    with pytest.raises(IndexError):\n        g.add_edge(0, 2, 1)\n    with pytest.raises(IndexError):\n        g.add_edge(1, 5, 1)\n\ndef test_floyd_warshall_simple_path():\n    \"\"\"Test Floyd-Warshall on a simple path (0 -> 1 -> 2).\"\"\"\n    g = Graph(3)\n    g.add_edge(0, 1, 1)\n    g.add_edge(1, 2, 2)\n    g.floyd_warshall()\n\n    # Expected: dp[0][2] = 1 + 2 = 3\n    assert g.show_min(0, 2) == 3\n    # Expected: dp[0][1] = 1\n    assert g.show_min(0, 1) == 1\n    # Expected: dp[2][0] = inf (no path back)\n    assert g.show_min(2, 0) == math.inf\n\ndef test_floyd_warshall_known_case_1():\n    \"\"\"Test Floyd-Warshall based on known correct values (0->1, 1->2).\"\"\"\n    g = Graph(3)\n    g.add_edge(0, 1, 1)\n    g.add_edge(1, 2, 2)\n    g.floyd_warshall()\n    assert g.show_min(0, 2) == 3\n    assert g.show_min(2, 0) == math.inf\n\ndef test_floyd_warshall_known_case_2():\n    \"\"\"Test Floyd-Warshall based on known correct values (0->1, 1->2).\"\"\"\n    g = Graph(3)\n    g.add_edge(0, 1, 3)\n    g.add_edge(1, 2, 4)\n    g.floyd_warshall()\n    assert g.show_min(0, 2) == 7\n    assert g.show_min(1, 0) == math.inf\n\ndef test_floyd_warshall_with_self_loops_and_multiple_paths():\n    \"\"\"Test Floyd-Warshall with multiple paths and self-loops.\"\"\"\n    g = Graph(3)\n    g.add_edge(0, 1, 1)",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 9,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_graph_initialization_default",
+              "test_graph_initialization_with_n",
+              "test_add_edge_sets_dp_value",
+              "test_add_edge_multiple_edges_overwrite",
+              "test_add_edge_invalid_node_index",
+              "test_floyd_warshall_simple_path",
+              "test_floyd_warshall_known_case_1",
+              "test_floyd_warshall_known_case_2",
+              "test_floyd_warshall_with_self_loops_and_multiple_paths"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpddapyot5\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_graph_initialization_default PASSED              [ 11%]\ntest_generated.py::test_graph_initialization_with_n PASSED               [ 22%]\ntest_generated.py::test_add_edge_sets_dp_value PASSED                    [ 33%]\ntest_generated.py::test_add_edge_multiple_edges_overwrite PASSED         [ 44%]\ntest_generated.py::test_add_edge_invalid_node_index PASSED               [ 55%]\ntest_generated.py::test_floyd_warshall_simple_path PASSED                [ 66%]\ntest_generated.py::test_floyd_warshall_known_case_1 PASSED               [ 77%]\ntest_generated.py::test_floyd_warshall_known_case",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 100.0,
+            "killed": 7,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 7
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 9,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 9,
+          "cur_tests_passed": 9,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

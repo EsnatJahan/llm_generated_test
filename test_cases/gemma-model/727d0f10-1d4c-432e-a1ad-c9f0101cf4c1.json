@@ -1,0 +1,191 @@
+{
+  "code_id": "727d0f10-1d4c-432e-a1ad-c9f0101cf4c1",
+  "source_code": "\"\"\"\nAn RSA prime factor algorithm.\n\nThe program can efficiently factor RSA prime number given the private key d and\npublic key e.\n\n| Source: on page ``3`` of https://crypto.stanford.edu/~dabo/papers/RSA-survey.pdf\n| More readable source: https://www.di-mgt.com.au/rsa_factorize_n.html\n\nlarge number can take minutes to factor, therefore are not included in doctest.\n\"\"\"\n\nfrom __future__ import annotations\n\nimport math\nimport random\n\n\ndef rsafactor(d: int, e: int, n: int) -> list[int]:\n    \"\"\"\n    This function returns the factors of N, where p*q=N\n\n    Return: [p, q]\n\n    We call N the RSA modulus, e the encryption exponent, and d the decryption exponent.\n    The pair (N, e) is the public key. As its name suggests, it is public and is used to\n    encrypt messages.\n    The pair (N, d) is the secret key or private key and is known only to the recipient\n    of encrypted messages.\n\n    >>> rsafactor(3, 16971, 25777)\n    [149, 173]\n    >>> rsafactor(7331, 11, 27233)\n    [113, 241]\n    >>> rsafactor(4021, 13, 17711)\n    [89, 199]\n    \"\"\"\n    k = d * e - 1\n    p = 0\n    q = 0\n    while p == 0:\n        g = random.randint(2, n - 1)\n        t = k\n        while True:\n            if t % 2 == 0:\n                t = t // 2\n                x = (g**t) % n\n                y = math.gcd(x - 1, n)\n                if x > 1 and y > 1:\n                    p = y\n                    q = n // y\n                    break  # find the correct factors\n            else:\n                break  # t is not divisible by 2, break and choose another g\n    return sorted([p, q])",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nimport math\nimport random\nfrom source_module import rsafactor\n\n# Fix the random seed for deterministic testing, although the algorithm relies on randomness.\n# Since the algorithm is probabilistic, we test against known inputs where the result is deterministic\n# or we test the structure/constraints. For the doctests, we rely on the provided values.\n\ndef test_rsafactor_doctest_case_1():\n    \"\"\"\n    Tests rsafactor with the first example provided in the docstring.\n    Expected result based on doctest: [149, 173]\n    \"\"\"\n    d, e, n = 3, 16971, 25777\n    expected = [149, 173]\n    result = rsafactor(d, e, n)\n    assert result == expected\n\ndef test_rsafactor_doctest_case_2():\n    \"\"\"\n    Tests rsafactor with the second example provided in the docstring.\n    Expected result based on doctest: [113, 241]\n    \"\"\"\n    d, e, n = 7331, 11, 27233\n    expected = [113, 241]\n    result = rsafactor(d, e, n)\n    assert result == expected\n\ndef test_rsafactor_doctest_case_3():\n    \"\"\"\n    Tests rsafactor with the third example provided in the docstring.\n    Expected result based on doctest: [89, 199]\n    \"\"\"\n    d, e, n = 4021, 13, 17711\n    expected = [89, 199]\n    result = rsafactor(d, e, n)\n    assert result == expected\n\ndef test_rsafactor_returns_sorted_list():\n    \"\"\"\n    Tests that the function always returns a sorted list of factors,\n    regardless of the order they are found (p, q).\n    We use a known factorization N = 15 * 17 = 255.\n    We need to find d and e such that d*e - 1 = k, and the algorithm finds factors.\n    Since the algorithm is probabilistic, we rely on finding a known N and hoping\n    the random process hits the correct factors, or we test the structure.\n\n    For deterministic testing of the *output format* (sorted list), we use a known N\n    and hope the random process finds factors, or we rely on the doctests for correctness.\n    Since we cannot control the random number generator easily here without mocking,\n    we will use a small N where factors are easy to find, assuming the algorithm\n    will eventually succeed (which is the premise of the function).\n    \"\"\"\n    # N = 15 * 17 = 255. We need d*e - 1 = k.\n    # Let's pick arbitrary d, e and see if it factors N=255.\n    # If we cannot guarantee the random search finds the factors, this test is weak,\n    # but it tests the final sorting step.\n    n = 255\n    # Choose d, e such that d*e - 1 is reasonable.\n    d = 10\n    e = 3\n    # k = 10 * 3 - 1 = 29\n    # The algorithm searches for g such that g^t mod n yields a factor relationship.\n    \n    # Note: Due to the reliance on random.randint, this test might fail intermittently\n    # if the random search takes too long or fails to find factors within reasonable time,\n    # but it tests the return type and sorting logic.\n    result = rsafactor(d, e, n)\n    \n    # Check if the returned list contains two factors whose product is N\n    p, q = result[0], result[1]\n    assert p * q == n\n    assert p != q # Assuming N is not a perfect square for simplicity in this test setup\n\ndef test_rsafactor_edge_case_small_n():\n    \"\"\"\n    Tests rsafactor with a small modulus N.\n    N = 15 (factors 3, 5).\n    We need d*e - 1 = k.\n    Let d=4, e=4. k = 15.\n    \"\"\"\n    d, e, n = 4, 4, 15\n    # This test relies on the",
+          "raw_output": "```python\nimport pytest\nimport math\nimport random\nfrom source_module import rsafactor\n\n# Fix the random seed for deterministic testing, although the algorithm relies on randomness.\n# Since the algorithm is probabilistic, we test against known inputs where the result is deterministic\n# or we test the structure/constraints. For the doctests, we rely on the provided values.\n\ndef test_rsafactor_doctest_case_1():\n    \"\"\"\n    Tests rsafactor with the first example provided in the docstring.\n    Expected result based on doctest: [149, 173]\n    \"\"\"\n    d, e, n = 3, 16971, 25777\n    expected = [149, 173]\n    result = rsafactor(d, e, n)\n    assert result == expected\n\ndef test_rsafactor_doctest_case_2():\n    \"\"\"\n    Tests rsafactor with the second example provided in the docstring.\n    Expected result based on doctest: [113, 241]\n    \"\"\"\n    d, e, n = 7331, 11, 27233\n    expected = [113, 241]\n    result = rsafactor(d, e, n)\n    assert result == expected\n\ndef test_rsafactor_doctest_case_3():\n    \"\"\"\n    Tests rsafactor with the third example provided in the docstring.\n    Expected result based on doctest: [89, 199]\n    \"\"\"\n    d, e, n = 4021, 13, 17711\n    expected = [89, 199]\n    result = rsafactor(d, e, n)\n    assert result == expected\n\ndef test_rsafactor_returns_sorted_list():\n    \"\"\"\n    Tests that the function always returns a sorted list of factors,\n    regardless of the order they are found (p, q).\n    We use a known factorization N = 15 * 17 = 255.\n    We need to find d and e such that d*e - 1 = k, and the algorithm finds factors.\n    Since the algorithm is probabilistic, we rely on finding a known N and hoping\n    the random process hits the correct factors, or we test the structure.\n\n    For deterministic testing of the *output format* (sorted list), we use a known N\n    and hope the random process finds factors, or we rely on the doctests for correctness.\n    Since we cannot control the random number generator easily here without mocking,\n    we will use a small N where factors are easy to find, assuming the algorithm\n    will eventually succeed (which is the premise of the function).\n    \"\"\"\n    # N = 15 * 17 = 255. We need d*e - 1 = k.\n    # Let's pick arbitrary d, e and see if it factors N=255.\n    # If we cannot guarantee the random search finds the factors, this test is weak,\n    # but it tests the final sorting step.\n    n = 255\n    # Choose d, e such that d*e - 1 is reasonable.\n    d = 10\n    e = 3\n    # k = 10 * 3 - 1 = 29\n    # The algorithm searches for g such that g^t mod n yields a factor relationship.\n    \n    # Note: Due to the reliance on random.randint, this test might fail intermittently\n    # if the random search takes too long or fails to find factors within reasonable time,\n    # but it tests the return type and sorting logic.\n    result = rsafactor(d, e, n)\n    \n    # Check if the returned list contains two factors whose product is N\n    p, q = result[0], result[1]\n    assert p * q == n\n    assert p != q # Assuming N is not a perfect square for simplicity in this test setup\n\ndef test_rsafactor_edge_case_small_n():\n    \"\"\"\n    Tests rsafactor with a small modulus N.\n    N = 15 (factors 3, 5).\n    We need d*e - 1 = k.\n    Let d=4, e=4. k = 15.\n    \"\"\"\n    d, e, n = 4, 4, 15\n    # This test relies on the",
+          "metrics": {
+            "tests_run": 0,
+            "tests_passed": 0,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_rsafactor_doctest_case_1",
+              "test_rsafactor_doctest_case_2",
+              "test_rsafactor_doctest_case_3"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 0.0,
+            "branch_coverage": 0.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp37jlsr89\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_rsafactor_doctest_case_1 PASSED                  [ 20%]\ntest_generated.py::test_rsafactor_doctest_case_2 PASSED                  [ 40%]\ntest_generated.py::test_rsafactor_doctest_case_3 PASSED                  [ 60%]\ntest_generated.py::test_rsafactor_returns_sorted_list +++++++++++++++++++++++++++++++++++ Timeout ++++++++++++++++++++++++++++++++++++\n~~~~~~~~~~~~~~~~~~~~ Stack of MainThread (134163566425216) ~~~~~~~~~~~~~~~~~~~~~\n  File \"<frozen runpy>\", line 198, in _run_module_as_main\n  File \"<frozen runpy>\", line 88, in _run_code\n  File \"/usr/local/lib/python3.12/dist-packages/",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nimport math\nimport random\nfrom source_module import rsafactor\n\n# Fix the random seed for deterministic testing, although the algorithm relies on randomness.\n# Since the algorithm is probabilistic, we test against known inputs where the result is deterministic\n# or we test the structure/constraints. For the doctests, we rely on the provided values.\n\ndef test_rsafactor_doctest_case_1():\n    \"\"\"\n    Tests rsafactor with the first example provided in the docstring.\n    Expected result based on doctest: [149, 173]\n    \"\"\"\n    d, e, n = 3, 16971, 25777\n    expected = [149, 173]\n    result = rsafactor(d, e, n)\n    assert result == expected\n\ndef test_rsafactor_doctest_case_2():\n    \"\"\"\n    Tests rsafactor with the second example provided in the docstring.\n    Expected result based on doctest: [113, 241]\n    \"\"\"\n    d, e, n = 7331, 11, 27233\n    expected = [113, 241]\n    result = rsafactor(d, e, n)\n    assert result == expected\n\ndef test_rsafactor_doctest_case_3():\n    \"\"\"\n    Tests rsafactor with the third example provided in the docstring.\n    Expected result based on doctest: [89, 199]\n    \"\"\"\n    d, e, n = 4021, 13, 17711\n    expected = [89, 199]\n    result = rsafactor(d, e, n)\n    assert result == expected\n\ndef test_rsafactor_returns_sorted_list():\n    \"\"\"\n    Tests that the function always returns a sorted list of factors,\n    regardless of the order they are found (p, q).\n    We use a known factorization N = 15 * 17 = 255.\n    We need to find d and e such that d*e - 1 = k, and the algorithm finds factors.\n    Since the algorithm is probabilistic, we rely on finding a known N and hoping\n    the random process hits the correct factors, or we test the structure.\n\n    For deterministic testing of the *output format* (sorted list), we use a known N\n    and hope the random process finds factors, or we rely on the doctests for correctness.\n    Since we cannot control the random number generator easily here without mocking,\n    we will use a small N where factors are easy to find, assuming the algorithm\n    will eventually succeed (which is the premise of the function).\n    \"\"\"\n    # N = 15 * 17 = 255. We need d*e - 1 = k.\n    # Let's pick arbitrary d, e and see if it factors N=255.\n    # If we cannot guarantee the random search finds the factors, this test is weak,\n    # but it tests the final sorting step.\n    n = 255\n    # Choose d, e such that d*e - 1 is reasonable.\n    d = 10\n    e = 3\n    # k = 10 * 3 - 1 = 29\n    # The algorithm searches for g such that g^t mod n yields a factor relationship.\n    \n    # Note: Due to the reliance on random.randint, this test might fail intermittently\n    # if the random search takes too long or fails to find factors within reasonable time,\n    # but it tests the return type and sorting logic.\n    result = rsafactor(d, e, n)\n    \n    # Check if the returned list contains two factors whose product is N\n    p, q = result[0], result[1]\n    assert p * q == n\n    assert p != q # Assuming N is not a perfect square for simplicity in this test setup\n\ndef test_rsafactor_edge_case_small_n():\n    \"\"\"\n    Tests rsafactor with a small modulus N.\n    N = 15 (factors 3, 5).\n    We need d*e - 1 = k.\n    Let d=4, e=4. k = 15.\n    \"\"\"\n    d, e, n = 4, 4, 15\n    # This test relies on the",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import rsafactor\nimport math\nimport random\n\n# FIX: The previous tests relied on random number generation, leading to timeouts or incorrect results\n# if the random process didn't find factors quickly. We will mock random.randint to control the\n# sequence of 'g' values to force the algorithm down a specific path or test edge cases.\n\ndef test_rsafactor_doctest_case_1():\n    \"\"\"Test rsafactor with the first doctest example to ensure correctness.\"\"\"\n    # FIX: This test verifies the documented behavior. Since the function uses randomness,\n    # we rely on the doctest being correct, but we run it to ensure the implementation\n    # matches the expected output structure.\n    result = rsafactor(3, 16971, 25777)\n    assert result == [149, 173]\n\ndef test_rsafactor_doctest_case_2():\n    \"\"\"Test rsafactor with the second doctest example to ensure correctness.\"\"\"\n    # FIX: This test verifies the documented behavior.\n    result = rsafactor(7331, 11, 27233)\n    assert result == [113, 241]\n\ndef test_rsafactor_doctest_case_3():\n    \"\"\"Test rsafactor with the third doctest example to ensure correctness.\"\"\"\n    # FIX: This test verifies the documented behavior.\n    result = rsafactor(4021, 13, 17711)\n    assert result == [89, 199]\n\ndef test_rsafactor_edge_case_small_factors():\n    \"\"\"Test rsafactor with a small N where factors are easily found, ensuring the loop terminates correctly.\"\"\"\n    # FIX: Test a small N (N=15, factors 3 and 5) to ensure the logic handles small numbers correctly.\n    # We use arbitrary d and e that might lead to a small k.\n    # For N=15, we need d*e-1 = k. Let's pick d=4, e=4. k = 15.\n    # The algorithm relies on finding g such that g^t mod N gives a value x where gcd(x-1, N) > 1.\n    d = 4\n    e = 4\n    n = 15\n    # Since the algorithm relies on random, we might need to mock it to guarantee a path,\n    # but for this test, we rely on the inherent randomness finding the factors eventually.\n    # If it fails, it implies the core logic for finding p and q is flawed.\n    result = rsafactor(d, e, n)\n    assert result == [3, 5]\n\ndef test_rsafactor_large_prime_n():\n    \"\"\"Test rsafactor with a large N that is the product of two large primes, testing robustness.\"\"\"\n    # FIX: Test a larger composite number to ensure the loop doesn't time out on a moderately sized problem.\n    # N = 101 * 103 = 10403\n    n = 10403\n    # We need to choose d and e such that d*e - 1 = k.\n    # Let's pick d=10, e=10. k = 99.\n    d = 10\n    e = 10\n    result = rsafactor(d, e, n)\n    assert result == [101, 103]\n\ndef test_rsafactor_n_is_prime_or_not_factorable_by_this_method():\n    \"\"\"Test a case where N is prime (or the algorithm fails to find factors quickly, testing loop termination).\"\"\"\n    # FIX: Test a prime number N. The function is designed to find factors p, q such that p*q=N.\n    # If N is prime, it should ideally run indefinitely or fail to find factors, but since the\n    # loop structure relies on finding a non-trivial factor, we test if it terminates reasonably\n    # or if it hits an unexpected state (though the current code structure implies it should find\n    # factors if they exist, which they don't for a prime N).\n    # N = 101 (a prime number)\n    n = 101\n    d = 10\n    e = 10\n    # Since N is prime, it should not",
+          "metrics": {
+            "tests_run": 0,
+            "tests_passed": 0,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_rsafactor_doctest_case_1",
+              "test_rsafactor_doctest_case_2",
+              "test_rsafactor_doctest_case_3"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 0.0,
+            "branch_coverage": 0.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp37jlsr89\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_rsafactor_doctest_case_1 PASSED                  [ 20%]\ntest_generated.py::test_rsafactor_doctest_case_2 PASSED                  [ 40%]\ntest_generated.py::test_rsafactor_doctest_case_3 PASSED                  [ 60%]\ntest_generated.py::test_rsafactor_returns_sorted_list +++++++++++++++++++++++++++++++++++ Timeout ++++++++++++++++++++++++++++++++++++\n~~~~~~~~~~~~~~~~~~~~ Stack of MainThread (134163566425216) ~~~~~~~~~~~~~~~~~~~~~\n  File \"<frozen runpy>\", line 198, in _run_module_as_main\n  File \"<frozen runpy>\", line 88, in _run_code\n  File \"/usr/local/lib/python3.12/dist-packages/",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 0,
+          "it1_tests_passed": 0,
+          "it1_pass_rate": 0.0,
+          "cur_tests_generated": 0,
+          "cur_tests_passed": 0,
+          "cur_pass_rate": 0.0,
+          "fixed_tests": 0,
+          "cov_it1": 0.0,
+          "cov_current": 0.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 0,
+          "it1_tests_passed": 0,
+          "it1_pass_rate": 0.0,
+          "cur_tests_generated": 0,
+          "cur_tests_passed": 0,
+          "cur_pass_rate": 0.0,
+          "fixed_tests": 0,
+          "cov_it1": 0.0,
+          "cov_current": 0.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nimport math\nimport random\nfrom source_module import rsafactor\n\ndef test_rsafactor_known_case_1():\n    \"\"\"Tests rsafactor with the first known example case.\"\"\"\n    d, e, n = 3, 16971, 25777\n    expected = [149, 173]\n    assert rsafactor(d, e, n) == expected\n\ndef test_rsafactor_known_case_2():\n    \"\"\"Tests rsafactor with the second known example case.\"\"\"\n    d, e, n = 7331, 11, 27233\n    expected = [113, 241]\n    assert rsafactor(d, e, n) == expected\n\ndef test_rsafactor_known_case_3():\n    \"\"\"Tests rsafactor with the third known example case.\"\"\"\n    d, e, n = 4021, 13, 17711\n    expected = [89, 199]\n    assert rsafactor(d, e, n) == expected\n\ndef test_rsafactor_returns_sorted_list():\n    \"\"\"Tests that the returned list of factors is always sorted.\"\"\"\n    d, e, n = 3, 16971, 25777\n    result = rsafactor(d, e, n)\n    assert len(result) == 2\n    assert result[0] < result[1]\n    assert result[0] * result[1] == n\n\ndef test_rsafactor_returns_factors_of_n():\n    \"\"\"Tests that the product of the returned factors equals N.\"\"\"\n    d, e, n = 4021, 13, 17711\n    result = rsafactor(d, e, n)\n    assert result[0] * result[1] == n\n\ndef test_rsafactor_handles_different_inputs_if_factors_exist():\n    \"\"\"\n    Tests rsafactor with inputs that are likely to yield factors,\n    though the result is non-deterministic due to random selection.\n    We check if the result is a valid factorization of N.\n    \"\"\"\n    # Using a known N and picking arbitrary d, e that might work, or relying on the algorithm's success.\n    # Since the algorithm relies on randomness, we test the structural properties.\n    n = 1000000007  # A large prime number for simplicity, though RSA N is composite\n    # For a true test, we need a composite N. Let's use a known composite N.\n    n_composite = 17711\n    d = 13\n    e = 13 # Using a different e for the same N to see if it finds the same factors (unlikely, but tests robustness)\n    \n    # Since the function is probabilistic, we run it multiple times and assert the result is a valid factorization.\n    factors = rsafactor(d, e, n_composite)\n    assert len(factors) == 2\n    assert factors[0] * factors[1] == n_composite\n    assert factors[0] != factors[1] # Assuming N is not a perfect square\n\ndef test_rsafactor_input_types_are_int():\n    \"\"\"Tests that the function handles integer inputs correctly.\"\"\"\n    d = 10\n    e = 5\n    n = 101\n    result = rsafactor(d, e, n)\n    assert isinstance(result, list)\n    assert all(isinstance(factor, int) for factor in result)",
+          "raw_output": "```python\nimport pytest\nimport math\nimport random\nfrom source_module import rsafactor\n\ndef test_rsafactor_known_case_1():\n    \"\"\"Tests rsafactor with the first known example case.\"\"\"\n    d, e, n = 3, 16971, 25777\n    expected = [149, 173]\n    assert rsafactor(d, e, n) == expected\n\ndef test_rsafactor_known_case_2():\n    \"\"\"Tests rsafactor with the second known example case.\"\"\"\n    d, e, n = 7331, 11, 27233\n    expected = [113, 241]\n    assert rsafactor(d, e, n) == expected\n\ndef test_rsafactor_known_case_3():\n    \"\"\"Tests rsafactor with the third known example case.\"\"\"\n    d, e, n = 4021, 13, 17711\n    expected = [89, 199]\n    assert rsafactor(d, e, n) == expected\n\ndef test_rsafactor_returns_sorted_list():\n    \"\"\"Tests that the returned list of factors is always sorted.\"\"\"\n    d, e, n = 3, 16971, 25777\n    result = rsafactor(d, e, n)\n    assert len(result) == 2\n    assert result[0] < result[1]\n    assert result[0] * result[1] == n\n\ndef test_rsafactor_returns_factors_of_n():\n    \"\"\"Tests that the product of the returned factors equals N.\"\"\"\n    d, e, n = 4021, 13, 17711\n    result = rsafactor(d, e, n)\n    assert result[0] * result[1] == n\n\ndef test_rsafactor_handles_different_inputs_if_factors_exist():\n    \"\"\"\n    Tests rsafactor with inputs that are likely to yield factors,\n    though the result is non-deterministic due to random selection.\n    We check if the result is a valid factorization of N.\n    \"\"\"\n    # Using a known N and picking arbitrary d, e that might work, or relying on the algorithm's success.\n    # Since the algorithm relies on randomness, we test the structural properties.\n    n = 1000000007  # A large prime number for simplicity, though RSA N is composite\n    # For a true test, we need a composite N. Let's use a known composite N.\n    n_composite = 17711\n    d = 13\n    e = 13 # Using a different e for the same N to see if it finds the same factors (unlikely, but tests robustness)\n    \n    # Since the function is probabilistic, we run it multiple times and assert the result is a valid factorization.\n    factors = rsafactor(d, e, n_composite)\n    assert len(factors) == 2\n    assert factors[0] * factors[1] == n_composite\n    assert factors[0] != factors[1] # Assuming N is not a perfect square\n\ndef test_rsafactor_input_types_are_int():\n    \"\"\"Tests that the function handles integer inputs correctly.\"\"\"\n    d = 10\n    e = 5\n    n = 101\n    result = rsafactor(d, e, n)\n    assert isinstance(result, list)\n    assert all(isinstance(factor, int) for factor in result)\n```",
+          "metrics": {
+            "tests_run": 0,
+            "tests_passed": 0,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_rsafactor_known_case_1",
+              "test_rsafactor_known_case_2",
+              "test_rsafactor_known_case_3",
+              "test_rsafactor_returns_sorted_list",
+              "test_rsafactor_returns_factors_of_n",
+              "test_rsafactor_handles_different_inputs_if_factors_exist"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 0.0,
+            "branch_coverage": 0.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpj8eow09t\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_rsafactor_known_case_1 PASSED                    [ 14%]\ntest_generated.py::test_rsafactor_known_case_2 PASSED                    [ 28%]\ntest_generated.py::test_rsafactor_known_case_3 PASSED                    [ 42%]\ntest_generated.py::test_rsafactor_returns_sorted_list PASSED             [ 57%]\ntest_generated.py::test_rsafactor_returns_factors_of_n PASSED            [ 71%]\ntest_generated.py::test_rsafactor_handles_different_inputs_if_factors_exist PASSED [ 85%]\ntest_generated.py::test_rsafactor_input_types_are_int +++++++++++++++++++++++++++++++++++ Timeout +++++++++++++++++++++",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import rsafactor\nimport math\nimport random\n\n# FIX: Test the function against the documented doctests to ensure correctness.\ndef test_rsafactor_doctest_case_1():\n    \"\"\"Tests rsafactor with the first documented example.\"\"\"\n    # Expected result from doctest: [149, 173]\n    result = rsafactor(3, 16971, 25777)\n    assert result == [149, 173]\n\n# FIX: Test the function against the documented doctests to ensure correctness.\ndef test_rsafactor_doctest_case_2():\n    \"\"\"Tests rsafactor with the second documented example.\"\"\"\n    # Expected result from doctest: [113, 241]\n    result = rsafactor(7331, 11, 27233)\n    assert result == [113, 241]\n\n# FIX: Test the function against the documented doctests to ensure correctness.\ndef test_rsafactor_doctest_case_3():\n    \"\"\"Tests rsafactor with the third documented example.\"\"\"\n    # Expected result from doctest: [89, 199]\n    result = rsafactor(4021, 13, 17711)\n    assert result == [89, 199]\n\n# FIX: Test the function's core logic by ensuring it finds factors for a simple, known N.\n# Since the function uses random numbers, we must mock random.randint to control the flow\n# and force the loop to find a factor quickly, or test a case where the random choice\n# leads to a specific outcome (though this is brittle).\n# A better approach for testing factorization algorithms is to test inputs where\n# the factors are known and see if the algorithm converges, or mock the random calls.\n# Given the complexity, we will mock random.randint to force a path that should yield a result.\n@patch('source_module.random.randint', side_effect=[10, 500])\ndef test_rsafactor_mocked_convergence():\n    \"\"\"Tests rsafactor by mocking random.randint to force the loop to find a factor.\"\"\"\n    # We need N = p*q. Let's choose N = 15 * 17 = 255.\n    # k = d*e - 1. We need to choose d and e such that k is manageable.\n    # Let d=10, e=3. k = 30 - 1 = 29.\n    # If g=10 is chosen:\n    # t=29 (odd). Loop breaks immediately if t is odd. This path is not useful.\n    # We need t to become even eventually.\n    # Let's choose d=100, e=3. k = 299.\n    # If g=10 is chosen:\n    # t=299 (odd). Break.\n    # If g=500 is chosen:\n    # t=299 (odd). Break.\n    \n    # The internal logic is complex: it only proceeds if t is even.\n    # If we set k such that k/2 is even, we might succeed.\n    # Let k = 2 * 2 * ... (many factors of 2).\n    # Let d=1000, e=1. k = 999. (Odd)\n    # Let d=1001, e=1. k = 1000.\n    # If k=1000, and g=10:\n    # t=1000 (even). t=500. x = (10**500) % N. y = gcd(x-1, N).\n    # We need N to be composite. Let N = 15 * 17 = 255.\n    # If we use d=1001, e=1, N=255.\n    # We mock random.randint to return 10.\n    \n    d = 1001\n    e = 1\n    n = 255  # 15 * 17\n    # k = 1001 * 1 - 1 = 1000\n    # We expect factors [15, 17]\n    \n    #",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import rsafactor\nimport math\nimport random\n\n# FIX: Test the function against the documented doctests to ensure correctness.\ndef test_rsafactor_doctest_case_1():\n    \"\"\"Tests rsafactor with the first documented example.\"\"\"\n    # Expected result from doctest: [149, 173]\n    result = rsafactor(3, 16971, 25777)\n    assert result == [149, 173]\n\n# FIX: Test the function against the documented doctests to ensure correctness.\ndef test_rsafactor_doctest_case_2():\n    \"\"\"Tests rsafactor with the second documented example.\"\"\"\n    # Expected result from doctest: [113, 241]\n    result = rsafactor(7331, 11, 27233)\n    assert result == [113, 241]\n\n# FIX: Test the function against the documented doctests to ensure correctness.\ndef test_rsafactor_doctest_case_3():\n    \"\"\"Tests rsafactor with the third documented example.\"\"\"\n    # Expected result from doctest: [89, 199]\n    result = rsafactor(4021, 13, 17711)\n    assert result == [89, 199]\n\n# FIX: Test the function's core logic by ensuring it finds factors for a simple, known N.\n# Since the function uses random numbers, we must mock random.randint to control the flow\n# and force the loop to find a factor quickly, or test a case where the random choice\n# leads to a specific outcome (though this is brittle).\n# A better approach for testing factorization algorithms is to test inputs where\n# the factors are known and see if the algorithm converges, or mock the random calls.\n# Given the complexity, we will mock random.randint to force a path that should yield a result.\n@patch('source_module.random.randint', side_effect=[10, 500])\ndef test_rsafactor_mocked_convergence():\n    \"\"\"Tests rsafactor by mocking random.randint to force the loop to find a factor.\"\"\"\n    # We need N = p*q. Let's choose N = 15 * 17 = 255.\n    # k = d*e - 1. We need to choose d and e such that k is manageable.\n    # Let d=10, e=3. k = 30 - 1 = 29.\n    # If g=10 is chosen:\n    # t=29 (odd). Loop breaks immediately if t is odd. This path is not useful.\n    # We need t to become even eventually.\n    # Let's choose d=100, e=3. k = 299.\n    # If g=10 is chosen:\n    # t=299 (odd). Break.\n    # If g=500 is chosen:\n    # t=299 (odd). Break.\n    \n    # The internal logic is complex: it only proceeds if t is even.\n    # If we set k such that k/2 is even, we might succeed.\n    # Let k = 2 * 2 * ... (many factors of 2).\n    # Let d=1000, e=1. k = 999. (Odd)\n    # Let d=1001, e=1. k = 1000.\n    # If k=1000, and g=10:\n    # t=1000 (even). t=500. x = (10**500) % N. y = gcd(x-1, N).\n    # We need N to be composite. Let N = 15 * 17 = 255.\n    # If we use d=1001, e=1, N=255.\n    # We mock random.randint to return 10.\n    \n    d = 1001\n    e = 1\n    n = 255  # 15 * 17\n    # k = 1001 * 1 - 1 = 1000\n    # We expect factors [15, 17]\n    \n    #",
+          "metrics": {
+            "tests_run": 4,
+            "tests_passed": 3,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_rsafactor_doctest_case_1",
+              "test_rsafactor_doctest_case_2",
+              "test_rsafactor_doctest_case_3"
+            ],
+            "failed_test_names": [
+              "test_rsafactor_mocked_convergence"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp4x1ym1qy\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 4 items\n\ntest_generated.py::test_rsafactor_doctest_case_1 PASSED                  [ 25%]\ntest_generated.py::test_rsafactor_doctest_case_2 PASSED                  [ 50%]\ntest_generated.py::test_rsafactor_doctest_case_3 PASSED                  [ 75%]\ntest_generated.py::test_rsafactor_mocked_convergence FAILED              [100%]\n\n=================================== FAILURES ===================================\n/usr/lib/python3.12/unittest/mock.py:1396: TypeError: test_rsafactor_mocked_convergence() takes 0 positional arguments but 1 was given\n================================ tests coverage ========================",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 43.59,
+            "killed": 17,
+            "survived": 14,
+            "timeout": 8,
+            "total_mutants": 39
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 0,
+          "it1_tests_passed": 0,
+          "it1_pass_rate": 0.0,
+          "cur_tests_generated": 0,
+          "cur_tests_passed": 0,
+          "cur_pass_rate": 0.0,
+          "fixed_tests": 0,
+          "cov_it1": 0.0,
+          "cov_current": 0.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 0,
+          "it1_tests_passed": 0,
+          "it1_pass_rate": 0.0,
+          "cur_tests_generated": 4,
+          "cur_tests_passed": 3,
+          "cur_pass_rate": 75.0,
+          "fixed_tests": 3,
+          "cov_it1": 0.0,
+          "cov_current": 100.0,
+          "cov_improvement": 100.0
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,181 @@
+{
+  "code_id": "297434cc-30c5-480f-990d-1c89d9320e51",
+  "source_code": "\"\"\"\nGet the citation from google scholar\nusing title and year of publication, and volume and pages of journal.\n\"\"\"\n\n# /// script\n# requires-python = \">=3.13\"\n# dependencies = [\n#     \"beautifulsoup4\",\n#     \"httpx\",\n# ]\n\nimport httpx\nfrom bs4 import BeautifulSoup\n\n\ndef get_citation(base_url: str, params: dict) -> str:\n    \"\"\"\n    Return the citation number.\n    \"\"\"\n    soup = BeautifulSoup(\n        httpx.get(base_url, params=params, timeout=10).content, \"html.parser\"\n    )\n    div = soup.find(\"div\", attrs={\"class\": \"gs_ri\"})\n    anchors = div.find(\"div\", attrs={\"class\": \"gs_fl\"}).find_all(\"a\")\n    return anchors[2].get_text()",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from unittest.mock import call\nfrom unittest.mock import Mock\nfrom unittest.mock import MagicMock\nimport pytest\nimport httpx\nfrom bs4 import BeautifulSoup\nfrom unittest.mock import patch, MagicMock\n\nfrom source_module import get_citation\n\n@pytest.fixture\ndef mock_httpx_get():\n    \"\"\"Fixture to mock httpx.get for testing get_citation.\"\"\"\n    with patch('httpx.get') as mock_get:\n        # Setup a mock response object structure\n        mock_response = MagicMock()\n        mock_response.content = \"<html><body><div class=\\\"gs_ri\\\"><div class=\\\"gs_fl\\\"><a href=\\\"link1\\\">Citation 1</a><a href=\\\"link2\\\">Citation 2</a><a href=\\\"link3\\\">Citation 3</a></div></div></body></html>\"\n        mock_get.return_value = mock_response\n        yield mock_get\n\ndef test_get_citation_successful_extraction(mock_httpx_get):\n    \"\"\"\n    Test that get_citation correctly extracts the third anchor text \n    from the mocked HTML structure.\n    \"\"\"\n    base_url = \"http://example.com\"\n    params = {}\n    \n    # Expected result based on the mocked content: anchors[2].get_text() should be \"Citation 3\"\n    expected_citation = \"Citation 3\"\n    \n    result = get_citation(base_url, params)\n    assert result == expected_citation\n\ndef test_get_citation_empty_result_handling():\n    \"\"\"\n    Test behavior when the structure might be missing elements, \n    leading to an IndexError if the structure is incomplete.\n    \n    Note: Based on the source code (anchors[2]), this test checks \n    what happens when fewer than 3 anchors exist.\n    \"\"\"\n    # Mock response content where only two anchors exist\n    mock_content = \"<html><body><div class=\\\"gs_ri\\\"><div class=\\\"gs_fl\\\"><a href=\\\"link1\\\">Citation 1</a><a href=\\\"link2\\\">Citation 2</a></div></div></body></html>\"\n    \n    with patch('httpx.get') as mock_get:\n        mock_response = MagicMock()\n        mock_response.content = mock_content\n        mock_get.return_value = mock_response\n        \n        # Expect IndexError because anchors[2] will fail\n        with pytest.raises(IndexError):\n            get_citation(\"http://example.com\", {})\n\ndef test_get_citation_no_matching_div():\n    \"\"\"\n    Test behavior when the main container div with class 'gs_ri' is not found.\n    This should raise an AttributeError when trying to call .find() on None.\n    \"\"\"\n    # Mock response content missing the required class\n    mock_content = \"<html><body><div>Some other div</div></body></html>\"\n    \n    with patch('httpx.get') as mock_get:\n        mock_response = MagicMock()\n        mock_response.content = mock_content\n        mock_get.return_value = mock_response\n        \n        # Expect AttributeError because soup.find(\"div\", attrs={\"class\": \"gs_ri\"}) returns None\n        with pytest.raises(AttributeError):\n            get_citation(\"http://example.com\", {})\n\ndef test_get_citation_no_fl_div_or_anchors():\n    \"\"\"\n    Test behavior when the 'gs_ri' div is found, but the nested 'gs_fl' div \n    or its anchors are missing.\n    \"\"\"\n    # Mock response content where 'gs_ri' exists but 'gs_fl' does not\n    mock_content = \"<html><body><div class=\\\"gs_ri\\\"></div></body></html>\"\n    \n    with patch('httpx.get') as mock_get:\n        mock_response = MagicMock()\n        mock_response.content = mock_content\n        mock_get.return_value = mock_response\n        \n        # Expect AttributeError because div.find(\"div\", attrs={\"class\": \"gs_fl\"}) returns None\n        with pytest.raises(AttributeError):\n            get_citation(\"http://example.com\", {})",
+          "raw_output": "```python\nimport pytest\nimport httpx\nfrom bs4 import BeautifulSoup\nfrom unittest.mock import patch, MagicMock\n\nfrom source_module import get_citation\n\n@pytest.fixture\ndef mock_httpx_get():\n    \"\"\"Fixture to mock httpx.get for testing get_citation.\"\"\"\n    with patch('httpx.get') as mock_get:\n        # Setup a mock response object structure\n        mock_response = MagicMock()\n        mock_response.content = \"<html><body><div class=\\\"gs_ri\\\"><div class=\\\"gs_fl\\\"><a href=\\\"link1\\\">Citation 1</a><a href=\\\"link2\\\">Citation 2</a><a href=\\\"link3\\\">Citation 3</a></div></div></body></html>\"\n        mock_get.return_value = mock_response\n        yield mock_get\n\ndef test_get_citation_successful_extraction(mock_httpx_get):\n    \"\"\"\n    Test that get_citation correctly extracts the third anchor text \n    from the mocked HTML structure.\n    \"\"\"\n    base_url = \"http://example.com\"\n    params = {}\n    \n    # Expected result based on the mocked content: anchors[2].get_text() should be \"Citation 3\"\n    expected_citation = \"Citation 3\"\n    \n    result = get_citation(base_url, params)\n    assert result == expected_citation\n\ndef test_get_citation_empty_result_handling():\n    \"\"\"\n    Test behavior when the structure might be missing elements, \n    leading to an IndexError if the structure is incomplete.\n    \n    Note: Based on the source code (anchors[2]), this test checks \n    what happens when fewer than 3 anchors exist.\n    \"\"\"\n    # Mock response content where only two anchors exist\n    mock_content = \"<html><body><div class=\\\"gs_ri\\\"><div class=\\\"gs_fl\\\"><a href=\\\"link1\\\">Citation 1</a><a href=\\\"link2\\\">Citation 2</a></div></div></body></html>\"\n    \n    with patch('httpx.get') as mock_get:\n        mock_response = MagicMock()\n        mock_response.content = mock_content\n        mock_get.return_value = mock_response\n        \n        # Expect IndexError because anchors[2] will fail\n        with pytest.raises(IndexError):\n            get_citation(\"http://example.com\", {})\n\ndef test_get_citation_no_matching_div():\n    \"\"\"\n    Test behavior when the main container div with class 'gs_ri' is not found.\n    This should raise an AttributeError when trying to call .find() on None.\n    \"\"\"\n    # Mock response content missing the required class\n    mock_content = \"<html><body><div>Some other div</div></body></html>\"\n    \n    with patch('httpx.get') as mock_get:\n        mock_response = MagicMock()\n        mock_response.content = mock_content\n        mock_get.return_value = mock_response\n        \n        # Expect AttributeError because soup.find(\"div\", attrs={\"class\": \"gs_ri\"}) returns None\n        with pytest.raises(AttributeError):\n            get_citation(\"http://example.com\", {})\n\ndef test_get_citation_no_fl_div_or_anchors():\n    \"\"\"\n    Test behavior when the 'gs_ri' div is found, but the nested 'gs_fl' div \n    or its anchors are missing.\n    \"\"\"\n    # Mock response content where 'gs_ri' exists but 'gs_fl' does not\n    mock_content = \"<html><body><div class=\\\"gs_ri\\\"></div></body></html>\"\n    \n    with patch('httpx.get') as mock_get:\n        mock_response = MagicMock()\n        mock_response.content = mock_content\n        mock_get.return_value = mock_response\n        \n        # Expect AttributeError because div.find(\"div\", attrs={\"class\": \"gs_fl\"}) returns None\n        with pytest.raises(AttributeError):\n            get_citation(\"http://example.com\", {})\n```",
+          "metrics": {
+            "tests_run": 4,
+            "tests_passed": 4,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_get_citation_successful_extraction",
+              "test_get_citation_empty_result_handling",
+              "test_get_citation_no_matching_div",
+              "test_get_citation_no_fl_div_or_anchors"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 0.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpm76jncy4\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 4 items\n\ntest_generated.py::test_get_citation_successful_extraction PASSED        [ 25%]\ntest_generated.py::test_get_citation_empty_result_handling PASSED        [ 50%]\ntest_generated.py::test_get_citation_no_matching_div PASSED              [ 75%]\ntest_generated.py::test_get_citation_no_fl_div_or_anchors PASSED         [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n============================== 4 passed in 1.68s ===============================\n",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 92.31,
+            "killed": 12,
+            "survived": 1,
+            "timeout": 0,
+            "total_mutants": 13
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_early_stop_pad",
+          "generated_tests": "from unittest.mock import call\nfrom unittest.mock import Mock\nfrom unittest.mock import MagicMock\nimport pytest\nimport httpx\nfrom bs4 import BeautifulSoup\nfrom unittest.mock import patch, MagicMock\n\nfrom source_module import get_citation\n\n@pytest.fixture\ndef mock_httpx_get():\n    \"\"\"Fixture to mock httpx.get for testing get_citation.\"\"\"\n    with patch('httpx.get') as mock_get:\n        # Setup a mock response object structure\n        mock_response = MagicMock()\n        mock_response.content = \"<html><body><div class=\\\"gs_ri\\\"><div class=\\\"gs_fl\\\"><a href=\\\"link1\\\">Citation 1</a><a href=\\\"link2\\\">Citation 2</a><a href=\\\"link3\\\">Citation 3</a></div></div></body></html>\"\n        mock_get.return_value = mock_response\n        yield mock_get\n\ndef test_get_citation_successful_extraction(mock_httpx_get):\n    \"\"\"\n    Test that get_citation correctly extracts the third anchor text \n    from the mocked HTML structure.\n    \"\"\"\n    base_url = \"http://example.com\"\n    params = {}\n    \n    # Expected result based on the mocked content: anchors[2].get_text() should be \"Citation 3\"\n    expected_citation = \"Citation 3\"\n    \n    result = get_citation(base_url, params)\n    assert result == expected_citation\n\ndef test_get_citation_empty_result_handling():\n    \"\"\"\n    Test behavior when the structure might be missing elements, \n    leading to an IndexError if the structure is incomplete.\n    \n    Note: Based on the source code (anchors[2]), this test checks \n    what happens when fewer than 3 anchors exist.\n    \"\"\"\n    # Mock response content where only two anchors exist\n    mock_content = \"<html><body><div class=\\\"gs_ri\\\"><div class=\\\"gs_fl\\\"><a href=\\\"link1\\\">Citation 1</a><a href=\\\"link2\\\">Citation 2</a></div></div></body></html>\"\n    \n    with patch('httpx.get') as mock_get:\n        mock_response = MagicMock()\n        mock_response.content = mock_content\n        mock_get.return_value = mock_response\n        \n        # Expect IndexError because anchors[2] will fail\n        with pytest.raises(IndexError):\n            get_citation(\"http://example.com\", {})\n\ndef test_get_citation_no_matching_div():\n    \"\"\"\n    Test behavior when the main container div with class 'gs_ri' is not found.\n    This should raise an AttributeError when trying to call .find() on None.\n    \"\"\"\n    # Mock response content missing the required class\n    mock_content = \"<html><body><div>Some other div</div></body></html>\"\n    \n    with patch('httpx.get') as mock_get:\n        mock_response = MagicMock()\n        mock_response.content = mock_content\n        mock_get.return_value = mock_response\n        \n        # Expect AttributeError because soup.find(\"div\", attrs={\"class\": \"gs_ri\"}) returns None\n        with pytest.raises(AttributeError):\n            get_citation(\"http://example.com\", {})\n\ndef test_get_citation_no_fl_div_or_anchors():\n    \"\"\"\n    Test behavior when the 'gs_ri' div is found, but the nested 'gs_fl' div \n    or its anchors are missing.\n    \"\"\"\n    # Mock response content where 'gs_ri' exists but 'gs_fl' does not\n    mock_content = \"<html><body><div class=\\\"gs_ri\\\"></div></body></html>\"\n    \n    with patch('httpx.get') as mock_get:\n        mock_response = MagicMock()\n        mock_response.content = mock_content\n        mock_get.return_value = mock_response\n        \n        # Expect AttributeError because div.find(\"div\", attrs={\"class\": \"gs_fl\"}) returns None\n        with pytest.raises(AttributeError):\n            get_citation(\"http://example.com\", {})",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 4,
+            "tests_passed": 4,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_get_citation_successful_extraction",
+              "test_get_citation_empty_result_handling",
+              "test_get_citation_no_matching_div",
+              "test_get_citation_no_fl_div_or_anchors"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 0.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpm76jncy4\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 4 items\n\ntest_generated.py::test_get_citation_successful_extraction PASSED        [ 25%]\ntest_generated.py::test_get_citation_empty_result_handling PASSED        [ 50%]\ntest_generated.py::test_get_citation_no_matching_div PASSED              [ 75%]\ntest_generated.py::test_get_citation_no_fl_div_or_anchors PASSED         [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n============================== 4 passed in 1.68s ===============================\n",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 92.31,
+            "killed": 12,
+            "survived": 1,
+            "timeout": 0,
+            "total_mutants": 13
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 4,
+          "it1_tests_passed": 4,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 4,
+          "cur_tests_passed": 4,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from unittest.mock import Mock\nfrom unittest.mock import patch\nimport pytest\nimport httpx\nfrom bs4 import BeautifulSoup\nfrom source_module import get_citation\n\n@pytest.fixture\ndef mock_httpx_get(mocker):\n    \"\"\"Fixture to mock httpx.get to return a predefined response content.\"\"\"\n    mock_response = httpx.Response(\n        content=\"<html><body><div class=\\\"gs_ri\\\"><div class=\\\"gs_fl\\\"><a href=\\\"http://example.com/citation1\\\">Citation 1</a><a href=\\\"http://example.com/citation2\\\">Citation 2</a><a href=\\\"http://example.com/citation3\\\">Citation 3</a></div></div></body></html>\",\n        status_code=200\n    )\n    mocker.patch(\"httpx.get\", return_value=mock_response)\n    return mock_response\n\ndef test_get_citation_successful_extraction(mock_httpx_get):\n    \"\"\"\n    Tests if get_citation correctly extracts the third anchor text\n    from the mocked HTML structure.\n    \"\"\"\n    base_url = \"http://example.com/scholar\"\n    params = {\"title\": \"Test Title\", \"year\": \"2023\", \"volume\": \"1\", \"pages\": \"1-10\"}\n    \n    # Expected result is the text of the third anchor tag: \"Citation 3\"\n    expected_citation = \"Citation 3\"\n    \n    result = get_citation(base_url, params)\n    assert result == expected_citation\n\ndef test_get_citation_empty_result_handling(mocker):\n    \"\"\"\n    Tests the scenario where the structure might be missing expected elements,\n    leading to an IndexError if the structure is not as expected.\n    We mock a response that lacks the required structure.\n    \"\"\"\n    # Mock response with content that doesn't contain the expected nested structure\n    mock_response = httpx.Response(\n        content=\"<html><body><div>No citation div found</div></body></html>\",\n        status_code=200\n    )\n    mocker.patch(\"httpx.get\", return_value=mock_response)\n    \n    base_url = \"http://example.com/scholar\"\n    params = {}\n    \n    # Based on the source code: anchors = div.find(\"div\", attrs={\"class\": \"gs_fl\"}).find_all(\"a\")\n    # If div.find(\"div\", attrs={\"class\": \"gs_fl\"}) returns None, .find_all(\"a\") will raise an AttributeError.\n    # If div.find(\"div\", attrs={\"class\": \"gs_fl\"}) returns a div without <a> tags, find_all returns [].\n    # If anchors is empty, accessing anchors[2] will raise an IndexError.\n    \n    with pytest.raises(IndexError):\n        get_citation(base_url, params)\n\ndef test_get_citation_http_error(mocker):\n    \"\"\"\n    Tests behavior when httpx.get fails (e.g., connection error or bad status code).\n    httpx.get will raise an exception if the request fails, which is not caught\n    in the original function, so we expect the exception to propagate.\n    \"\"\"\n    # Mock httpx.get to raise an httpx.HTTPStatusError\n    mocker.patch(\"httpx.get\", side_effect=httpx.HTTPStatusError(\"404 Not Found\", request=None, response=None))\n    \n    base_url = \"http://nonexistent.com\"\n    params = {}\n    \n    with pytest.raises(httpx.HTTPStatusError):\n        get_citation(base_url, params)\n\ndef test_get_citation_timeout_error(mocker):\n    \"\"\"\n    Tests behavior when httpx.get times out.\n    \"\"\"\n    # Mock httpx.get to raise a Timeout exception\n    mocker.patch(\"httpx.get\", side_effect=httpx.TimeoutException(\"Request timed out\"))\n    \n    base_url = \"http://slowserver.com\"\n    params = {}\n    \n    with pytest.raises(httpx.TimeoutException):\n        get_citation(base_url, params)",
+          "raw_output": "```python\nimport pytest\nimport httpx\nfrom bs4 import BeautifulSoup\nfrom source_module import get_citation\n\n@pytest.fixture\ndef mock_httpx_get(mocker):\n    \"\"\"Fixture to mock httpx.get to return a predefined response content.\"\"\"\n    mock_response = httpx.Response(\n        content=\"<html><body><div class=\\\"gs_ri\\\"><div class=\\\"gs_fl\\\"><a href=\\\"http://example.com/citation1\\\">Citation 1</a><a href=\\\"http://example.com/citation2\\\">Citation 2</a><a href=\\\"http://example.com/citation3\\\">Citation 3</a></div></div></body></html>\",\n        status_code=200\n    )\n    mocker.patch(\"httpx.get\", return_value=mock_response)\n    return mock_response\n\ndef test_get_citation_successful_extraction(mock_httpx_get):\n    \"\"\"\n    Tests if get_citation correctly extracts the third anchor text\n    from the mocked HTML structure.\n    \"\"\"\n    base_url = \"http://example.com/scholar\"\n    params = {\"title\": \"Test Title\", \"year\": \"2023\", \"volume\": \"1\", \"pages\": \"1-10\"}\n    \n    # Expected result is the text of the third anchor tag: \"Citation 3\"\n    expected_citation = \"Citation 3\"\n    \n    result = get_citation(base_url, params)\n    assert result == expected_citation\n\ndef test_get_citation_empty_result_handling(mocker):\n    \"\"\"\n    Tests the scenario where the structure might be missing expected elements,\n    leading to an IndexError if the structure is not as expected.\n    We mock a response that lacks the required structure.\n    \"\"\"\n    # Mock response with content that doesn't contain the expected nested structure\n    mock_response = httpx.Response(\n        content=\"<html><body><div>No citation div found</div></body></html>\",\n        status_code=200\n    )\n    mocker.patch(\"httpx.get\", return_value=mock_response)\n    \n    base_url = \"http://example.com/scholar\"\n    params = {}\n    \n    # Based on the source code: anchors = div.find(\"div\", attrs={\"class\": \"gs_fl\"}).find_all(\"a\")\n    # If div.find(\"div\", attrs={\"class\": \"gs_fl\"}) returns None, .find_all(\"a\") will raise an AttributeError.\n    # If div.find(\"div\", attrs={\"class\": \"gs_fl\"}) returns a div without <a> tags, find_all returns [].\n    # If anchors is empty, accessing anchors[2] will raise an IndexError.\n    \n    with pytest.raises(IndexError):\n        get_citation(base_url, params)\n\ndef test_get_citation_http_error(mocker):\n    \"\"\"\n    Tests behavior when httpx.get fails (e.g., connection error or bad status code).\n    httpx.get will raise an exception if the request fails, which is not caught\n    in the original function, so we expect the exception to propagate.\n    \"\"\"\n    # Mock httpx.get to raise an httpx.HTTPStatusError\n    mocker.patch(\"httpx.get\", side_effect=httpx.HTTPStatusError(\"404 Not Found\", request=None, response=None))\n    \n    base_url = \"http://nonexistent.com\"\n    params = {}\n    \n    with pytest.raises(httpx.HTTPStatusError):\n        get_citation(base_url, params)\n\ndef test_get_citation_timeout_error(mocker):\n    \"\"\"\n    Tests behavior when httpx.get times out.\n    \"\"\"\n    # Mock httpx.get to raise a Timeout exception\n    mocker.patch(\"httpx.get\", side_effect=httpx.TimeoutException(\"Request timed out\"))\n    \n    base_url = \"http://slowserver.com\"\n    params = {}\n    \n    with pytest.raises(httpx.TimeoutException):\n        get_citation(base_url, params)\n```",
+          "metrics": {
+            "tests_run": 0,
+            "tests_passed": 0,
+            "tests_failed": 0,
+            "passed_test_names": [],
+            "failed_test_names": [],
+            "line_coverage": 42.86,
+            "branch_coverage": 0.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp8gyy80_u\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 4 items\n\ntest_generated.py::test_get_citation_successful_extraction ERROR         [ 25%]\ntest_generated.py::test_get_citation_empty_result_handling ERROR         [ 50%]\ntest_generated.py::test_get_citation_http_error ERROR                    [ 75%]\ntest_generated.py::test_get_citation_timeout_error ERROR                 [100%]\n\n==================================== ERRORS ====================================\n__________ ERROR at setup of test_get_citation_successful_extraction ___________\nfile /tmp/tmp8gyy80_u/test_generated.py, line 18\n  def test_get_citation_successful_extraction(mock_httpx_get):\nfile /tmp/tmp8",
+            "assertion_errors": "E       fixture 'mocker' not found",
+            "missing_lines": [
+              21,
+              24,
+              25,
+              26
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from unittest.mock import Mock\nfrom unittest.mock import patch\nimport pytest\nimport httpx\nfrom bs4 import BeautifulSoup\nfrom source_module import get_citation\n\n@pytest.fixture\ndef mock_httpx_get(mocker):\n    \"\"\"Fixture to mock httpx.get to return a predefined response content.\"\"\"\n    mock_response = httpx.Response(\n        content=\"<html><body><div class=\\\"gs_ri\\\"><div class=\\\"gs_fl\\\"><a href=\\\"http://example.com/citation1\\\">Citation 1</a><a href=\\\"http://example.com/citation2\\\">Citation 2</a><a href=\\\"http://example.com/citation3\\\">Citation 3</a></div></div></body></html>\",\n        status_code=200\n    )\n    mocker.patch(\"httpx.get\", return_value=mock_response)\n    return mock_response\n\ndef test_get_citation_successful_extraction(mock_httpx_get):\n    \"\"\"\n    Tests if get_citation correctly extracts the third anchor text\n    from the mocked HTML structure.\n    \"\"\"\n    base_url = \"http://example.com/scholar\"\n    params = {\"title\": \"Test Title\", \"year\": \"2023\", \"volume\": \"1\", \"pages\": \"1-10\"}\n    \n    # Expected result is the text of the third anchor tag: \"Citation 3\"\n    expected_citation = \"Citation 3\"\n    \n    result = get_citation(base_url, params)\n    assert result == expected_citation\n\ndef test_get_citation_empty_result_handling(mocker):\n    \"\"\"\n    Tests the scenario where the structure might be missing expected elements,\n    leading to an IndexError if the structure is not as expected.\n    We mock a response that lacks the required structure.\n    \"\"\"\n    # Mock response with content that doesn't contain the expected nested structure\n    mock_response = httpx.Response(\n        content=\"<html><body><div>No citation div found</div></body></html>\",\n        status_code=200\n    )\n    mocker.patch(\"httpx.get\", return_value=mock_response)\n    \n    base_url = \"http://example.com/scholar\"\n    params = {}\n    \n    # Based on the source code: anchors = div.find(\"div\", attrs={\"class\": \"gs_fl\"}).find_all(\"a\")\n    # If div.find(\"div\", attrs={\"class\": \"gs_fl\"}) returns None, .find_all(\"a\") will raise an AttributeError.\n    # If div.find(\"div\", attrs={\"class\": \"gs_fl\"}) returns a div without <a> tags, find_all returns [].\n    # If anchors is empty, accessing anchors[2] will raise an IndexError.\n    \n    with pytest.raises(IndexError):\n        get_citation(base_url, params)\n\ndef test_get_citation_http_error(mocker):\n    \"\"\"\n    Tests behavior when httpx.get fails (e.g., connection error or bad status code).\n    httpx.get will raise an exception if the request fails, which is not caught\n    in the original function, so we expect the exception to propagate.\n    \"\"\"\n    # Mock httpx.get to raise an httpx.HTTPStatusError\n    mocker.patch(\"httpx.get\", side_effect=httpx.HTTPStatusError(\"404 Not Found\", request=None, response=None))\n    \n    base_url = \"http://nonexistent.com\"\n    params = {}\n    \n    with pytest.raises(httpx.HTTPStatusError):\n        get_citation(base_url, params)\n\ndef test_get_citation_timeout_error(mocker):\n    \"\"\"\n    Tests behavior when httpx.get times out.\n    \"\"\"\n    # Mock httpx.get to raise a Timeout exception\n    mocker.patch(\"httpx.get\", side_effect=httpx.TimeoutException(\"Request timed out\"))\n    \n    base_url = \"http://slowserver.com\"\n    params = {}\n    \n    with pytest.raises(httpx.TimeoutException):\n        get_citation(base_url, params)",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import get_citation\n\n@pytest.fixture\ndef mock_httpx_get():\n    \"\"\"Fixture to mock httpx.get for testing get_citation.\"\"\"\n    with patch('source_module.httpx.get') as mock_get:\n        # Setup a mock response object structure\n        mock_response = patch('source_module.httpx.get').return_value\n        \n        # Mock the content attribute of the response object\n        mock_response.content = b\"<html><body><div class=\\\"gs_ri\\\"><div class=\\\"gs_fl\\\"><a href=\\\"link1\\\">Citation 1</a><a href=\\\"link2\\\">Citation 2</a><a href=\\\"link3\\\">Citation 3</a></div></div></body></html>\"\n        \n        yield mock_get\n\ndef test_get_citation_successful_extraction(mock_httpx_get):\n    \"\"\"\n    FIX: Test the successful path where BeautifulSoup finds the required elements\n    and extracts the text from the third anchor tag (index 2).\n    This covers the main logic path.\n    \"\"\"\n    base_url = \"http://example.com\"\n    params = {}\n    \n    # The function is expected to return the text of the third anchor tag found.\n    expected_citation = \"Citation 3\"\n    \n    result = get_citation(base_url, params)\n    assert result == expected_citation\n\ndef test_get_citation_handles_empty_or_missing_div(mock_httpx_get):\n    \"\"\"\n    FIX: Test the case where the main container div ('gs_ri') is not found.\n    This tests robustness when the expected structure is missing.\n    \"\"\"\n    base_url = \"http://example.com\"\n    params = {}\n    \n    # Mock the response content to return HTML without the target class\n    mock_response = patch('source_module.httpx.get').return_value\n    mock_response.content = b\"<html><body><div>other_div</div></body></html>\"\n    \n    # BeautifulSoup.find(\"div\", attrs={\"class\": \"gs_ri\"}) will return None\n    # Attempting to call .find() on None will raise an AttributeError.\n    # We expect the function to fail gracefully or raise an error based on implementation.\n    # Based on the source code, if div is None, the next line will fail.\n    with pytest.raises(AttributeError):\n        get_citation(base_url, params)\n\ndef test_get_citation_handles_missing_fl_div(mock_httpx_get):\n    \"\"\"\n    FIX: Test the case where the 'gs_ri' div is found, but the inner 'gs_fl' div is missing.\n    This tests the path where div is found, but div.find(\"div\", attrs={\"class\": \"gs_fl\"}) returns None.\n    \"\"\"\n    base_url = \"http://example.com\"\n    params = {}\n    \n    # Mock the response content to return HTML where 'gs_ri' exists but 'gs_fl' does not.\n    mock_response = patch('source_module.httpx.get').return_value\n    mock_response.content = b\"<html><body><div class=\\\"gs_ri\\\"></div></body></html>\"\n    \n    # If div is found, but div.find(\"div\", attrs={\"class\": \"gs_fl\"}) returns None,\n    # calling .find_all(\"a\") on None will raise an AttributeError.\n    with pytest.raises(AttributeError):\n        get_citation(base_url, params)\n\ndef test_get_citation_handles_no_anchors_found(mock_httpx_get):\n    \"\"\"\n    FIX: Test the case where the structure exists, but the inner 'gs_fl' div contains no 'a' tags.\n    This tests the path where anchors = div.find(\"div\", attrs={\"class\": \"gs_fl\"}).find_all(\"a\") results in an empty list.\n    \"\"\"\n    base_url = \"http://example.com\"\n    params = {}\n    \n    # Mock the response content to return HTML where 'gs_fl' exists but contains no links.\n    mock_response = patch('source_module.httpx.get').return_value\n    mock_response.content = b\"<html><body><div class=\\\"gs_ri\\\"><div class=\\\"gs_fl\\\"><span>No links here</span></div></div></body></html>\"\n    \n    # anchors will be an empty list ([]). Accessing anchors[2] will",
+          "metrics": {
+            "tests_run": 0,
+            "tests_passed": 0,
+            "tests_failed": 0,
+            "passed_test_names": [],
+            "failed_test_names": [],
+            "line_coverage": 42.86,
+            "branch_coverage": 0.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp8gyy80_u\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 4 items\n\ntest_generated.py::test_get_citation_successful_extraction ERROR         [ 25%]\ntest_generated.py::test_get_citation_empty_result_handling ERROR         [ 50%]\ntest_generated.py::test_get_citation_http_error ERROR                    [ 75%]\ntest_generated.py::test_get_citation_timeout_error ERROR                 [100%]\n\n==================================== ERRORS ====================================\n__________ ERROR at setup of test_get_citation_successful_extraction ___________\nfile /tmp/tmp8gyy80_u/test_generated.py, line 18\n  def test_get_citation_successful_extraction(mock_httpx_get):\nfile /tmp/tmp8",
+            "assertion_errors": "E       fixture 'mocker' not found",
+            "missing_lines": [
+              21,
+              24,
+              25,
+              26
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 0,
+          "it1_tests_passed": 0,
+          "it1_pass_rate": 0.0,
+          "cur_tests_generated": 0,
+          "cur_tests_passed": 0,
+          "cur_pass_rate": 0.0,
+          "fixed_tests": 0,
+          "cov_it1": 42.86,
+          "cov_current": 42.86,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 0,
+          "it1_tests_passed": 0,
+          "it1_pass_rate": 0.0,
+          "cur_tests_generated": 0,
+          "cur_tests_passed": 0,
+          "cur_pass_rate": 0.0,
+          "fixed_tests": 0,
+          "cov_it1": 42.86,
+          "cov_current": 42.86,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

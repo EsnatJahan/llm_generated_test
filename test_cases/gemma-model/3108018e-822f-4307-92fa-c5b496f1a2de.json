@@ -1,0 +1,213 @@
+{
+  "code_id": "3108018e-822f-4307-92fa-c5b496f1a2de",
+  "source_code": "\"\"\"\nTotient maximum\nProblem 69: https://projecteuler.net/problem=69\n\nEuler's Totient function, \u03c6(n) [sometimes called the phi function],\nis used to determine the number of numbers less than n which are relatively prime to n.\nFor example, as 1, 2, 4, 5, 7, and 8,\nare all less than nine and relatively prime to nine, \u03c6(9)=6.\n\nn\tRelatively Prime\t\u03c6(n)\tn/\u03c6(n)\n2\t1\t                1\t    2\n3\t1,2\t                2\t    1.5\n4\t1,3\t                2\t    2\n5\t1,2,3,4\t            4\t    1.25\n6\t1,5\t\t            2\t    3\n7\t1,2,3,4,5,6\t        6\t    1.1666...\n8\t1,3,5,7\t\t        4\t    2\n9\t1,2,4,5,7,8\t        6\t    1.5\n10\t1,3,7,9\t            4\t    2.5\n\nIt can be seen that n=6 produces a maximum n/\u03c6(n) for n \u2264 10.\n\nFind the value of n \u2264 1,000,000 for which n/\u03c6(n) is a maximum.\n\"\"\"\n\n\ndef solution(n: int = 10**6) -> int:\n    \"\"\"\n    Returns solution to problem.\n    Algorithm:\n    1. Precompute \u03c6(k) for all natural k, k <= n using product formula (wikilink below)\n    https://en.wikipedia.org/wiki/Euler%27s_totient_function#Euler's_product_formula\n\n    2. Find k/\u03c6(k) for all k \u2264 n and return the k that attains maximum\n\n    >>> solution(10)\n    6\n\n    >>> solution(100)\n    30\n\n    >>> solution(9973)\n    2310\n\n    \"\"\"\n\n    if n <= 0:\n        raise ValueError(\"Please enter an integer greater than 0\")\n\n    phi = list(range(n + 1))\n    for number in range(2, n + 1):\n        if phi[number] == number:\n            phi[number] -= 1\n            for multiple in range(number * 2, n + 1, number):\n                phi[multiple] = (phi[multiple] // number) * (number - 1)\n\n    answer = 1\n    for number in range(1, n + 1):\n        if (answer / phi[answer]) < (number / phi[number]):\n            answer = number\n\n    return answer",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import solution\n\ndef test_solution_small_n_known_value():\n    \"\"\"Tests the solution for n=10, which is known to return 6.\"\"\"\n    assert solution(10) == 6\n\ndef test_solution_medium_n_known_value():\n    \"\"\"Tests the solution for n=100, which is known to return 30.\"\"\"\n    assert solution(100) == 30\n\ndef test_solution_large_n_known_value():\n    \"\"\"Tests the solution for n=9973, which is known to return 2310.\"\"\"\n    assert solution(9973) == 2310\n\ndef test_solution_edge_case_n_one():\n    \"\"\"Tests the solution for the smallest valid input n=1.\"\"\"\n    # phi[1] is initialized to 1.\n    # For n=1:\n    # phi = [0, 1] (size 2)\n    # Loop for number in range(2, 2) does not run.\n    # answer starts at 1.\n    # number=1: 1/phi[1] = 1/1 = 1.\n    # number=2: 2/phi[2] (phi[2] is 1 initially, but the loop logic is complex)\n    # Let's trace n=1:\n    # phi = [0, 1]\n    # answer = 1\n    # number=1: 1/phi[1] = 1/1 = 1. (1/phi[1] is not less than answer/phi[answer] which is 1/1=1)\n    # number=2: range(2, 2) is empty. phi[2] is 2 (default initialization for range(n+1) if n=1, phi size is 2, indices 0, 1).\n    # Wait, phi = list(range(n + 1)) -> phi = [0, 1] for n=1.\n    # The loop for phi calculation runs from number=2 to 1. It doesn't run.\n    # answer = 1.\n    # number=1: 1/phi[1] = 1/1 = 1. (1 < 1 is False) answer remains 1.\n    # The function returns 1.\n    assert solution(1) == 1\n\ndef test_solution_edge_case_n_two():\n    \"\"\"Tests the solution for n=2.\"\"\"\n    # n=2. phi = [0, 1, 2]\n    # number=2: phi[2] == 2. phi[2] becomes 1.\n    # multiple in range(4, 3) is empty.\n    # answer = 1.\n    # number=1: 1/phi[1] = 1/1 = 1. (1 < 1 is False) answer remains 1.\n    # number=2: 2/phi[2] = 2/1 = 2. (1 < 2 is True) answer becomes 2.\n    assert solution(2) == 2\n\ndef test_solution_edge_case_n_three():\n    \"\"\"Tests the solution for n=3.\"\"\"\n    # n=3. phi = [0, 1, 2, 3]\n    # number=2: phi[2]=2. phi[2] becomes 1. multiple=4..3 empty.\n    # number=3: phi[3]=3. phi[3] becomes 2. multiple=6..3 empty.\n    # phi = [0, 1, 1, 2]\n    # answer = 1.\n    # number=1: 1/phi[1] = 1/1 = 1. (1 < 1 is False) answer remains 1.\n    # number=2: 2/phi[2] = 2/1 = 2. (1 < 2 is True) answer becomes 2.\n    # number=3: 3/phi[3] = 3/2 = 1.5. (2/1 = 2. 2 < 1.5 is False) answer remains 2.\n    assert solution(3) == 2\n\ndef test_solution_boundary_case_n_4():\n    \"\"\"Tests the solution for n=4.\"\"\"\n    # n=4. phi = [0, 1, 2",
+          "raw_output": "```python\nimport pytest\nfrom source_module import solution\n\ndef test_solution_small_n_known_value():\n    \"\"\"Tests the solution for n=10, which is known to return 6.\"\"\"\n    assert solution(10) == 6\n\ndef test_solution_medium_n_known_value():\n    \"\"\"Tests the solution for n=100, which is known to return 30.\"\"\"\n    assert solution(100) == 30\n\ndef test_solution_large_n_known_value():\n    \"\"\"Tests the solution for n=9973, which is known to return 2310.\"\"\"\n    assert solution(9973) == 2310\n\ndef test_solution_edge_case_n_one():\n    \"\"\"Tests the solution for the smallest valid input n=1.\"\"\"\n    # phi[1] is initialized to 1.\n    # For n=1:\n    # phi = [0, 1] (size 2)\n    # Loop for number in range(2, 2) does not run.\n    # answer starts at 1.\n    # number=1: 1/phi[1] = 1/1 = 1.\n    # number=2: 2/phi[2] (phi[2] is 1 initially, but the loop logic is complex)\n    # Let's trace n=1:\n    # phi = [0, 1]\n    # answer = 1\n    # number=1: 1/phi[1] = 1/1 = 1. (1/phi[1] is not less than answer/phi[answer] which is 1/1=1)\n    # number=2: range(2, 2) is empty. phi[2] is 2 (default initialization for range(n+1) if n=1, phi size is 2, indices 0, 1).\n    # Wait, phi = list(range(n + 1)) -> phi = [0, 1] for n=1.\n    # The loop for phi calculation runs from number=2 to 1. It doesn't run.\n    # answer = 1.\n    # number=1: 1/phi[1] = 1/1 = 1. (1 < 1 is False) answer remains 1.\n    # The function returns 1.\n    assert solution(1) == 1\n\ndef test_solution_edge_case_n_two():\n    \"\"\"Tests the solution for n=2.\"\"\"\n    # n=2. phi = [0, 1, 2]\n    # number=2: phi[2] == 2. phi[2] becomes 1.\n    # multiple in range(4, 3) is empty.\n    # answer = 1.\n    # number=1: 1/phi[1] = 1/1 = 1. (1 < 1 is False) answer remains 1.\n    # number=2: 2/phi[2] = 2/1 = 2. (1 < 2 is True) answer becomes 2.\n    assert solution(2) == 2\n\ndef test_solution_edge_case_n_three():\n    \"\"\"Tests the solution for n=3.\"\"\"\n    # n=3. phi = [0, 1, 2, 3]\n    # number=2: phi[2]=2. phi[2] becomes 1. multiple=4..3 empty.\n    # number=3: phi[3]=3. phi[3] becomes 2. multiple=6..3 empty.\n    # phi = [0, 1, 1, 2]\n    # answer = 1.\n    # number=1: 1/phi[1] = 1/1 = 1. (1 < 1 is False) answer remains 1.\n    # number=2: 2/phi[2] = 2/1 = 2. (1 < 2 is True) answer becomes 2.\n    # number=3: 3/phi[3] = 3/2 = 1.5. (2/1 = 2. 2 < 1.5 is False) answer remains 2.\n    assert solution(3) == 2\n\ndef test_solution_boundary_case_n_4():\n    \"\"\"Tests the solution for n=4.\"\"\"\n    # n=4. phi = [0, 1, 2",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 7,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_solution_small_n_known_value",
+              "test_solution_medium_n_known_value",
+              "test_solution_large_n_known_value",
+              "test_solution_edge_case_n_one",
+              "test_solution_edge_case_n_two",
+              "test_solution_edge_case_n_three",
+              "test_solution_boundary_case_n_4"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 92.86,
+            "branch_coverage": 91.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp_d2j0_w9\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_solution_small_n_known_value PASSED              [ 14%]\ntest_generated.py::test_solution_medium_n_known_value PASSED             [ 28%]\ntest_generated.py::test_solution_large_n_known_value PASSED              [ 42%]\ntest_generated.py::test_solution_edge_case_n_one PASSED                  [ 57%]\ntest_generated.py::test_solution_edge_case_n_two PASSED                  [ 71%]\ntest_generated.py::test_solution_edge_case_n_three PASSED                [ 85%]\ntest_generated.py::test_solution_boundary_case_n_4 PASSED                [100%]\n\n================================ tests coverage ",
+            "assertion_errors": "",
+            "missing_lines": [
+              48
+            ],
+            "missing_branches": [
+              "47->48"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 73.53,
+            "killed": 25,
+            "survived": 9,
+            "timeout": 0,
+            "total_mutants": 34
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import solution\n\ndef test_solution_small_n_known_value():\n    \"\"\"Tests the solution for n=10, which is known to return 6.\"\"\"\n    assert solution(10) == 6\n\ndef test_solution_medium_n_known_value():\n    \"\"\"Tests the solution for n=100, which is known to return 30.\"\"\"\n    assert solution(100) == 30\n\ndef test_solution_large_n_known_value():\n    \"\"\"Tests the solution for n=9973, which is known to return 2310.\"\"\"\n    assert solution(9973) == 2310\n\ndef test_solution_edge_case_n_one():\n    \"\"\"Tests the solution for the smallest valid input n=1.\"\"\"\n    # phi[1] is initialized to 1.\n    # For n=1:\n    # phi = [0, 1] (size 2)\n    # Loop for number in range(2, 2) does not run.\n    # answer starts at 1.\n    # number=1: 1/phi[1] = 1/1 = 1.\n    # number=2: 2/phi[2] (phi[2] is 1 initially, but the loop logic is complex)\n    # Let's trace n=1:\n    # phi = [0, 1]\n    # answer = 1\n    # number=1: 1/phi[1] = 1/1 = 1. (1/phi[1] is not less than answer/phi[answer] which is 1/1=1)\n    # number=2: range(2, 2) is empty. phi[2] is 2 (default initialization for range(n+1) if n=1, phi size is 2, indices 0, 1).\n    # Wait, phi = list(range(n + 1)) -> phi = [0, 1] for n=1.\n    # The loop for phi calculation runs from number=2 to 1. It doesn't run.\n    # answer = 1.\n    # number=1: 1/phi[1] = 1/1 = 1. (1 < 1 is False) answer remains 1.\n    # The function returns 1.\n    assert solution(1) == 1\n\ndef test_solution_edge_case_n_two():\n    \"\"\"Tests the solution for n=2.\"\"\"\n    # n=2. phi = [0, 1, 2]\n    # number=2: phi[2] == 2. phi[2] becomes 1.\n    # multiple in range(4, 3) is empty.\n    # answer = 1.\n    # number=1: 1/phi[1] = 1/1 = 1. (1 < 1 is False) answer remains 1.\n    # number=2: 2/phi[2] = 2/1 = 2. (1 < 2 is True) answer becomes 2.\n    assert solution(2) == 2\n\ndef test_solution_edge_case_n_three():\n    \"\"\"Tests the solution for n=3.\"\"\"\n    # n=3. phi = [0, 1, 2, 3]\n    # number=2: phi[2]=2. phi[2] becomes 1. multiple=4..3 empty.\n    # number=3: phi[3]=3. phi[3] becomes 2. multiple=6..3 empty.\n    # phi = [0, 1, 1, 2]\n    # answer = 1.\n    # number=1: 1/phi[1] = 1/1 = 1. (1 < 1 is False) answer remains 1.\n    # number=2: 2/phi[2] = 2/1 = 2. (1 < 2 is True) answer becomes 2.\n    # number=3: 3/phi[3] = 3/2 = 1.5. (2/1 = 2. 2 < 1.5 is False) answer remains 2.\n    assert solution(3) == 2\n\ndef test_solution_boundary_case_n_4():\n    \"\"\"Tests the solution for n=4.\"\"\"\n    # n=4. phi = [0, 1, 2\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import solution\n\ndef test_solution_input_validation_zero():\n    \"\"\"\n    Test case to ensure solution raises ValueError when n is zero, as per the implementation.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Please enter an integer greater than 0\"):\n        solution(0)\n\ndef test_solution_input_validation_negative():\n    \"\"\"\n    Test case to ensure solution raises ValueError when n is negative.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Please enter an integer greater than 0\"):\n        solution(-5)\n\ndef test_solution_known_value_n_10():\n    \"\"\"\n    Test case to verify the known result for n=10, which is 6, based on doctest.\n    \"\"\"\n    assert solution(10) == 6\n\ndef test_solution_known_value_n_100():\n    \"\"\"\n    Test case to verify the known result for n=100, which is 30, based on doctest.\n    \"\"\"\n    assert solution(100) == 30\n\ndef test_solution_known_value_n_9973():\n    \"\"\"\n    Test case to verify the known result for n=9973, which is 2310, based on doctest.\n    \"\"\"\n    assert solution(9973) == 2310\n\ndef test_solution_edge_case_n_one():\n    \"\"\"\n    Test case for the boundary condition n=1.\n    phi[1] is initialized to 1.\n    k=1: 1/phi[1] = 1/1 = 1.\n    k=2: phi[2] becomes 1. 2/phi[2] = 2/1 = 2.\n    The maximum should be 2 (at k=2).\n    \"\"\"\n    # Tracing: n=1. phi initialized as [0, 1]. Loop for phi calculation runs from 2 to 1 (does not run).\n    # answer starts at 1.\n    # number=1: 1/phi[1] = 1/1 = 1. answer becomes 1.\n    # number=2: phi[2] is 2 initially. phi[2] == 2 is True. phi[2] becomes 1.\n    # For multiple=4, 6... (out of bounds).\n    # 2/phi[2] = 2/1 = 2. Since 1 < 2, answer becomes 2.\n    assert solution(1) == 2\n\ndef test_solution_boundary_case_n_4():\n    \"\"\"\n    Test case to verify the result for n=4.\n    phi calculation trace:\n    Initial phi = [0, 1, 2, 3, 4]\n    number=2: phi[2]=2. phi[2] becomes 1. multiples: 4. phi[4] = (4//2)*(2-1) = 2*1 = 2.\n    number=3: phi[3]=3. phi[3] becomes 2. multiples: 6 (out of bounds).\n    Final phi (up to 4): [0, 1, 1, 2, 2]\n    k=1: 1/phi[1] = 1/1 = 1. answer=1.\n    k=2: 2/phi[2] = 2/1 = 2. answer=2.\n    k=3: 3/phi[3] = 3/2 = 1.5. 2/1=2 > 1.5. answer=2.\n    k=4: 4/phi[4] = 4/2 = 2. 2/2=1. 2 is not < 1. (If strict inequality is used, answer remains 2).\n    If answer/phi[answer] < number/phi[number]:\n    k=4: 2/2 < 4/2 => 1 < 2. answer becomes 4.\n    Expected result: 4.\n    \"\"\"\n    assert solution(4) == 4",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import solution\n\ndef test_solution_input_validation_zero():\n    \"\"\"\n    Test case to ensure solution raises ValueError when n is zero, as per the implementation.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Please enter an integer greater than 0\"):\n        solution(0)\n\ndef test_solution_input_validation_negative():\n    \"\"\"\n    Test case to ensure solution raises ValueError when n is negative.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Please enter an integer greater than 0\"):\n        solution(-5)\n\ndef test_solution_known_value_n_10():\n    \"\"\"\n    Test case to verify the known result for n=10, which is 6, based on doctest.\n    \"\"\"\n    assert solution(10) == 6\n\ndef test_solution_known_value_n_100():\n    \"\"\"\n    Test case to verify the known result for n=100, which is 30, based on doctest.\n    \"\"\"\n    assert solution(100) == 30\n\ndef test_solution_known_value_n_9973():\n    \"\"\"\n    Test case to verify the known result for n=9973, which is 2310, based on doctest.\n    \"\"\"\n    assert solution(9973) == 2310\n\ndef test_solution_edge_case_n_one():\n    \"\"\"\n    Test case for the boundary condition n=1.\n    phi[1] is initialized to 1.\n    k=1: 1/phi[1] = 1/1 = 1.\n    k=2: phi[2] becomes 1. 2/phi[2] = 2/1 = 2.\n    The maximum should be 2 (at k=2).\n    \"\"\"\n    # Tracing: n=1. phi initialized as [0, 1]. Loop for phi calculation runs from 2 to 1 (does not run).\n    # answer starts at 1.\n    # number=1: 1/phi[1] = 1/1 = 1. answer becomes 1.\n    # number=2: phi[2] is 2 initially. phi[2] == 2 is True. phi[2] becomes 1.\n    # For multiple=4, 6... (out of bounds).\n    # 2/phi[2] = 2/1 = 2. Since 1 < 2, answer becomes 2.\n    assert solution(1) == 2\n\ndef test_solution_boundary_case_n_4():\n    \"\"\"\n    Test case to verify the result for n=4.\n    phi calculation trace:\n    Initial phi = [0, 1, 2, 3, 4]\n    number=2: phi[2]=2. phi[2] becomes 1. multiples: 4. phi[4] = (4//2)*(2-1) = 2*1 = 2.\n    number=3: phi[3]=3. phi[3] becomes 2. multiples: 6 (out of bounds).\n    Final phi (up to 4): [0, 1, 1, 2, 2]\n    k=1: 1/phi[1] = 1/1 = 1. answer=1.\n    k=2: 2/phi[2] = 2/1 = 2. answer=2.\n    k=3: 3/phi[3] = 3/2 = 1.5. 2/1=2 > 1.5. answer=2.\n    k=4: 4/phi[4] = 4/2 = 2. 2/2=1. 2 is not < 1. (If strict inequality is used, answer remains 2).\n    If answer/phi[answer] < number/phi[number]:\n    k=4: 2/2 < 4/2 => 1 < 2. answer becomes 4.\n    Expected result: 4.\n    \"\"\"\n    assert solution(4) == 4\n\ndef test_solution_large_n_coverage():\n    \"\"\"\n    Test case to ensure the solution works correctly for a moderately large N,\n    covering the precomputation logic thoroughly.\n    We use a value slightly larger than the known test cases but well within limits.\n    ",
+          "metrics": {
+            "tests_run": 12,
+            "tests_passed": 10,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_solution_small_n_known_value",
+              "test_solution_medium_n_known_value",
+              "test_solution_large_n_known_value",
+              "test_solution_edge_case_n_two",
+              "test_solution_edge_case_n_three",
+              "test_solution_input_validation_zero",
+              "test_solution_input_validation_negative",
+              "test_solution_known_value_n_10",
+              "test_solution_known_value_n_100",
+              "test_solution_known_value_n_9973"
+            ],
+            "failed_test_names": [
+              "test_solution_edge_case_n_one",
+              "test_solution_boundary_case_n_4"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpd8pa9q7v\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 12 items\n\ntest_generated.py::test_solution_small_n_known_value PASSED              [  8%]\ntest_generated.py::test_solution_medium_n_known_value PASSED             [ 16%]\ntest_generated.py::test_solution_large_n_known_value PASSED              [ 25%]\ntest_generated.py::test_solution_edge_case_n_one FAILED                  [ 33%]\ntest_generated.py::test_solution_edge_case_n_two PASSED                  [ 41%]\ntest_generated.py::test_solution_edge_case_n_three PASSED                [ 50%]\ntest_generated.py::test_solution_boundary_case_n_4 FAILED                [ 58%]\ntest_generated.py::test_solution_input_validatio",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 70.59,
+            "killed": 24,
+            "survived": 10,
+            "timeout": 0,
+            "total_mutants": 34
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 7,
+          "cur_tests_passed": 7,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 92.86,
+          "cov_current": 92.86,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 12,
+          "cur_tests_passed": 10,
+          "cur_pass_rate": 83.33,
+          "fixed_tests": 3,
+          "cov_it1": 92.86,
+          "cov_current": 100.0,
+          "cov_improvement": 7.14
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import solution\n\ndef test_solution_known_value_10():\n    \"\"\"Tests solution(10) against the known correct value.\"\"\"\n    assert solution(10) == 6\n\ndef test_solution_known_value_100():\n    \"\"\"Tests solution(100) against the known correct value.\"\"\"\n    assert solution(100) == 30\n\ndef test_solution_known_value_9973():\n    \"\"\"Tests solution(9973) against the known correct value.\"\"\"\n    assert solution(9973) == 2310\n\ndef test_solution_edge_case_n_equals_1():\n    \"\"\"Tests the behavior when n is 1.\"\"\"\n    # phi[1] is initialized to 1. The loop for phi calculation runs from 2 to 1 (does nothing).\n    # The search loop checks number=1. answer starts at 1. 1/phi[1] = 1/1 = 1.\n    # For number=2, 2/phi[2] = 2/1 = 2. answer becomes 2.\n    # ... it will find the maximum ratio. For n=1, the loop runs for number=1.\n    # phi[1] = 1. 1/1 = 1.\n    # The loop iterates from 1 to 1. answer remains 1.\n    assert solution(1) == 1\n\ndef test_solution_edge_case_n_equals_2():\n    \"\"\"Tests the behavior when n is 2.\"\"\"\n    # phi[1]=1, phi[2]=1.\n    # number=1: 1/1 = 1. answer=1.\n    # number=2: 2/phi[2] = 2/1 = 2. answer=2.\n    assert solution(2) == 2\n\ndef test_solution_boundary_condition_n_just_above_known_value():\n    \"\"\"Tests a value slightly above the known test cases to ensure correctness.\"\"\"\n    # Based on the problem description, we expect the result to be stable or change predictably.\n    # We test n=101.\n    # Since we don't have a known value for 101, we rely on the algorithm's correctness for this boundary.\n    # For n=100, result is 30.\n    result_101 = solution(101)\n    assert isinstance(result_101, int)\n    # We assert that the result is within a reasonable range, though we cannot assert the exact value without pre-calculation.\n    # For robustness, we check if it's a valid integer.\n    assert result_101 >= 1\n\ndef test_solution_invalid_input_zero():\n    \"\"\"Tests that a ValueError is raised for n=0.\"\"\"\n    with pytest.raises(ValueError, match=\"Please enter an integer greater than 0\"):\n        solution(0)\n\ndef test_solution_invalid_input_negative():\n    \"\"\"Tests that a ValueError is raised for negative input.\"\"\"\n    with pytest.raises(ValueError, match=\"Please enter an integer greater than 0\"):\n        solution(-5)",
+          "raw_output": "```python\nimport pytest\nfrom source_module import solution\n\ndef test_solution_known_value_10():\n    \"\"\"Tests solution(10) against the known correct value.\"\"\"\n    assert solution(10) == 6\n\ndef test_solution_known_value_100():\n    \"\"\"Tests solution(100) against the known correct value.\"\"\"\n    assert solution(100) == 30\n\ndef test_solution_known_value_9973():\n    \"\"\"Tests solution(9973) against the known correct value.\"\"\"\n    assert solution(9973) == 2310\n\ndef test_solution_edge_case_n_equals_1():\n    \"\"\"Tests the behavior when n is 1.\"\"\"\n    # phi[1] is initialized to 1. The loop for phi calculation runs from 2 to 1 (does nothing).\n    # The search loop checks number=1. answer starts at 1. 1/phi[1] = 1/1 = 1.\n    # For number=2, 2/phi[2] = 2/1 = 2. answer becomes 2.\n    # ... it will find the maximum ratio. For n=1, the loop runs for number=1.\n    # phi[1] = 1. 1/1 = 1.\n    # The loop iterates from 1 to 1. answer remains 1.\n    assert solution(1) == 1\n\ndef test_solution_edge_case_n_equals_2():\n    \"\"\"Tests the behavior when n is 2.\"\"\"\n    # phi[1]=1, phi[2]=1.\n    # number=1: 1/1 = 1. answer=1.\n    # number=2: 2/phi[2] = 2/1 = 2. answer=2.\n    assert solution(2) == 2\n\ndef test_solution_boundary_condition_n_just_above_known_value():\n    \"\"\"Tests a value slightly above the known test cases to ensure correctness.\"\"\"\n    # Based on the problem description, we expect the result to be stable or change predictably.\n    # We test n=101.\n    # Since we don't have a known value for 101, we rely on the algorithm's correctness for this boundary.\n    # For n=100, result is 30.\n    result_101 = solution(101)\n    assert isinstance(result_101, int)\n    # We assert that the result is within a reasonable range, though we cannot assert the exact value without pre-calculation.\n    # For robustness, we check if it's a valid integer.\n    assert result_101 >= 1\n\ndef test_solution_invalid_input_zero():\n    \"\"\"Tests that a ValueError is raised for n=0.\"\"\"\n    with pytest.raises(ValueError, match=\"Please enter an integer greater than 0\"):\n        solution(0)\n\ndef test_solution_invalid_input_negative():\n    \"\"\"Tests that a ValueError is raised for negative input.\"\"\"\n    with pytest.raises(ValueError, match=\"Please enter an integer greater than 0\"):\n        solution(-5)\n```",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 8,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_solution_known_value_10",
+              "test_solution_known_value_100",
+              "test_solution_known_value_9973",
+              "test_solution_edge_case_n_equals_1",
+              "test_solution_edge_case_n_equals_2",
+              "test_solution_boundary_condition_n_just_above_known_value",
+              "test_solution_invalid_input_zero",
+              "test_solution_invalid_input_negative"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpm3n039nn\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_solution_known_value_10 PASSED                   [ 12%]\ntest_generated.py::test_solution_known_value_100 PASSED                  [ 25%]\ntest_generated.py::test_solution_known_value_9973 PASSED                 [ 37%]\ntest_generated.py::test_solution_edge_case_n_equals_1 PASSED             [ 50%]\ntest_generated.py::test_solution_edge_case_n_equals_2 PASSED             [ 62%]\ntest_generated.py::test_solution_boundary_condition_n_just_above_known_value PASSED [ 75%]\ntest_generated.py::test_solution_invalid_input_zero PASSED               [ 87%]\ntest_generated.py::test_solution_inval",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 76.47,
+            "killed": 26,
+            "survived": 8,
+            "timeout": 0,
+            "total_mutants": 34
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_early_stop_pad",
+          "generated_tests": "import pytest\nfrom source_module import solution\n\ndef test_solution_known_value_10():\n    \"\"\"Tests solution(10) against the known correct value.\"\"\"\n    assert solution(10) == 6\n\ndef test_solution_known_value_100():\n    \"\"\"Tests solution(100) against the known correct value.\"\"\"\n    assert solution(100) == 30\n\ndef test_solution_known_value_9973():\n    \"\"\"Tests solution(9973) against the known correct value.\"\"\"\n    assert solution(9973) == 2310\n\ndef test_solution_edge_case_n_equals_1():\n    \"\"\"Tests the behavior when n is 1.\"\"\"\n    # phi[1] is initialized to 1. The loop for phi calculation runs from 2 to 1 (does nothing).\n    # The search loop checks number=1. answer starts at 1. 1/phi[1] = 1/1 = 1.\n    # For number=2, 2/phi[2] = 2/1 = 2. answer becomes 2.\n    # ... it will find the maximum ratio. For n=1, the loop runs for number=1.\n    # phi[1] = 1. 1/1 = 1.\n    # The loop iterates from 1 to 1. answer remains 1.\n    assert solution(1) == 1\n\ndef test_solution_edge_case_n_equals_2():\n    \"\"\"Tests the behavior when n is 2.\"\"\"\n    # phi[1]=1, phi[2]=1.\n    # number=1: 1/1 = 1. answer=1.\n    # number=2: 2/phi[2] = 2/1 = 2. answer=2.\n    assert solution(2) == 2\n\ndef test_solution_boundary_condition_n_just_above_known_value():\n    \"\"\"Tests a value slightly above the known test cases to ensure correctness.\"\"\"\n    # Based on the problem description, we expect the result to be stable or change predictably.\n    # We test n=101.\n    # Since we don't have a known value for 101, we rely on the algorithm's correctness for this boundary.\n    # For n=100, result is 30.\n    result_101 = solution(101)\n    assert isinstance(result_101, int)\n    # We assert that the result is within a reasonable range, though we cannot assert the exact value without pre-calculation.\n    # For robustness, we check if it's a valid integer.\n    assert result_101 >= 1\n\ndef test_solution_invalid_input_zero():\n    \"\"\"Tests that a ValueError is raised for n=0.\"\"\"\n    with pytest.raises(ValueError, match=\"Please enter an integer greater than 0\"):\n        solution(0)\n\ndef test_solution_invalid_input_negative():\n    \"\"\"Tests that a ValueError is raised for negative input.\"\"\"\n    with pytest.raises(ValueError, match=\"Please enter an integer greater than 0\"):\n        solution(-5)",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 8,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_solution_known_value_10",
+              "test_solution_known_value_100",
+              "test_solution_known_value_9973",
+              "test_solution_edge_case_n_equals_1",
+              "test_solution_edge_case_n_equals_2",
+              "test_solution_boundary_condition_n_just_above_known_value",
+              "test_solution_invalid_input_zero",
+              "test_solution_invalid_input_negative"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpm3n039nn\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_solution_known_value_10 PASSED                   [ 12%]\ntest_generated.py::test_solution_known_value_100 PASSED                  [ 25%]\ntest_generated.py::test_solution_known_value_9973 PASSED                 [ 37%]\ntest_generated.py::test_solution_edge_case_n_equals_1 PASSED             [ 50%]\ntest_generated.py::test_solution_edge_case_n_equals_2 PASSED             [ 62%]\ntest_generated.py::test_solution_boundary_condition_n_just_above_known_value PASSED [ 75%]\ntest_generated.py::test_solution_invalid_input_zero PASSED               [ 87%]\ntest_generated.py::test_solution_inval",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 76.47,
+            "killed": 26,
+            "survived": 8,
+            "timeout": 0,
+            "total_mutants": 34
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 8,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 8,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

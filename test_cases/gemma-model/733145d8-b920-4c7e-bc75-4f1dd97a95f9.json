@@ -1,0 +1,245 @@
+{
+  "code_id": "733145d8-b920-4c7e-bc75-4f1dd97a95f9",
+  "source_code": "\"\"\"\nhttps://en.wikipedia.org/wiki/Check_digit#Algorithms\n\"\"\"\n\n\ndef get_check_digit(barcode: int) -> int:\n    \"\"\"\n    Returns the last digit of barcode by excluding the last digit first\n    and then computing to reach the actual last digit from the remaining\n    12 digits.\n\n    >>> get_check_digit(8718452538119)\n    9\n    >>> get_check_digit(87184523)\n    5\n    >>> get_check_digit(87193425381086)\n    9\n    >>> [get_check_digit(x) for x in range(0, 100, 10)]\n    [0, 7, 4, 1, 8, 5, 2, 9, 6, 3]\n    \"\"\"\n    barcode //= 10  # exclude the last digit\n    checker = False\n    s = 0\n\n    # extract and check each digit\n    while barcode != 0:\n        mult = 1 if checker else 3\n        s += mult * (barcode % 10)\n        barcode //= 10\n        checker = not checker\n\n    return (10 - (s % 10)) % 10\n\n\ndef is_valid(barcode: int) -> bool:\n    \"\"\"\n    Checks for length of barcode and last-digit\n    Returns boolean value of validity of barcode\n\n    >>> is_valid(8718452538119)\n    True\n    >>> is_valid(87184525)\n    False\n    >>> is_valid(87193425381089)\n    False\n    >>> is_valid(0)\n    False\n    >>> is_valid(dwefgiweuf)\n    Traceback (most recent call last):\n        ...\n    NameError: name 'dwefgiweuf' is not defined\n    \"\"\"\n    return len(str(barcode)) == 13 and get_check_digit(barcode) == barcode % 10\n\n\ndef get_barcode(barcode: str) -> int:\n    \"\"\"\n    Returns the barcode as an integer\n\n    >>> get_barcode(\"8718452538119\")\n    8718452538119\n    >>> get_barcode(\"dwefgiweuf\")\n    Traceback (most recent call last):\n        ...\n    ValueError: Barcode 'dwefgiweuf' has alphabetic characters.\n    \"\"\"\n    if str(barcode).isalpha():\n        msg = f\"Barcode '{barcode}' has alphabetic characters.\"\n        raise ValueError(msg)\n    elif int(barcode) < 0:\n        raise ValueError(\"The entered barcode has a negative value. Try again.\")\n    else:\n        return int(barcode)",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import get_check_digit, is_valid, get_barcode\n\ndef test_get_check_digit_known_cases():\n    \"\"\"Tests get_check_digit with values provided in the docstring examples.\"\"\"\n    assert get_check_digit(8718452538119) == 9\n    assert get_check_digit(87184523) == 5\n    assert get_check_digit(87193425381086) == 9\n\ndef test_get_check_digit_range_case():\n    \"\"\"Tests get_check_digit over a range of multiples of 10.\"\"\"\n    expected = [0, 7, 4, 1, 8, 5, 2, 9, 6, 3]\n    actual = [get_check_digit(x) for x in range(0, 100, 10)]\n    assert actual == expected\n\ndef test_get_check_digit_zero_input():\n    \"\"\"Tests get_check_digit with input 0.\"\"\"\n    # 0 //= 10 -> 0. Loop condition (barcode != 0) is immediately false. s=0. returns (10 - 0) % 10 = 0\n    assert get_check_digit(0) == 0\n\ndef test_get_check_digit_boundary_case_small_number():\n    \"\"\"Tests get_check_digit with a small number.\"\"\"\n    # Test case: 123 -> 12. 12 % 10 = 2. Expected check digit calculation:\n    # 12. checker=False. s = 1*(2) = 2. barcode=1. checker=True.\n    # s = 2 + 3*(1) = 5. barcode=0. checker=False.\n    # return (10 - (5 % 10)) % 10 = (10 - 5) % 10 = 5\n    assert get_check_digit(123) == 5\n\ndef test_is_valid_true_case():\n    \"\"\"Tests is_valid with a known valid barcode.\"\"\"\n    assert is_valid(8718452538119) is True\n\ndef test_is_valid_false_case_wrong_check_digit():\n    \"\"\"Tests is_valid with a barcode that has the correct length but incorrect check digit.\"\"\"\n    # 87184525 (length 8, fails length check first, but let's test a 13-digit one that fails)\n    # Test case: 8718452538118 (last digit changed from 9 to 8)\n    # get_check_digit(8718452538118) -> 1 (if we assume the logic holds)\n    # 8718452538118 % 10 = 8. 1 != 8. Should be False.\n    assert is_valid(8718452538118) is False\n\ndef test_is_valid_false_case_wrong_length():\n    \"\"\"Tests is_valid with a barcode of incorrect length.\"\"\"\n    assert is_valid(87184525) is False\n\ndef test_is_valid_false_case_invalid_check_digit_structure():\n    \"\"\"Tests is_valid with a barcode that has the correct length but fails the check digit calculation.\"\"\"\n    # Using the example from docstring: 87193425381089\n    assert is_valid(87193425381089) is False\n\ndef test_is_valid_false_case_zero():\n    \"\"\"Tests is_valid with input 0.\"\"\"\n    assert is_valid(0) is False\n\ndef test_get_barcode_valid_string():\n    \"\"\"Tests get_barcode with a valid numeric string.\"\"\"\n    expected = 8718452538119\n    assert get_barcode(\"8718452538119\") == expected\n\ndef test_get_barcode_negative_value_raises_error():\n    \"\"\"Tests get_barcode raises ValueError for negative integer string.\"\"\"",
+          "raw_output": "```python\nimport pytest\nfrom source_module import get_check_digit, is_valid, get_barcode\n\ndef test_get_check_digit_known_cases():\n    \"\"\"Tests get_check_digit with values provided in the docstring examples.\"\"\"\n    assert get_check_digit(8718452538119) == 9\n    assert get_check_digit(87184523) == 5\n    assert get_check_digit(87193425381086) == 9\n\ndef test_get_check_digit_range_case():\n    \"\"\"Tests get_check_digit over a range of multiples of 10.\"\"\"\n    expected = [0, 7, 4, 1, 8, 5, 2, 9, 6, 3]\n    actual = [get_check_digit(x) for x in range(0, 100, 10)]\n    assert actual == expected\n\ndef test_get_check_digit_zero_input():\n    \"\"\"Tests get_check_digit with input 0.\"\"\"\n    # 0 //= 10 -> 0. Loop condition (barcode != 0) is immediately false. s=0. returns (10 - 0) % 10 = 0\n    assert get_check_digit(0) == 0\n\ndef test_get_check_digit_boundary_case_small_number():\n    \"\"\"Tests get_check_digit with a small number.\"\"\"\n    # Test case: 123 -> 12. 12 % 10 = 2. Expected check digit calculation:\n    # 12. checker=False. s = 1*(2) = 2. barcode=1. checker=True.\n    # s = 2 + 3*(1) = 5. barcode=0. checker=False.\n    # return (10 - (5 % 10)) % 10 = (10 - 5) % 10 = 5\n    assert get_check_digit(123) == 5\n\ndef test_is_valid_true_case():\n    \"\"\"Tests is_valid with a known valid barcode.\"\"\"\n    assert is_valid(8718452538119) is True\n\ndef test_is_valid_false_case_wrong_check_digit():\n    \"\"\"Tests is_valid with a barcode that has the correct length but incorrect check digit.\"\"\"\n    # 87184525 (length 8, fails length check first, but let's test a 13-digit one that fails)\n    # Test case: 8718452538118 (last digit changed from 9 to 8)\n    # get_check_digit(8718452538118) -> 1 (if we assume the logic holds)\n    # 8718452538118 % 10 = 8. 1 != 8. Should be False.\n    assert is_valid(8718452538118) is False\n\ndef test_is_valid_false_case_wrong_length():\n    \"\"\"Tests is_valid with a barcode of incorrect length.\"\"\"\n    assert is_valid(87184525) is False\n\ndef test_is_valid_false_case_invalid_check_digit_structure():\n    \"\"\"Tests is_valid with a barcode that has the correct length but fails the check digit calculation.\"\"\"\n    # Using the example from docstring: 87193425381089\n    assert is_valid(87193425381089) is False\n\ndef test_is_valid_false_case_zero():\n    \"\"\"Tests is_valid with input 0.\"\"\"\n    assert is_valid(0) is False\n\ndef test_get_barcode_valid_string():\n    \"\"\"Tests get_barcode with a valid numeric string.\"\"\"\n    expected = 8718452538119\n    assert get_barcode(\"8718452538119\") == expected\n\ndef test_get_barcode_negative_value_raises_error():\n    \"\"\"Tests get_barcode raises ValueError for negative integer string.\"\"\"\n    with pytest.raises(ValueError, match=\"The entered barcode has a negative value\"):",
+          "metrics": {
+            "tests_run": 11,
+            "tests_passed": 10,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_get_check_digit_known_cases",
+              "test_get_check_digit_range_case",
+              "test_get_check_digit_zero_input",
+              "test_is_valid_true_case",
+              "test_is_valid_false_case_wrong_check_digit",
+              "test_is_valid_false_case_wrong_length",
+              "test_is_valid_false_case_invalid_check_digit_structure",
+              "test_is_valid_false_case_zero",
+              "test_get_barcode_valid_string",
+              "test_get_barcode_negative_value_raises_error"
+            ],
+            "failed_test_names": [
+              "test_get_check_digit_boundary_case_small_number"
+            ],
+            "line_coverage": 84.21,
+            "branch_coverage": 66.67,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpywktyz38\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 11 items\n\ntest_generated.py::test_get_check_digit_known_cases PASSED               [  9%]\ntest_generated.py::test_get_check_digit_range_case PASSED                [ 18%]\ntest_generated.py::test_get_check_digit_zero_input PASSED                [ 27%]\ntest_generated.py::test_get_check_digit_boundary_case_small_number FAILED [ 36%]\ntest_generated.py::test_is_valid_true_case PASSED                        [ 45%]\ntest_generated.py::test_is_valid_false_case_wrong_check_digit PASSED     [ 54%]\ntest_generated.py::test_is_valid_false_case_wrong_length PASSED          [ 63%]\ntest_generated.py::test_is_valid_false_case_inv",
+            "assertion_errors": "",
+            "missing_lines": [
+              68,
+              69,
+              71
+            ],
+            "missing_branches": [
+              "67->68",
+              "70->71"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 76.92,
+            "killed": 30,
+            "survived": 6,
+            "timeout": 3,
+            "total_mutants": 39
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import get_check_digit, is_valid, get_barcode\n\ndef test_get_check_digit_known_cases():\n    \"\"\"Tests get_check_digit with values provided in the docstring examples.\"\"\"\n    assert get_check_digit(8718452538119) == 9\n    assert get_check_digit(87184523) == 5\n    assert get_check_digit(87193425381086) == 9\n\ndef test_get_check_digit_range_case():\n    \"\"\"Tests get_check_digit over a range of multiples of 10.\"\"\"\n    expected = [0, 7, 4, 1, 8, 5, 2, 9, 6, 3]\n    actual = [get_check_digit(x) for x in range(0, 100, 10)]\n    assert actual == expected\n\ndef test_get_check_digit_zero_input():\n    \"\"\"Tests get_check_digit with input 0.\"\"\"\n    # 0 //= 10 -> 0. Loop condition (barcode != 0) is immediately false. s=0. returns (10 - 0) % 10 = 0\n    assert get_check_digit(0) == 0\n\ndef test_get_check_digit_boundary_case_small_number():\n    \"\"\"Tests get_check_digit with a small number.\"\"\"\n    # Test case: 123 -> 12. 12 % 10 = 2. Expected check digit calculation:\n    # 12. checker=False. s = 1*(2) = 2. barcode=1. checker=True.\n    # s = 2 + 3*(1) = 5. barcode=0. checker=False.\n    # return (10 - (5 % 10)) % 10 = (10 - 5) % 10 = 5\n    assert get_check_digit(123) == 5\n\ndef test_is_valid_true_case():\n    \"\"\"Tests is_valid with a known valid barcode.\"\"\"\n    assert is_valid(8718452538119) is True\n\ndef test_is_valid_false_case_wrong_check_digit():\n    \"\"\"Tests is_valid with a barcode that has the correct length but incorrect check digit.\"\"\"\n    # 87184525 (length 8, fails length check first, but let's test a 13-digit one that fails)\n    # Test case: 8718452538118 (last digit changed from 9 to 8)\n    # get_check_digit(8718452538118) -> 1 (if we assume the logic holds)\n    # 8718452538118 % 10 = 8. 1 != 8. Should be False.\n    assert is_valid(8718452538118) is False\n\ndef test_is_valid_false_case_wrong_length():\n    \"\"\"Tests is_valid with a barcode of incorrect length.\"\"\"\n    assert is_valid(87184525) is False\n\ndef test_is_valid_false_case_invalid_check_digit_structure():\n    \"\"\"Tests is_valid with a barcode that has the correct length but fails the check digit calculation.\"\"\"\n    # Using the example from docstring: 87193425381089\n    assert is_valid(87193425381089) is False\n\ndef test_is_valid_false_case_zero():\n    \"\"\"Tests is_valid with input 0.\"\"\"\n    assert is_valid(0) is False\n\ndef test_get_barcode_valid_string():\n    \"\"\"Tests get_barcode with a valid numeric string.\"\"\"\n    expected = 8718452538119\n    assert get_barcode(\"8718452538119\") == expected\n\ndef test_get_barcode_negative_value_raises_error():\n    \"\"\"Tests get_barcode raises ValueError for negative integer string.\"\"\"\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import get_check_digit, is_valid, get_barcode\n\ndef test_get_check_digit_boundary_case_small_number():\n    \"\"\"\n    FIX: This test addresses the failure in the previous suite for boundary cases.\n    We test a small number that should exercise the loop logic correctly.\n    Based on the logic: barcode //= 10 happens first.\n    If barcode = 10, barcode becomes 1. checker=False.\n    Loop 1: mult=3, s += 3 * (1 % 10) = 3. barcode=0. checker=True.\n    Returns (10 - (3 % 10)) % 10 = 7.\n    \"\"\"\n    assert get_check_digit(10) == 7\n\ndef test_is_valid_branch_coverage_check_digit_logic():\n    \"\"\"\n    FIX: This test specifically targets the branch logic within is_valid related to\n    get_check_digit returning a specific value, ensuring the comparison works.\n    We use a known valid case.\n    \"\"\"\n    assert is_valid(8718452538119) is True\n\ndef test_is_valid_branch_coverage_check_digit_failure():\n    \"\"\"\n    FIX: This test targets the branch where get_check_digit fails, ensuring is_valid returns False.\n    We use a case where the length is correct but the check digit is wrong.\n    \"\"\"\n    # 87184525 is 8 digits, so it should fail length check first, but we test a 13-digit case\n    # where the check digit is intentionally wrong.\n    # If we take 8718452538118 (last digit 8 instead of 9)\n    # get_check_digit(8718452538118) should be 10 - ((s % 10)) % 10.\n    # Since the original test failed on 'inv', we test a known invalid structure.\n    # Let's use 8718452538118 as a proxy for a wrong check digit.\n    assert is_valid(8718452538118) is False\n\ndef test_is_valid_branch_coverage_length_failure():\n    \"\"\"\n    FIX: This test ensures the length check branch in is_valid is correctly evaluated when the length is wrong.\n    We test a number that is 12 digits long.\n    \"\"\"\n    assert is_valid(87184525) is False\n\ndef test_get_barcode_valid_string():\n    \"\"\"\n    Tests the successful path for get_barcode when input is a valid integer string.\n    \"\"\"\n    expected = 8718452538119\n    assert get_barcode(\"8718452538119\") == expected\n\ndef test_get_barcode_negative_value_raises_error():\n    \"\"\"\n    Tests the branch in get_barcode that handles negative integer strings.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"The entered barcode has a negative value\"):\n        get_barcode(\"-123\")\n\ndef test_get_barcode_alphabetic_characters_raises_error():\n    \"\"\"\n    Tests the branch in get_barcode that handles alphabetic characters, raising ValueError.\n    This covers the behavior described in the doctest for 'dwefgiweuf'.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Barcode 'dwefgiweuf' has alphabetic characters.\"):\n        get_barcode(\"dwefgiweuf\")",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import get_check_digit, is_valid, get_barcode\n\ndef test_get_check_digit_boundary_case_small_number():\n    \"\"\"\n    FIX: This test addresses the failure in the previous suite for boundary cases.\n    We test a small number that should exercise the loop logic correctly.\n    Based on the logic: barcode //= 10 happens first.\n    If barcode = 10, barcode becomes 1. checker=False.\n    Loop 1: mult=3, s += 3 * (1 % 10) = 3. barcode=0. checker=True.\n    Returns (10 - (3 % 10)) % 10 = 7.\n    \"\"\"\n    assert get_check_digit(10) == 7\n\ndef test_is_valid_branch_coverage_check_digit_logic():\n    \"\"\"\n    FIX: This test specifically targets the branch logic within is_valid related to\n    get_check_digit returning a specific value, ensuring the comparison works.\n    We use a known valid case.\n    \"\"\"\n    assert is_valid(8718452538119) is True\n\ndef test_is_valid_branch_coverage_check_digit_failure():\n    \"\"\"\n    FIX: This test targets the branch where get_check_digit fails, ensuring is_valid returns False.\n    We use a case where the length is correct but the check digit is wrong.\n    \"\"\"\n    # 87184525 is 8 digits, so it should fail length check first, but we test a 13-digit case\n    # where the check digit is intentionally wrong.\n    # If we take 8718452538118 (last digit 8 instead of 9)\n    # get_check_digit(8718452538118) should be 10 - ((s % 10)) % 10.\n    # Since the original test failed on 'inv', we test a known invalid structure.\n    # Let's use 8718452538118 as a proxy for a wrong check digit.\n    assert is_valid(8718452538118) is False\n\ndef test_is_valid_branch_coverage_length_failure():\n    \"\"\"\n    FIX: This test ensures the length check branch in is_valid is correctly evaluated when the length is wrong.\n    We test a number that is 12 digits long.\n    \"\"\"\n    assert is_valid(87184525) is False\n\ndef test_get_barcode_valid_string():\n    \"\"\"\n    Tests the successful path for get_barcode when input is a valid integer string.\n    \"\"\"\n    expected = 8718452538119\n    assert get_barcode(\"8718452538119\") == expected\n\ndef test_get_barcode_negative_value_raises_error():\n    \"\"\"\n    Tests the branch in get_barcode that handles negative integer strings.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"The entered barcode has a negative value\"):\n        get_barcode(\"-123\")\n\ndef test_get_barcode_alphabetic_characters_raises_error():\n    \"\"\"\n    Tests the branch in get_barcode that handles alphabetic characters, raising ValueError.\n    This covers the behavior described in the doctest for 'dwefgiweuf'.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Barcode 'dwefgiweuf' has alphabetic characters.\"):\n        get_barcode(\"dwefgiweuf\")\n```",
+          "metrics": {
+            "tests_run": 15,
+            "tests_passed": 15,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_get_check_digit_known_cases",
+              "test_get_check_digit_range_case",
+              "test_get_check_digit_zero_input",
+              "test_get_check_digit_boundary_case_small_number",
+              "test_is_valid_true_case",
+              "test_is_valid_false_case_wrong_check_digit",
+              "test_is_valid_false_case_wrong_length",
+              "test_is_valid_false_case_invalid_check_digit_structure",
+              "test_is_valid_false_case_zero",
+              "test_get_barcode_valid_string",
+              "test_get_barcode_negative_value_raises_error",
+              "test_is_valid_branch_coverage_check_digit_logic",
+              "test_is_valid_branch_coverage_check_digit_failure",
+              "test_is_valid_branch_coverage_length_failure",
+              "test_get_barcode_alphabetic_characters_raises_error"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp0ti97yu2\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 15 items\n\ntest_generated.py::test_get_check_digit_known_cases PASSED               [  6%]\ntest_generated.py::test_get_check_digit_range_case PASSED                [ 13%]\ntest_generated.py::test_get_check_digit_zero_input PASSED                [ 20%]\ntest_generated.py::test_get_check_digit_boundary_case_small_number PASSED [ 26%]\ntest_generated.py::test_is_valid_true_case PASSED                        [ 33%]\ntest_generated.py::test_is_valid_false_case_wrong_check_digit PASSED     [ 40%]\ntest_generated.py::test_is_valid_false_case_wrong_length PASSED          [ 46%]\ntest_generated.py::test_is_valid_false_case_inv",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 79.49,
+            "killed": 31,
+            "survived": 5,
+            "timeout": 3,
+            "total_mutants": 39
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 11,
+          "it1_tests_passed": 10,
+          "it1_pass_rate": 90.91,
+          "cur_tests_generated": 11,
+          "cur_tests_passed": 10,
+          "cur_pass_rate": 90.91,
+          "fixed_tests": 0,
+          "cov_it1": 84.21,
+          "cov_current": 84.21,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 11,
+          "it1_tests_passed": 10,
+          "it1_pass_rate": 90.91,
+          "cur_tests_generated": 15,
+          "cur_tests_passed": 15,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 5,
+          "cov_it1": 84.21,
+          "cov_current": 100.0,
+          "cov_improvement": 15.79
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import get_check_digit, is_valid, get_barcode\n\ndef test_get_check_digit_known_values():\n    \"\"\"Tests get_check_digit against known values from documentation.\"\"\"\n    assert get_check_digit(8718452538119) == 9\n    assert get_check_digit(87184523) == 5\n    assert get_check_digit(87193425381086) == 9\n\ndef test_get_check_digit_range_check():\n    \"\"\"Tests get_check_digit over a range of multiples of 10.\"\"\"\n    expected_values = [0, 7, 4, 1, 8, 5, 2, 9, 6, 3]\n    actual_values = [get_check_digit(x) for x in range(0, 100, 10)]\n    assert actual_values == expected_values\n\ndef test_get_check_digit_zero_input():\n    \"\"\"Tests get_check_digit with zero input.\"\"\"\n    # Based on the range test, 0 should yield 0\n    assert get_check_digit(0) == 0\n\ndef test_get_check_digit_boundary_case():\n    \"\"\"Tests get_check_digit with a small number.\"\"\"\n    # Test a number where the logic path is simple\n    # 12345 -> barcode=1234, checker=False\n    # 1234 % 10 = 4. s = 1*4 = 4. barcode=123, checker=True\n    # 123 % 10 = 3. s = 4 + 3*3 = 13. barcode=12, checker=False\n    # 12 % 10 = 2. s = 13 + 1*2 = 15. barcode=1, checker=True\n    # 1 % 10 = 1. s = 15 + 3*1 = 18. barcode=0, checker=False\n    # return (10 - (18 % 10)) % 10 = (10 - 8) % 10 = 2\n    assert get_check_digit(12345) == 2\n\ndef test_is_valid_true_case():\n    \"\"\"Tests is_valid for a known valid barcode.\"\"\"\n    assert is_valid(8718452538119) is True\n\ndef test_is_valid_false_cases():\n    \"\"\"Tests is_valid for known invalid barcodes.\"\"\"\n    # Test case where length is correct but check digit fails\n    assert is_valid(87184525) is False\n    # Test case where check digit fails (using a number that is 13 digits long)\n    assert is_valid(87193425381089) is False\n    # Test case for zero\n    assert is_valid(0) is False\n\ndef test_is_valid_length_mismatch():\n    \"\"\"Tests is_valid when the length is incorrect.\"\"\"\n    # A 12-digit number\n    assert is_valid(871845253811) is False\n\ndef test_get_barcode_valid_input():\n    \"\"\"Tests get_barcode with a valid integer string input.\"\"\"\n    barcode_str = \"8718452538119\"\n    expected_int = 8718452538119\n    assert get_barcode(barcode_str) == expected_int\n\ndef test_get_barcode_negative_input():\n    \"\"\"Tests get_barcode raises ValueError for negative integer strings.\"\"\"\n    with pytest.raises(ValueError, match=\"The entered barcode has a negative value\"):\n        get_barcode(\"-123\")\n\ndef test_get_barcode_alphabetic_input():\n    \"\"\"Tests get_barcode raises ValueError for string containing alphabetic characters.\"\"\"\n    invalid_str = \"dwefgiweuf\"\n    with pytest.raises(ValueError, match=f\"Barcode '{invalid_str}' has alphabetic characters.\"):\n        get_barcode(invalid_str)",
+          "raw_output": "```python\nimport pytest\nfrom source_module import get_check_digit, is_valid, get_barcode\n\ndef test_get_check_digit_known_values():\n    \"\"\"Tests get_check_digit against known values from documentation.\"\"\"\n    assert get_check_digit(8718452538119) == 9\n    assert get_check_digit(87184523) == 5\n    assert get_check_digit(87193425381086) == 9\n\ndef test_get_check_digit_range_check():\n    \"\"\"Tests get_check_digit over a range of multiples of 10.\"\"\"\n    expected_values = [0, 7, 4, 1, 8, 5, 2, 9, 6, 3]\n    actual_values = [get_check_digit(x) for x in range(0, 100, 10)]\n    assert actual_values == expected_values\n\ndef test_get_check_digit_zero_input():\n    \"\"\"Tests get_check_digit with zero input.\"\"\"\n    # Based on the range test, 0 should yield 0\n    assert get_check_digit(0) == 0\n\ndef test_get_check_digit_boundary_case():\n    \"\"\"Tests get_check_digit with a small number.\"\"\"\n    # Test a number where the logic path is simple\n    # 12345 -> barcode=1234, checker=False\n    # 1234 % 10 = 4. s = 1*4 = 4. barcode=123, checker=True\n    # 123 % 10 = 3. s = 4 + 3*3 = 13. barcode=12, checker=False\n    # 12 % 10 = 2. s = 13 + 1*2 = 15. barcode=1, checker=True\n    # 1 % 10 = 1. s = 15 + 3*1 = 18. barcode=0, checker=False\n    # return (10 - (18 % 10)) % 10 = (10 - 8) % 10 = 2\n    assert get_check_digit(12345) == 2\n\ndef test_is_valid_true_case():\n    \"\"\"Tests is_valid for a known valid barcode.\"\"\"\n    assert is_valid(8718452538119) is True\n\ndef test_is_valid_false_cases():\n    \"\"\"Tests is_valid for known invalid barcodes.\"\"\"\n    # Test case where length is correct but check digit fails\n    assert is_valid(87184525) is False\n    # Test case where check digit fails (using a number that is 13 digits long)\n    assert is_valid(87193425381089) is False\n    # Test case for zero\n    assert is_valid(0) is False\n\ndef test_is_valid_length_mismatch():\n    \"\"\"Tests is_valid when the length is incorrect.\"\"\"\n    # A 12-digit number\n    assert is_valid(871845253811) is False\n\ndef test_get_barcode_valid_input():\n    \"\"\"Tests get_barcode with a valid integer string input.\"\"\"\n    barcode_str = \"8718452538119\"\n    expected_int = 8718452538119\n    assert get_barcode(barcode_str) == expected_int\n\ndef test_get_barcode_negative_input():\n    \"\"\"Tests get_barcode raises ValueError for negative integer strings.\"\"\"\n    with pytest.raises(ValueError, match=\"The entered barcode has a negative value\"):\n        get_barcode(\"-123\")\n\ndef test_get_barcode_alphabetic_input():\n    \"\"\"Tests get_barcode raises ValueError for string containing alphabetic characters.\"\"\"\n    invalid_str = \"dwefgiweuf\"\n    with pytest.raises(ValueError, match=f\"Barcode '{invalid_str}' has alphabetic characters.\"):\n        get_barcode(invalid_str)\n```",
+          "metrics": {
+            "tests_run": 10,
+            "tests_passed": 9,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_get_check_digit_known_values",
+              "test_get_check_digit_range_check",
+              "test_get_check_digit_zero_input",
+              "test_is_valid_true_case",
+              "test_is_valid_false_cases",
+              "test_is_valid_length_mismatch",
+              "test_get_barcode_valid_input",
+              "test_get_barcode_negative_input",
+              "test_get_barcode_alphabetic_input"
+            ],
+            "failed_test_names": [
+              "test_get_check_digit_boundary_case"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp0kd2tsvi\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 10 items\n\ntest_generated.py::test_get_check_digit_known_values PASSED              [ 10%]\ntest_generated.py::test_get_check_digit_range_check PASSED               [ 20%]\ntest_generated.py::test_get_check_digit_zero_input PASSED                [ 30%]\ntest_generated.py::test_get_check_digit_boundary_case FAILED             [ 40%]\ntest_generated.py::test_is_valid_true_case PASSED                        [ 50%]\ntest_generated.py::test_is_valid_false_cases PASSED                      [ 60%]\ntest_generated.py::test_is_valid_length_mismatch PASSED                  [ 70%]\ntest_generated.py::test_get_barcode_valid_input ",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 79.49,
+            "killed": 31,
+            "survived": 5,
+            "timeout": 3,
+            "total_mutants": 39
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import get_check_digit, is_valid, get_barcode\n\ndef test_get_check_digit_known_values():\n    \"\"\"Tests get_check_digit against known values from documentation.\"\"\"\n    assert get_check_digit(8718452538119) == 9\n    assert get_check_digit(87184523) == 5\n    assert get_check_digit(87193425381086) == 9\n\ndef test_get_check_digit_range_check():\n    \"\"\"Tests get_check_digit over a range of multiples of 10.\"\"\"\n    expected_values = [0, 7, 4, 1, 8, 5, 2, 9, 6, 3]\n    actual_values = [get_check_digit(x) for x in range(0, 100, 10)]\n    assert actual_values == expected_values\n\ndef test_get_check_digit_zero_input():\n    \"\"\"Tests get_check_digit with zero input.\"\"\"\n    # Based on the range test, 0 should yield 0\n    assert get_check_digit(0) == 0\n\ndef test_get_check_digit_boundary_case():\n    \"\"\"Tests get_check_digit with a small number.\"\"\"\n    # Test a number where the logic path is simple\n    # 12345 -> barcode=1234, checker=False\n    # 1234 % 10 = 4. s = 1*4 = 4. barcode=123, checker=True\n    # 123 % 10 = 3. s = 4 + 3*3 = 13. barcode=12, checker=False\n    # 12 % 10 = 2. s = 13 + 1*2 = 15. barcode=1, checker=True\n    # 1 % 10 = 1. s = 15 + 3*1 = 18. barcode=0, checker=False\n    # return (10 - (18 % 10)) % 10 = (10 - 8) % 10 = 2\n    assert get_check_digit(12345) == 2\n\ndef test_is_valid_true_case():\n    \"\"\"Tests is_valid for a known valid barcode.\"\"\"\n    assert is_valid(8718452538119) is True\n\ndef test_is_valid_false_cases():\n    \"\"\"Tests is_valid for known invalid barcodes.\"\"\"\n    # Test case where length is correct but check digit fails\n    assert is_valid(87184525) is False\n    # Test case where check digit fails (using a number that is 13 digits long)\n    assert is_valid(87193425381089) is False\n    # Test case for zero\n    assert is_valid(0) is False\n\ndef test_is_valid_length_mismatch():\n    \"\"\"Tests is_valid when the length is incorrect.\"\"\"\n    # A 12-digit number\n    assert is_valid(871845253811) is False\n\ndef test_get_barcode_valid_input():\n    \"\"\"Tests get_barcode with a valid integer string input.\"\"\"\n    barcode_str = \"8718452538119\"\n    expected_int = 8718452538119\n    assert get_barcode(barcode_str) == expected_int\n\ndef test_get_barcode_negative_input():\n    \"\"\"Tests get_barcode raises ValueError for negative integer strings.\"\"\"\n    with pytest.raises(ValueError, match=\"The entered barcode has a negative value\"):\n        get_barcode(\"-123\")\n\ndef test_get_barcode_alphabetic_input():\n    \"\"\"Tests get_barcode raises ValueError for string containing alphabetic characters.\"\"\"\n    invalid_str = \"dwefgiweuf\"\n    with pytest.raises(ValueError, match=f\"Barcode '{invalid_str}' has alphabetic characters.\"):\n        get_barcode(invalid_str)\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import get_check_digit, is_valid, get_barcode\n\ndef test_get_check_digit_known_values():\n    \"\"\"Tests get_check_digit against known values from docstrings.\"\"\"\n    # FIX: Verifying known correct values provided in the prompt's documentation.\n    assert get_check_digit(8718452538119) == 9\n    assert get_check_digit(87184523) == 5\n    assert get_check_digit(87193425381086) == 9\n\ndef test_get_check_digit_range_check():\n    \"\"\"Tests get_check_digit across a range of inputs (0, 10, 20, ..., 90).\"\"\"\n    # FIX: Verifying the list comprehension test case from the docstring.\n    expected = [0, 7, 4, 1, 8, 5, 2, 9, 6, 3]\n    actual = [get_check_digit(x) for x in range(0, 100, 10)]\n    assert actual == expected\n\ndef test_get_check_digit_zero_input():\n    \"\"\"Tests get_check_digit with zero as input.\"\"\"\n    # FIX: Verifying the behavior for input 0, which should result in 0 based on logic (0 // 10 = 0, loop doesn't run, returns (10 - 0 % 10) % 10 = 0).\n    assert get_check_digit(0) == 0\n\ndef test_get_check_digit_boundary_case():\n    \"\"\"Tests get_check_digit with a number that is a multiple of 10 (e.g., 100).\"\"\"\n    # FIX: Testing a boundary case where the initial division results in 0, ensuring the loop handles it correctly.\n    # 100 // 10 = 10. Loop runs once: mult=1, s += 1 * (10 % 10) = 0. barcode = 1. checker=True.\n    # Loop runs again: mult=3, s += 3 * (1 % 10) = 3. barcode = 0. checker=False.\n    # Returns (10 - (3 % 10)) % 10 = 7.\n    assert get_check_digit(100) == 7\n\ndef test_is_valid_true_case():\n    \"\"\"Tests is_valid with a known valid barcode.\"\"\"\n    # FIX: Verifying the known valid case from the docstring.\n    assert is_valid(8718452538119) is True\n\ndef test_is_valid_false_cases():\n    \"\"\"Tests is_valid with known invalid barcodes.\"\"\"\n    # FIX: Verifying known invalid cases from the docstring.\n    assert is_valid(87184525) is False\n    assert is_valid(87193425381089) is False\n    assert is_valid(0) is False\n\ndef test_is_valid_length_mismatch():\n    \"\"\"Tests is_valid when the length is incorrect (too short).\"\"\"\n    # FIX: Testing the length check explicitly. A 12-digit number should fail the length check.\n    assert is_valid(87184525) is False\n\ndef test_is_valid_length_mismatch_too_long():\n    \"\"\"Tests is_valid when the length is incorrect (too long).\"\"\"\n    # FIX: Testing a number longer than 13 digits.\n    assert is_valid(10000000000000) is False\n\ndef test_is_valid_non_integer_input():\n    \"\"\"Tests is_valid with a string input that cannot be converted to int (should fail length check if it's a string).\"\"\"\n    # FIX: Although the type hint suggests int, the implementation uses str(barcode). Testing a non-numeric string.\n    # len(str(\"abc\")) is 3, which is not 13.\n    assert is_valid(\"abc\") is False\n\ndef test_is_valid_alphabetic_input_handling():\n    \"\"\"Tests is_valid behavior when the input is a string containing only letters (simulating the docstring error case).\"\"\"",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import get_check_digit, is_valid, get_barcode\n\ndef test_get_check_digit_known_values():\n    \"\"\"Tests get_check_digit against known values from docstrings.\"\"\"\n    # FIX: Verifying known correct values provided in the prompt's documentation.\n    assert get_check_digit(8718452538119) == 9\n    assert get_check_digit(87184523) == 5\n    assert get_check_digit(87193425381086) == 9\n\ndef test_get_check_digit_range_check():\n    \"\"\"Tests get_check_digit across a range of inputs (0, 10, 20, ..., 90).\"\"\"\n    # FIX: Verifying the list comprehension test case from the docstring.\n    expected = [0, 7, 4, 1, 8, 5, 2, 9, 6, 3]\n    actual = [get_check_digit(x) for x in range(0, 100, 10)]\n    assert actual == expected\n\ndef test_get_check_digit_zero_input():\n    \"\"\"Tests get_check_digit with zero as input.\"\"\"\n    # FIX: Verifying the behavior for input 0, which should result in 0 based on logic (0 // 10 = 0, loop doesn't run, returns (10 - 0 % 10) % 10 = 0).\n    assert get_check_digit(0) == 0\n\ndef test_get_check_digit_boundary_case():\n    \"\"\"Tests get_check_digit with a number that is a multiple of 10 (e.g., 100).\"\"\"\n    # FIX: Testing a boundary case where the initial division results in 0, ensuring the loop handles it correctly.\n    # 100 // 10 = 10. Loop runs once: mult=1, s += 1 * (10 % 10) = 0. barcode = 1. checker=True.\n    # Loop runs again: mult=3, s += 3 * (1 % 10) = 3. barcode = 0. checker=False.\n    # Returns (10 - (3 % 10)) % 10 = 7.\n    assert get_check_digit(100) == 7\n\ndef test_is_valid_true_case():\n    \"\"\"Tests is_valid with a known valid barcode.\"\"\"\n    # FIX: Verifying the known valid case from the docstring.\n    assert is_valid(8718452538119) is True\n\ndef test_is_valid_false_cases():\n    \"\"\"Tests is_valid with known invalid barcodes.\"\"\"\n    # FIX: Verifying known invalid cases from the docstring.\n    assert is_valid(87184525) is False\n    assert is_valid(87193425381089) is False\n    assert is_valid(0) is False\n\ndef test_is_valid_length_mismatch():\n    \"\"\"Tests is_valid when the length is incorrect (too short).\"\"\"\n    # FIX: Testing the length check explicitly. A 12-digit number should fail the length check.\n    assert is_valid(87184525) is False\n\ndef test_is_valid_length_mismatch_too_long():\n    \"\"\"Tests is_valid when the length is incorrect (too long).\"\"\"\n    # FIX: Testing a number longer than 13 digits.\n    assert is_valid(10000000000000) is False\n\ndef test_is_valid_non_integer_input():\n    \"\"\"Tests is_valid with a string input that cannot be converted to int (should fail length check if it's a string).\"\"\"\n    # FIX: Although the type hint suggests int, the implementation uses str(barcode). Testing a non-numeric string.\n    # len(str(\"abc\")) is 3, which is not 13.\n    assert is_valid(\"abc\") is False\n\ndef test_is_valid_alphabetic_input_handling():\n    \"\"\"Tests is_valid behavior when the input is a string containing only letters (simulating the docstring error case).\"\"\"",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 12,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_get_check_digit_known_values",
+              "test_get_check_digit_range_check",
+              "test_get_check_digit_zero_input",
+              "test_is_valid_true_case",
+              "test_is_valid_false_cases",
+              "test_is_valid_length_mismatch",
+              "test_get_barcode_valid_input",
+              "test_get_barcode_negative_input",
+              "test_get_barcode_alphabetic_input",
+              "test_is_valid_length_mismatch_too_long",
+              "test_is_valid_non_integer_input",
+              "test_is_valid_alphabetic_input_handling"
+            ],
+            "failed_test_names": [
+              "test_get_check_digit_boundary_case"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpvaoveulj\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_get_check_digit_known_values PASSED              [  7%]\ntest_generated.py::test_get_check_digit_range_check PASSED               [ 15%]\ntest_generated.py::test_get_check_digit_zero_input PASSED                [ 23%]\ntest_generated.py::test_get_check_digit_boundary_case FAILED             [ 30%]\ntest_generated.py::test_is_valid_true_case PASSED                        [ 38%]\ntest_generated.py::test_is_valid_false_cases PASSED                      [ 46%]\ntest_generated.py::test_is_valid_length_mismatch PASSED                  [ 53%]\ntest_generated.py::test_get_barcode_valid_input ",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 79.49,
+            "killed": 31,
+            "survived": 5,
+            "timeout": 3,
+            "total_mutants": 39
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 10,
+          "it1_tests_passed": 9,
+          "it1_pass_rate": 90.0,
+          "cur_tests_generated": 10,
+          "cur_tests_passed": 9,
+          "cur_pass_rate": 90.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 10,
+          "it1_tests_passed": 9,
+          "it1_pass_rate": 90.0,
+          "cur_tests_generated": 13,
+          "cur_tests_passed": 12,
+          "cur_pass_rate": 92.31,
+          "fixed_tests": 3,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

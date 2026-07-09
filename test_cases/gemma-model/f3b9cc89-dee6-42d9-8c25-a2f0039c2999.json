@@ -1,0 +1,285 @@
+{
+  "code_id": "f3b9cc89-dee6-42d9-8c25-a2f0039c2999",
+  "source_code": "import math\nfrom collections.abc import Generator\n\n\ndef slow_primes(max_n: int) -> Generator[int]:\n    \"\"\"\n    Return a list of all primes numbers up to max.\n    >>> list(slow_primes(0))\n    []\n    >>> list(slow_primes(-1))\n    []\n    >>> list(slow_primes(-10))\n    []\n    >>> list(slow_primes(25))\n    [2, 3, 5, 7, 11, 13, 17, 19, 23]\n    >>> list(slow_primes(11))\n    [2, 3, 5, 7, 11]\n    >>> list(slow_primes(33))\n    [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31]\n    >>> list(slow_primes(1000))[-1]\n    997\n    \"\"\"\n    numbers: Generator = (i for i in range(1, (max_n + 1)))\n    for i in (n for n in numbers if n > 1):\n        for j in range(2, i):\n            if (i % j) == 0:\n                break\n        else:\n            yield i\n\n\ndef primes(max_n: int) -> Generator[int]:\n    \"\"\"\n    Return a list of all primes numbers up to max.\n    >>> list(primes(0))\n    []\n    >>> list(primes(-1))\n    []\n    >>> list(primes(-10))\n    []\n    >>> list(primes(25))\n    [2, 3, 5, 7, 11, 13, 17, 19, 23]\n    >>> list(primes(11))\n    [2, 3, 5, 7, 11]\n    >>> list(primes(33))\n    [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31]\n    >>> list(primes(1000))[-1]\n    997\n    \"\"\"\n    numbers: Generator = (i for i in range(1, (max_n + 1)))\n    for i in (n for n in numbers if n > 1):\n        # only need to check for factors up to sqrt(i)\n        bound = int(math.sqrt(i)) + 1\n        for j in range(2, bound):\n            if (i % j) == 0:\n                break\n        else:\n            yield i\n\n\ndef fast_primes(max_n: int) -> Generator[int]:\n    \"\"\"\n    Return a list of all primes numbers up to max.\n    >>> list(fast_primes(0))\n    []\n    >>> list(fast_primes(-1))\n    []\n    >>> list(fast_primes(-10))\n    []\n    >>> list(fast_primes(25))\n    [2, 3, 5, 7, 11, 13, 17, 19, 23]\n    >>> list(fast_primes(11))\n    [2, 3, 5, 7, 11]\n    >>> list(fast_primes(33))\n    [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31]\n    >>> list(fast_primes(1000))[-1]\n    997\n    \"\"\"\n    numbers: Generator = (i for i in range(1, (max_n + 1), 2))\n    # It's useless to test even numbers as they will not be prime\n    if max_n > 2:\n        yield 2  # Because 2 will not be tested, it's necessary to yield it now\n    for i in (n for n in numbers if n > 1):\n        bound = int(math.sqrt(i)) + 1\n        for j in range(3, bound, 2):\n            # As we removed the even numbers, we don't need them now\n            if (i % j) == 0:\n                break\n        else:\n            yield i\n\n\ndef benchmark():\n    \"\"\"\n    Let's benchmark our functions side-by-side...\n    \"\"\"\n    from timeit import timeit\n\n    setup = \"from __main__ import slow_primes, primes, fast_primes\"\n    print(timeit(\"slow_primes(1_000_000_000_000)\", setup=setup, number=1_000_000))\n    print(timeit(\"primes(1_000_000_000_000)\", setup=setup, number=1_000_000))\n    print(timeit(\"fast_primes(1_000_000_000_000)\", setup=setup, number=1_000_000))",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from collections.abc import Generator\nimport math\nfrom timeit import timeit\nimport pytest\nfrom source_module import slow_primes, primes, fast_primes, benchmark\n\ndef test_slow_primes_zero_and_negative_input():\n    \"\"\"Test slow_primes with zero and negative inputs, expecting an empty generator.\"\"\"\n    assert list(slow_primes(0)) == []\n    assert list(slow_primes(-1)) == []\n    assert list(slow_primes(-10)) == []\n\ndef test_slow_primes_small_input():\n    \"\"\"Test slow_primes for a small positive input (max_n=11).\"\"\"\n    expected = [2, 3, 5, 7, 11]\n    assert list(slow_primes(11)) == expected\n\ndef test_slow_primes_medium_input():\n    \"\"\"Test slow_primes for a medium input (max_n=33).\"\"\"\n    expected = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31]\n    assert list(slow_primes(33)) == expected\n\ndef test_slow_primes_boundary_case_1000():\n    \"\"\"Test slow_primes for a larger input (max_n=1000) to check the last element.\"\"\"\n    # Based on documentation: list(slow_primes(1000))[-1] == 997\n    result = list(slow_primes(1000))\n    assert result[-1] == 997\n\ndef test_primes_zero_and_negative_input():\n    \"\"\"Test primes function with zero and negative inputs, expecting an empty generator.\"\"\"\n    assert list(primes(0)) == []\n    assert list(primes(-1)) == []\n    assert list(primes(-10)) == []\n\ndef test_primes_small_input():\n    \"\"\"Test primes function for a small positive input (max_n=11).\"\"\"\n    expected = [2, 3, 5, 7, 11]\n    assert list(primes(11)) == expected\n\ndef test_primes_medium_input():\n    \"\"\"Test primes function for a medium input (max_n=33).\"\"\"\n    expected = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31]\n    assert list(primes(33)) == expected\n\ndef test_primes_boundary_case_1000():\n    \"\"\"Test primes function for a larger input (max_n=1000) to check the last element.\"\"\"\n    # Based on documentation: list(primes(1000))[-1] == 997\n    result = list(primes(1000))\n    assert result[-1] == 997\n\ndef test_fast_primes_zero_and_negative_input():\n    \"\"\"Test fast_primes function with zero and negative inputs, expecting an empty generator.\"\"\"\n    assert list(fast_primes(0)) == []\n    assert list(fast_primes(-1)) == []\n    assert list(fast_primes(-10)) == []\n\ndef test_fast_primes_small_input():\n    \"\"\"Test fast_primes for a small positive input (max_n=11).\"\"\"\n    expected = [2, 3, 5, 7, 11]\n    assert list(fast_primes(11)) == expected\n\ndef test_fast_primes_medium_input():\n    \"\"\"Test fast_primes for a medium input (max_n=33).\"\"\"\n    expected = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31]\n    assert list(fast_primes(33)) == expected\n\ndef test_fast_primes_boundary_case_1000():\n    \"\"\"Test fast_primes for a larger input (max_n=1000) to check the last element.\"\"\"\n    # Based on documentation: list(fast_primes(1000))[-1] == 997\n    result = list(fast_primes(1000))\n    assert result[-1] == 997\n\ndef test_fast_primes_edge_case_max_n_is_2():\n    \"\"\"Test fast_primes for the boundary case where max_n is 2.\"\"\"",
+          "raw_output": "```python\nimport pytest\nfrom source_module import slow_primes, primes, fast_primes, benchmark\n\ndef test_slow_primes_zero_and_negative_input():\n    \"\"\"Test slow_primes with zero and negative inputs, expecting an empty generator.\"\"\"\n    assert list(slow_primes(0)) == []\n    assert list(slow_primes(-1)) == []\n    assert list(slow_primes(-10)) == []\n\ndef test_slow_primes_small_input():\n    \"\"\"Test slow_primes for a small positive input (max_n=11).\"\"\"\n    expected = [2, 3, 5, 7, 11]\n    assert list(slow_primes(11)) == expected\n\ndef test_slow_primes_medium_input():\n    \"\"\"Test slow_primes for a medium input (max_n=33).\"\"\"\n    expected = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31]\n    assert list(slow_primes(33)) == expected\n\ndef test_slow_primes_boundary_case_1000():\n    \"\"\"Test slow_primes for a larger input (max_n=1000) to check the last element.\"\"\"\n    # Based on documentation: list(slow_primes(1000))[-1] == 997\n    result = list(slow_primes(1000))\n    assert result[-1] == 997\n\ndef test_primes_zero_and_negative_input():\n    \"\"\"Test primes function with zero and negative inputs, expecting an empty generator.\"\"\"\n    assert list(primes(0)) == []\n    assert list(primes(-1)) == []\n    assert list(primes(-10)) == []\n\ndef test_primes_small_input():\n    \"\"\"Test primes function for a small positive input (max_n=11).\"\"\"\n    expected = [2, 3, 5, 7, 11]\n    assert list(primes(11)) == expected\n\ndef test_primes_medium_input():\n    \"\"\"Test primes function for a medium input (max_n=33).\"\"\"\n    expected = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31]\n    assert list(primes(33)) == expected\n\ndef test_primes_boundary_case_1000():\n    \"\"\"Test primes function for a larger input (max_n=1000) to check the last element.\"\"\"\n    # Based on documentation: list(primes(1000))[-1] == 997\n    result = list(primes(1000))\n    assert result[-1] == 997\n\ndef test_fast_primes_zero_and_negative_input():\n    \"\"\"Test fast_primes function with zero and negative inputs, expecting an empty generator.\"\"\"\n    assert list(fast_primes(0)) == []\n    assert list(fast_primes(-1)) == []\n    assert list(fast_primes(-10)) == []\n\ndef test_fast_primes_small_input():\n    \"\"\"Test fast_primes for a small positive input (max_n=11).\"\"\"\n    expected = [2, 3, 5, 7, 11]\n    assert list(fast_primes(11)) == expected\n\ndef test_fast_primes_medium_input():\n    \"\"\"Test fast_primes for a medium input (max_n=33).\"\"\"\n    expected = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31]\n    assert list(fast_primes(33)) == expected\n\ndef test_fast_primes_boundary_case_1000():\n    \"\"\"Test fast_primes for a larger input (max_n=1000) to check the last element.\"\"\"\n    # Based on documentation: list(fast_primes(1000))[-1] == 997\n    result = list(fast_primes(1000))\n    assert result[-1] == 997\n\ndef test_fast_primes_edge_case_max_n_is_2():\n    \"\"\"Test fast_primes for the boundary case where max_n is 2.\"\"\"\n    expected =",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 13,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_slow_primes_zero_and_negative_input",
+              "test_slow_primes_small_input",
+              "test_slow_primes_medium_input",
+              "test_slow_primes_boundary_case_1000",
+              "test_primes_zero_and_negative_input",
+              "test_primes_small_input",
+              "test_primes_medium_input",
+              "test_primes_boundary_case_1000",
+              "test_fast_primes_zero_and_negative_input",
+              "test_fast_primes_small_input",
+              "test_fast_primes_medium_input",
+              "test_fast_primes_boundary_case_1000",
+              "test_fast_primes_edge_case_max_n_is_2"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 84.85,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpdmgclh9c\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_slow_primes_zero_and_negative_input PASSED       [  7%]\ntest_generated.py::test_slow_primes_small_input PASSED                   [ 15%]\ntest_generated.py::test_slow_primes_medium_input PASSED                  [ 23%]\ntest_generated.py::test_slow_primes_boundary_case_1000 PASSED            [ 30%]\ntest_generated.py::test_primes_zero_and_negative_input PASSED            [ 38%]\ntest_generated.py::test_primes_small_input PASSED                        [ 46%]\ntest_generated.py::test_primes_medium_input PASSED                       [ 53%]\ntest_generated.py::test_primes_boundary_case_100",
+            "assertion_errors": "",
+            "missing_lines": [
+              97,
+              99,
+              100,
+              101,
+              102
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 67.31,
+            "killed": 35,
+            "survived": 17,
+            "timeout": 0,
+            "total_mutants": 52
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from collections.abc import Generator\nimport math\nfrom timeit import timeit\nimport pytest\nfrom source_module import slow_primes, primes, fast_primes, benchmark\n\ndef test_slow_primes_zero_and_negative_input():\n    \"\"\"Test slow_primes with zero and negative inputs, expecting an empty generator.\"\"\"\n    assert list(slow_primes(0)) == []\n    assert list(slow_primes(-1)) == []\n    assert list(slow_primes(-10)) == []\n\ndef test_slow_primes_small_input():\n    \"\"\"Test slow_primes for a small positive input (max_n=11).\"\"\"\n    expected = [2, 3, 5, 7, 11]\n    assert list(slow_primes(11)) == expected\n\ndef test_slow_primes_medium_input():\n    \"\"\"Test slow_primes for a medium input (max_n=33).\"\"\"\n    expected = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31]\n    assert list(slow_primes(33)) == expected\n\ndef test_slow_primes_boundary_case_1000():\n    \"\"\"Test slow_primes for a larger input (max_n=1000) to check the last element.\"\"\"\n    # Based on documentation: list(slow_primes(1000))[-1] == 997\n    result = list(slow_primes(1000))\n    assert result[-1] == 997\n\ndef test_primes_zero_and_negative_input():\n    \"\"\"Test primes function with zero and negative inputs, expecting an empty generator.\"\"\"\n    assert list(primes(0)) == []\n    assert list(primes(-1)) == []\n    assert list(primes(-10)) == []\n\ndef test_primes_small_input():\n    \"\"\"Test primes function for a small positive input (max_n=11).\"\"\"\n    expected = [2, 3, 5, 7, 11]\n    assert list(primes(11)) == expected\n\ndef test_primes_medium_input():\n    \"\"\"Test primes function for a medium input (max_n=33).\"\"\"\n    expected = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31]\n    assert list(primes(33)) == expected\n\ndef test_primes_boundary_case_1000():\n    \"\"\"Test primes function for a larger input (max_n=1000) to check the last element.\"\"\"\n    # Based on documentation: list(primes(1000))[-1] == 997\n    result = list(primes(1000))\n    assert result[-1] == 997\n\ndef test_fast_primes_zero_and_negative_input():\n    \"\"\"Test fast_primes function with zero and negative inputs, expecting an empty generator.\"\"\"\n    assert list(fast_primes(0)) == []\n    assert list(fast_primes(-1)) == []\n    assert list(fast_primes(-10)) == []\n\ndef test_fast_primes_small_input():\n    \"\"\"Test fast_primes for a small positive input (max_n=11).\"\"\"\n    expected = [2, 3, 5, 7, 11]\n    assert list(fast_primes(11)) == expected\n\ndef test_fast_primes_medium_input():\n    \"\"\"Test fast_primes for a medium input (max_n=33).\"\"\"\n    expected = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31]\n    assert list(fast_primes(33)) == expected\n\ndef test_fast_primes_boundary_case_1000():\n    \"\"\"Test fast_primes for a larger input (max_n=1000) to check the last element.\"\"\"\n    # Based on documentation: list(fast_primes(1000))[-1] == 997\n    result = list(fast_primes(1000))\n    assert result[-1] == 997\n\ndef test_fast_primes_edge_case_max_n_is_2():\n    \"\"\"Test fast_primes for the boundary case where max_n is 2.\"\"\"\n\n# --- New tests from Iteration 2 ---\nfrom collections.abc import Generator\nimport math\nfrom timeit import timeit\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import slow_primes, primes, fast_primes\n\ndef test_slow_primes_edge_cases_and_boundaries():\n    \"\"\"\n    Test slow_primes with zero, negative, and boundary inputs based on doctests.\n    This covers the initial checks for max_n <= 1.\n    \"\"\"\n    # FIX: Explicitly test the documented edge cases for slow_primes.\n    assert list(slow_primes(0)) == []\n    assert list(slow_primes(-1)) == []\n    assert list(slow_primes(-10)) == []\n\ndef test_slow_primes_small_input():\n    \"\"\"\n    Test slow_primes with a small positive input (11) to check basic functionality.\n    \"\"\"\n    # FIX: Test a small, known case to ensure the generator yields correct primes up to 11.\n    expected = [2, 3, 5, 7, 11]\n    assert list(slow_primes(11)) == expected\n\ndef test_slow_primes_medium_input():\n    \"\"\"\n    Test slow_primes with a medium input (33) to check a larger set of primes.\n    \"\"\"\n    # FIX: Test a medium case to ensure the generator yields correct primes up to 33.\n    expected = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31]\n    assert list(slow_primes(33)) == expected\n\ndef test_slow_primes_large_input_last_prime():\n    \"\"\"\n    Test slow_primes with a large input (1000) and verify the last element, as specified in the docstring.\n    \"\"\"\n    # FIX: Test the large boundary case to ensure the last prime (997) is correctly yielded.\n    result_generator = slow_primes(1000)\n    # We consume the generator to check the last element.\n    primes_list = list(result_generator)\n    assert primes_list[-1] == 997\n\ndef test_primes_edge_cases_and_boundaries():\n    \"\"\"\n    Test primes function with zero, negative, and boundary inputs based on doctests.\n    This covers the initial checks for max_n <= 1.\n    \"\"\"\n    # FIX: Explicitly test the documented edge cases for primes.\n    assert list(primes(0)) == []\n    assert list(primes(-1)) == []\n    assert list(primes(-10)) == []\n\ndef test_primes_small_input():\n    \"\"\"\n    Test primes function with a small positive input (11) to check basic functionality.\n    \"\"\"\n    # FIX: Test a small, known case to ensure the generator yields correct primes up to 11.\n    expected = [2, 3, 5, 7, 11]\n    assert list(primes(11)) == expected\n\ndef test_primes_medium_input():\n    \"\"\"\n    Test primes function with a medium input (33) to check a larger set of primes.\n    \"\"\"\n    # FIX: Test a medium case to ensure the generator yields correct primes up to 33.\n    expected = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31]\n    assert list(primes(33)) == expected\n\ndef test_primes_large_input_last_prime():\n    \"\"\"\n    Test primes function with a large input (1000) and verify the last element, as specified in the docstring.\n    \"\"\"\n    # FIX: Test the large boundary case to ensure the last prime (997) is correctly yielded.\n    result_generator = primes(1000)\n    # We consume the generator to check the last element.\n    primes_list = list(result_generator)\n    assert primes_list[-1] == 997\n\ndef test_fast_primes_edge_cases_and_boundaries():\n    \"\"\"\n    Test fast_primes function with zero, negative, and boundary inputs based on doctests.\n    This covers the initial checks for max_n <= 1.\n    \"\"\"\n    # FIX: Explicitly test the documented edge cases for fast_primes.\n    assert list(fast_primes(0)) == []\n    assert list(fast_primes(-1)) == []",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import slow_primes, primes, fast_primes\n\ndef test_slow_primes_edge_cases_and_boundaries():\n    \"\"\"\n    Test slow_primes with zero, negative, and boundary inputs based on doctests.\n    This covers the initial checks for max_n <= 1.\n    \"\"\"\n    # FIX: Explicitly test the documented edge cases for slow_primes.\n    assert list(slow_primes(0)) == []\n    assert list(slow_primes(-1)) == []\n    assert list(slow_primes(-10)) == []\n\ndef test_slow_primes_small_input():\n    \"\"\"\n    Test slow_primes with a small positive input (11) to check basic functionality.\n    \"\"\"\n    # FIX: Test a small, known case to ensure the generator yields correct primes up to 11.\n    expected = [2, 3, 5, 7, 11]\n    assert list(slow_primes(11)) == expected\n\ndef test_slow_primes_medium_input():\n    \"\"\"\n    Test slow_primes with a medium input (33) to check a larger set of primes.\n    \"\"\"\n    # FIX: Test a medium case to ensure the generator yields correct primes up to 33.\n    expected = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31]\n    assert list(slow_primes(33)) == expected\n\ndef test_slow_primes_large_input_last_prime():\n    \"\"\"\n    Test slow_primes with a large input (1000) and verify the last element, as specified in the docstring.\n    \"\"\"\n    # FIX: Test the large boundary case to ensure the last prime (997) is correctly yielded.\n    result_generator = slow_primes(1000)\n    # We consume the generator to check the last element.\n    primes_list = list(result_generator)\n    assert primes_list[-1] == 997\n\ndef test_primes_edge_cases_and_boundaries():\n    \"\"\"\n    Test primes function with zero, negative, and boundary inputs based on doctests.\n    This covers the initial checks for max_n <= 1.\n    \"\"\"\n    # FIX: Explicitly test the documented edge cases for primes.\n    assert list(primes(0)) == []\n    assert list(primes(-1)) == []\n    assert list(primes(-10)) == []\n\ndef test_primes_small_input():\n    \"\"\"\n    Test primes function with a small positive input (11) to check basic functionality.\n    \"\"\"\n    # FIX: Test a small, known case to ensure the generator yields correct primes up to 11.\n    expected = [2, 3, 5, 7, 11]\n    assert list(primes(11)) == expected\n\ndef test_primes_medium_input():\n    \"\"\"\n    Test primes function with a medium input (33) to check a larger set of primes.\n    \"\"\"\n    # FIX: Test a medium case to ensure the generator yields correct primes up to 33.\n    expected = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31]\n    assert list(primes(33)) == expected\n\ndef test_primes_large_input_last_prime():\n    \"\"\"\n    Test primes function with a large input (1000) and verify the last element, as specified in the docstring.\n    \"\"\"\n    # FIX: Test the large boundary case to ensure the last prime (997) is correctly yielded.\n    result_generator = primes(1000)\n    # We consume the generator to check the last element.\n    primes_list = list(result_generator)\n    assert primes_list[-1] == 997\n\ndef test_fast_primes_edge_cases_and_boundaries():\n    \"\"\"\n    Test fast_primes function with zero, negative, and boundary inputs based on doctests.\n    This covers the initial checks for max_n <= 1.\n    \"\"\"\n    # FIX: Explicitly test the documented edge cases for fast_primes.\n    assert list(fast_primes(0)) == []\n    assert list(fast_primes(-1)) == []\n    assert list(fast_",
+          "metrics": {
+            "tests_run": 18,
+            "tests_passed": 18,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_slow_primes_zero_and_negative_input",
+              "test_slow_primes_small_input",
+              "test_slow_primes_medium_input",
+              "test_slow_primes_boundary_case_1000",
+              "test_primes_zero_and_negative_input",
+              "test_primes_small_input",
+              "test_primes_medium_input",
+              "test_primes_boundary_case_1000",
+              "test_fast_primes_zero_and_negative_input",
+              "test_fast_primes_small_input",
+              "test_fast_primes_medium_input",
+              "test_fast_primes_boundary_case_1000",
+              "test_fast_primes_edge_case_max_n_is_2",
+              "test_slow_primes_edge_cases_and_boundaries",
+              "test_slow_primes_large_input_last_prime",
+              "test_primes_edge_cases_and_boundaries",
+              "test_primes_large_input_last_prime",
+              "test_fast_primes_edge_cases_and_boundaries"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 84.85,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp6z1hwyha\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 18 items\n\ntest_generated.py::test_slow_primes_zero_and_negative_input PASSED       [  5%]\ntest_generated.py::test_slow_primes_small_input PASSED                   [ 11%]\ntest_generated.py::test_slow_primes_medium_input PASSED                  [ 16%]\ntest_generated.py::test_slow_primes_boundary_case_1000 PASSED            [ 22%]\ntest_generated.py::test_primes_zero_and_negative_input PASSED            [ 27%]\ntest_generated.py::test_primes_small_input PASSED                        [ 33%]\ntest_generated.py::test_primes_medium_input PASSED                       [ 38%]\ntest_generated.py::test_primes_boundary_case_100",
+            "assertion_errors": "",
+            "missing_lines": [
+              97,
+              99,
+              100,
+              101,
+              102
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 67.31,
+            "killed": 35,
+            "survived": 17,
+            "timeout": 0,
+            "total_mutants": 52
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 13,
+          "it1_tests_passed": 13,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 13,
+          "cur_tests_passed": 13,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 84.85,
+          "cov_current": 84.85,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 13,
+          "it1_tests_passed": 13,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 18,
+          "cur_tests_passed": 18,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 5,
+          "cov_it1": 84.85,
+          "cov_current": 84.85,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from collections.abc import Generator\nimport math\nfrom timeit import timeit\nimport pytest\nfrom source_module import slow_primes, primes, fast_primes, benchmark\n\ndef test_slow_primes_zero_limit():\n    \"\"\"Test slow_primes with a limit of 0, expecting an empty list.\"\"\"\n    assert list(slow_primes(0)) == []\n\ndef test_slow_primes_negative_limit():\n    \"\"\"Test slow_primes with negative limits, expecting an empty list.\"\"\"\n    assert list(slow_primes(-1)) == []\n    assert list(slow_primes(-10)) == []\n\ndef test_slow_primes_small_limit():\n    \"\"\"Test slow_primes for a small positive limit (11).\"\"\"\n    expected = [2, 3, 5, 7, 11]\n    assert list(slow_primes(11)) == expected\n\ndef test_slow_primes_medium_limit():\n    \"\"\"Test slow_primes for a medium limit (25).\"\"\"\n    expected = [2, 3, 5, 7, 11, 13, 17, 19, 23]\n    assert list(slow_primes(25)) == expected\n\ndef test_slow_primes_larger_limit_last_element():\n    \"\"\"Test slow_primes for a larger limit (1000) and check the last element.\"\"\"\n    result = list(slow_primes(1000))\n    assert result[-1] == 997\n\ndef test_slow_primes_boundary_case_just_above_prime():\n    \"\"\"Test slow_primes for a limit just above a prime (e.g., 12).\"\"\"\n    expected = [2, 3, 5, 7, 11]\n    assert list(slow_primes(12)) == expected\n\ndef test_slow_primes_boundary_case_just_below_prime():\n    \"\"\"Test slow_primes for a limit just below a prime (e.g., 10).\"\"\"\n    expected = [2, 3, 5, 7]\n    assert list(slow_primes(10)) == expected\n\ndef test_primes_zero_limit():\n    \"\"\"Test primes generator with a limit of 0, expecting an empty list.\"\"\"\n    assert list(primes(0)) == []\n\ndef test_primes_negative_limit():\n    \"\"\"Test primes generator with negative limits, expecting an empty list.\"\"\"\n    assert list(primes(-1)) == []\n    assert list(primes(-10)) == []\n\ndef test_primes_small_limit():\n    \"\"\"Test primes generator for a small limit (11).\"\"\"\n    expected = [2, 3, 5, 7, 11]\n    assert list(primes(11)) == expected\n\ndef test_primes_medium_limit():\n    \"\"\"Test primes generator for a medium limit (25).\"\"\"\n    expected = [2, 3, 5, 7, 11, 13, 17, 19, 23]\n    assert list(primes(25)) == expected\n\ndef test_primes_larger_limit_last_element():\n    \"\"\"Test primes generator for a larger limit (1000) and check the last element.\"\"\"\n    result = list(primes(1000))\n    assert result[-1] == 997\n\ndef test_fast_primes_zero_limit():\n    \"\"\"Test fast_primes generator with a limit of 0, expecting an empty list.\"\"\"\n    assert list(fast_primes(0)) == []\n\ndef test_fast_primes_negative_limit():\n    \"\"\"Test fast_primes generator with negative limits, expecting an empty list.\"\"\"\n    assert list(fast_primes(-1)) == []\n    assert list(fast_primes(-10)) == []\n\ndef test_fast_primes_small_limit():\n    \"\"\"Test fast_primes for a small limit (11).\"\"\"\n    expected = [2, 3, 5, 7, 11]\n    assert list(fast_primes(11)) == expected\n\ndef test_fast_primes_medium_limit():\n    \"\"\"Test fast_primes for a medium limit (25).\"\"\"\n    expected = [2, 3, 5, 7, 11, 13, 17, 19, 23]\n    assert list(fast_primes(25)) == expected",
+          "raw_output": "```python\nimport pytest\nfrom source_module import slow_primes, primes, fast_primes, benchmark\n\ndef test_slow_primes_zero_limit():\n    \"\"\"Test slow_primes with a limit of 0, expecting an empty list.\"\"\"\n    assert list(slow_primes(0)) == []\n\ndef test_slow_primes_negative_limit():\n    \"\"\"Test slow_primes with negative limits, expecting an empty list.\"\"\"\n    assert list(slow_primes(-1)) == []\n    assert list(slow_primes(-10)) == []\n\ndef test_slow_primes_small_limit():\n    \"\"\"Test slow_primes for a small positive limit (11).\"\"\"\n    expected = [2, 3, 5, 7, 11]\n    assert list(slow_primes(11)) == expected\n\ndef test_slow_primes_medium_limit():\n    \"\"\"Test slow_primes for a medium limit (25).\"\"\"\n    expected = [2, 3, 5, 7, 11, 13, 17, 19, 23]\n    assert list(slow_primes(25)) == expected\n\ndef test_slow_primes_larger_limit_last_element():\n    \"\"\"Test slow_primes for a larger limit (1000) and check the last element.\"\"\"\n    result = list(slow_primes(1000))\n    assert result[-1] == 997\n\ndef test_slow_primes_boundary_case_just_above_prime():\n    \"\"\"Test slow_primes for a limit just above a prime (e.g., 12).\"\"\"\n    expected = [2, 3, 5, 7, 11]\n    assert list(slow_primes(12)) == expected\n\ndef test_slow_primes_boundary_case_just_below_prime():\n    \"\"\"Test slow_primes for a limit just below a prime (e.g., 10).\"\"\"\n    expected = [2, 3, 5, 7]\n    assert list(slow_primes(10)) == expected\n\ndef test_primes_zero_limit():\n    \"\"\"Test primes generator with a limit of 0, expecting an empty list.\"\"\"\n    assert list(primes(0)) == []\n\ndef test_primes_negative_limit():\n    \"\"\"Test primes generator with negative limits, expecting an empty list.\"\"\"\n    assert list(primes(-1)) == []\n    assert list(primes(-10)) == []\n\ndef test_primes_small_limit():\n    \"\"\"Test primes generator for a small limit (11).\"\"\"\n    expected = [2, 3, 5, 7, 11]\n    assert list(primes(11)) == expected\n\ndef test_primes_medium_limit():\n    \"\"\"Test primes generator for a medium limit (25).\"\"\"\n    expected = [2, 3, 5, 7, 11, 13, 17, 19, 23]\n    assert list(primes(25)) == expected\n\ndef test_primes_larger_limit_last_element():\n    \"\"\"Test primes generator for a larger limit (1000) and check the last element.\"\"\"\n    result = list(primes(1000))\n    assert result[-1] == 997\n\ndef test_fast_primes_zero_limit():\n    \"\"\"Test fast_primes generator with a limit of 0, expecting an empty list.\"\"\"\n    assert list(fast_primes(0)) == []\n\ndef test_fast_primes_negative_limit():\n    \"\"\"Test fast_primes generator with negative limits, expecting an empty list.\"\"\"\n    assert list(fast_primes(-1)) == []\n    assert list(fast_primes(-10)) == []\n\ndef test_fast_primes_small_limit():\n    \"\"\"Test fast_primes for a small limit (11).\"\"\"\n    expected = [2, 3, 5, 7, 11]\n    assert list(fast_primes(11)) == expected\n\ndef test_fast_primes_medium_limit():\n    \"\"\"Test fast_primes for a medium limit (25).\"\"\"\n    expected = [2, 3, 5, 7, 11, 13, 17, 19, 23]\n    assert list(fast_primes(25)) == expected\n\ndef test_fast_primes_larger_limit_last_element():\n    \"\"\"Test fast_primes for a larger limit (1",
+          "metrics": {
+            "tests_run": 16,
+            "tests_passed": 16,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_slow_primes_zero_limit",
+              "test_slow_primes_negative_limit",
+              "test_slow_primes_small_limit",
+              "test_slow_primes_medium_limit",
+              "test_slow_primes_larger_limit_last_element",
+              "test_slow_primes_boundary_case_just_above_prime",
+              "test_slow_primes_boundary_case_just_below_prime",
+              "test_primes_zero_limit",
+              "test_primes_negative_limit",
+              "test_primes_small_limit",
+              "test_primes_medium_limit",
+              "test_primes_larger_limit_last_element",
+              "test_fast_primes_zero_limit",
+              "test_fast_primes_negative_limit",
+              "test_fast_primes_small_limit",
+              "test_fast_primes_medium_limit"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 84.85,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp11rjmd3n\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 16 items\n\ntest_generated.py::test_slow_primes_zero_limit PASSED                    [  6%]\ntest_generated.py::test_slow_primes_negative_limit PASSED                [ 12%]\ntest_generated.py::test_slow_primes_small_limit PASSED                   [ 18%]\ntest_generated.py::test_slow_primes_medium_limit PASSED                  [ 25%]\ntest_generated.py::test_slow_primes_larger_limit_last_element PASSED     [ 31%]\ntest_generated.py::test_slow_primes_boundary_case_just_above_prime PASSED [ 37%]\ntest_generated.py::test_slow_primes_boundary_case_just_below_prime PASSED [ 43%]\ntest_generated.py::test_primes_zero_limit PASS",
+            "assertion_errors": "",
+            "missing_lines": [
+              97,
+              99,
+              100,
+              101,
+              102
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 69.23,
+            "killed": 36,
+            "survived": 16,
+            "timeout": 0,
+            "total_mutants": 52
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from collections.abc import Generator\nimport math\nfrom timeit import timeit\nimport pytest\nfrom source_module import slow_primes, primes, fast_primes, benchmark\n\ndef test_slow_primes_zero_limit():\n    \"\"\"Test slow_primes with a limit of 0, expecting an empty list.\"\"\"\n    assert list(slow_primes(0)) == []\n\ndef test_slow_primes_negative_limit():\n    \"\"\"Test slow_primes with negative limits, expecting an empty list.\"\"\"\n    assert list(slow_primes(-1)) == []\n    assert list(slow_primes(-10)) == []\n\ndef test_slow_primes_small_limit():\n    \"\"\"Test slow_primes for a small positive limit (11).\"\"\"\n    expected = [2, 3, 5, 7, 11]\n    assert list(slow_primes(11)) == expected\n\ndef test_slow_primes_medium_limit():\n    \"\"\"Test slow_primes for a medium limit (25).\"\"\"\n    expected = [2, 3, 5, 7, 11, 13, 17, 19, 23]\n    assert list(slow_primes(25)) == expected\n\ndef test_slow_primes_larger_limit_last_element():\n    \"\"\"Test slow_primes for a larger limit (1000) and check the last element.\"\"\"\n    result = list(slow_primes(1000))\n    assert result[-1] == 997\n\ndef test_slow_primes_boundary_case_just_above_prime():\n    \"\"\"Test slow_primes for a limit just above a prime (e.g., 12).\"\"\"\n    expected = [2, 3, 5, 7, 11]\n    assert list(slow_primes(12)) == expected\n\ndef test_slow_primes_boundary_case_just_below_prime():\n    \"\"\"Test slow_primes for a limit just below a prime (e.g., 10).\"\"\"\n    expected = [2, 3, 5, 7]\n    assert list(slow_primes(10)) == expected\n\ndef test_primes_zero_limit():\n    \"\"\"Test primes generator with a limit of 0, expecting an empty list.\"\"\"\n    assert list(primes(0)) == []\n\ndef test_primes_negative_limit():\n    \"\"\"Test primes generator with negative limits, expecting an empty list.\"\"\"\n    assert list(primes(-1)) == []\n    assert list(primes(-10)) == []\n\ndef test_primes_small_limit():\n    \"\"\"Test primes generator for a small limit (11).\"\"\"\n    expected = [2, 3, 5, 7, 11]\n    assert list(primes(11)) == expected\n\ndef test_primes_medium_limit():\n    \"\"\"Test primes generator for a medium limit (25).\"\"\"\n    expected = [2, 3, 5, 7, 11, 13, 17, 19, 23]\n    assert list(primes(25)) == expected\n\ndef test_primes_larger_limit_last_element():\n    \"\"\"Test primes generator for a larger limit (1000) and check the last element.\"\"\"\n    result = list(primes(1000))\n    assert result[-1] == 997\n\ndef test_fast_primes_zero_limit():\n    \"\"\"Test fast_primes generator with a limit of 0, expecting an empty list.\"\"\"\n    assert list(fast_primes(0)) == []\n\ndef test_fast_primes_negative_limit():\n    \"\"\"Test fast_primes generator with negative limits, expecting an empty list.\"\"\"\n    assert list(fast_primes(-1)) == []\n    assert list(fast_primes(-10)) == []\n\ndef test_fast_primes_small_limit():\n    \"\"\"Test fast_primes for a small limit (11).\"\"\"\n    expected = [2, 3, 5, 7, 11]\n    assert list(fast_primes(11)) == expected\n\ndef test_fast_primes_medium_limit():\n    \"\"\"Test fast_primes for a medium limit (25).\"\"\"\n    expected = [2, 3, 5, 7, 11, 13, 17, 19, 23]\n    assert list(fast_primes(25)) == expected\n\n# --- New tests from Iteration 2 ---\nfrom collections.abc import Generator\nimport math\nfrom timeit import timeit\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import slow_primes, primes, fast_primes\n\ndef test_slow_primes_edge_case_one():\n    \"\"\"\n    FIX: Testing the boundary case where max_n is 1. Should yield nothing as 1 is not prime.\n    This covers the logic path where range(1, 2) is generated, and the loop condition n > 1 filters it out.\n    \"\"\"\n    result = list(slow_primes(1))\n    assert result == []\n\ndef test_slow_primes_boundary_case_two():\n    \"\"\"\n    FIX: Testing the boundary case where max_n is 2. Should yield [2].\n    This ensures the loop correctly identifies 2 as prime.\n    \"\"\"\n    result = list(slow_primes(2))\n    assert result == [2]\n\ndef test_slow_primes_boundary_case_three():\n    \"\"\"\n    FIX: Testing the boundary case where max_n is 3. Should yield [2, 3].\n    This checks the first successful yield after 2.\n    \"\"\"\n    result = list(slow_primes(3))\n    assert result == [2, 3]\n\ndef test_primes_edge_case_one():\n    \"\"\"\n    FIX: Testing the boundary case where max_n is 1. Should yield nothing.\n    This ensures the generator handles the range correctly.\n    \"\"\"\n    result = list(primes(1))\n    assert result == []\n\ndef test_primes_boundary_case_two():\n    \"\"\"\n    FIX: Testing the boundary case where max_n is 2. Should yield [2].\n    This checks the logic for the smallest prime.\n    \"\"\"\n    result = list(primes(2))\n    assert result == [2]\n\ndef test_primes_boundary_case_three():\n    \"\"\"\n    FIX: Testing the boundary case where max_n is 3. Should yield [2, 3].\n    This checks the logic for the second prime.\n    \"\"\"\n    result = list(primes(3))\n    assert result == [2, 3]\n\ndef test_fast_primes_edge_case_one():\n    \"\"\"\n    FIX: Testing the boundary case where max_n is 1. Should yield nothing.\n    This ensures the initial check for max_n > 2 does not interfere with small inputs.\n    \"\"\"\n    result = list(fast_primes(1))\n    assert result == []\n\ndef test_fast_primes_boundary_case_two():\n    \"\"\"\n    FIX: Testing the boundary case where max_n is 2. Should yield [2].\n    This specifically tests the `if max_n > 2: yield 2` logic path.\n    \"\"\"\n    result = list(fast_primes(2))\n    assert result == [2]\n\ndef test_fast_primes_boundary_case_three():\n    \"\"\"\n    FIX: Testing the boundary case where max_n is 3. Should yield [2, 3].\n    This checks the main loop execution path for the next prime.\n    \"\"\"\n    result = list(fast_primes(3))\n    assert result == [2, 3]\n\ndef test_fast_primes_large_number_check():\n    \"\"\"\n    FIX: Testing a slightly larger number to ensure the sqrt optimization and step=2 logic works correctly.\n    We check up to 10. Primes should be [2, 3, 5, 7].\n    \"\"\"\n    result = list(fast_primes(10))\n    assert result == [2, 3, 5, 7]\n\ndef test_slow_primes_large_number_check():\n    \"\"\"\n    FIX: Testing a larger number (e.g., 10) for slow_primes to ensure correctness beyond small examples.\n    Primes up to 10 are [2, 3, 5, 7].\n    \"\"\"\n    result = list(slow_primes(10))\n    assert result == [2, 3, 5, 7]",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import slow_primes, primes, fast_primes\n\ndef test_slow_primes_edge_case_one():\n    \"\"\"\n    FIX: Testing the boundary case where max_n is 1. Should yield nothing as 1 is not prime.\n    This covers the logic path where range(1, 2) is generated, and the loop condition n > 1 filters it out.\n    \"\"\"\n    result = list(slow_primes(1))\n    assert result == []\n\ndef test_slow_primes_boundary_case_two():\n    \"\"\"\n    FIX: Testing the boundary case where max_n is 2. Should yield [2].\n    This ensures the loop correctly identifies 2 as prime.\n    \"\"\"\n    result = list(slow_primes(2))\n    assert result == [2]\n\ndef test_slow_primes_boundary_case_three():\n    \"\"\"\n    FIX: Testing the boundary case where max_n is 3. Should yield [2, 3].\n    This checks the first successful yield after 2.\n    \"\"\"\n    result = list(slow_primes(3))\n    assert result == [2, 3]\n\ndef test_primes_edge_case_one():\n    \"\"\"\n    FIX: Testing the boundary case where max_n is 1. Should yield nothing.\n    This ensures the generator handles the range correctly.\n    \"\"\"\n    result = list(primes(1))\n    assert result == []\n\ndef test_primes_boundary_case_two():\n    \"\"\"\n    FIX: Testing the boundary case where max_n is 2. Should yield [2].\n    This checks the logic for the smallest prime.\n    \"\"\"\n    result = list(primes(2))\n    assert result == [2]\n\ndef test_primes_boundary_case_three():\n    \"\"\"\n    FIX: Testing the boundary case where max_n is 3. Should yield [2, 3].\n    This checks the logic for the second prime.\n    \"\"\"\n    result = list(primes(3))\n    assert result == [2, 3]\n\ndef test_fast_primes_edge_case_one():\n    \"\"\"\n    FIX: Testing the boundary case where max_n is 1. Should yield nothing.\n    This ensures the initial check for max_n > 2 does not interfere with small inputs.\n    \"\"\"\n    result = list(fast_primes(1))\n    assert result == []\n\ndef test_fast_primes_boundary_case_two():\n    \"\"\"\n    FIX: Testing the boundary case where max_n is 2. Should yield [2].\n    This specifically tests the `if max_n > 2: yield 2` logic path.\n    \"\"\"\n    result = list(fast_primes(2))\n    assert result == [2]\n\ndef test_fast_primes_boundary_case_three():\n    \"\"\"\n    FIX: Testing the boundary case where max_n is 3. Should yield [2, 3].\n    This checks the main loop execution path for the next prime.\n    \"\"\"\n    result = list(fast_primes(3))\n    assert result == [2, 3]\n\ndef test_fast_primes_large_number_check():\n    \"\"\"\n    FIX: Testing a slightly larger number to ensure the sqrt optimization and step=2 logic works correctly.\n    We check up to 10. Primes should be [2, 3, 5, 7].\n    \"\"\"\n    result = list(fast_primes(10))\n    assert result == [2, 3, 5, 7]\n\ndef test_slow_primes_large_number_check():\n    \"\"\"\n    FIX: Testing a larger number (e.g., 10) for slow_primes to ensure correctness beyond small examples.\n    Primes up to 10 are [2, 3, 5, 7].\n    \"\"\"\n    result = list(slow_primes(10))\n    assert result == [2, 3, 5, 7]\n```",
+          "metrics": {
+            "tests_run": 27,
+            "tests_passed": 26,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_slow_primes_zero_limit",
+              "test_slow_primes_negative_limit",
+              "test_slow_primes_small_limit",
+              "test_slow_primes_medium_limit",
+              "test_slow_primes_larger_limit_last_element",
+              "test_slow_primes_boundary_case_just_above_prime",
+              "test_slow_primes_boundary_case_just_below_prime",
+              "test_primes_zero_limit",
+              "test_primes_negative_limit",
+              "test_primes_small_limit",
+              "test_primes_medium_limit",
+              "test_primes_larger_limit_last_element",
+              "test_fast_primes_zero_limit",
+              "test_fast_primes_negative_limit",
+              "test_fast_primes_small_limit",
+              "test_fast_primes_medium_limit",
+              "test_slow_primes_edge_case_one",
+              "test_slow_primes_boundary_case_two",
+              "test_slow_primes_boundary_case_three",
+              "test_primes_edge_case_one",
+              "test_primes_boundary_case_two",
+              "test_primes_boundary_case_three",
+              "test_fast_primes_edge_case_one",
+              "test_fast_primes_boundary_case_three",
+              "test_fast_primes_large_number_check",
+              "test_slow_primes_large_number_check"
+            ],
+            "failed_test_names": [
+              "test_fast_primes_boundary_case_two"
+            ],
+            "line_coverage": 84.85,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpox54mqys\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 27 items\n\ntest_generated.py::test_slow_primes_zero_limit PASSED                    [  3%]\ntest_generated.py::test_slow_primes_negative_limit PASSED                [  7%]\ntest_generated.py::test_slow_primes_small_limit PASSED                   [ 11%]\ntest_generated.py::test_slow_primes_medium_limit PASSED                  [ 14%]\ntest_generated.py::test_slow_primes_larger_limit_last_element PASSED     [ 18%]\ntest_generated.py::test_slow_primes_boundary_case_just_above_prime PASSED [ 22%]\ntest_generated.py::test_slow_primes_boundary_case_just_below_prime PASSED [ 25%]\ntest_generated.py::test_primes_zero_limit PASS",
+            "assertion_errors": "",
+            "missing_lines": [
+              97,
+              99,
+              100,
+              101,
+              102
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 75.0,
+            "killed": 39,
+            "survived": 13,
+            "timeout": 0,
+            "total_mutants": 52
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 16,
+          "it1_tests_passed": 16,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 16,
+          "cur_tests_passed": 16,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 84.85,
+          "cov_current": 84.85,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 16,
+          "it1_tests_passed": 16,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 27,
+          "cur_tests_passed": 26,
+          "cur_pass_rate": 96.3,
+          "fixed_tests": 10,
+          "cov_it1": 84.85,
+          "cov_current": 84.85,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

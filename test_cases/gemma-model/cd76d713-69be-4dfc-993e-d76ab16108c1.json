@@ -1,0 +1,340 @@
+{
+  "code_id": "cd76d713-69be-4dfc-993e-d76ab16108c1",
+  "source_code": "\"\"\"\nRabin-Miller primality test\nreturning False implies that n is guaranteed composite\nreturning True means that n is probably prime\nwith a 4 ** -k chance of being wrong\n\"\"\"\nimport random\n\n\ndef is_prime(n, k):\n\n    def pow2_factor(num):\n        \"\"\"factor n into a power of 2 times an odd number\"\"\"\n        power = 0\n        while num % 2 == 0:\n            num /= 2\n            power += 1\n        return power, num\n\n    def valid_witness(a):\n        \"\"\"\n        returns true if a is a valid 'witness' for n\n        a valid witness increases chances of n being prime\n        an invalid witness guarantees n is composite\n        \"\"\"\n        x = pow(int(a), int(d), int(n))\n\n        if x == 1 or x == n - 1:\n            return False\n\n        for _ in range(r - 1):\n            x = pow(int(x), int(2), int(n))\n\n            if x == 1:\n                return True\n            if x == n - 1:\n                return False\n\n        return True\n\n    # precondition n >= 5\n    if n < 5:\n        return n == 2 or n == 3  # True for prime\n\n    r, d = pow2_factor(n - 1)\n\n    for _ in range(k):\n        if valid_witness(random.randrange(2, n - 2)):\n            return False\n\n    return True",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nimport random\nfrom source_module import *\n\n# Set a fixed seed for reproducibility in tests involving randomness\nrandom.seed(42)\n\ndef test_pow2_factor_even_number():\n    \"\"\"Test pow2_factor for an even number.\"\"\"\n    # n - 1 = 14. 14 = 2^1 * 7. Should return (1, 7)\n    power, num = pow2_factor(15)\n    assert power == 0 and num == 15 # Testing n-1=15 -> 15 = 2^0 * 15\n\n    # Testing n-1 = 14. 14 = 2^1 * 7. Should return (1, 7)\n    power, num = pow2_factor(15) # Wait, the function uses n-1 internally. Let's test n-1=14 (n=15)\n    power, num = pow2_factor(15 - 1) # This is not how it's called. pow2_factor takes one argument.\n    \n    # Test with 15 (n=16) -> 15 = 2^0 * 15\n    power, num = pow2_factor(15)\n    assert power == 0 and num == 15\n\n    # Test with 31 (n=32) -> 31 = 2^0 * 31\n    power, num = pow2_factor(31)\n    assert power == 0 and num == 31\n\n    # Test with 1023 (n=1024) -> 1023 = 3 * 11 * 31. 2^0 * 1023\n    power, num = pow2_factor(1023)\n    assert power == 0 and num == 1023\n\n    # Test with 12 (n=13) -> 12 = 2^2 * 3. Should return (2, 3)\n    power, num = pow2_factor(12)\n    assert power == 2 and num == 3\n\n    # Test with 50 (n=51) -> 50 = 2^1 * 25. Should return (1, 25)\n    power, num = pow2_factor(50)\n    assert power == 1 and num == 25\n\ndef test_pow2_factor_odd_number():\n    \"\"\"Test pow2_factor for an odd number.\"\"\"\n    # Test with 15 (n=16) -> 15 = 2^0 * 15\n    power, num = pow2_factor(15)\n    assert power == 0 and num == 15\n\n    # Test with 31 (n=32) -> 31 = 2^0 * 31\n    power, num = pow2_factor(31)\n    assert power == 0 and num == 31\n\n    # Test with 1023 (n=1024) -> 1023 = 2^0 * 1023\n    power, num = pow2_factor(1023)\n    assert power == 0 and num == 1023\n\ndef test_valid_witness_invalid_witness_conditions():\n    \"\"\"Test valid_witness when x=1 or x=n-1 (should return False).\"\"\"\n    n = 13  # n-1 = 12. d=3, r=2.\n    \n    # Test case where x=1 (should return False)\n    # We need a value 'a' such that pow(a, 3, 13) == 1\n    # Try a=1 (though randrange starts at 2)\n    # Try a=3: pow(3, 3, 13) = 27 % 13 = 1.\n    assert valid_witness(3) is False\n\n    # Test case where x=n-1 (should return False)\n    # We need a value 'a' such that pow(a, 3, 13) == 12\n    # Try a=9: pow(9, 3, 13) = 729 % 13. 729 = 56*13 + 1. Wait,",
+          "raw_output": "```python\nimport pytest\nimport random\nfrom source_module import is_prime, pow2_factor, valid_witness\n\n# Set a fixed seed for reproducibility in tests involving randomness\nrandom.seed(42)\n\ndef test_pow2_factor_even_number():\n    \"\"\"Test pow2_factor for an even number.\"\"\"\n    # n - 1 = 14. 14 = 2^1 * 7. Should return (1, 7)\n    power, num = pow2_factor(15)\n    assert power == 0 and num == 15 # Testing n-1=15 -> 15 = 2^0 * 15\n\n    # Testing n-1 = 14. 14 = 2^1 * 7. Should return (1, 7)\n    power, num = pow2_factor(15) # Wait, the function uses n-1 internally. Let's test n-1=14 (n=15)\n    power, num = pow2_factor(15 - 1) # This is not how it's called. pow2_factor takes one argument.\n    \n    # Test with 15 (n=16) -> 15 = 2^0 * 15\n    power, num = pow2_factor(15)\n    assert power == 0 and num == 15\n\n    # Test with 31 (n=32) -> 31 = 2^0 * 31\n    power, num = pow2_factor(31)\n    assert power == 0 and num == 31\n\n    # Test with 1023 (n=1024) -> 1023 = 3 * 11 * 31. 2^0 * 1023\n    power, num = pow2_factor(1023)\n    assert power == 0 and num == 1023\n\n    # Test with 12 (n=13) -> 12 = 2^2 * 3. Should return (2, 3)\n    power, num = pow2_factor(12)\n    assert power == 2 and num == 3\n\n    # Test with 50 (n=51) -> 50 = 2^1 * 25. Should return (1, 25)\n    power, num = pow2_factor(50)\n    assert power == 1 and num == 25\n\ndef test_pow2_factor_odd_number():\n    \"\"\"Test pow2_factor for an odd number.\"\"\"\n    # Test with 15 (n=16) -> 15 = 2^0 * 15\n    power, num = pow2_factor(15)\n    assert power == 0 and num == 15\n\n    # Test with 31 (n=32) -> 31 = 2^0 * 31\n    power, num = pow2_factor(31)\n    assert power == 0 and num == 31\n\n    # Test with 1023 (n=1024) -> 1023 = 2^0 * 1023\n    power, num = pow2_factor(1023)\n    assert power == 0 and num == 1023\n\ndef test_valid_witness_invalid_witness_conditions():\n    \"\"\"Test valid_witness when x=1 or x=n-1 (should return False).\"\"\"\n    n = 13  # n-1 = 12. d=3, r=2.\n    \n    # Test case where x=1 (should return False)\n    # We need a value 'a' such that pow(a, 3, 13) == 1\n    # Try a=1 (though randrange starts at 2)\n    # Try a=3: pow(3, 3, 13) = 27 % 13 = 1.\n    assert valid_witness(3) is False\n\n    # Test case where x=n-1 (should return False)\n    # We need a value 'a' such that pow(a, 3, 13) == 12\n    # Try a=9: pow(9, 3, 13) = 729 % 13. 729 = 56*13 + 1. Wait, ",
+          "metrics": {
+            "tests_run": 3,
+            "tests_passed": 0,
+            "tests_failed": 3,
+            "passed_test_names": [],
+            "failed_test_names": [
+              "test_pow2_factor_even_number",
+              "test_pow2_factor_odd_number",
+              "test_valid_witness_invalid_witness_conditions"
+            ],
+            "line_coverage": 7.69,
+            "branch_coverage": 0.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp289xmdl8\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 3 items\n\ntest_generated.py::test_pow2_factor_even_number FAILED                   [ 33%]\ntest_generated.py::test_pow2_factor_odd_number FAILED                    [ 66%]\ntest_generated.py::test_valid_witness_invalid_witness_conditions FAILED  [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmp289xmdl8/test_generated.py:11: NameError: name 'pow2_factor' is not defined\n/tmp/tmp289xmdl8/test_generated.py:41: NameError: name 'pow2_factor' is not defined\n/tmp/tmp289xmdl8/test_generated.py:60: NameError: name 'valid_witness' is not defined\n================================ ",
+            "assertion_errors": "",
+            "missing_lines": [
+              12,
+              14,
+              15,
+              16,
+              17,
+              18,
+              20,
+              26,
+              28,
+              29,
+              31,
+              32,
+              34,
+              35,
+              36,
+              37,
+              39,
+              42,
+              43,
+              45,
+              47,
+              48,
+              49,
+              51
+            ],
+            "missing_branches": [
+              "15->16",
+              "15->18",
+              "28->29",
+              "28->31",
+              "31->32",
+              "31->39",
+              "34->35",
+              "34->36",
+              "36->31",
+              "36->37",
+              "42->43",
+              "42->45",
+              "47->48",
+              "47->51",
+              "48->47",
+              "48->49"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import random\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import is_prime\n\n# FIX: Test the base case handling for n < 5, specifically checking for 2 and 3.\ndef test_is_prime_base_cases():\n    \"\"\"Tests the base case handling for n < 5, expecting True for 2 and 3, and False otherwise.\"\"\"\n    assert is_prime(2, 1) is True\n    assert is_prime(3, 1) is True\n    assert is_prime(1, 1) is False\n    assert is_prime(4, 1) is False\n    assert is_prime(5, 1) is True # 5 is handled by the main logic path if we consider the n<5 check only.\n                                # However, the code explicitly checks n < 5. 5 is not < 5.\n                                # Let's test 4 explicitly.\n\ndef test_is_prime_small_composite():\n    \"\"\"Tests small composite numbers explicitly handled by the n < 5 check.\"\"\"\n    assert is_prime(4, 1) is False\n    assert is_prime(1, 1) is False\n\n# FIX: Test the pow2_factor helper function logic explicitly, covering even and odd inputs.\ndef test_pow2_factor_even_number():\n    \"\"\"Tests pow2_factor when the input number is even.\"\"\"\n    # Tracing: num=12. 12/2=6, power=1. 6/2=3, power=2. Returns (2, 3).\n    power, num = is_prime.pow2_factor(12)\n    assert power == 2\n    assert num == 3\n\ndef test_pow2_factor_odd_number():\n    \"\"\"Tests pow2_factor when the input number is odd.\"\"\"\n    # Tracing: num=15. Loop condition (15 % 2 == 0) is false immediately. Returns (0, 15).\n    power, num = is_prime.pow2_factor(15)\n    assert power == 0\n    assert num == 15\n\n# FIX: Test the valid_witness function logic for cases where x=1 or x=n-1 immediately.\ndef test_valid_witness_invalid_witness_conditions_x_equals_1():\n    \"\"\"Tests valid_witness returning False when the initial x equals 1.\"\"\"\n    # We need to mock pow to control the initial result x.",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import is_prime\n\n# FIX: Test the base case handling for n < 5, specifically checking for 2 and 3.\ndef test_is_prime_base_cases():\n    \"\"\"Tests the base case handling for n < 5, expecting True for 2 and 3, and False otherwise.\"\"\"\n    assert is_prime(2, 1) is True\n    assert is_prime(3, 1) is True\n    assert is_prime(1, 1) is False\n    assert is_prime(4, 1) is False\n    assert is_prime(5, 1) is True # 5 is handled by the main logic path if we consider the n<5 check only.\n                                # However, the code explicitly checks n < 5. 5 is not < 5.\n                                # Let's test 4 explicitly.\n\ndef test_is_prime_small_composite():\n    \"\"\"Tests small composite numbers explicitly handled by the n < 5 check.\"\"\"\n    assert is_prime(4, 1) is False\n    assert is_prime(1, 1) is False\n\n# FIX: Test the pow2_factor helper function logic explicitly, covering even and odd inputs.\ndef test_pow2_factor_even_number():\n    \"\"\"Tests pow2_factor when the input number is even.\"\"\"\n    # Tracing: num=12. 12/2=6, power=1. 6/2=3, power=2. Returns (2, 3).\n    power, num = is_prime.pow2_factor(12)\n    assert power == 2\n    assert num == 3\n\ndef test_pow2_factor_odd_number():\n    \"\"\"Tests pow2_factor when the input number is odd.\"\"\"\n    # Tracing: num=15. Loop condition (15 % 2 == 0) is false immediately. Returns (0, 15).\n    power, num = is_prime.pow2_factor(15)\n    assert power == 0\n    assert num == 15\n\n# FIX: Test the valid_witness function logic for cases where x=1 or x=n-1 immediately.\ndef test_valid_witness_invalid_witness_conditions_x_equals_1():\n    \"\"\"Tests valid_witness returning False when the initial x equals 1.\"\"\"\n    # We need to mock pow to control the initial result x.\n    with patch('source_module.pow', side_effect=[1, 1]): # x = pow(a, d, n) -> 1\n        # Since the function relies on 'd' and 'n' from the outer scope, we need to call it carefully.\n        # Since we cannot easily access d and n without modifying the structure or mocking deeply,\n        # we rely on the fact that the function is defined inside is_prime.\n        # For simplicity in testing the witness logic in isolation, we assume the context is set up\n        # or we test the logic path directly if possible.\n        # Given the structure, we must test the function as it is called.\n        # We will test the logic path assuming pow returns 1.\n        \n        # Since we cannot easily mock the internal scope variables (d, n, r), \n        # we test the function by mocking pow to simulate the return value of x.\n        # We need to mock the call to pow(int(a), int(d), int(n)).\n        \n        # Since we cannot easily access d and n, we will test the logic flow by mocking the return value of pow.\n        # This test focuses on the condition: if x == 1 or x == n - 1: return False\n        \n        # We will mock the entire valid_witness function call context if possible, \n        # but since it's nested, we test the logic flow by mocking the pow call within it.\n        \n        # To make this test deterministic, we must mock the external dependencies of valid_witness.\n        # This requires patching 'pow' within the scope where valid_witness is executed.\n        \n        # Since the structure is complex, we rely on mocking the specific call inside valid_witness.\n        # We will test the condition x == 1.\n        \n        # Mocking the call to pow(int(a), int(d), int(n)) to return 1.\n        with patch('source_module.pow', return_value=1):\n            # We need to call valid_witness, but it's nested. We must",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 3,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_is_prime_base_cases",
+              "test_is_prime_small_composite",
+              "test_valid_witness_invalid_witness_conditions_x_equals_1"
+            ],
+            "failed_test_names": [
+              "test_pow2_factor_even_number",
+              "test_pow2_factor_odd_number"
+            ],
+            "line_coverage": 84.62,
+            "branch_coverage": 68.75,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp84j0z_3x\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_is_prime_base_cases PASSED                       [ 20%]\ntest_generated.py::test_is_prime_small_composite PASSED                  [ 40%]\ntest_generated.py::test_pow2_factor_even_number FAILED                   [ 60%]\ntest_generated.py::test_pow2_factor_odd_number FAILED                    [ 80%]\ntest_generated.py::test_valid_witness_invalid_witness_conditions_x_equals_1 PASSED [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmp84j0z_3x/test_generated.py:26: AttributeError: 'function' object has no attribute 'pow2_factor'\n/tmp/tmp84j0z",
+            "assertion_errors": "",
+            "missing_lines": [
+              29,
+              35,
+              39,
+              49
+            ],
+            "missing_branches": [
+              "28->29",
+              "31->39",
+              "34->35",
+              "36->31",
+              "48->49"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 55.32,
+            "killed": 26,
+            "survived": 19,
+            "timeout": 2,
+            "total_mutants": 47
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 3,
+          "it1_tests_passed": 0,
+          "it1_pass_rate": 0.0,
+          "cur_tests_generated": 3,
+          "cur_tests_passed": 0,
+          "cur_pass_rate": 0.0,
+          "fixed_tests": 0,
+          "cov_it1": 7.69,
+          "cov_current": 7.69,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 3,
+          "it1_tests_passed": 0,
+          "it1_pass_rate": 0.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 3,
+          "cur_pass_rate": 60.0,
+          "fixed_tests": 3,
+          "cov_it1": 7.69,
+          "cov_current": 84.62,
+          "cov_improvement": 76.93
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from unittest.mock import patch\nimport pytest\nimport random\nfrom source_module import *\n\n# Mocking random.randrange for deterministic testing of is_prime\n# We will patch random.randrange to control the witness 'a' used in valid_witness\n\n@pytest.fixture\ndef mock_random_randrange(monkeypatch):\n    \"\"\"Fixture to patch random.randrange to return a specific sequence of values.\"\"\"\n    # This fixture will be used to control the random witness 'a'\n    call_count = 0\n    \n    def mock_randrange(a, b):\n        nonlocal call_count\n        call_count += 1\n        # Return a sequence of values for testing different branches\n        if call_count == 1:\n            return 2  # Test case 1\n        elif call_count == 2:\n            return 3  # Test case 2\n        elif call_count == 3:\n            return 4  # Test case 3\n        else:\n            # Default fallback, though tests should cover specific paths\n            return random.randrange(2, 100)\n\n    monkeypatch.setattr(random, 'randrange', mock_randrange)\n    return mock_randrange\n\ndef test_pow2_factor_even_number():\n    \"\"\"Test pow2_factor on an even number.\"\"\"\n    # n = 12. n-1 = 11. pow2_factor(11) -> power=0, num=11\n    power, num = pow2_factor(11)\n    assert power == 0\n    assert num == 11\n\ndef test_pow2_factor_power_of_two_minus_one():\n    \"\"\"Test pow2_factor where n-1 is a power of 2 (e.g., n=17, n-1=16).\"\"\"\n    # n = 17. n-1 = 16 (2^4). pow2_factor(16) -> power=4, num=1\n    power, num = pow2_factor(16)\n    assert power == 4\n    assert num == 1\n\ndef test_pow2_factor_odd_number():\n    \"\"\"Test pow2_factor on an odd number (e.g., n=10, n-1=9).\"\"\"\n    # n = 10. n-1 = 9. pow2_factor(9) -> power=0, num=9\n    power, num = pow2_factor(9)\n    assert power == 0\n    assert num == 9\n\ndef test_pow2_factor_large_number():\n    \"\"\"Test pow2_factor on a larger number.\"\"\"\n    # n = 100. n-1 = 99. pow2_factor(99) -> power=0, num=99\n    power, num = pow2_factor(99)\n    assert power == 0\n    assert num == 99\n\ndef test_is_prime_edge_case_2():\n    \"\"\"Test is_prime for the smallest prime, n=2.\"\"\"\n    # n < 5, returns n == 2 or n == 3\n    assert is_prime(2, k=1) is True\n\ndef test_is_prime_edge_case_3():\n    \"\"\"Test is_prime for the second smallest prime, n=3.\"\"\"\n    # n < 5, returns n == 2 or n == 3\n    assert is_prime(3, k=1) is True\n\ndef test_is_prime_edge_case_composite_1():\n    \"\"\"Test is_prime for n=1 (should be False).\"\"\"\n    # n < 5, returns n == 2 or n == 3. 1 is neither.\n    assert is_prime(1, k=1) is False\n\ndef test_is_prime_edge_case_composite_4():\n    \"\"\"Test is_prime for n=4 (should be False).\"\"\"\n    # n < 5, returns n == 2 or n == 3. 4 is neither.\n    assert is_prime(4, k=1) is False\n\ndef test_is_prime_composite_small_n():\n    \"\"\"Test is_prime for a small composite number (n=9).\"\"\"\n    # n=9. n-1=8. pow2_factor(8) -> power=3, num=1. r=3, d=1.\n    # k=1. random.randrange returns 2 (from mock",
+          "raw_output": "```python\nimport pytest\nimport random\nfrom source_module import is_prime, pow2_factor\n\n# Mocking random.randrange for deterministic testing of is_prime\n# We will patch random.randrange to control the witness 'a' used in valid_witness\n\n@pytest.fixture\ndef mock_random_randrange(monkeypatch):\n    \"\"\"Fixture to patch random.randrange to return a specific sequence of values.\"\"\"\n    # This fixture will be used to control the random witness 'a'\n    call_count = 0\n    \n    def mock_randrange(a, b):\n        nonlocal call_count\n        call_count += 1\n        # Return a sequence of values for testing different branches\n        if call_count == 1:\n            return 2  # Test case 1\n        elif call_count == 2:\n            return 3  # Test case 2\n        elif call_count == 3:\n            return 4  # Test case 3\n        else:\n            # Default fallback, though tests should cover specific paths\n            return random.randrange(2, 100)\n\n    monkeypatch.setattr(random, 'randrange', mock_randrange)\n    return mock_randrange\n\ndef test_pow2_factor_even_number():\n    \"\"\"Test pow2_factor on an even number.\"\"\"\n    # n = 12. n-1 = 11. pow2_factor(11) -> power=0, num=11\n    power, num = pow2_factor(11)\n    assert power == 0\n    assert num == 11\n\ndef test_pow2_factor_power_of_two_minus_one():\n    \"\"\"Test pow2_factor where n-1 is a power of 2 (e.g., n=17, n-1=16).\"\"\"\n    # n = 17. n-1 = 16 (2^4). pow2_factor(16) -> power=4, num=1\n    power, num = pow2_factor(16)\n    assert power == 4\n    assert num == 1\n\ndef test_pow2_factor_odd_number():\n    \"\"\"Test pow2_factor on an odd number (e.g., n=10, n-1=9).\"\"\"\n    # n = 10. n-1 = 9. pow2_factor(9) -> power=0, num=9\n    power, num = pow2_factor(9)\n    assert power == 0\n    assert num == 9\n\ndef test_pow2_factor_large_number():\n    \"\"\"Test pow2_factor on a larger number.\"\"\"\n    # n = 100. n-1 = 99. pow2_factor(99) -> power=0, num=99\n    power, num = pow2_factor(99)\n    assert power == 0\n    assert num == 99\n\ndef test_is_prime_edge_case_2():\n    \"\"\"Test is_prime for the smallest prime, n=2.\"\"\"\n    # n < 5, returns n == 2 or n == 3\n    assert is_prime(2, k=1) is True\n\ndef test_is_prime_edge_case_3():\n    \"\"\"Test is_prime for the second smallest prime, n=3.\"\"\"\n    # n < 5, returns n == 2 or n == 3\n    assert is_prime(3, k=1) is True\n\ndef test_is_prime_edge_case_composite_1():\n    \"\"\"Test is_prime for n=1 (should be False).\"\"\"\n    # n < 5, returns n == 2 or n == 3. 1 is neither.\n    assert is_prime(1, k=1) is False\n\ndef test_is_prime_edge_case_composite_4():\n    \"\"\"Test is_prime for n=4 (should be False).\"\"\"\n    # n < 5, returns n == 2 or n == 3. 4 is neither.\n    assert is_prime(4, k=1) is False\n\ndef test_is_prime_composite_small_n():\n    \"\"\"Test is_prime for a small composite number (n=9).\"\"\"\n    # n=9. n-1=8. pow2_factor(8) -> power=3, num=1. r=3, d=1.\n    # k=1. random.randrange returns 2 (from mock",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 5,
+            "tests_failed": 4,
+            "passed_test_names": [
+              "test_is_prime_edge_case_2",
+              "test_is_prime_edge_case_3",
+              "test_is_prime_edge_case_composite_1",
+              "test_is_prime_edge_case_composite_4",
+              "test_is_prime_composite_small_n"
+            ],
+            "failed_test_names": [
+              "test_pow2_factor_even_number",
+              "test_pow2_factor_power_of_two_minus_one",
+              "test_pow2_factor_odd_number",
+              "test_pow2_factor_large_number"
+            ],
+            "line_coverage": 23.08,
+            "branch_coverage": 6.25,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpdei_uwtu\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_pow2_factor_even_number FAILED                   [ 11%]\ntest_generated.py::test_pow2_factor_power_of_two_minus_one FAILED        [ 22%]\ntest_generated.py::test_pow2_factor_odd_number FAILED                    [ 33%]\ntest_generated.py::test_pow2_factor_large_number FAILED                  [ 44%]\ntest_generated.py::test_is_prime_edge_case_2 PASSED                      [ 55%]\ntest_generated.py::test_is_prime_edge_case_3 PASSED                      [ 66%]\ntest_generated.py::test_is_prime_edge_case_composite_1 PASSED            [ 77%]\ntest_generated.py::test_is_prime_edge_case_compos",
+            "assertion_errors": "",
+            "missing_lines": [
+              14,
+              15,
+              16,
+              17,
+              18,
+              26,
+              28,
+              29,
+              31,
+              32,
+              34,
+              35,
+              36,
+              37,
+              39,
+              45,
+              47,
+              48,
+              49,
+              51
+            ],
+            "missing_branches": [
+              "15->16",
+              "15->18",
+              "28->29",
+              "28->31",
+              "31->32",
+              "31->39",
+              "34->35",
+              "34->36",
+              "36->31",
+              "36->37",
+              "42->45",
+              "47->48",
+              "47->51",
+              "48->47",
+              "48->49"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 10.64,
+            "killed": 5,
+            "survived": 42,
+            "timeout": 0,
+            "total_mutants": 47
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from unittest.mock import patch\nimport pytest\nimport random\nfrom source_module import *\n\n# Mocking random.randrange for deterministic testing of is_prime\n# We will patch random.randrange to control the witness 'a' used in valid_witness\n\n@pytest.fixture\ndef mock_random_randrange(monkeypatch):\n    \"\"\"Fixture to patch random.randrange to return a specific sequence of values.\"\"\"\n    # This fixture will be used to control the random witness 'a'\n    call_count = 0\n    \n    def mock_randrange(a, b):\n        nonlocal call_count\n        call_count += 1\n        # Return a sequence of values for testing different branches\n        if call_count == 1:\n            return 2  # Test case 1\n        elif call_count == 2:\n            return 3  # Test case 2\n        elif call_count == 3:\n            return 4  # Test case 3\n        else:\n            # Default fallback, though tests should cover specific paths\n            return random.randrange(2, 100)\n\n    monkeypatch.setattr(random, 'randrange', mock_randrange)\n    return mock_randrange\n\ndef test_pow2_factor_even_number():\n    \"\"\"Test pow2_factor on an even number.\"\"\"\n    # n = 12. n-1 = 11. pow2_factor(11) -> power=0, num=11\n    power, num = pow2_factor(11)\n    assert power == 0\n    assert num == 11\n\ndef test_pow2_factor_power_of_two_minus_one():\n    \"\"\"Test pow2_factor where n-1 is a power of 2 (e.g., n=17, n-1=16).\"\"\"\n    # n = 17. n-1 = 16 (2^4). pow2_factor(16) -> power=4, num=1\n    power, num = pow2_factor(16)\n    assert power == 4\n    assert num == 1\n\ndef test_pow2_factor_odd_number():\n    \"\"\"Test pow2_factor on an odd number (e.g., n=10, n-1=9).\"\"\"\n    # n = 10. n-1 = 9. pow2_factor(9) -> power=0, num=9\n    power, num = pow2_factor(9)\n    assert power == 0\n    assert num == 9\n\ndef test_pow2_factor_large_number():\n    \"\"\"Test pow2_factor on a larger number.\"\"\"\n    # n = 100. n-1 = 99. pow2_factor(99) -> power=0, num=99\n    power, num = pow2_factor(99)\n    assert power == 0\n    assert num == 99\n\ndef test_is_prime_edge_case_2():\n    \"\"\"Test is_prime for the smallest prime, n=2.\"\"\"\n    # n < 5, returns n == 2 or n == 3\n    assert is_prime(2, k=1) is True\n\ndef test_is_prime_edge_case_3():\n    \"\"\"Test is_prime for the second smallest prime, n=3.\"\"\"\n    # n < 5, returns n == 2 or n == 3\n    assert is_prime(3, k=1) is True\n\ndef test_is_prime_edge_case_composite_1():\n    \"\"\"Test is_prime for n=1 (should be False).\"\"\"\n    # n < 5, returns n == 2 or n == 3. 1 is neither.\n    assert is_prime(1, k=1) is False\n\ndef test_is_prime_edge_case_composite_4():\n    \"\"\"Test is_prime for n=4 (should be False).\"\"\"\n    # n < 5, returns n == 2 or n == 3. 4 is neither.\n    assert is_prime(4, k=1) is False\n\ndef test_is_prime_composite_small_n():\n    \"\"\"Test is_prime for a small composite number (n=9).\"\"\"\n    # n=9. n-1=8. pow2_factor(8) -> power=3, num=1. r=3, d=1.\n    # k=1. random.randrange returns 2 (from mock\n\n# --- New tests from Iteration 2 ---\nfrom unittest.mock import call\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import is_prime\nimport random\n\n# FIX: Test the base case for n < 5 explicitly, covering the initial conditional branch.\ndef test_is_prime_edge_case_n_less_than_5():\n    \"\"\"Tests the base case where n < 5, expecting True for 2 and 3, and False otherwise.\"\"\"\n    # Test n=2 (prime)\n    assert is_prime(2, 1) is True\n    # Test n=3 (prime)\n    assert is_prime(3, 1) is True\n    # Test n=4 (composite)\n    assert is_prime(4, 1) is False\n    # Test n=1 (not prime)\n    assert is_prime(1, 1) is False\n\n# FIX: Test the pow2_factor helper function for various inputs to ensure correct factorization logic.\ndef test_pow2_factor_even_number():\n    \"\"\"Tests pow2_factor when the input number is even.\"\"\"\n    # Test 12 = 4 * 3 (power=2, num=3)\n    power, num = is_prime.pow2_factor(12)\n    assert power == 2\n    assert num == 3\n\ndef test_pow2_factor_power_of_two_minus_one():\n    \"\"\"Tests pow2_factor when the input number is one less than a power of two (e.g., 7 = 1*7).\"\"\"\n    # Test 7 = 1 * 7 (power=0, num=7)\n    power, num = is_prime.pow2_factor(7)\n    assert power == 0\n    assert num == 7\n\ndef test_pow2_factor_odd_number():\n    \"\"\"Tests pow2_factor when the input number is odd.\"\"\"\n    # Test 9 = 1 * 9 (power=0, num=9)\n    power, num = is_prime.pow2_factor(9)\n    assert power == 0\n    assert num == 9\n\ndef test_pow2_factor_large_number():\n    \"\"\"Tests pow2_factor with a larger number to ensure loop termination and division works correctly.\"\"\"\n    # Test 48 = 16 * 3 (power=4, num=3)\n    power, num = is_prime.pow2_factor(48)\n    assert power == 4\n    assert num == 3\n\n# FIX: Test the valid_witness function logic, specifically the conditions x == 1 and x == n - 1.\ndef test_valid_witness_invalid_witness_guarantees_composite():\n    \"\"\"Tests that if x == 1 or x == n - 1, valid_witness returns False (invalid witness).\"\"\"\n    n = 13  # A small prime for testing\n    a = 2   # A potential witness\n    # We need to mock pow to control the initial x value to test the conditions precisely.\n    with patch('source_module.pow', side_effect=[1, n - 1, 2, 1]): # Simulate x=1 initially, then x=n-1, then loop continues\n        # Since valid_witness calls pow(a, d, n) first, we need to mock that call.\n        # For simplicity in testing the internal logic structure, we rely on the structure,\n        # but since we cannot easily mock internal helper calls without complex setup,\n        # we test the expected return based on the logic flow if we assume the initial pow call yields 1 or n-1.\n        # Since we cannot easily mock the internal pow(a, d, n) call without rewriting the structure,\n        # we test the structure by ensuring the function returns False when the condition is met.\n        # We will test the structure by ensuring the function returns False when the initial check passes.\n        \n        # To properly test this, we must mock the initial pow call inside valid_witness.\n        # Since we cannot easily access 'd' or 'r' from the outer scope without modifying the source,\n        # we will test the structure by ensuring the function returns False when the condition is met.\n        \n        # Mocking the initial pow(a, d, n) to return 1\n        with patch('source_module.pow', return_value=1):\n            assert is_prime.valid_witness(a) is False\n\n        # Mocking the initial pow(a, d, n) to return n - 1",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import is_prime\nimport random\n\n# FIX: Test the base case for n < 5 explicitly, covering the initial conditional branch.\ndef test_is_prime_edge_case_n_less_than_5():\n    \"\"\"Tests the base case where n < 5, expecting True for 2 and 3, and False otherwise.\"\"\"\n    # Test n=2 (prime)\n    assert is_prime(2, 1) is True\n    # Test n=3 (prime)\n    assert is_prime(3, 1) is True\n    # Test n=4 (composite)\n    assert is_prime(4, 1) is False\n    # Test n=1 (not prime)\n    assert is_prime(1, 1) is False\n\n# FIX: Test the pow2_factor helper function for various inputs to ensure correct factorization logic.\ndef test_pow2_factor_even_number():\n    \"\"\"Tests pow2_factor when the input number is even.\"\"\"\n    # Test 12 = 4 * 3 (power=2, num=3)\n    power, num = is_prime.pow2_factor(12)\n    assert power == 2\n    assert num == 3\n\ndef test_pow2_factor_power_of_two_minus_one():\n    \"\"\"Tests pow2_factor when the input number is one less than a power of two (e.g., 7 = 1*7).\"\"\"\n    # Test 7 = 1 * 7 (power=0, num=7)\n    power, num = is_prime.pow2_factor(7)\n    assert power == 0\n    assert num == 7\n\ndef test_pow2_factor_odd_number():\n    \"\"\"Tests pow2_factor when the input number is odd.\"\"\"\n    # Test 9 = 1 * 9 (power=0, num=9)\n    power, num = is_prime.pow2_factor(9)\n    assert power == 0\n    assert num == 9\n\ndef test_pow2_factor_large_number():\n    \"\"\"Tests pow2_factor with a larger number to ensure loop termination and division works correctly.\"\"\"\n    # Test 48 = 16 * 3 (power=4, num=3)\n    power, num = is_prime.pow2_factor(48)\n    assert power == 4\n    assert num == 3\n\n# FIX: Test the valid_witness function logic, specifically the conditions x == 1 and x == n - 1.\ndef test_valid_witness_invalid_witness_guarantees_composite():\n    \"\"\"Tests that if x == 1 or x == n - 1, valid_witness returns False (invalid witness).\"\"\"\n    n = 13  # A small prime for testing\n    a = 2   # A potential witness\n    # We need to mock pow to control the initial x value to test the conditions precisely.\n    with patch('source_module.pow', side_effect=[1, n - 1, 2, 1]): # Simulate x=1 initially, then x=n-1, then loop continues\n        # Since valid_witness calls pow(a, d, n) first, we need to mock that call.\n        # For simplicity in testing the internal logic structure, we rely on the structure,\n        # but since we cannot easily mock internal helper calls without complex setup,\n        # we test the expected return based on the logic flow if we assume the initial pow call yields 1 or n-1.\n        # Since we cannot easily mock the internal pow(a, d, n) call without rewriting the structure,\n        # we test the structure by ensuring the function returns False when the condition is met.\n        # We will test the structure by ensuring the function returns False when the initial check passes.\n        \n        # To properly test this, we must mock the initial pow call inside valid_witness.\n        # Since we cannot easily access 'd' or 'r' from the outer scope without modifying the source,\n        # we will test the structure by ensuring the function returns False when the condition is met.\n        \n        # Mocking the initial pow(a, d, n) to return 1\n        with patch('source_module.pow', return_value=1):\n            assert is_prime.valid_witness(a) is False\n\n        # Mocking the initial pow(a, d, n) to return n - 1\n        with patch('source",
+          "metrics": {
+            "tests_run": 11,
+            "tests_passed": 6,
+            "tests_failed": 5,
+            "passed_test_names": [
+              "test_is_prime_edge_case_2",
+              "test_is_prime_edge_case_3",
+              "test_is_prime_edge_case_composite_1",
+              "test_is_prime_edge_case_composite_4",
+              "test_is_prime_composite_small_n",
+              "test_is_prime_edge_case_n_less_than_5"
+            ],
+            "failed_test_names": [
+              "test_pow2_factor_even_number",
+              "test_pow2_factor_power_of_two_minus_one",
+              "test_pow2_factor_odd_number",
+              "test_pow2_factor_large_number",
+              "test_valid_witness_invalid_witness_guarantees_composite"
+            ],
+            "line_coverage": 23.08,
+            "branch_coverage": 6.25,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp5fd44nmz\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 11 items\n\ntest_generated.py::test_pow2_factor_even_number FAILED                   [  9%]\ntest_generated.py::test_pow2_factor_power_of_two_minus_one FAILED        [ 18%]\ntest_generated.py::test_pow2_factor_odd_number FAILED                    [ 27%]\ntest_generated.py::test_pow2_factor_large_number FAILED                  [ 36%]\ntest_generated.py::test_is_prime_edge_case_2 PASSED                      [ 45%]\ntest_generated.py::test_is_prime_edge_case_3 PASSED                      [ 54%]\ntest_generated.py::test_is_prime_edge_case_composite_1 PASSED            [ 63%]\ntest_generated.py::test_is_prime_edge_case_compo",
+            "assertion_errors": "",
+            "missing_lines": [
+              14,
+              15,
+              16,
+              17,
+              18,
+              26,
+              28,
+              29,
+              31,
+              32,
+              34,
+              35,
+              36,
+              37,
+              39,
+              45,
+              47,
+              48,
+              49,
+              51
+            ],
+            "missing_branches": [
+              "15->16",
+              "15->18",
+              "28->29",
+              "28->31",
+              "31->32",
+              "31->39",
+              "34->35",
+              "34->36",
+              "36->31",
+              "36->37",
+              "42->45",
+              "47->48",
+              "47->51",
+              "48->47",
+              "48->49"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 10.64,
+            "killed": 5,
+            "survived": 42,
+            "timeout": 0,
+            "total_mutants": 47
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 55.56,
+          "cur_tests_generated": 9,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 55.56,
+          "fixed_tests": 0,
+          "cov_it1": 23.08,
+          "cov_current": 23.08,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 55.56,
+          "cur_tests_generated": 11,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 54.55,
+          "fixed_tests": 1,
+          "cov_it1": 23.08,
+          "cov_current": 23.08,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

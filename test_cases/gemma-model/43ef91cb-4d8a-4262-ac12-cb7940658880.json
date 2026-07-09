@@ -1,0 +1,225 @@
+{
+  "code_id": "43ef91cb-4d8a-4262-ac12-cb7940658880",
+  "source_code": "\"\"\"The edit distance between two words is the minimum number\nof letter insertions, letter deletions, and letter substitutions\nrequired to transform one word into another.\n\nFor example, the edit distance between FOOD and MONEY is at\nmost four:\n\nFOOD -> MOOD -> MOND -> MONED -> MONEY\n\nGiven two words A and B, find the minimum number of operations\nrequired to transform one string into the other.\nIn other words, find the edit distance between A and B.\n\nThought process:\n\nLet edit(i, j) denote the edit distance between\nthe prefixes A[1..i] and B[1..j].\n\nThen, the function satifies the following recurrence:\n\nedit(i, j) = i if j = 0\n             j if i = 0\n             min(edit(i-1, j) + 1,\n                 edit(i, j-1), + 1,\n                 edit(i-1, j-1) + cost) otherwise\n\nThere are two base cases, both of which occur when one string is empty\nand the other is not.\n1. To convert an empty string A into a string B of length n,\nperform n insertions.\n2. To convert a string A of length m into an empty string B,\nperform m deletions.\n\nHere, the cost is 1 if a substitution is required,\nor 0 if both chars in words A and B are the same at\nindexes i and j, respectively.\n\nTo find the edit distance between two words A and B,\nwe need to find edit(length_a, length_b).\n\nTime: O(length_a*length_b)\nSpace: O(length_a*length_b)\n\"\"\"\n\n\ndef edit_distance(word_a, word_b):\n    \"\"\"Finds edit distance between word_a and word_b\n\n    Kwyword arguments:\n    word_a -- string\n    word_b -- string\n    \"\"\"\n\n    length_a, length_b = len(word_a) + 1, len(word_b) + 1\n\n    edit = [[0 for _ in range(length_b)] for _ in range(length_a)]\n\n    for i in range(1, length_a):\n        edit[i][0] = i\n\n    for j in range(1, length_b):\n        edit[0][j] = j\n\n    for i in range(1, length_a):\n        for j in range(1, length_b):\n            cost = 0 if word_a[i - 1] == word_b[j - 1] else 1\n            edit[i][j] = min(edit[i - 1][j] + 1, edit[i][j - 1] + 1, edit[i - 1][j - 1] + cost)\n\n    return edit[-1][-1]  # this is the same as edit[length_a][length_b]",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import edit_distance\n\ndef test_edit_distance_empty_strings():\n    \"\"\"Test edit distance when both strings are empty.\"\"\"\n    assert edit_distance(\"\", \"\") == 0\n\ndef test_edit_distance_one_empty_string_a():\n    \"\"\"Test edit distance when word_a is empty.\"\"\"\n    # edit_distance(\"\", \"abc\") should be 3 (3 insertions)\n    assert edit_distance(\"\", \"abc\") == 3\n\ndef test_edit_distance_one_empty_string_b():\n    \"\"\"Test edit distance when word_b is empty.\"\"\"\n    # edit_distance(\"xyz\", \"\") should be 3 (3 deletions)\n    assert edit_distance(\"xyz\", \"\") == 3\n\ndef test_edit_distance_identical_strings():\n    \"\"\"Test edit distance when both strings are identical.\"\"\"\n    assert edit_distance(\"hello\", \"hello\") == 0\n\ndef test_edit_distance_simple_substitution():\n    \"\"\"Test edit distance requiring a single substitution.\"\"\"\n    # \"a\" to \"b\" requires 1 substitution\n    assert edit_distance(\"a\", \"b\") == 1\n\ndef test_edit_distance_simple_insertion():\n    \"\"\"Test edit distance requiring a single insertion.\"\"\"\n    # \"a\" to \"ab\" requires 1 insertion\n    assert edit_distance(\"a\", \"ab\") == 1\n\ndef test_edit_distance_simple_deletion():\n    \"\"\"Test edit distance requiring a single deletion.\"\"\"\n    # \"ab\" to \"a\" requires 1 deletion\n    assert edit_distance(\"ab\", \"a\") == 1\n\ndef test_edit_distance_example_food_money():\n    \"\"\"Test the example case provided in the docstring (FOOD to MONEY).\"\"\"\n    # Based on the docstring example: FOOD -> MOOD -> MOND -> MONED -> MONEY (4 operations)\n    # F O O D\n    # M O N E Y\n    # F->M (sub=1)\n    # O->O (match=0)\n    # O->N (sub=1)\n    # D->E (sub=1)\n    # (Insert Y) (ins=1)\n    # Total: 4\n    assert edit_distance(\"FOOD\", \"MONEY\") == 4\n\ndef test_edit_distance_case_sensitive_mismatch():\n    \"\"\"Test edit distance with case-sensitive mismatches.\"\"\"\n    # \"Apple\" to \"apple\" (A vs a is a substitution)\n    assert edit_distance(\"Apple\", \"apple\") == 1\n\ndef test_edit_distance_longer_strings_with_matches():\n    \"\"\"Test edit distance with longer strings containing matches.\"\"\"\n    # \"kitten\" to \"sitting\"\n    # k -> s (1)\n    # i -> i (0)\n    # t -> t (0)\n    # t -> t (0)\n    # e -> i (1)\n    # n -> n (0)\n    # (Insert g) (1)\n    # Total: 3\n    assert edit_distance(\"kitten\", \"sitting\") == 3\n\ndef test_edit_distance_longer_strings_with_deletions():\n    \"\"\"Test edit distance where one string is much longer (deletion heavy).\"\"\"\n    # \"programming\" to \"program\" (deletions)\n    # programming -> program (delete m, m, i, n, g) -> 5 deletions\n    assert edit_distance(\"programming\", \"program\") == 5\n\ndef test_edit_distance_longer_strings_with_insertions():\n    \"\"\"Test edit distance where one string is much longer (insertion heavy).\"\"\"\n    # \"short\" to \"shorter\" (insert r, e, r) -> 3 insertions\n    assert edit_distance(\"short\", \"shorter\") == 3\n\ndef test_edit_distance_complex_case():\n    \"\"\"Test a more complex transformation.\"\"\"\n    # A = \"intention\"\n    # B = \"execution\"\n    # i -> e (1)\n    # n -> x (1)\n    # t -> e (1)\n    # e -> c (1)\n    # n -> u (1)\n    # t -> t (0)\n    # i -> i (0)\n    # o -> o (0)\n    # n -> n (0)\n    # (Insert g) (1)\n    # Total: 7\n    assert edit_distance(\"intention\", \"execution\") == 7",
+          "raw_output": "```python\nimport pytest\nfrom source_module import edit_distance\n\ndef test_edit_distance_empty_strings():\n    \"\"\"Test edit distance when both strings are empty.\"\"\"\n    assert edit_distance(\"\", \"\") == 0\n\ndef test_edit_distance_one_empty_string_a():\n    \"\"\"Test edit distance when word_a is empty.\"\"\"\n    # edit_distance(\"\", \"abc\") should be 3 (3 insertions)\n    assert edit_distance(\"\", \"abc\") == 3\n\ndef test_edit_distance_one_empty_string_b():\n    \"\"\"Test edit distance when word_b is empty.\"\"\"\n    # edit_distance(\"xyz\", \"\") should be 3 (3 deletions)\n    assert edit_distance(\"xyz\", \"\") == 3\n\ndef test_edit_distance_identical_strings():\n    \"\"\"Test edit distance when both strings are identical.\"\"\"\n    assert edit_distance(\"hello\", \"hello\") == 0\n\ndef test_edit_distance_simple_substitution():\n    \"\"\"Test edit distance requiring a single substitution.\"\"\"\n    # \"a\" to \"b\" requires 1 substitution\n    assert edit_distance(\"a\", \"b\") == 1\n\ndef test_edit_distance_simple_insertion():\n    \"\"\"Test edit distance requiring a single insertion.\"\"\"\n    # \"a\" to \"ab\" requires 1 insertion\n    assert edit_distance(\"a\", \"ab\") == 1\n\ndef test_edit_distance_simple_deletion():\n    \"\"\"Test edit distance requiring a single deletion.\"\"\"\n    # \"ab\" to \"a\" requires 1 deletion\n    assert edit_distance(\"ab\", \"a\") == 1\n\ndef test_edit_distance_example_food_money():\n    \"\"\"Test the example case provided in the docstring (FOOD to MONEY).\"\"\"\n    # Based on the docstring example: FOOD -> MOOD -> MOND -> MONED -> MONEY (4 operations)\n    # F O O D\n    # M O N E Y\n    # F->M (sub=1)\n    # O->O (match=0)\n    # O->N (sub=1)\n    # D->E (sub=1)\n    # (Insert Y) (ins=1)\n    # Total: 4\n    assert edit_distance(\"FOOD\", \"MONEY\") == 4\n\ndef test_edit_distance_case_sensitive_mismatch():\n    \"\"\"Test edit distance with case-sensitive mismatches.\"\"\"\n    # \"Apple\" to \"apple\" (A vs a is a substitution)\n    assert edit_distance(\"Apple\", \"apple\") == 1\n\ndef test_edit_distance_longer_strings_with_matches():\n    \"\"\"Test edit distance with longer strings containing matches.\"\"\"\n    # \"kitten\" to \"sitting\"\n    # k -> s (1)\n    # i -> i (0)\n    # t -> t (0)\n    # t -> t (0)\n    # e -> i (1)\n    # n -> n (0)\n    # (Insert g) (1)\n    # Total: 3\n    assert edit_distance(\"kitten\", \"sitting\") == 3\n\ndef test_edit_distance_longer_strings_with_deletions():\n    \"\"\"Test edit distance where one string is much longer (deletion heavy).\"\"\"\n    # \"programming\" to \"program\" (deletions)\n    # programming -> program (delete m, m, i, n, g) -> 5 deletions\n    assert edit_distance(\"programming\", \"program\") == 5\n\ndef test_edit_distance_longer_strings_with_insertions():\n    \"\"\"Test edit distance where one string is much longer (insertion heavy).\"\"\"\n    # \"short\" to \"shorter\" (insert r, e, r) -> 3 insertions\n    assert edit_distance(\"short\", \"shorter\") == 3\n\ndef test_edit_distance_complex_case():\n    \"\"\"Test a more complex transformation.\"\"\"\n    # A = \"intention\"\n    # B = \"execution\"\n    # i -> e (1)\n    # n -> x (1)\n    # t -> e (1)\n    # e -> c (1)\n    # n -> u (1)\n    # t -> t (0)\n    # i -> i (0)\n    # o -> o (0)\n    # n -> n (0)\n    # (Insert g) (1)\n    # Total: 7\n    assert edit_distance(\"intention\", \"execution\") == 7\n```",
+          "metrics": {
+            "tests_run": 13,
+            "tests_passed": 10,
+            "tests_failed": 3,
+            "passed_test_names": [
+              "test_edit_distance_empty_strings",
+              "test_edit_distance_one_empty_string_a",
+              "test_edit_distance_one_empty_string_b",
+              "test_edit_distance_identical_strings",
+              "test_edit_distance_simple_substitution",
+              "test_edit_distance_simple_insertion",
+              "test_edit_distance_simple_deletion",
+              "test_edit_distance_example_food_money",
+              "test_edit_distance_case_sensitive_mismatch",
+              "test_edit_distance_longer_strings_with_matches"
+            ],
+            "failed_test_names": [
+              "test_edit_distance_longer_strings_with_deletions",
+              "test_edit_distance_longer_strings_with_insertions",
+              "test_edit_distance_complex_case",
+              "test_edit_distance_longer_strings_with_insertions"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpa5jgcmuq\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 13 items\n\ntest_generated.py::test_edit_distance_empty_strings PASSED               [  7%]\ntest_generated.py::test_edit_distance_one_empty_string_a PASSED          [ 15%]\ntest_generated.py::test_edit_distance_one_empty_string_b PASSED          [ 23%]\ntest_generated.py::test_edit_distance_identical_strings PASSED           [ 30%]\ntest_generated.py::test_edit_distance_simple_substitution PASSED         [ 38%]\ntest_generated.py::test_edit_distance_simple_insertion PASSED            [ 46%]\ntest_generated.py::test_edit_distance_simple_deletion PASSED             [ 53%]\ntest_generated.py::test_edit_distance_example_fo",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 95.12,
+            "killed": 39,
+            "survived": 2,
+            "timeout": 0,
+            "total_mutants": 41
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import edit_distance\n\ndef test_edit_distance_empty_strings():\n    \"\"\"Test edit distance when both strings are empty.\"\"\"\n    assert edit_distance(\"\", \"\") == 0\n\ndef test_edit_distance_one_empty_string_a():\n    \"\"\"Test edit distance when word_a is empty.\"\"\"\n    # edit_distance(\"\", \"abc\") should be 3 (3 insertions)\n    assert edit_distance(\"\", \"abc\") == 3\n\ndef test_edit_distance_one_empty_string_b():\n    \"\"\"Test edit distance when word_b is empty.\"\"\"\n    # edit_distance(\"xyz\", \"\") should be 3 (3 deletions)\n    assert edit_distance(\"xyz\", \"\") == 3\n\ndef test_edit_distance_identical_strings():\n    \"\"\"Test edit distance when both strings are identical.\"\"\"\n    assert edit_distance(\"hello\", \"hello\") == 0\n\ndef test_edit_distance_simple_substitution():\n    \"\"\"Test edit distance requiring a single substitution.\"\"\"\n    # \"a\" to \"b\" requires 1 substitution\n    assert edit_distance(\"a\", \"b\") == 1\n\ndef test_edit_distance_simple_insertion():\n    \"\"\"Test edit distance requiring a single insertion.\"\"\"\n    # \"a\" to \"ab\" requires 1 insertion\n    assert edit_distance(\"a\", \"ab\") == 1\n\ndef test_edit_distance_simple_deletion():\n    \"\"\"Test edit distance requiring a single deletion.\"\"\"\n    # \"ab\" to \"a\" requires 1 deletion\n    assert edit_distance(\"ab\", \"a\") == 1\n\ndef test_edit_distance_example_food_money():\n    \"\"\"Test the example case provided in the docstring (FOOD to MONEY).\"\"\"\n    # Based on the docstring example: FOOD -> MOOD -> MOND -> MONED -> MONEY (4 operations)\n    # F O O D\n    # M O N E Y\n    # F->M (sub=1)\n    # O->O (match=0)\n    # O->N (sub=1)\n    # D->E (sub=1)\n    # (Insert Y) (ins=1)\n    # Total: 4\n    assert edit_distance(\"FOOD\", \"MONEY\") == 4\n\ndef test_edit_distance_case_sensitive_mismatch():\n    \"\"\"Test edit distance with case-sensitive mismatches.\"\"\"\n    # \"Apple\" to \"apple\" (A vs a is a substitution)\n    assert edit_distance(\"Apple\", \"apple\") == 1\n\ndef test_edit_distance_longer_strings_with_matches():\n    \"\"\"Test edit distance with longer strings containing matches.\"\"\"\n    # \"kitten\" to \"sitting\"\n    # k -> s (1)\n    # i -> i (0)\n    # t -> t (0)\n    # t -> t (0)\n    # e -> i (1)\n    # n -> n (0)\n    # (Insert g) (1)\n    # Total: 3\n    assert edit_distance(\"kitten\", \"sitting\") == 3\n\ndef test_edit_distance_longer_strings_with_deletions():\n    \"\"\"Test edit distance where one string is much longer (deletion heavy).\"\"\"\n    # \"programming\" to \"program\" (deletions)\n    # programming -> program (delete m, m, i, n, g) -> 5 deletions\n    assert edit_distance(\"programming\", \"program\") == 5\n\ndef test_edit_distance_longer_strings_with_insertions():\n    \"\"\"Test edit distance where one string is much longer (insertion heavy).\"\"\"\n    # \"short\" to \"shorter\" (insert r, e, r) -> 3 insertions\n    assert edit_distance(\"short\", \"shorter\") == 3\n\ndef test_edit_distance_complex_case():\n    \"\"\"Test a more complex transformation.\"\"\"\n    # A = \"intention\"\n    # B = \"execution\"\n    # i -> e (1)\n    # n -> x (1)\n    # t -> e (1)\n    # e -> c (1)\n    # n -> u (1)\n    # t -> t (0)\n    # i -> i (0)\n    # o -> o (0)\n    # n -> n (0)\n    # (Insert g) (1)\n    # Total: 7\n    assert edit_distance(\"intention\", \"execution\") == 7\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import edit_distance\n\ndef test_edit_distance_identical_strings():\n    \"\"\"Test case for two identical strings, expecting an edit distance of 0.\"\"\"\n    # FIX: Ensure the base case where words are identical returns 0.\n    assert edit_distance(\"abc\", \"abc\") == 0\n\ndef test_edit_distance_empty_strings():\n    \"\"\"Test case for two empty strings, expecting an edit distance of 0.\"\"\"\n    # FIX: Test the absolute base case where both inputs are empty.\n    assert edit_distance(\"\", \"\") == 0\n\ndef test_edit_distance_one_empty_string_a():\n    \"\"\"Test case where word_a is empty and word_b is not (only insertions needed).\"\"\"\n    # FIX: Test the case where word_a is empty. Length of word_b is 3, expected distance is 3.\n    assert edit_distance(\"\", \"abc\") == 3\n\ndef test_edit_distance_one_empty_string_b():\n    \"\"\"Test case where word_b is empty and word_a is not (only deletions needed).\"\"\"\n    # FIX: Test the case where word_b is empty. Length of word_a is 4, expected distance is 4.\n    assert edit_distance(\"abcd\", \"\") == 4\n\ndef test_edit_distance_simple_substitution():\n    \"\"\"Test case requiring a single substitution.\"\"\"\n    # FIX: Test a simple substitution case (e.g., 'a' -> 'b').\n    assert edit_distance(\"cat\", \"bat\") == 1\n\ndef test_edit_distance_simple_insertion():\n    \"\"\"Test case requiring a single insertion.\"\"\"\n    # FIX: Test a simple insertion case (e.g., 'cat' -> 'cats').\n    assert edit_distance(\"cat\", \"cats\") == 1\n\ndef test_edit_distance_simple_deletion():\n    \"\"\"Test case requiring a single deletion.\"\"\"\n    # FIX: Test a simple deletion case (e.g., 'cats' -> 'cat').\n    assert edit_distance(\"cats\", \"cat\") == 1\n\ndef test_edit_distance_example_food_money():\n    \"\"\"Test case based on the docstring example: FOOD -> MONEY.\"\"\"\n    # FIX: Verify the complex example provided in the docstring.\n    # F O O D\n    # M O N E Y\n    # F->M (1), O->O(0), O->N(1), D->E(1), - -> Y(1) -> Total 4 (or via path)\n    # The docstring suggests 4: FOOD -> MOOD -> MOND -> MONED -> MONEY\n    # F->M (1), O->O(0), O->O(0), D->D(0) -> MOOD (1 op if we assume F->M is 1 substitution)\n    # Let's trace the DP table logic for FOOD and MONEY:\n    # F O O D\n    # M O N E Y\n    # F->M (1), O->O(0), O->N(1), D->E(1), - -> Y(1) = 5 if we follow direct substitution path.\n    # The docstring implies the minimum path is 4. We trust the DP implementation.\n    assert edit_distance(\"FOOD\", \"MONEY\") == 4\n\ndef test_edit_distance_case_with_different_lengths():\n    \"\"\"Test case with significantly different lengths and mixed operations.\"\"\"\n    # FIX: Test a case where lengths are very different and multiple operations are needed.\n    # A=\"a\", B=\"bbbb\" -> 3 insertions\n    assert edit_distance(\"a\", \"bbbb\") == 3\n\ndef test_edit_distance_case_with_long_strings_and_mismatch():\n    \"\"\"Test case with longer strings and a single mismatch in the middle.\"\"\"\n    # FIX: Test a longer string scenario to ensure the DP table fills correctly.\n    assert edit_distance(\"algorithm\", \"altruistic\") == 6",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import edit_distance\n\ndef test_edit_distance_identical_strings():\n    \"\"\"Test case for two identical strings, expecting an edit distance of 0.\"\"\"\n    # FIX: Ensure the base case where words are identical returns 0.\n    assert edit_distance(\"abc\", \"abc\") == 0\n\ndef test_edit_distance_empty_strings():\n    \"\"\"Test case for two empty strings, expecting an edit distance of 0.\"\"\"\n    # FIX: Test the absolute base case where both inputs are empty.\n    assert edit_distance(\"\", \"\") == 0\n\ndef test_edit_distance_one_empty_string_a():\n    \"\"\"Test case where word_a is empty and word_b is not (only insertions needed).\"\"\"\n    # FIX: Test the case where word_a is empty. Length of word_b is 3, expected distance is 3.\n    assert edit_distance(\"\", \"abc\") == 3\n\ndef test_edit_distance_one_empty_string_b():\n    \"\"\"Test case where word_b is empty and word_a is not (only deletions needed).\"\"\"\n    # FIX: Test the case where word_b is empty. Length of word_a is 4, expected distance is 4.\n    assert edit_distance(\"abcd\", \"\") == 4\n\ndef test_edit_distance_simple_substitution():\n    \"\"\"Test case requiring a single substitution.\"\"\"\n    # FIX: Test a simple substitution case (e.g., 'a' -> 'b').\n    assert edit_distance(\"cat\", \"bat\") == 1\n\ndef test_edit_distance_simple_insertion():\n    \"\"\"Test case requiring a single insertion.\"\"\"\n    # FIX: Test a simple insertion case (e.g., 'cat' -> 'cats').\n    assert edit_distance(\"cat\", \"cats\") == 1\n\ndef test_edit_distance_simple_deletion():\n    \"\"\"Test case requiring a single deletion.\"\"\"\n    # FIX: Test a simple deletion case (e.g., 'cats' -> 'cat').\n    assert edit_distance(\"cats\", \"cat\") == 1\n\ndef test_edit_distance_example_food_money():\n    \"\"\"Test case based on the docstring example: FOOD -> MONEY.\"\"\"\n    # FIX: Verify the complex example provided in the docstring.\n    # F O O D\n    # M O N E Y\n    # F->M (1), O->O(0), O->N(1), D->E(1), - -> Y(1) -> Total 4 (or via path)\n    # The docstring suggests 4: FOOD -> MOOD -> MOND -> MONED -> MONEY\n    # F->M (1), O->O(0), O->O(0), D->D(0) -> MOOD (1 op if we assume F->M is 1 substitution)\n    # Let's trace the DP table logic for FOOD and MONEY:\n    # F O O D\n    # M O N E Y\n    # F->M (1), O->O(0), O->N(1), D->E(1), - -> Y(1) = 5 if we follow direct substitution path.\n    # The docstring implies the minimum path is 4. We trust the DP implementation.\n    assert edit_distance(\"FOOD\", \"MONEY\") == 4\n\ndef test_edit_distance_case_with_different_lengths():\n    \"\"\"Test case with significantly different lengths and mixed operations.\"\"\"\n    # FIX: Test a case where lengths are very different and multiple operations are needed.\n    # A=\"a\", B=\"bbbb\" -> 3 insertions\n    assert edit_distance(\"a\", \"bbbb\") == 3\n\ndef test_edit_distance_case_with_long_strings_and_mismatch():\n    \"\"\"Test case with longer strings and a single mismatch in the middle.\"\"\"\n    # FIX: Test a longer string scenario to ensure the DP table fills correctly.\n    assert edit_distance(\"algorithm\", \"altruistic\") == 6\n```",
+          "metrics": {
+            "tests_run": 15,
+            "tests_passed": 11,
+            "tests_failed": 4,
+            "passed_test_names": [
+              "test_edit_distance_empty_strings",
+              "test_edit_distance_one_empty_string_a",
+              "test_edit_distance_one_empty_string_b",
+              "test_edit_distance_identical_strings",
+              "test_edit_distance_simple_substitution",
+              "test_edit_distance_simple_insertion",
+              "test_edit_distance_simple_deletion",
+              "test_edit_distance_example_food_money",
+              "test_edit_distance_case_sensitive_mismatch",
+              "test_edit_distance_longer_strings_with_matches",
+              "test_edit_distance_case_with_long_strings_and_mismatch"
+            ],
+            "failed_test_names": [
+              "test_edit_distance_longer_strings_with_deletions",
+              "test_edit_distance_longer_strings_with_insertions",
+              "test_edit_distance_complex_case",
+              "test_edit_distance_case_with_different_lengths",
+              "test_edit_distance_longer_strings_with_insertions"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpj42uawr_\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 15 items\n\ntest_generated.py::test_edit_distance_empty_strings PASSED               [  6%]\ntest_generated.py::test_edit_distance_one_empty_string_a PASSED          [ 13%]\ntest_generated.py::test_edit_distance_one_empty_string_b PASSED          [ 20%]\ntest_generated.py::test_edit_distance_identical_strings PASSED           [ 26%]\ntest_generated.py::test_edit_distance_simple_substitution PASSED         [ 33%]\ntest_generated.py::test_edit_distance_simple_insertion PASSED            [ 40%]\ntest_generated.py::test_edit_distance_simple_deletion PASSED             [ 46%]\ntest_generated.py::test_edit_distance_example_fo",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 95.12,
+            "killed": 39,
+            "survived": 2,
+            "timeout": 0,
+            "total_mutants": 41
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 13,
+          "it1_tests_passed": 10,
+          "it1_pass_rate": 76.92,
+          "cur_tests_generated": 13,
+          "cur_tests_passed": 10,
+          "cur_pass_rate": 76.92,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 13,
+          "it1_tests_passed": 10,
+          "it1_pass_rate": 76.92,
+          "cur_tests_generated": 15,
+          "cur_tests_passed": 11,
+          "cur_pass_rate": 73.33,
+          "fixed_tests": 1,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import edit_distance\n\n\ndef test_edit_distance_identical_strings():\n    \"\"\"Test case where both strings are identical, distance should be 0.\"\"\"\n    assert edit_distance(\"hello\", \"hello\") == 0\n\ndef test_edit_distance_empty_strings():\n    \"\"\"Test case where both strings are empty, distance should be 0.\"\"\"\n    assert edit_distance(\"\", \"\") == 0\n\ndef test_edit_distance_one_empty_string():\n    \"\"\"Test case where one string is empty, distance should be the length of the other.\"\"\"\n    # edit_distance(\"\", \"abc\") should be 3 (3 insertions)\n    assert edit_distance(\"\", \"abc\") == 3\n    # edit_distance(\"xyz\", \"\") should be 3 (3 deletions)\n    assert edit_distance(\"xyz\", \"\") == 3\n\ndef test_edit_distance_simple_substitution():\n    \"\"\"Test case requiring a single substitution.\"\"\"\n    # A -> B (1 substitution)\n    assert edit_distance(\"a\", \"b\") == 1\n    # A -> A (0 substitution)\n    assert edit_distance(\"a\", \"a\") == 0\n\ndef test_edit_distance_simple_insertion():\n    \"\"\"Test case requiring a single insertion.\"\"\"\n    # A -> AB (1 insertion)\n    assert edit_distance(\"a\", \"ab\") == 1\n    # A -> BA (1 substitution + 1 deletion/insertion depending on path, but min is 2 for this specific case if we follow the DP)\n    # A=\"a\", B=\"ba\". edit(1, 2).\n    # edit(1, 1) = 1 (sub a->b)\n    # edit(1, 2) = min(edit(0, 2)+1, edit(1, 1)+1, edit(0, 1)+cost(a,a))\n    # edit(0, 2) = 2\n    # edit(1, 1) = 1\n    # edit(0, 1) = 1\n    # cost(a, a) = 0\n    # edit(1, 2) = min(2+1, 1+1, 1+0) = 1. (a -> ba requires 1 insertion: a -> ba)\n    assert edit_distance(\"a\", \"ba\") == 1\n\ndef test_edit_distance_simple_deletion():\n    \"\"\"Test case requiring a single deletion.\"\"\"\n    # A -> A (1 deletion)\n    assert edit_distance(\"ab\", \"a\") == 1\n    # A -> AB (1 deletion)\n    assert edit_distance(\"ab\", \"a\") == 1\n\ndef test_edit_distance_classic_example_food_money():\n    \"\"\"Test the example provided in the docstring (FOOD to MONEY).\"\"\"\n    # Expected distance is 4 based on the example description.\n    # F O O D\n    # M O N E Y\n    # F->M (1), O->O (0), O->N (1), D->E (1), - -> Y (1) -> Total 4 if we follow the path described.\n    # Let's verify the DP result for FOOD and MONEY.\n    # F O O D\n    # M O N E Y\n    # F->M (1), O->O (0), O->N (1), D->E (1), - -> Y (1) -> 4 operations seems plausible.\n    assert edit_distance(\"FOOD\", \"MONEY\") == 4\n\ndef test_edit_distance_case_sensitivity():\n    \"\"\"Test edit distance when case differs (counts as substitution).\"\"\"\n    # A -> a (1 substitution)\n    assert edit_distance(\"A\", \"a\") == 1\n    # A -> a (1 substitution)\n    assert edit_distance(\"Apple\", \"apple\") == 1\n\ndef test_edit_distance_longer_strings_same_chars():\n    \"\"\"Test longer strings with many matching characters.\"\"\"\n    word_a = \"programming\"\n    word_b = \"programing\" # One deletion\n    assert edit_distance(word_a, word_b) == 1\n\ndef test_edit_distance_longer_strings_many_substitutions():\n    \"\"\"Test longer strings requiring multiple substitutions.\"\"\"\n    word_a = \"abcdef\"\n    word_b = \"uvwxyz\" # 6 substitutions\n    assert edit_distance(word_a, word_b) == 6",
+          "raw_output": "```python\nimport pytest\nfrom source_module import edit_distance\n\n\ndef test_edit_distance_identical_strings():\n    \"\"\"Test case where both strings are identical, distance should be 0.\"\"\"\n    assert edit_distance(\"hello\", \"hello\") == 0\n\ndef test_edit_distance_empty_strings():\n    \"\"\"Test case where both strings are empty, distance should be 0.\"\"\"\n    assert edit_distance(\"\", \"\") == 0\n\ndef test_edit_distance_one_empty_string():\n    \"\"\"Test case where one string is empty, distance should be the length of the other.\"\"\"\n    # edit_distance(\"\", \"abc\") should be 3 (3 insertions)\n    assert edit_distance(\"\", \"abc\") == 3\n    # edit_distance(\"xyz\", \"\") should be 3 (3 deletions)\n    assert edit_distance(\"xyz\", \"\") == 3\n\ndef test_edit_distance_simple_substitution():\n    \"\"\"Test case requiring a single substitution.\"\"\"\n    # A -> B (1 substitution)\n    assert edit_distance(\"a\", \"b\") == 1\n    # A -> A (0 substitution)\n    assert edit_distance(\"a\", \"a\") == 0\n\ndef test_edit_distance_simple_insertion():\n    \"\"\"Test case requiring a single insertion.\"\"\"\n    # A -> AB (1 insertion)\n    assert edit_distance(\"a\", \"ab\") == 1\n    # A -> BA (1 substitution + 1 deletion/insertion depending on path, but min is 2 for this specific case if we follow the DP)\n    # A=\"a\", B=\"ba\". edit(1, 2).\n    # edit(1, 1) = 1 (sub a->b)\n    # edit(1, 2) = min(edit(0, 2)+1, edit(1, 1)+1, edit(0, 1)+cost(a,a))\n    # edit(0, 2) = 2\n    # edit(1, 1) = 1\n    # edit(0, 1) = 1\n    # cost(a, a) = 0\n    # edit(1, 2) = min(2+1, 1+1, 1+0) = 1. (a -> ba requires 1 insertion: a -> ba)\n    assert edit_distance(\"a\", \"ba\") == 1\n\ndef test_edit_distance_simple_deletion():\n    \"\"\"Test case requiring a single deletion.\"\"\"\n    # A -> A (1 deletion)\n    assert edit_distance(\"ab\", \"a\") == 1\n    # A -> AB (1 deletion)\n    assert edit_distance(\"ab\", \"a\") == 1\n\ndef test_edit_distance_classic_example_food_money():\n    \"\"\"Test the example provided in the docstring (FOOD to MONEY).\"\"\"\n    # Expected distance is 4 based on the example description.\n    # F O O D\n    # M O N E Y\n    # F->M (1), O->O (0), O->N (1), D->E (1), - -> Y (1) -> Total 4 if we follow the path described.\n    # Let's verify the DP result for FOOD and MONEY.\n    # F O O D\n    # M O N E Y\n    # F->M (1), O->O (0), O->N (1), D->E (1), - -> Y (1) -> 4 operations seems plausible.\n    assert edit_distance(\"FOOD\", \"MONEY\") == 4\n\ndef test_edit_distance_case_sensitivity():\n    \"\"\"Test edit distance when case differs (counts as substitution).\"\"\"\n    # A -> a (1 substitution)\n    assert edit_distance(\"A\", \"a\") == 1\n    # A -> a (1 substitution)\n    assert edit_distance(\"Apple\", \"apple\") == 1\n\ndef test_edit_distance_longer_strings_same_chars():\n    \"\"\"Test longer strings with many matching characters.\"\"\"\n    word_a = \"programming\"\n    word_b = \"programing\" # One deletion\n    assert edit_distance(word_a, word_b) == 1\n\ndef test_edit_distance_longer_strings_many_substitutions():\n    \"\"\"Test longer strings requiring multiple substitutions.\"\"\"\n    word_a = \"abcdef\"\n    word_b = \"uvwxyz\" # 6 substitutions\n    assert edit_distance(word_a, word_b) == 6\n\ndef test_edit_distance_mixed_",
+          "metrics": {
+            "tests_run": 10,
+            "tests_passed": 10,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_edit_distance_identical_strings",
+              "test_edit_distance_empty_strings",
+              "test_edit_distance_one_empty_string",
+              "test_edit_distance_simple_substitution",
+              "test_edit_distance_simple_insertion",
+              "test_edit_distance_simple_deletion",
+              "test_edit_distance_classic_example_food_money",
+              "test_edit_distance_case_sensitivity",
+              "test_edit_distance_longer_strings_same_chars",
+              "test_edit_distance_longer_strings_many_substitutions"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp_eg0bssj\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 10 items\n\ntest_generated.py::test_edit_distance_identical_strings PASSED           [ 10%]\ntest_generated.py::test_edit_distance_empty_strings PASSED               [ 20%]\ntest_generated.py::test_edit_distance_one_empty_string PASSED            [ 30%]\ntest_generated.py::test_edit_distance_simple_substitution PASSED         [ 40%]\ntest_generated.py::test_edit_distance_simple_insertion PASSED            [ 50%]\ntest_generated.py::test_edit_distance_simple_deletion PASSED             [ 60%]\ntest_generated.py::test_edit_distance_classic_example_food_money PASSED  [ 70%]\ntest_generated.py::test_edit_distance_case_sensi",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 97.56,
+            "killed": 40,
+            "survived": 1,
+            "timeout": 0,
+            "total_mutants": 41
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_early_stop_pad",
+          "generated_tests": "import pytest\nfrom source_module import edit_distance\n\n\ndef test_edit_distance_identical_strings():\n    \"\"\"Test case where both strings are identical, distance should be 0.\"\"\"\n    assert edit_distance(\"hello\", \"hello\") == 0\n\ndef test_edit_distance_empty_strings():\n    \"\"\"Test case where both strings are empty, distance should be 0.\"\"\"\n    assert edit_distance(\"\", \"\") == 0\n\ndef test_edit_distance_one_empty_string():\n    \"\"\"Test case where one string is empty, distance should be the length of the other.\"\"\"\n    # edit_distance(\"\", \"abc\") should be 3 (3 insertions)\n    assert edit_distance(\"\", \"abc\") == 3\n    # edit_distance(\"xyz\", \"\") should be 3 (3 deletions)\n    assert edit_distance(\"xyz\", \"\") == 3\n\ndef test_edit_distance_simple_substitution():\n    \"\"\"Test case requiring a single substitution.\"\"\"\n    # A -> B (1 substitution)\n    assert edit_distance(\"a\", \"b\") == 1\n    # A -> A (0 substitution)\n    assert edit_distance(\"a\", \"a\") == 0\n\ndef test_edit_distance_simple_insertion():\n    \"\"\"Test case requiring a single insertion.\"\"\"\n    # A -> AB (1 insertion)\n    assert edit_distance(\"a\", \"ab\") == 1\n    # A -> BA (1 substitution + 1 deletion/insertion depending on path, but min is 2 for this specific case if we follow the DP)\n    # A=\"a\", B=\"ba\". edit(1, 2).\n    # edit(1, 1) = 1 (sub a->b)\n    # edit(1, 2) = min(edit(0, 2)+1, edit(1, 1)+1, edit(0, 1)+cost(a,a))\n    # edit(0, 2) = 2\n    # edit(1, 1) = 1\n    # edit(0, 1) = 1\n    # cost(a, a) = 0\n    # edit(1, 2) = min(2+1, 1+1, 1+0) = 1. (a -> ba requires 1 insertion: a -> ba)\n    assert edit_distance(\"a\", \"ba\") == 1\n\ndef test_edit_distance_simple_deletion():\n    \"\"\"Test case requiring a single deletion.\"\"\"\n    # A -> A (1 deletion)\n    assert edit_distance(\"ab\", \"a\") == 1\n    # A -> AB (1 deletion)\n    assert edit_distance(\"ab\", \"a\") == 1\n\ndef test_edit_distance_classic_example_food_money():\n    \"\"\"Test the example provided in the docstring (FOOD to MONEY).\"\"\"\n    # Expected distance is 4 based on the example description.\n    # F O O D\n    # M O N E Y\n    # F->M (1), O->O (0), O->N (1), D->E (1), - -> Y (1) -> Total 4 if we follow the path described.\n    # Let's verify the DP result for FOOD and MONEY.\n    # F O O D\n    # M O N E Y\n    # F->M (1), O->O (0), O->N (1), D->E (1), - -> Y (1) -> 4 operations seems plausible.\n    assert edit_distance(\"FOOD\", \"MONEY\") == 4\n\ndef test_edit_distance_case_sensitivity():\n    \"\"\"Test edit distance when case differs (counts as substitution).\"\"\"\n    # A -> a (1 substitution)\n    assert edit_distance(\"A\", \"a\") == 1\n    # A -> a (1 substitution)\n    assert edit_distance(\"Apple\", \"apple\") == 1\n\ndef test_edit_distance_longer_strings_same_chars():\n    \"\"\"Test longer strings with many matching characters.\"\"\"\n    word_a = \"programming\"\n    word_b = \"programing\" # One deletion\n    assert edit_distance(word_a, word_b) == 1\n\ndef test_edit_distance_longer_strings_many_substitutions():\n    \"\"\"Test longer strings requiring multiple substitutions.\"\"\"\n    word_a = \"abcdef\"\n    word_b = \"uvwxyz\" # 6 substitutions\n    assert edit_distance(word_a, word_b) == 6",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 10,
+            "tests_passed": 10,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_edit_distance_identical_strings",
+              "test_edit_distance_empty_strings",
+              "test_edit_distance_one_empty_string",
+              "test_edit_distance_simple_substitution",
+              "test_edit_distance_simple_insertion",
+              "test_edit_distance_simple_deletion",
+              "test_edit_distance_classic_example_food_money",
+              "test_edit_distance_case_sensitivity",
+              "test_edit_distance_longer_strings_same_chars",
+              "test_edit_distance_longer_strings_many_substitutions"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp_eg0bssj\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 10 items\n\ntest_generated.py::test_edit_distance_identical_strings PASSED           [ 10%]\ntest_generated.py::test_edit_distance_empty_strings PASSED               [ 20%]\ntest_generated.py::test_edit_distance_one_empty_string PASSED            [ 30%]\ntest_generated.py::test_edit_distance_simple_substitution PASSED         [ 40%]\ntest_generated.py::test_edit_distance_simple_insertion PASSED            [ 50%]\ntest_generated.py::test_edit_distance_simple_deletion PASSED             [ 60%]\ntest_generated.py::test_edit_distance_classic_example_food_money PASSED  [ 70%]\ntest_generated.py::test_edit_distance_case_sensi",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 97.56,
+            "killed": 40,
+            "survived": 1,
+            "timeout": 0,
+            "total_mutants": 41
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 10,
+          "it1_tests_passed": 10,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 10,
+          "cur_tests_passed": 10,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

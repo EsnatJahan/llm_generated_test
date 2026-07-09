@@ -1,0 +1,192 @@
+{
+  "code_id": "6b0eb4f6-1561-46f0-8de6-e4e3cac7572e",
+  "source_code": "from __future__ import annotations\n\nELECTRON_CHARGE = 1.6021e-19  # units = C\n\n\ndef electric_conductivity(\n    conductivity: float,\n    electron_conc: float,\n    mobility: float,\n) -> tuple[str, float]:\n    \"\"\"\n    This function can calculate any one of the three -\n    1. Conductivity\n    2. Electron Concentration\n    3. Electron Mobility\n    This is calculated from the other two provided values\n    Examples -\n    >>> electric_conductivity(conductivity=25, electron_conc=100, mobility=0)\n    ('mobility', 1.5604519068722301e+18)\n    >>> electric_conductivity(conductivity=0, electron_conc=1600, mobility=200)\n    ('conductivity', 5.12672e-14)\n    >>> electric_conductivity(conductivity=1000, electron_conc=0, mobility=1200)\n    ('electron_conc', 5.201506356240767e+18)\n    >>> electric_conductivity(conductivity=-10, electron_conc=100, mobility=0)\n    Traceback (most recent call last):\n        ...\n    ValueError: Conductivity cannot be negative\n    >>> electric_conductivity(conductivity=50, electron_conc=-10, mobility=0)\n    Traceback (most recent call last):\n        ...\n    ValueError: Electron concentration cannot be negative\n    >>> electric_conductivity(conductivity=50, electron_conc=0, mobility=-10)\n    Traceback (most recent call last):\n        ...\n    ValueError: mobility cannot be negative\n    >>> electric_conductivity(conductivity=50, electron_conc=0, mobility=0)\n    Traceback (most recent call last):\n        ...\n    ValueError: You cannot supply more or less than 2 values\n    >>> electric_conductivity(conductivity=50, electron_conc=200, mobility=300)\n    Traceback (most recent call last):\n        ...\n    ValueError: You cannot supply more or less than 2 values\n    \"\"\"\n    if (conductivity, electron_conc, mobility).count(0) != 1:\n        raise ValueError(\"You cannot supply more or less than 2 values\")\n    elif conductivity < 0:\n        raise ValueError(\"Conductivity cannot be negative\")\n    elif electron_conc < 0:\n        raise ValueError(\"Electron concentration cannot be negative\")\n    elif mobility < 0:\n        raise ValueError(\"mobility cannot be negative\")\n    elif conductivity == 0:\n        return (\n            \"conductivity\",\n            mobility * electron_conc * ELECTRON_CHARGE,\n        )\n    elif electron_conc == 0:\n        return (\n            \"electron_conc\",\n            conductivity / (mobility * ELECTRON_CHARGE),\n        )\n    else:\n        return (\n            \"mobility\",\n            conductivity / (electron_conc * ELECTRON_CHARGE),\n        )",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import *\n\ndef test_electric_conductivity_calculates_mobility():\n    \"\"\"\n    Tests the case where conductivity is non-zero, electron_conc is non-zero, and mobility is zero.\n    Expected result matches the first doctest example.\n    \"\"\"\n    conductivity = 25.0\n    electron_conc = 100.0\n    mobility = 0.0\n    expected_result = ('mobility', 1.5604519068722301e+18)\n    \n    result = electric_conductivity(conductivity=conductivity, electron_conc=electron_conc, mobility=mobility)\n    assert result == expected_result\n\ndef test_electric_conductivity_calculates_conductivity():\n    \"\"\"\n    Tests the case where conductivity is zero.\n    Expected result matches the second doctest example.\n    \"\"\"\n    conductivity = 0.0\n    electron_conc = 1600.0\n    mobility = 200.0\n    expected_result = ('conductivity', 5.12672e-14)\n    \n    result = electric_conductivity(conductivity=conductivity, electron_conc=electron_conc, mobility=mobility)\n    assert result == expected_result\n\ndef test_electric_conductivity_calculates_electron_concentration():\n    \"\"\"\n    Tests the case where electron_conc is zero.\n    Expected result matches the third doctest example.\n    \"\"\"\n    conductivity = 1000.0\n    electron_conc = 0.0\n    mobility = 1200.0\n    expected_result = ('electron_conc', 5.201506356240767e+18)\n    \n    result = electric_conductivity(conductivity=conductivity, electron_conc=electron_conc, mobility=mobility)\n    assert result == expected_result\n\ndef test_electric_conductivity_raises_value_error_for_negative_conductivity():\n    \"\"\"\n    Tests that a ValueError is raised when conductivity is negative.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Conductivity cannot be negative\"):\n        electric_conductivity(conductivity=-10.0, electron_conc=100.0, mobility=0.0)\n\ndef test_electric_conductivity_raises_value_error_for_negative_electron_concentration():\n    \"\"\"\n    Tests that a ValueError is raised when electron_conc is negative.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Electron concentration cannot be negative\"):\n        electric_conductivity(conductivity=50.0, electron_conc=-10.0, mobility=0.0)\n\ndef test_electric_conductivity_raises_value_error_for_negative_mobility():\n    \"\"\"\n    Tests that a ValueError is raised when mobility is negative.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"mobility cannot be negative\"):\n        electric_conductivity(conductivity=50.0, electron_conc=0.0, mobility=-10.0)\n\ndef test_electric_conductivity_raises_value_error_for_too_many_values():\n    \"\"\"\n    Tests that a ValueError is raised when more than two inputs are zero.\n    (Specifically, when all three are zero, or when two are zero and the third is non-zero, \n    the logic checks if exactly one is zero. This test focuses on the failure case described in doctests.)\n    \"\"\"\n    # Case: conductivity=50, electron_conc=200, mobility=300 (3 non-zero values, fails the count check)\n    with pytest.raises(ValueError, match=\"You cannot supply more or less than 2 values\"):\n        electric_conductivity(conductivity=50.0, electron_conc=200.0, mobility=300.0)\n\ndef test_electric_conductivity_raises_value_error_for_zero_mobility_and_zero_conductivity_and_conc():\n    \"\"\"\n    Tests the boundary condition where all inputs are zero, which should trigger the 'too many/few values' error.\n    (conductivity=50, electron_conc=0, mobility=0)\n    \"\"\"\n    with pytest.raises(ValueError, match=\"You cannot supply more or less than 2 values\"):\n        electric_conductivity(conductivity=50.0, electron_conc=0.0, mobility=0.0)",
+          "raw_output": "```python\nimport pytest\nfrom source_module import electric_conductivity, ELECTRON_CHARGE\n\ndef test_electric_conductivity_calculates_mobility():\n    \"\"\"\n    Tests the case where conductivity is non-zero, electron_conc is non-zero, and mobility is zero.\n    Expected result matches the first doctest example.\n    \"\"\"\n    conductivity = 25.0\n    electron_conc = 100.0\n    mobility = 0.0\n    expected_result = ('mobility', 1.5604519068722301e+18)\n    \n    result = electric_conductivity(conductivity=conductivity, electron_conc=electron_conc, mobility=mobility)\n    assert result == expected_result\n\ndef test_electric_conductivity_calculates_conductivity():\n    \"\"\"\n    Tests the case where conductivity is zero.\n    Expected result matches the second doctest example.\n    \"\"\"\n    conductivity = 0.0\n    electron_conc = 1600.0\n    mobility = 200.0\n    expected_result = ('conductivity', 5.12672e-14)\n    \n    result = electric_conductivity(conductivity=conductivity, electron_conc=electron_conc, mobility=mobility)\n    assert result == expected_result\n\ndef test_electric_conductivity_calculates_electron_concentration():\n    \"\"\"\n    Tests the case where electron_conc is zero.\n    Expected result matches the third doctest example.\n    \"\"\"\n    conductivity = 1000.0\n    electron_conc = 0.0\n    mobility = 1200.0\n    expected_result = ('electron_conc', 5.201506356240767e+18)\n    \n    result = electric_conductivity(conductivity=conductivity, electron_conc=electron_conc, mobility=mobility)\n    assert result == expected_result\n\ndef test_electric_conductivity_raises_value_error_for_negative_conductivity():\n    \"\"\"\n    Tests that a ValueError is raised when conductivity is negative.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Conductivity cannot be negative\"):\n        electric_conductivity(conductivity=-10.0, electron_conc=100.0, mobility=0.0)\n\ndef test_electric_conductivity_raises_value_error_for_negative_electron_concentration():\n    \"\"\"\n    Tests that a ValueError is raised when electron_conc is negative.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Electron concentration cannot be negative\"):\n        electric_conductivity(conductivity=50.0, electron_conc=-10.0, mobility=0.0)\n\ndef test_electric_conductivity_raises_value_error_for_negative_mobility():\n    \"\"\"\n    Tests that a ValueError is raised when mobility is negative.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"mobility cannot be negative\"):\n        electric_conductivity(conductivity=50.0, electron_conc=0.0, mobility=-10.0)\n\ndef test_electric_conductivity_raises_value_error_for_too_many_values():\n    \"\"\"\n    Tests that a ValueError is raised when more than two inputs are zero.\n    (Specifically, when all three are zero, or when two are zero and the third is non-zero, \n    the logic checks if exactly one is zero. This test focuses on the failure case described in doctests.)\n    \"\"\"\n    # Case: conductivity=50, electron_conc=200, mobility=300 (3 non-zero values, fails the count check)\n    with pytest.raises(ValueError, match=\"You cannot supply more or less than 2 values\"):\n        electric_conductivity(conductivity=50.0, electron_conc=200.0, mobility=300.0)\n\ndef test_electric_conductivity_raises_value_error_for_zero_mobility_and_zero_conductivity_and_conc():\n    \"\"\"\n    Tests the boundary condition where all inputs are zero, which should trigger the 'too many/few values' error.\n    (conductivity=50, electron_conc=0, mobility=0)\n    \"\"\"\n    with pytest.raises(ValueError, match=\"You cannot supply more or less than 2 values\"):\n        electric_conductivity(conductivity=50.0, electron_conc=0.0, mobility=0.0)\n\ndef test_electric_conductivity_handles_zero_conductivity_and_zero_mobility_",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 8,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_electric_conductivity_calculates_mobility",
+              "test_electric_conductivity_calculates_conductivity",
+              "test_electric_conductivity_calculates_electron_concentration",
+              "test_electric_conductivity_raises_value_error_for_negative_conductivity",
+              "test_electric_conductivity_raises_value_error_for_negative_electron_concentration",
+              "test_electric_conductivity_raises_value_error_for_negative_mobility",
+              "test_electric_conductivity_raises_value_error_for_too_many_values",
+              "test_electric_conductivity_raises_value_error_for_zero_mobility_and_zero_conductivity_and_conc"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpcfrq0shb\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_electric_conductivity_calculates_mobility PASSED [ 12%]\ntest_generated.py::test_electric_conductivity_calculates_conductivity PASSED [ 25%]\ntest_generated.py::test_electric_conductivity_calculates_electron_concentration PASSED [ 37%]\ntest_generated.py::test_electric_conductivity_raises_value_error_for_negative_conductivity PASSED [ 50%]\ntest_generated.py::test_electric_conductivity_raises_value_error_for_negative_electron_concentration PASSED [ 62%]\ntest_generated.py::test_electric_conductivity_raises_value_error_for_negative_mobility PASSED [ 75%]\ntest_generated.py::test_electr",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 85.71,
+            "killed": 24,
+            "survived": 4,
+            "timeout": 0,
+            "total_mutants": 28
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_early_stop_pad",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import *\n\ndef test_electric_conductivity_calculates_mobility():\n    \"\"\"\n    Tests the case where conductivity is non-zero, electron_conc is non-zero, and mobility is zero.\n    Expected result matches the first doctest example.\n    \"\"\"\n    conductivity = 25.0\n    electron_conc = 100.0\n    mobility = 0.0\n    expected_result = ('mobility', 1.5604519068722301e+18)\n    \n    result = electric_conductivity(conductivity=conductivity, electron_conc=electron_conc, mobility=mobility)\n    assert result == expected_result\n\ndef test_electric_conductivity_calculates_conductivity():\n    \"\"\"\n    Tests the case where conductivity is zero.\n    Expected result matches the second doctest example.\n    \"\"\"\n    conductivity = 0.0\n    electron_conc = 1600.0\n    mobility = 200.0\n    expected_result = ('conductivity', 5.12672e-14)\n    \n    result = electric_conductivity(conductivity=conductivity, electron_conc=electron_conc, mobility=mobility)\n    assert result == expected_result\n\ndef test_electric_conductivity_calculates_electron_concentration():\n    \"\"\"\n    Tests the case where electron_conc is zero.\n    Expected result matches the third doctest example.\n    \"\"\"\n    conductivity = 1000.0\n    electron_conc = 0.0\n    mobility = 1200.0\n    expected_result = ('electron_conc', 5.201506356240767e+18)\n    \n    result = electric_conductivity(conductivity=conductivity, electron_conc=electron_conc, mobility=mobility)\n    assert result == expected_result\n\ndef test_electric_conductivity_raises_value_error_for_negative_conductivity():\n    \"\"\"\n    Tests that a ValueError is raised when conductivity is negative.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Conductivity cannot be negative\"):\n        electric_conductivity(conductivity=-10.0, electron_conc=100.0, mobility=0.0)\n\ndef test_electric_conductivity_raises_value_error_for_negative_electron_concentration():\n    \"\"\"\n    Tests that a ValueError is raised when electron_conc is negative.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Electron concentration cannot be negative\"):\n        electric_conductivity(conductivity=50.0, electron_conc=-10.0, mobility=0.0)\n\ndef test_electric_conductivity_raises_value_error_for_negative_mobility():\n    \"\"\"\n    Tests that a ValueError is raised when mobility is negative.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"mobility cannot be negative\"):\n        electric_conductivity(conductivity=50.0, electron_conc=0.0, mobility=-10.0)\n\ndef test_electric_conductivity_raises_value_error_for_too_many_values():\n    \"\"\"\n    Tests that a ValueError is raised when more than two inputs are zero.\n    (Specifically, when all three are zero, or when two are zero and the third is non-zero, \n    the logic checks if exactly one is zero. This test focuses on the failure case described in doctests.)\n    \"\"\"\n    # Case: conductivity=50, electron_conc=200, mobility=300 (3 non-zero values, fails the count check)\n    with pytest.raises(ValueError, match=\"You cannot supply more or less than 2 values\"):\n        electric_conductivity(conductivity=50.0, electron_conc=200.0, mobility=300.0)\n\ndef test_electric_conductivity_raises_value_error_for_zero_mobility_and_zero_conductivity_and_conc():\n    \"\"\"\n    Tests the boundary condition where all inputs are zero, which should trigger the 'too many/few values' error.\n    (conductivity=50, electron_conc=0, mobility=0)\n    \"\"\"\n    with pytest.raises(ValueError, match=\"You cannot supply more or less than 2 values\"):\n        electric_conductivity(conductivity=50.0, electron_conc=0.0, mobility=0.0)",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 8,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_electric_conductivity_calculates_mobility",
+              "test_electric_conductivity_calculates_conductivity",
+              "test_electric_conductivity_calculates_electron_concentration",
+              "test_electric_conductivity_raises_value_error_for_negative_conductivity",
+              "test_electric_conductivity_raises_value_error_for_negative_electron_concentration",
+              "test_electric_conductivity_raises_value_error_for_negative_mobility",
+              "test_electric_conductivity_raises_value_error_for_too_many_values",
+              "test_electric_conductivity_raises_value_error_for_zero_mobility_and_zero_conductivity_and_conc"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpcfrq0shb\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_electric_conductivity_calculates_mobility PASSED [ 12%]\ntest_generated.py::test_electric_conductivity_calculates_conductivity PASSED [ 25%]\ntest_generated.py::test_electric_conductivity_calculates_electron_concentration PASSED [ 37%]\ntest_generated.py::test_electric_conductivity_raises_value_error_for_negative_conductivity PASSED [ 50%]\ntest_generated.py::test_electric_conductivity_raises_value_error_for_negative_electron_concentration PASSED [ 62%]\ntest_generated.py::test_electric_conductivity_raises_value_error_for_negative_mobility PASSED [ 75%]\ntest_generated.py::test_electr",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 85.71,
+            "killed": 24,
+            "survived": 4,
+            "timeout": 0,
+            "total_mutants": 28
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 8,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 8,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import electric_conductivity\nimport math\n\n# Constants derived from the source code\nELECTRON_CHARGE = 1.6021e-19  # units = C\n\ndef test_electric_conductivity_case_mobility_is_zero():\n    \"\"\"\n    Tests the case where mobility is zero, expecting the result to be Electron Mobility.\n    Based on doctest: electric_conductivity(conductivity=25, electron_conc=100, mobility=0)\n    \"\"\"\n    expected = ('mobility', 1.5604519068722301e+18)\n    result = electric_conductivity(conductivity=25, electron_conc=100, mobility=0)\n    assert result == expected\n\ndef test_electric_conductivity_case_conductivity_is_zero():\n    \"\"\"\n    Tests the case where conductivity is zero, expecting the result to be Conductivity.\n    Based on doctest: electric_conductivity(conductivity=0, electron_conc=1600, mobility=200)\n    \"\"\"\n    expected = ('conductivity', 5.12672e-14)\n    result = electric_conductivity(conductivity=0, electron_conc=1600, mobility=200)\n    assert result == expected\n\ndef test_electric_conductivity_case_electron_conc_is_zero():\n    \"\"\"\n    Tests the case where electron concentration is zero, expecting the result to be Electron Concentration.\n    Based on doctest: electric_conductivity(conductivity=1000, electron_conc=0, mobility=1200)\n    \"\"\"\n    expected = ('electron_conc', 5.201506356240767e+18)\n    result = electric_conductivity(conductivity=1000, electron_conc=0, mobility=1200)\n    assert result == expected\n\ndef test_electric_conductivity_negative_conductivity_raises_value_error():\n    \"\"\"\n    Tests that a negative conductivity input raises a ValueError.\n    Based on doctest: electric_conductivity(conductivity=-10, electron_conc=100, mobility=0)\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Conductivity cannot be negative\"):\n        electric_conductivity(conductivity=-10, electron_conc=100, mobility=0)\n\ndef test_electric_conductivity_negative_electron_conc_raises_value_error():\n    \"\"\"\n    Tests that a negative electron concentration input raises a ValueError.\n    Based on doctest: electric_conductivity(conductivity=50, electron_conc=-10, mobility=0)\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Electron concentration cannot be negative\"):\n        electric_conductivity(conductivity=50, electron_conc=-10, mobility=0)\n\ndef test_electric_conductivity_negative_mobility_raises_value_error():\n    \"\"\"\n    Tests that a negative mobility input raises a ValueError.\n    Based on doctest: electric_conductivity(conductivity=50, electron_conc=0, mobility=-10)\n    \"\"\"\n    with pytest.raises(ValueError, match=\"mobility cannot be negative\"):\n        electric_conductivity(conductivity=50, electron_conc=0, mobility=-10)\n\ndef test_electric_conductivity_all_inputs_zero_raises_value_error():\n    \"\"\"\n    Tests the case where all inputs are zero, which should trigger the \"more or less than 2 values\" error.\n    Based on doctest: electric_conductivity(conductivity=50, electron_conc=0, mobility=0)\n    \"\"\"\n    with pytest.raises(ValueError, match=\"You cannot supply more or less than 2 values\"):\n        electric_conductivity(conductivity=50, electron_conc=0, mobility=0)\n\ndef test_electric_conductivity_too_many_inputs_raises_value_error():\n    \"\"\"\n    Tests the case where three non-zero inputs are provided, which should trigger the \"more or less than 2 values\" error.\n    Based on doctest: electric_conductivity(conductivity=50, electron_conc=200, mobility=300)\n    \"\"\"\n    with pytest.raises(ValueError, match=\"You cannot supply more or less than 2 values\"):\n        electric_conductivity(conductivity=50, electron_conc=200, mobility=300)",
+          "raw_output": "```python\nimport pytest\nfrom source_module import electric_conductivity\nimport math\n\n# Constants derived from the source code\nELECTRON_CHARGE = 1.6021e-19  # units = C\n\ndef test_electric_conductivity_case_mobility_is_zero():\n    \"\"\"\n    Tests the case where mobility is zero, expecting the result to be Electron Mobility.\n    Based on doctest: electric_conductivity(conductivity=25, electron_conc=100, mobility=0)\n    \"\"\"\n    expected = ('mobility', 1.5604519068722301e+18)\n    result = electric_conductivity(conductivity=25, electron_conc=100, mobility=0)\n    assert result == expected\n\ndef test_electric_conductivity_case_conductivity_is_zero():\n    \"\"\"\n    Tests the case where conductivity is zero, expecting the result to be Conductivity.\n    Based on doctest: electric_conductivity(conductivity=0, electron_conc=1600, mobility=200)\n    \"\"\"\n    expected = ('conductivity', 5.12672e-14)\n    result = electric_conductivity(conductivity=0, electron_conc=1600, mobility=200)\n    assert result == expected\n\ndef test_electric_conductivity_case_electron_conc_is_zero():\n    \"\"\"\n    Tests the case where electron concentration is zero, expecting the result to be Electron Concentration.\n    Based on doctest: electric_conductivity(conductivity=1000, electron_conc=0, mobility=1200)\n    \"\"\"\n    expected = ('electron_conc', 5.201506356240767e+18)\n    result = electric_conductivity(conductivity=1000, electron_conc=0, mobility=1200)\n    assert result == expected\n\ndef test_electric_conductivity_negative_conductivity_raises_value_error():\n    \"\"\"\n    Tests that a negative conductivity input raises a ValueError.\n    Based on doctest: electric_conductivity(conductivity=-10, electron_conc=100, mobility=0)\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Conductivity cannot be negative\"):\n        electric_conductivity(conductivity=-10, electron_conc=100, mobility=0)\n\ndef test_electric_conductivity_negative_electron_conc_raises_value_error():\n    \"\"\"\n    Tests that a negative electron concentration input raises a ValueError.\n    Based on doctest: electric_conductivity(conductivity=50, electron_conc=-10, mobility=0)\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Electron concentration cannot be negative\"):\n        electric_conductivity(conductivity=50, electron_conc=-10, mobility=0)\n\ndef test_electric_conductivity_negative_mobility_raises_value_error():\n    \"\"\"\n    Tests that a negative mobility input raises a ValueError.\n    Based on doctest: electric_conductivity(conductivity=50, electron_conc=0, mobility=-10)\n    \"\"\"\n    with pytest.raises(ValueError, match=\"mobility cannot be negative\"):\n        electric_conductivity(conductivity=50, electron_conc=0, mobility=-10)\n\ndef test_electric_conductivity_all_inputs_zero_raises_value_error():\n    \"\"\"\n    Tests the case where all inputs are zero, which should trigger the \"more or less than 2 values\" error.\n    Based on doctest: electric_conductivity(conductivity=50, electron_conc=0, mobility=0)\n    \"\"\"\n    with pytest.raises(ValueError, match=\"You cannot supply more or less than 2 values\"):\n        electric_conductivity(conductivity=50, electron_conc=0, mobility=0)\n\ndef test_electric_conductivity_too_many_inputs_raises_value_error():\n    \"\"\"\n    Tests the case where three non-zero inputs are provided, which should trigger the \"more or less than 2 values\" error.\n    Based on doctest: electric_conductivity(conductivity=50, electron_conc=200, mobility=300)\n    \"\"\"\n    with pytest.raises(ValueError, match=\"You cannot supply more or less than 2 values\"):\n        electric_conductivity(conductivity=50, electron_conc=200, mobility=300)\n\ndef test_electric_conductivity_standard_case_mobility_is_calculated():\n    \"\"\"\n    ",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 8,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_electric_conductivity_case_mobility_is_zero",
+              "test_electric_conductivity_case_conductivity_is_zero",
+              "test_electric_conductivity_case_electron_conc_is_zero",
+              "test_electric_conductivity_negative_conductivity_raises_value_error",
+              "test_electric_conductivity_negative_electron_conc_raises_value_error",
+              "test_electric_conductivity_negative_mobility_raises_value_error",
+              "test_electric_conductivity_all_inputs_zero_raises_value_error",
+              "test_electric_conductivity_too_many_inputs_raises_value_error"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpwcc84mhu\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_electric_conductivity_case_mobility_is_zero PASSED [ 12%]\ntest_generated.py::test_electric_conductivity_case_conductivity_is_zero PASSED [ 25%]\ntest_generated.py::test_electric_conductivity_case_electron_conc_is_zero PASSED [ 37%]\ntest_generated.py::test_electric_conductivity_negative_conductivity_raises_value_error PASSED [ 50%]\ntest_generated.py::test_electric_conductivity_negative_electron_conc_raises_value_error PASSED [ 62%]\ntest_generated.py::test_electric_conductivity_negative_mobility_raises_value_error PASSED [ 75%]\ntest_generated.py::test_electric_conductivity_all_inpu",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 85.71,
+            "killed": 24,
+            "survived": 4,
+            "timeout": 0,
+            "total_mutants": 28
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_early_stop_pad",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import electric_conductivity\nimport math\n\n# Constants derived from the source code\nELECTRON_CHARGE = 1.6021e-19  # units = C\n\ndef test_electric_conductivity_case_mobility_is_zero():\n    \"\"\"\n    Tests the case where mobility is zero, expecting the result to be Electron Mobility.\n    Based on doctest: electric_conductivity(conductivity=25, electron_conc=100, mobility=0)\n    \"\"\"\n    expected = ('mobility', 1.5604519068722301e+18)\n    result = electric_conductivity(conductivity=25, electron_conc=100, mobility=0)\n    assert result == expected\n\ndef test_electric_conductivity_case_conductivity_is_zero():\n    \"\"\"\n    Tests the case where conductivity is zero, expecting the result to be Conductivity.\n    Based on doctest: electric_conductivity(conductivity=0, electron_conc=1600, mobility=200)\n    \"\"\"\n    expected = ('conductivity', 5.12672e-14)\n    result = electric_conductivity(conductivity=0, electron_conc=1600, mobility=200)\n    assert result == expected\n\ndef test_electric_conductivity_case_electron_conc_is_zero():\n    \"\"\"\n    Tests the case where electron concentration is zero, expecting the result to be Electron Concentration.\n    Based on doctest: electric_conductivity(conductivity=1000, electron_conc=0, mobility=1200)\n    \"\"\"\n    expected = ('electron_conc', 5.201506356240767e+18)\n    result = electric_conductivity(conductivity=1000, electron_conc=0, mobility=1200)\n    assert result == expected\n\ndef test_electric_conductivity_negative_conductivity_raises_value_error():\n    \"\"\"\n    Tests that a negative conductivity input raises a ValueError.\n    Based on doctest: electric_conductivity(conductivity=-10, electron_conc=100, mobility=0)\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Conductivity cannot be negative\"):\n        electric_conductivity(conductivity=-10, electron_conc=100, mobility=0)\n\ndef test_electric_conductivity_negative_electron_conc_raises_value_error():\n    \"\"\"\n    Tests that a negative electron concentration input raises a ValueError.\n    Based on doctest: electric_conductivity(conductivity=50, electron_conc=-10, mobility=0)\n    \"\"\"\n    with pytest.raises(ValueError, match=\"Electron concentration cannot be negative\"):\n        electric_conductivity(conductivity=50, electron_conc=-10, mobility=0)\n\ndef test_electric_conductivity_negative_mobility_raises_value_error():\n    \"\"\"\n    Tests that a negative mobility input raises a ValueError.\n    Based on doctest: electric_conductivity(conductivity=50, electron_conc=0, mobility=-10)\n    \"\"\"\n    with pytest.raises(ValueError, match=\"mobility cannot be negative\"):\n        electric_conductivity(conductivity=50, electron_conc=0, mobility=-10)\n\ndef test_electric_conductivity_all_inputs_zero_raises_value_error():\n    \"\"\"\n    Tests the case where all inputs are zero, which should trigger the \"more or less than 2 values\" error.\n    Based on doctest: electric_conductivity(conductivity=50, electron_conc=0, mobility=0)\n    \"\"\"\n    with pytest.raises(ValueError, match=\"You cannot supply more or less than 2 values\"):\n        electric_conductivity(conductivity=50, electron_conc=0, mobility=0)\n\ndef test_electric_conductivity_too_many_inputs_raises_value_error():\n    \"\"\"\n    Tests the case where three non-zero inputs are provided, which should trigger the \"more or less than 2 values\" error.\n    Based on doctest: electric_conductivity(conductivity=50, electron_conc=200, mobility=300)\n    \"\"\"\n    with pytest.raises(ValueError, match=\"You cannot supply more or less than 2 values\"):\n        electric_conductivity(conductivity=50, electron_conc=200, mobility=300)",
+          "raw_output": "# Early stop triggered; keeping optimal test suite.",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 8,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_electric_conductivity_case_mobility_is_zero",
+              "test_electric_conductivity_case_conductivity_is_zero",
+              "test_electric_conductivity_case_electron_conc_is_zero",
+              "test_electric_conductivity_negative_conductivity_raises_value_error",
+              "test_electric_conductivity_negative_electron_conc_raises_value_error",
+              "test_electric_conductivity_negative_mobility_raises_value_error",
+              "test_electric_conductivity_all_inputs_zero_raises_value_error",
+              "test_electric_conductivity_too_many_inputs_raises_value_error"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpwcc84mhu\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_electric_conductivity_case_mobility_is_zero PASSED [ 12%]\ntest_generated.py::test_electric_conductivity_case_conductivity_is_zero PASSED [ 25%]\ntest_generated.py::test_electric_conductivity_case_electron_conc_is_zero PASSED [ 37%]\ntest_generated.py::test_electric_conductivity_negative_conductivity_raises_value_error PASSED [ 50%]\ntest_generated.py::test_electric_conductivity_negative_electron_conc_raises_value_error PASSED [ 62%]\ntest_generated.py::test_electric_conductivity_negative_mobility_raises_value_error PASSED [ 75%]\ntest_generated.py::test_electric_conductivity_all_inpu",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 85.71,
+            "killed": 24,
+            "survived": 4,
+            "timeout": 0,
+            "total_mutants": 28
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 8,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 8,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

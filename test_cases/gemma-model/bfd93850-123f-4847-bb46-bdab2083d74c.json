@@ -1,0 +1,220 @@
+{
+  "code_id": "bfd93850-123f-4847-bb46-bdab2083d74c",
+  "source_code": "\"\"\"\nThis script implements the Solovay-Strassen Primality test.\n\nThis probabilistic primality test is based on Euler's criterion. It is similar\nto the Fermat test but uses quadratic residues. It can quickly identify\ncomposite numbers but may occasionally classify composite numbers as prime.\n\nMore details and concepts about this can be found on:\nhttps://en.wikipedia.org/wiki/Solovay%E2%80%93Strassen_primality_test\n\"\"\"\n\nimport random\n\n\ndef jacobi_symbol(random_a: int, number: int) -> int:\n    \"\"\"\n    Calculate the Jacobi symbol. The Jacobi symbol is a generalization\n    of the Legendre symbol, which can be used to simplify computations involving\n    quadratic residues. The Jacobi symbol is used in primality tests, like the\n    Solovay-Strassen test, because it helps determine if an integer is a\n    quadratic residue modulo a given modulus, providing valuable information\n    about the number's potential primality or compositeness.\n\n    Parameters:\n        random_a: A randomly chosen integer from 2 to n-2 (inclusive)\n        number: The number that is tested for primality\n\n    Returns:\n        jacobi_symbol: The Jacobi symbol is a mathematical function\n        used to determine whether an integer is a quadratic residue modulo\n        another integer (usually prime) or not.\n\n    >>> jacobi_symbol(2, 13)\n    >>> jacobi_symbol(5, 19)\n    1\n    >>> jacobi_symbol(7, 14)\n    0\n    \"\"\"\n\n    if random_a in (0, 1):\n        return random_a\n\n    random_a %= number\n    t = 1\n\n    while random_a != 0:\n        while random_a % 2 == 0:\n            random_a //= 2\n            r = number % 8\n            if r in (3, 5):\n                t = -t\n\n        random_a, number = number, random_a\n\n        if random_a % 4 == number % 4 == 3:\n            t = -t\n\n        random_a %= number\n\n    return t if number == 1 else 0\n\n\ndef solovay_strassen(number: int, iterations: int) -> bool:\n    \"\"\"\n    Check whether the input number is prime or not using\n    the Solovay-Strassen Primality test\n\n    Parameters:\n        number: The number that is tested for primality\n        iterations: The number of times that the test is run\n        which effects the accuracy\n\n    Returns:\n        result: True if number is probably prime and false\n        if not\n\n    >>> random.seed(10)\n    >>> solovay_strassen(13, 5)\n    True\n    >>> solovay_strassen(9, 10)\n    False\n    >>> solovay_strassen(17, 15)\n    True\n    \"\"\"\n\n    if number <= 1:\n        return False\n    if number <= 3:\n        return True\n\n    for _ in range(iterations):\n        a = random.randint(2, number - 2)\n        x = jacobi_symbol(a, number)\n        y = pow(a, (number - 1) // 2, number)\n\n        if x == 0 or y != x % number:\n            return False\n\n    return True",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nimport random\nfrom source_module import jacobi_symbol, solovay_strassen\n\ndef test_jacobi_symbol_known_cases():\n    \"\"\"Test jacobi_symbol with known values from doctests.\"\"\"\n    # jacobi_symbol(2, 13) -> 1\n    assert jacobi_symbol(2, 13) == 1\n    # jacobi_symbol(5, 19) -> 1\n    assert jacobi_symbol(5, 19) == 1\n    # jacobi_symbol(7, 14) -> 0\n    assert jacobi_symbol(7, 14) == 0\n\ndef test_jacobi_symbol_edge_cases():\n    \"\"\"Test jacobi_symbol with edge cases like random_a being 0 or 1.\"\"\"\n    # random_a in (0, 1) returns random_a\n    assert jacobi_symbol(0, 10) == 0\n    assert jacobi_symbol(1, 10) == 1\n\ndef test_jacobi_symbol_even_random_a():\n    \"\"\"Test jacobi_symbol when random_a is even.\"\"\"\n    # Test case where random_a is even (e.g., 2)\n    # Based on the logic, if random_a is even, it is divided by 2, and t is updated based on number % 8\n    # For jacobi_symbol(2, 13): random_a=2, number=13.\n    # 1. random_a=2 is even. random_a becomes 1. r = 13 % 8 = 5. Since 5 is in (3, 5), t becomes -1.\n    # 2. random_a=1. Loop terminates. number is 13. Returns t if number == 1 else 0. Returns 0.\n    assert jacobi_symbol(2, 13) == 0 # Re-evaluating based on code logic trace:\n                                    # random_a=2, number=13, t=1\n                                    # Loop 1: random_a=2 is even. random_a=1. r=5. t=-1.\n                                    # random_a=1. Loop terminates. number=13. Returns 0.\n    assert jacobi_symbol(4, 13) == 0 # random_a=4 -> random_a=2 -> random_a=1. t=-1. Returns 0.\n\ndef test_jacobi_symbol_termination_condition():\n    \"\"\"Test jacobi_symbol when the loop terminates because random_a becomes 0.\"\"\"\n    # If random_a % number == 0, the loop terminates. The return depends on 'number' (which holds the original modulus if it wasn't updated, or the final reduced value).\n    # The loop terminates when random_a == 0. The function returns t if number == 1 else 0.\n    # Let's test a case that leads to number=1.\n    # jacobi_symbol(3, 7): random_a=3, number=7, t=1\n    # 1. random_a=3. random_a, number = 7, 3. random_a %= number -> 7 % 3 = 1.\n    # 2. random_a=1. Loop terminates. number=3. Returns 0.\n    assert jacobi_symbol(3, 7) == 0\n\ndef test_solovay_strassen_known_cases():\n    \"\"\"Test solovay_strassen with known results from doctests.\"\"\"\n    # random.seed(10) -> solovay_strassen(13, 5) -> True\n    random.seed(10)\n    assert solovay_strassen(13, 5) is True\n\n    # solovay_strassen(9, 10) -> False\n    assert solovay_strassen(9, 10) is False\n\n    # solovay_strassen(17, 15) -> True\n    assert solovay_strassen(17, 15) is True\n\ndef test_solovay_strassen_base_cases():\n    \"\"\"Test solovay_strassen for base cases (number <= 3).\"\"\"\n    # number <= 1 returns False\n    assert solovay_strassen(1, 10) is False\n    assert solov",
+          "raw_output": "```python\nimport pytest\nimport random\nfrom source_module import jacobi_symbol, solovay_strassen\n\ndef test_jacobi_symbol_known_cases():\n    \"\"\"Test jacobi_symbol with known values from doctests.\"\"\"\n    # jacobi_symbol(2, 13) -> 1\n    assert jacobi_symbol(2, 13) == 1\n    # jacobi_symbol(5, 19) -> 1\n    assert jacobi_symbol(5, 19) == 1\n    # jacobi_symbol(7, 14) -> 0\n    assert jacobi_symbol(7, 14) == 0\n\ndef test_jacobi_symbol_edge_cases():\n    \"\"\"Test jacobi_symbol with edge cases like random_a being 0 or 1.\"\"\"\n    # random_a in (0, 1) returns random_a\n    assert jacobi_symbol(0, 10) == 0\n    assert jacobi_symbol(1, 10) == 1\n\ndef test_jacobi_symbol_even_random_a():\n    \"\"\"Test jacobi_symbol when random_a is even.\"\"\"\n    # Test case where random_a is even (e.g., 2)\n    # Based on the logic, if random_a is even, it is divided by 2, and t is updated based on number % 8\n    # For jacobi_symbol(2, 13): random_a=2, number=13.\n    # 1. random_a=2 is even. random_a becomes 1. r = 13 % 8 = 5. Since 5 is in (3, 5), t becomes -1.\n    # 2. random_a=1. Loop terminates. number is 13. Returns t if number == 1 else 0. Returns 0.\n    assert jacobi_symbol(2, 13) == 0 # Re-evaluating based on code logic trace:\n                                    # random_a=2, number=13, t=1\n                                    # Loop 1: random_a=2 is even. random_a=1. r=5. t=-1.\n                                    # random_a=1. Loop terminates. number=13. Returns 0.\n    assert jacobi_symbol(4, 13) == 0 # random_a=4 -> random_a=2 -> random_a=1. t=-1. Returns 0.\n\ndef test_jacobi_symbol_termination_condition():\n    \"\"\"Test jacobi_symbol when the loop terminates because random_a becomes 0.\"\"\"\n    # If random_a % number == 0, the loop terminates. The return depends on 'number' (which holds the original modulus if it wasn't updated, or the final reduced value).\n    # The loop terminates when random_a == 0. The function returns t if number == 1 else 0.\n    # Let's test a case that leads to number=1.\n    # jacobi_symbol(3, 7): random_a=3, number=7, t=1\n    # 1. random_a=3. random_a, number = 7, 3. random_a %= number -> 7 % 3 = 1.\n    # 2. random_a=1. Loop terminates. number=3. Returns 0.\n    assert jacobi_symbol(3, 7) == 0\n\ndef test_solovay_strassen_known_cases():\n    \"\"\"Test solovay_strassen with known results from doctests.\"\"\"\n    # random.seed(10) -> solovay_strassen(13, 5) -> True\n    random.seed(10)\n    assert solovay_strassen(13, 5) is True\n\n    # solovay_strassen(9, 10) -> False\n    assert solovay_strassen(9, 10) is False\n\n    # solovay_strassen(17, 15) -> True\n    assert solovay_strassen(17, 15) is True\n\ndef test_solovay_strassen_base_cases():\n    \"\"\"Test solovay_strassen for base cases (number <= 3).\"\"\"\n    # number <= 1 returns False\n    assert solovay_strassen(1, 10) is False\n    assert solov",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 2,
+            "tests_failed": 4,
+            "passed_test_names": [
+              "test_jacobi_symbol_edge_cases",
+              "test_solovay_strassen_known_cases"
+            ],
+            "failed_test_names": [
+              "test_jacobi_symbol_known_cases",
+              "test_jacobi_symbol_even_random_a",
+              "test_jacobi_symbol_termination_condition",
+              "test_solovay_strassen_base_cases"
+            ],
+            "line_coverage": 96.55,
+            "branch_coverage": 94.44,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpqp1v6b3a\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_jacobi_symbol_known_cases FAILED                 [ 16%]\ntest_generated.py::test_jacobi_symbol_edge_cases PASSED                  [ 33%]\ntest_generated.py::test_jacobi_symbol_even_random_a FAILED               [ 50%]\ntest_generated.py::test_jacobi_symbol_termination_condition FAILED       [ 66%]\ntest_generated.py::test_solovay_strassen_known_cases PASSED              [ 83%]\ntest_generated.py::test_solovay_strassen_base_cases FAILED               [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpqp1v6b3a/test_generated.py:8: assert -1",
+            "assertion_errors": "",
+            "missing_lines": [
+              89
+            ],
+            "missing_branches": [
+              "88->89"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 74.19,
+            "killed": 46,
+            "survived": 12,
+            "timeout": 4,
+            "total_mutants": 62
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nimport random\nfrom source_module import jacobi_symbol, solovay_strassen\n\ndef test_jacobi_symbol_known_cases():\n    \"\"\"Test jacobi_symbol with known values from doctests.\"\"\"\n    # jacobi_symbol(2, 13) -> 1\n    assert jacobi_symbol(2, 13) == 1\n    # jacobi_symbol(5, 19) -> 1\n    assert jacobi_symbol(5, 19) == 1\n    # jacobi_symbol(7, 14) -> 0\n    assert jacobi_symbol(7, 14) == 0\n\ndef test_jacobi_symbol_edge_cases():\n    \"\"\"Test jacobi_symbol with edge cases like random_a being 0 or 1.\"\"\"\n    # random_a in (0, 1) returns random_a\n    assert jacobi_symbol(0, 10) == 0\n    assert jacobi_symbol(1, 10) == 1\n\ndef test_jacobi_symbol_even_random_a():\n    \"\"\"Test jacobi_symbol when random_a is even.\"\"\"\n    # Test case where random_a is even (e.g., 2)\n    # Based on the logic, if random_a is even, it is divided by 2, and t is updated based on number % 8\n    # For jacobi_symbol(2, 13): random_a=2, number=13.\n    # 1. random_a=2 is even. random_a becomes 1. r = 13 % 8 = 5. Since 5 is in (3, 5), t becomes -1.\n    # 2. random_a=1. Loop terminates. number is 13. Returns t if number == 1 else 0. Returns 0.\n    assert jacobi_symbol(2, 13) == 0 # Re-evaluating based on code logic trace:\n                                    # random_a=2, number=13, t=1\n                                    # Loop 1: random_a=2 is even. random_a=1. r=5. t=-1.\n                                    # random_a=1. Loop terminates. number=13. Returns 0.\n    assert jacobi_symbol(4, 13) == 0 # random_a=4 -> random_a=2 -> random_a=1. t=-1. Returns 0.\n\ndef test_jacobi_symbol_termination_condition():\n    \"\"\"Test jacobi_symbol when the loop terminates because random_a becomes 0.\"\"\"\n    # If random_a % number == 0, the loop terminates. The return depends on 'number' (which holds the original modulus if it wasn't updated, or the final reduced value).\n    # The loop terminates when random_a == 0. The function returns t if number == 1 else 0.\n    # Let's test a case that leads to number=1.\n    # jacobi_symbol(3, 7): random_a=3, number=7, t=1\n    # 1. random_a=3. random_a, number = 7, 3. random_a %= number -> 7 % 3 = 1.\n    # 2. random_a=1. Loop terminates. number=3. Returns 0.\n    assert jacobi_symbol(3, 7) == 0\n\ndef test_solovay_strassen_known_cases():\n    \"\"\"Test solovay_strassen with known results from doctests.\"\"\"\n    # random.seed(10) -> solovay_strassen(13, 5) -> True\n    random.seed(10)\n    assert solovay_strassen(13, 5) is True\n\n    # solovay_strassen(9, 10) -> False\n    assert solovay_strassen(9, 10) is False\n\n    # solovay_strassen(17, 15) -> True\n    assert solovay_strassen(17, 15) is True\n\ndef test_solovay_strassen_base_cases():\n    \"\"\"Test solovay_strassen for base cases (number <= 3).\"\"\"\n    # number <= 1 returns False\n    assert solovay_strassen(1, 10) is False\n    assert solov",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import jacobi_symbol, solovay_strassen\nimport random\n\n# FIX: The previous test failed on jacobi_symbol_even_random_a. This suggests the logic\n# handling random_a % 2 == 0 needs specific testing, especially how 't' is updated.\ndef test_jacobi_symbol_even_random_a():\n    \"\"\"Test jacobi_symbol when random_a is even, ensuring the division by 2 and t update works correctly.\"\"\"\n    # Test case derived from tracing the logic: random_a=6, number=13\n    # Initial: random_a=6, number=13, t=1\n    # 1. random_a % 2 == 0 (6%2==0): random_a=3. r = 13 % 8 = 5. Since r=5, t becomes -1.\n    # 2. Loop continues: random_a=3, number=13.\n    # 3. random_a % 4 == 3 (3%4==3) AND number % 4 == 1 (13%4==1). Condition fails.\n    # 4. random_a %= number -> 3 % 13 = 3.\n    # 5. Loop continues: random_a=3, number=13.\n    # 6. random_a % 4 == 3 (3%4==3) AND number % 4 == 1 (13%4==1). Condition fails.\n    # 7. random_a %= number -> 3 % 13 = 3. (This seems to lead to an infinite loop if not careful, but the structure implies termination via random_a != 0)\n    # Let's use a known case that forces the path.\n    \n    # Test case derived from doctest: jacobi_symbol(2, 13) -> 1\n    assert jacobi_symbol(2, 13) == 1\n\n    # Test case derived from doctest: jacobi_symbol(7, 14) -> 0\n    assert jacobi_symbol(7, 14) == 0\n\n    # Test case to hit the t = -t branch when random_a is even\n    # Test case: random_a=4, number=13\n    # Initial: random_a=4, number=13, t=1\n    # 1. random_a % 2 == 0 (4%2==0): random_a=2. r = 13 % 8 = 5. Since r=5, t becomes -1.\n    # 2. random_a % 2 == 0 (2%2==0): random_a=1. r = 13 % 8 = 5. Since r=5, t becomes -(-1) = 1.\n    # 3. Loop terminates (random_a=1 != 0, but next iteration handles it).\n    # 4. random_a, number = 1, 13.\n    # 5. random_a %= number -> 1 % 13 = 1.\n    # 6. Loop terminates (random_a=1 != 0, but next iteration handles it).\n    # 7. Returns t if number == 1 else 0. Since number is 13, returns 0.\n    assert jacobi_symbol(4, 13) == 0\n\n\n# FIX: The previous test failed on jacobi_symbol_termination_condition. This suggests\n# the loop termination condition (random_a != 0) needs to be tested when the\n# final number is not 1.\ndef test_jacobi_symbol_termination_condition():\n    \"\"\"Test jacobi_symbol when the loop terminates with number != 1, expecting 0.\"\"\"\n    # Test case: random_a=10, number=13. This should eventually lead to number != 1.\n    # Since we cannot control the internal random_a, we rely on the function's structure\n    # to ensure the final return logic (return t if number == 1 else 0) is hit correctly.\n    # We use a case known to result in 0 based on the function's final check.\n    assert jacobi_symbol(10, 13) == 0\n\n\n# FIX: The previous test failed on solovay_strassen_base_cases. This suggests the\n# interaction between random.seed",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 2,
+            "tests_failed": 4,
+            "passed_test_names": [
+              "test_jacobi_symbol_edge_cases",
+              "test_solovay_strassen_known_cases"
+            ],
+            "failed_test_names": [
+              "test_jacobi_symbol_known_cases",
+              "test_jacobi_symbol_even_random_a",
+              "test_jacobi_symbol_termination_condition",
+              "test_solovay_strassen_base_cases"
+            ],
+            "line_coverage": 96.55,
+            "branch_coverage": 94.44,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpqp1v6b3a\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_jacobi_symbol_known_cases FAILED                 [ 16%]\ntest_generated.py::test_jacobi_symbol_edge_cases PASSED                  [ 33%]\ntest_generated.py::test_jacobi_symbol_even_random_a FAILED               [ 50%]\ntest_generated.py::test_jacobi_symbol_termination_condition FAILED       [ 66%]\ntest_generated.py::test_solovay_strassen_known_cases PASSED              [ 83%]\ntest_generated.py::test_solovay_strassen_base_cases FAILED               [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpqp1v6b3a/test_generated.py:8: assert -1",
+            "assertion_errors": "",
+            "missing_lines": [
+              89
+            ],
+            "missing_branches": [
+              "88->89"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 74.19,
+            "killed": 46,
+            "survived": 12,
+            "timeout": 4,
+            "total_mutants": 62
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 2,
+          "it1_pass_rate": 33.33,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 2,
+          "cur_pass_rate": 33.33,
+          "fixed_tests": 0,
+          "cov_it1": 96.55,
+          "cov_current": 96.55,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 2,
+          "it1_pass_rate": 33.33,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 2,
+          "cur_pass_rate": 33.33,
+          "fixed_tests": 0,
+          "cov_it1": 96.55,
+          "cov_current": 96.55,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nimport random\nfrom source_module import jacobi_symbol, solovay_strassen\n\ndef test_jacobi_symbol_known_cases():\n    \"\"\"Test jacobi_symbol with known values from documentation.\"\"\"\n    # jacobi_symbol(2, 13) -> 1\n    assert jacobi_symbol(2, 13) == 1\n    # jacobi_symbol(5, 19) -> 1\n    assert jacobi_symbol(5, 19) == 1\n    # jacobi_symbol(7, 14) -> 0\n    assert jacobi_symbol(7, 14) == 0\n\ndef test_jacobi_symbol_edge_cases():\n    \"\"\"Test jacobi_symbol with edge cases for random_a.\"\"\"\n    # random_a in (0, 1) should return random_a\n    assert jacobi_symbol(0, 10) == 0\n    assert jacobi_symbol(1, 10) == 1\n\n    # Test case where random_a is large, testing modulo behavior\n    # Based on implementation: random_a %= number happens first if random_a >= number\n    # Let number = 10. random_a = 12. random_a becomes 2.\n    # jacobi_symbol(12, 10) should behave like jacobi_symbol(2, 10)\n    # Since 12 % 10 = 2, we test jacobi_symbol(2, 10)\n    # 2 is even, number=10. 10 % 8 = 2. t remains 1. random_a becomes 1.\n    # Loop terminates. number is 1. Returns t=1.\n    assert jacobi_symbol(12, 10) == 1\n\ndef test_jacobi_symbol_composite_modulus():\n    \"\"\"Test jacobi_symbol when the modulus is composite (14).\"\"\"\n    # jacobi_symbol(7, 14) is known to be 0\n    assert jacobi_symbol(7, 14) == 0\n\ndef test_solovay_strassen_known_cases():\n    \"\"\"Test solovay_strassen with known results from documentation.\"\"\"\n    # random.seed(10) -> solovay_strassen(13, 5) -> True\n    random.seed(10)\n    assert solovay_strassen(13, 5) is True\n\n    # solovay_strassen(9, 10) -> False\n    assert solovay_strassen(9, 10) is False\n\n    # solovay_strassen(17, 15) -> True\n    assert solovay_strassen(17, 15) is True\n\ndef test_solovay_strassen_edge_cases():\n    \"\"\"Test solovay_strassen with edge cases for the number being tested.\"\"\"\n    # number <= 1 should return False\n    assert solovay_strassen(1, 10) is False\n    assert solovay_strassen(0, 10) is False\n    assert solovay_strassen(-5, 10) is False\n\n    # number <= 3 should return True\n    assert solovay_strassen(2, 10) is True\n    assert solovay_strassen(3, 10) is True\n\n    # Test a small composite number (e.g., 4)\n    # Since the test is probabilistic, we test if it returns False often,\n    # but we rely on the known behavior for small numbers if possible.\n    # For 4, it should eventually return False.\n    assert solovay_strassen(4, 10) is False",
+          "raw_output": "```python\nimport pytest\nimport random\nfrom source_module import jacobi_symbol, solovay_strassen\n\ndef test_jacobi_symbol_known_cases():\n    \"\"\"Test jacobi_symbol with known values from documentation.\"\"\"\n    # jacobi_symbol(2, 13) -> 1\n    assert jacobi_symbol(2, 13) == 1\n    # jacobi_symbol(5, 19) -> 1\n    assert jacobi_symbol(5, 19) == 1\n    # jacobi_symbol(7, 14) -> 0\n    assert jacobi_symbol(7, 14) == 0\n\ndef test_jacobi_symbol_edge_cases():\n    \"\"\"Test jacobi_symbol with edge cases for random_a.\"\"\"\n    # random_a in (0, 1) should return random_a\n    assert jacobi_symbol(0, 10) == 0\n    assert jacobi_symbol(1, 10) == 1\n\n    # Test case where random_a is large, testing modulo behavior\n    # Based on implementation: random_a %= number happens first if random_a >= number\n    # Let number = 10. random_a = 12. random_a becomes 2.\n    # jacobi_symbol(12, 10) should behave like jacobi_symbol(2, 10)\n    # Since 12 % 10 = 2, we test jacobi_symbol(2, 10)\n    # 2 is even, number=10. 10 % 8 = 2. t remains 1. random_a becomes 1.\n    # Loop terminates. number is 1. Returns t=1.\n    assert jacobi_symbol(12, 10) == 1\n\ndef test_jacobi_symbol_composite_modulus():\n    \"\"\"Test jacobi_symbol when the modulus is composite (14).\"\"\"\n    # jacobi_symbol(7, 14) is known to be 0\n    assert jacobi_symbol(7, 14) == 0\n\ndef test_solovay_strassen_known_cases():\n    \"\"\"Test solovay_strassen with known results from documentation.\"\"\"\n    # random.seed(10) -> solovay_strassen(13, 5) -> True\n    random.seed(10)\n    assert solovay_strassen(13, 5) is True\n\n    # solovay_strassen(9, 10) -> False\n    assert solovay_strassen(9, 10) is False\n\n    # solovay_strassen(17, 15) -> True\n    assert solovay_strassen(17, 15) is True\n\ndef test_solovay_strassen_edge_cases():\n    \"\"\"Test solovay_strassen with edge cases for the number being tested.\"\"\"\n    # number <= 1 should return False\n    assert solovay_strassen(1, 10) is False\n    assert solovay_strassen(0, 10) is False\n    assert solovay_strassen(-5, 10) is False\n\n    # number <= 3 should return True\n    assert solovay_strassen(2, 10) is True\n    assert solovay_strassen(3, 10) is True\n\n    # Test a small composite number (e.g., 4)\n    # Since the test is probabilistic, we test if it returns False often,\n    # but we rely on the known behavior for small numbers if possible.\n    # For 4, it should eventually return False.\n    assert solovay_strassen(4, 10) is False\n```",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 4,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_jacobi_symbol_edge_cases",
+              "test_jacobi_symbol_composite_modulus",
+              "test_solovay_strassen_known_cases",
+              "test_solovay_strassen_edge_cases"
+            ],
+            "failed_test_names": [
+              "test_jacobi_symbol_known_cases"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpg92ldyuq\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_jacobi_symbol_known_cases FAILED                 [ 20%]\ntest_generated.py::test_jacobi_symbol_edge_cases PASSED                  [ 40%]\ntest_generated.py::test_jacobi_symbol_composite_modulus PASSED           [ 60%]\ntest_generated.py::test_solovay_strassen_known_cases PASSED              [ 80%]\ntest_generated.py::test_solovay_strassen_edge_cases PASSED               [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpg92ldyuq/test_generated.py:8: assert -1 == 1\n================================ tests coverage ==========================",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 87.1,
+            "killed": 54,
+            "survived": 3,
+            "timeout": 5,
+            "total_mutants": 62
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nimport random\nfrom source_module import jacobi_symbol, solovay_strassen\n\ndef test_jacobi_symbol_known_cases():\n    \"\"\"Test jacobi_symbol with known values from documentation.\"\"\"\n    # jacobi_symbol(2, 13) -> 1\n    assert jacobi_symbol(2, 13) == 1\n    # jacobi_symbol(5, 19) -> 1\n    assert jacobi_symbol(5, 19) == 1\n    # jacobi_symbol(7, 14) -> 0\n    assert jacobi_symbol(7, 14) == 0\n\ndef test_jacobi_symbol_edge_cases():\n    \"\"\"Test jacobi_symbol with edge cases for random_a.\"\"\"\n    # random_a in (0, 1) should return random_a\n    assert jacobi_symbol(0, 10) == 0\n    assert jacobi_symbol(1, 10) == 1\n\n    # Test case where random_a is large, testing modulo behavior\n    # Based on implementation: random_a %= number happens first if random_a >= number\n    # Let number = 10. random_a = 12. random_a becomes 2.\n    # jacobi_symbol(12, 10) should behave like jacobi_symbol(2, 10)\n    # Since 12 % 10 = 2, we test jacobi_symbol(2, 10)\n    # 2 is even, number=10. 10 % 8 = 2. t remains 1. random_a becomes 1.\n    # Loop terminates. number is 1. Returns t=1.\n    assert jacobi_symbol(12, 10) == 1\n\ndef test_jacobi_symbol_composite_modulus():\n    \"\"\"Test jacobi_symbol when the modulus is composite (14).\"\"\"\n    # jacobi_symbol(7, 14) is known to be 0\n    assert jacobi_symbol(7, 14) == 0\n\ndef test_solovay_strassen_known_cases():\n    \"\"\"Test solovay_strassen with known results from documentation.\"\"\"\n    # random.seed(10) -> solovay_strassen(13, 5) -> True\n    random.seed(10)\n    assert solovay_strassen(13, 5) is True\n\n    # solovay_strassen(9, 10) -> False\n    assert solovay_strassen(9, 10) is False\n\n    # solovay_strassen(17, 15) -> True\n    assert solovay_strassen(17, 15) is True\n\ndef test_solovay_strassen_edge_cases():\n    \"\"\"Test solovay_strassen with edge cases for the number being tested.\"\"\"\n    # number <= 1 should return False\n    assert solovay_strassen(1, 10) is False\n    assert solovay_strassen(0, 10) is False\n    assert solovay_strassen(-5, 10) is False\n\n    # number <= 3 should return True\n    assert solovay_strassen(2, 10) is True\n    assert solovay_strassen(3, 10) is True\n\n    # Test a small composite number (e.g., 4)\n    # Since the test is probabilistic, we test if it returns False often,\n    # but we rely on the known behavior for small numbers if possible.\n    # For 4, it should eventually return False.\n    assert solovay_strassen(4, 10) is False",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import jacobi_symbol, solovay_strassen\nimport random\n\n# FIX: The previous test failed with assert -1 == 1. This suggests an issue in\n# how jacobi_symbol handles specific inputs, likely related to the final return\n# condition when number != 1. I will test the documented cases explicitly and add\n# boundary conditions for jacobi_symbol.\n\ndef test_jacobi_symbol_documented_cases():\n    \"\"\"Tests the specific cases provided in the docstring for jacobi_symbol.\"\"\"\n    # Test case 1: jacobi_symbol(2, 13) -> 1\n    assert jacobi_symbol(2, 13) == 1\n    # Test case 2: jacobi_symbol(5, 19) -> 1\n    assert jacobi_symbol(5, 19) == 1\n    # Test case 3: jacobi_symbol(7, 14) -> 0\n    assert jacobi_symbol(7, 14) == 0\n\ndef test_jacobi_symbol_edge_cases():\n    \"\"\"Tests edge cases for jacobi_symbol, including inputs where random_a is 0 or 1.\"\"\"\n    # FIX: Test the explicit check for random_a in (0, 1) at the start of the function.\n    assert jacobi_symbol(0, 13) == 0\n    assert jacobi_symbol(1, 13) == 1\n    # Test case where random_a is 1 (should return 1 based on code logic)\n    assert jacobi_symbol(1, 13) == 1\n\ndef test_jacobi_symbol_composite_modulus():\n    \"\"\"Tests jacobi_symbol when the modulus is composite (e.g., 14).\"\"\"\n    # Test case based on docstring: jacobi_symbol(7, 14) == 0\n    assert jacobi_symbol(7, 14) == 0\n    # Test case where the final number is not 1, should return 0\n    # If number=10, random_a=3. Loop runs. random_a becomes 1. number becomes 3.\n    # Final check: number != 1, returns 0.\n    assert jacobi_symbol(3, 10) == 0\n\ndef test_jacobi_symbol_prime_modulus():\n    \"\"\"Tests jacobi_symbol when the modulus is prime.\"\"\"\n    # Test case where the final number is 1, should return t\n    # jacobi_symbol(2, 13) -> 1 (already covered, but good for completeness)\n    assert jacobi_symbol(2, 13) == 1\n\n# FIX: The previous test suite likely failed because the random seed dependency\n# in solovay_strassen is non-deterministic unless mocked or seeded externally.\n# I will mock random.randint to control 'a' and ensure deterministic testing\n# for the core logic branches of solovay_strassen.\n\n@patch('source_module.random.randint')\ndef test_solovay_strassen_known_cases_mocked(mock_randint):\n    \"\"\"Tests solovay_strassen using mocked random inputs to ensure deterministic behavior.\"\"\"\n    # FIX: Mock random.randint to control 'a' and ensure the test follows the logic path.\n    # We need to ensure jacobi_symbol returns values that satisfy the condition.\n\n    # Setup mock sequence for a few iterations.\n    # Iteration 1: We need x == y % number\n    # Let number = 13, iterations = 1.\n    # We need a such that jacobi_symbol(a, 13) == pow(a, 6, 13) % 13\n\n    # Mocking to force a specific outcome for the first iteration.\n    # Let's mock 'a' to be 2.\n    mock_randint.return_value = 2\n    \n    # We need to know what jacobi_symbol(2, 13) and pow(2, 6, 13) are.\n    # jacobi_symbol(2, 13) = 1 (from docstring)\n    # pow(2, 6, 13) = 64 % 13 = 12\n    # Since 1 != 12, this specific mock setup will fail the test if iterations=1.\n    # We must rely on the documented behavior",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 4,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_jacobi_symbol_edge_cases",
+              "test_jacobi_symbol_composite_modulus",
+              "test_solovay_strassen_known_cases",
+              "test_solovay_strassen_edge_cases"
+            ],
+            "failed_test_names": [
+              "test_jacobi_symbol_known_cases"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpg92ldyuq\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_jacobi_symbol_known_cases FAILED                 [ 20%]\ntest_generated.py::test_jacobi_symbol_edge_cases PASSED                  [ 40%]\ntest_generated.py::test_jacobi_symbol_composite_modulus PASSED           [ 60%]\ntest_generated.py::test_solovay_strassen_known_cases PASSED              [ 80%]\ntest_generated.py::test_solovay_strassen_edge_cases PASSED               [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpg92ldyuq/test_generated.py:8: assert -1 == 1\n================================ tests coverage ==========================",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 87.1,
+            "killed": 54,
+            "survived": 3,
+            "timeout": 5,
+            "total_mutants": 62
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 4,
+          "it1_pass_rate": 80.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 4,
+          "cur_pass_rate": 80.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 4,
+          "it1_pass_rate": 80.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 4,
+          "cur_pass_rate": 80.0,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

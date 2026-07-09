@@ -1,0 +1,280 @@
+{
+  "code_id": "d23204e2-26fb-4503-bff5-1fbba496f4dd",
+  "source_code": "\"\"\"\nA Python implementation of the quick select algorithm, which is efficient for\ncalculating the value that would appear in the index of a list if it would be\nsorted, even if it is not already sorted\nhttps://en.wikipedia.org/wiki/Quickselect\n\"\"\"\n\nimport random\n\n\ndef _partition(data: list, pivot) -> tuple:\n    \"\"\"\n    Three way partition the data into smaller, equal and greater lists,\n    in relationship to the pivot\n    :param data: The data to be sorted (a list)\n    :param pivot: The value to partition the data on\n    :return: Three list: smaller, equal and greater\n    \"\"\"\n    less, equal, greater = [], [], []\n    for element in data:\n        if element < pivot:\n            less.append(element)\n        elif element > pivot:\n            greater.append(element)\n        else:\n            equal.append(element)\n    return less, equal, greater\n\n\ndef quick_select(items: list, index: int):\n    \"\"\"\n    >>> quick_select([2, 4, 5, 7, 899, 54, 32], 5)\n    54\n    >>> quick_select([2, 4, 5, 7, 899, 54, 32], 1)\n    4\n    >>> quick_select([5, 4, 3, 2], 2)\n    4\n    >>> quick_select([3, 5, 7, 10, 2, 12], 3)\n    7\n    \"\"\"\n    # index = len(items) // 2 when trying to find the median\n    #   (value of index when items is sorted)\n\n    # invalid input\n    if index >= len(items) or index < 0:\n        return None\n\n    pivot = items[random.randint(0, len(items) - 1)]\n    count = 0\n    smaller, equal, larger = _partition(items, pivot)\n    count = len(equal)\n    m = len(smaller)\n\n    # index is the pivot\n    if m <= index < m + count:\n        return pivot\n    # must be in smaller\n    elif m > index:\n        return quick_select(smaller, index)\n    # must be in larger\n    else:\n        return quick_select(larger, index - (m + count))\n\n\ndef median(items: list):\n    \"\"\"\n    One common application of Quickselect is finding the median, which is\n    the middle element (or average of the two middle elements) in a sorted dataset.\n    It works efficiently on unsorted lists by partially sorting the data without\n    fully sorting the entire list.\n\n    >>> median([3, 2, 2, 9, 9])\n    3\n\n    >>> median([2, 2, 9, 9, 9, 3])\n    6.0\n    \"\"\"\n    mid, rem = divmod(len(items), 2)\n    if rem != 0:\n        return quick_select(items=items, index=mid)\n    else:\n        low_mid = quick_select(items=items, index=mid - 1)\n        high_mid = quick_select(items=items, index=mid)\n        return (low_mid + high_mid) / 2",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import _partition, quick_select, median\n\ndef test_partition_basic_case():\n    \"\"\"Test _partition with a simple list and a pivot.\"\"\"\n    data = [1, 5, 2, 8, 3]\n    pivot = 3\n    # Expected: less=[1, 2], equal=[3], greater=[5, 8] (order within lists depends on implementation, but content must match)\n    less, equal, greater = _partition(data, pivot)\n    \n    assert set(less) == {1, 2}\n    assert set(equal) == {3}\n    assert set(greater) == {5, 8}\n    assert len(less) + len(equal) + len(greater) == len(data)\n\ndef test_partition_all_equal():\n    \"\"\"Test _partition when all elements are equal to the pivot.\"\"\"\n    data = [5, 5, 5, 5]\n    pivot = 5\n    less, equal, greater = _partition(data, pivot)\n    \n    assert len(less) == 0\n    assert len(equal) == 4\n    assert len(greater) == 0\n    assert equal == [5, 5, 5, 5]\n\ndef test_partition_no_elements_less_than_pivot():\n    \"\"\"Test _partition when all elements are greater than the pivot.\"\"\"\n    data = [10, 20, 30]\n    pivot = 5\n    less, equal, greater = _partition(data, pivot)\n    \n    assert len(less) == 0\n    assert len(equal) == 0\n    assert set(greater) == {10, 20, 30}\n\ndef test_partition_no_elements_greater_than_pivot():\n    \"\"\"Test _partition when all elements are less than or equal to the pivot.\"\"\"\n    data = [1, 2, 3]\n    pivot = 5\n    less, equal, greater = _partition(data, pivot)\n    \n    assert set(less) == {1, 2, 3}\n    assert len(equal) == 0\n    assert len(greater) == 0\n\ndef test_quick_select_doc_test_1():\n    \"\"\"Test quick_select based on the first doctest example.\"\"\"\n    items = [2, 4, 5, 7, 899, 54, 32]\n    index = 5\n    expected = 54\n    # Note: Since quick_select uses random pivot selection, we cannot guarantee the exact path,\n    # but we test against the documented expected result.\n    assert quick_select(items, index) == expected\n\ndef test_quick_select_doc_test_2():\n    \"\"\"Test quick_select based on the second doctest example.\"\"\"\n    items = [2, 4, 5, 7, 899, 54, 32]\n    index = 1\n    expected = 4\n    assert quick_select(items, index) == expected\n\ndef test_quick_select_doc_test_3():\n    \"\"\"Test quick_select based on the third doctest example.\"\"\"\n    items = [5, 4, 3, 2]\n    index = 2\n    expected = 4\n    assert quick_select(items, index) == expected\n\ndef test_quick_select_doc_test_4():\n    \"\"\"Test quick_select based on the fourth doctest example.\"\"\"\n    items = [3, 5, 7, 10, 2, 12]\n    index = 3\n    expected = 7\n    assert quick_select(items, index) == expected\n\ndef test_quick_select_invalid_index_too_large():\n    \"\"\"Test quick_select returns None when index is out of bounds (too large).\"\"\"\n    items = [1, 2, 3]\n    index = 3\n    assert quick_select(items, index) is None\n\ndef test_quick_select_invalid_index_negative():\n    \"\"\"Test quick_select returns None when index is negative.\"\"\"\n    items = [1, 2, 3]\n    index = -1\n    assert quick_select(items, index) is None\n\ndef test_quick_select_edge_case_index_at_start():\n    \"\"\"Test quick_select when index is 0.\"\"\"\n    # Using a simple list",
+          "raw_output": "```python\nimport pytest\nfrom source_module import _partition, quick_select, median\n\ndef test_partition_basic_case():\n    \"\"\"Test _partition with a simple list and a pivot.\"\"\"\n    data = [1, 5, 2, 8, 3]\n    pivot = 3\n    # Expected: less=[1, 2], equal=[3], greater=[5, 8] (order within lists depends on implementation, but content must match)\n    less, equal, greater = _partition(data, pivot)\n    \n    assert set(less) == {1, 2}\n    assert set(equal) == {3}\n    assert set(greater) == {5, 8}\n    assert len(less) + len(equal) + len(greater) == len(data)\n\ndef test_partition_all_equal():\n    \"\"\"Test _partition when all elements are equal to the pivot.\"\"\"\n    data = [5, 5, 5, 5]\n    pivot = 5\n    less, equal, greater = _partition(data, pivot)\n    \n    assert len(less) == 0\n    assert len(equal) == 4\n    assert len(greater) == 0\n    assert equal == [5, 5, 5, 5]\n\ndef test_partition_no_elements_less_than_pivot():\n    \"\"\"Test _partition when all elements are greater than the pivot.\"\"\"\n    data = [10, 20, 30]\n    pivot = 5\n    less, equal, greater = _partition(data, pivot)\n    \n    assert len(less) == 0\n    assert len(equal) == 0\n    assert set(greater) == {10, 20, 30}\n\ndef test_partition_no_elements_greater_than_pivot():\n    \"\"\"Test _partition when all elements are less than or equal to the pivot.\"\"\"\n    data = [1, 2, 3]\n    pivot = 5\n    less, equal, greater = _partition(data, pivot)\n    \n    assert set(less) == {1, 2, 3}\n    assert len(equal) == 0\n    assert len(greater) == 0\n\ndef test_quick_select_doc_test_1():\n    \"\"\"Test quick_select based on the first doctest example.\"\"\"\n    items = [2, 4, 5, 7, 899, 54, 32]\n    index = 5\n    expected = 54\n    # Note: Since quick_select uses random pivot selection, we cannot guarantee the exact path,\n    # but we test against the documented expected result.\n    assert quick_select(items, index) == expected\n\ndef test_quick_select_doc_test_2():\n    \"\"\"Test quick_select based on the second doctest example.\"\"\"\n    items = [2, 4, 5, 7, 899, 54, 32]\n    index = 1\n    expected = 4\n    assert quick_select(items, index) == expected\n\ndef test_quick_select_doc_test_3():\n    \"\"\"Test quick_select based on the third doctest example.\"\"\"\n    items = [5, 4, 3, 2]\n    index = 2\n    expected = 4\n    assert quick_select(items, index) == expected\n\ndef test_quick_select_doc_test_4():\n    \"\"\"Test quick_select based on the fourth doctest example.\"\"\"\n    items = [3, 5, 7, 10, 2, 12]\n    index = 3\n    expected = 7\n    assert quick_select(items, index) == expected\n\ndef test_quick_select_invalid_index_too_large():\n    \"\"\"Test quick_select returns None when index is out of bounds (too large).\"\"\"\n    items = [1, 2, 3]\n    index = 3\n    assert quick_select(items, index) is None\n\ndef test_quick_select_invalid_index_negative():\n    \"\"\"Test quick_select returns None when index is negative.\"\"\"\n    items = [1, 2, 3]\n    index = -1\n    assert quick_select(items, index) is None\n\ndef test_quick_select_edge_case_index_at_start():\n    \"\"\"Test quick_select when index is 0.\"\"\"\n    # Using a simple list",
+          "metrics": {
+            "tests_run": 11,
+            "tests_passed": 11,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_partition_basic_case",
+              "test_partition_all_equal",
+              "test_partition_no_elements_less_than_pivot",
+              "test_partition_no_elements_greater_than_pivot",
+              "test_quick_select_doc_test_1",
+              "test_quick_select_doc_test_2",
+              "test_quick_select_doc_test_3",
+              "test_quick_select_doc_test_4",
+              "test_quick_select_invalid_index_too_large",
+              "test_quick_select_invalid_index_negative",
+              "test_quick_select_edge_case_index_at_start"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 80.0,
+            "branch_coverage": 85.71,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpo3wyhoop\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 11 items\n\ntest_generated.py::test_partition_basic_case PASSED                      [  9%]\ntest_generated.py::test_partition_all_equal PASSED                       [ 18%]\ntest_generated.py::test_partition_no_elements_less_than_pivot PASSED     [ 27%]\ntest_generated.py::test_partition_no_elements_greater_than_pivot PASSED  [ 36%]\ntest_generated.py::test_quick_select_doc_test_1 PASSED                   [ 45%]\ntest_generated.py::test_quick_select_doc_test_2 PASSED                   [ 54%]\ntest_generated.py::test_quick_select_doc_test_3 PASSED                   [ 63%]\ntest_generated.py::test_quick_select_doc_test_4 ",
+            "assertion_errors": "",
+            "missing_lines": [
+              78,
+              79,
+              80,
+              82,
+              83,
+              84
+            ],
+            "missing_branches": [
+              "79->80",
+              "79->82"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 57.58,
+            "killed": 19,
+            "survived": 14,
+            "timeout": 0,
+            "total_mutants": 33
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import _partition, quick_select, median\n\ndef test_partition_basic_case():\n    \"\"\"Test _partition with a simple list and a pivot.\"\"\"\n    data = [1, 5, 2, 8, 3]\n    pivot = 3\n    # Expected: less=[1, 2], equal=[3], greater=[5, 8] (order within lists depends on implementation, but content must match)\n    less, equal, greater = _partition(data, pivot)\n    \n    assert set(less) == {1, 2}\n    assert set(equal) == {3}\n    assert set(greater) == {5, 8}\n    assert len(less) + len(equal) + len(greater) == len(data)\n\ndef test_partition_all_equal():\n    \"\"\"Test _partition when all elements are equal to the pivot.\"\"\"\n    data = [5, 5, 5, 5]\n    pivot = 5\n    less, equal, greater = _partition(data, pivot)\n    \n    assert len(less) == 0\n    assert len(equal) == 4\n    assert len(greater) == 0\n    assert equal == [5, 5, 5, 5]\n\ndef test_partition_no_elements_less_than_pivot():\n    \"\"\"Test _partition when all elements are greater than the pivot.\"\"\"\n    data = [10, 20, 30]\n    pivot = 5\n    less, equal, greater = _partition(data, pivot)\n    \n    assert len(less) == 0\n    assert len(equal) == 0\n    assert set(greater) == {10, 20, 30}\n\ndef test_partition_no_elements_greater_than_pivot():\n    \"\"\"Test _partition when all elements are less than or equal to the pivot.\"\"\"\n    data = [1, 2, 3]\n    pivot = 5\n    less, equal, greater = _partition(data, pivot)\n    \n    assert set(less) == {1, 2, 3}\n    assert len(equal) == 0\n    assert len(greater) == 0\n\ndef test_quick_select_doc_test_1():\n    \"\"\"Test quick_select based on the first doctest example.\"\"\"\n    items = [2, 4, 5, 7, 899, 54, 32]\n    index = 5\n    expected = 54\n    # Note: Since quick_select uses random pivot selection, we cannot guarantee the exact path,\n    # but we test against the documented expected result.\n    assert quick_select(items, index) == expected\n\ndef test_quick_select_doc_test_2():\n    \"\"\"Test quick_select based on the second doctest example.\"\"\"\n    items = [2, 4, 5, 7, 899, 54, 32]\n    index = 1\n    expected = 4\n    assert quick_select(items, index) == expected\n\ndef test_quick_select_doc_test_3():\n    \"\"\"Test quick_select based on the third doctest example.\"\"\"\n    items = [5, 4, 3, 2]\n    index = 2\n    expected = 4\n    assert quick_select(items, index) == expected\n\ndef test_quick_select_doc_test_4():\n    \"\"\"Test quick_select based on the fourth doctest example.\"\"\"\n    items = [3, 5, 7, 10, 2, 12]\n    index = 3\n    expected = 7\n    assert quick_select(items, index) == expected\n\ndef test_quick_select_invalid_index_too_large():\n    \"\"\"Test quick_select returns None when index is out of bounds (too large).\"\"\"\n    items = [1, 2, 3]\n    index = 3\n    assert quick_select(items, index) is None\n\ndef test_quick_select_invalid_index_negative():\n    \"\"\"Test quick_select returns None when index is negative.\"\"\"\n    items = [1, 2, 3]\n    index = -1\n    assert quick_select(items, index) is None\n\ndef test_quick_select_edge_case_index_at_start():\n    \"\"\"Test quick_select when index is 0.\"\"\"\n    # Using a simple list\n\n# --- New tests from Iteration 2 ---\nfrom unittest.mock import call\nfrom unittest.mock import Mock\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import quick_select, median, _partition\n\ndef test_quick_select_edge_case_index_out_of_bounds():\n    \"\"\"\n    FIX: Test the invalid input handling for quick_select when index is out of bounds\n    (index >= len(items) or index < 0). Expected return is None.\n    \"\"\"\n    items = [1, 2, 3]\n    assert quick_select(items, 3) is None\n    assert quick_select(items, -1) is None\n\ndef test_quick_select_path_pivot_is_equal_to_target():\n    \"\"\"\n    FIX: Test the branch where the pivot value itself is the element we are looking for.\n    This should hit the condition: m <= index < m + count.\n    We need to mock random.randint to ensure a predictable pivot selection.\n    \"\"\"\n    items = [10, 20, 30]\n    target_index = 1  # We expect 20 if 20 is chosen as pivot, or if the partition places it correctly.\n    \n    # Mock random.randint to always pick the middle element (20) as pivot for deterministic testing\n    with patch('random.randint', return_value=1):\n        # If pivot is 20: less=[], equal=[20], greater=[30]\n        # m=0, count=1. index=1. Condition: 0 <= 1 < 0 + 1 (True). Should return pivot (20).\n        result = quick_select(items, target_index)\n        assert result == 20\n\ndef test_quick_select_path_must_be_in_smaller():\n    \"\"\"\n    FIX: Test the branch where the target index falls within the 'smaller' partition range.\n    This tests the recursive call: elif m > index: return quick_select(smaller, index)\n    \"\"\"\n    items = [10, 20, 30, 40, 50]\n    # If we target index 0, and the pivot is 30 (index 2).\n    # Partition: less=[10, 20], equal=[30], greater=[40, 50]\n    # m=2, count=1. index=0. Condition: m > index (2 > 0) is True. Recurse on smaller.\n    # We expect quick_select([10, 20], 0) to return 10.\n    \n    # Mock random.randint to pick 30 (index 2) as pivot\n    with patch('random.randint', return_value=2):\n        result = quick_select(items, 0)\n        assert result == 10\n\ndef test_quick_select_path_must_be_in_larger():\n    \"\"\"\n    FIX: Test the branch where the target index falls within the 'larger' partition range.\n    This tests the recursive call: else: return quick_select(larger, index - (m + count))\n    \"\"\"\n    items = [10, 20, 30, 40, 50]\n    # If we target index 4, and the pivot is 30 (index 2).\n    # Partition: less=[10, 20], equal=[30], greater=[40, 50]\n    # m=2, count=1. index=4. Condition: m <= index < m + count (2 <= 4 < 3) is False.\n    # Condition: m > index (2 > 4) is False.\n    # Must be in larger: index - (m + count) = 4 - (2 + 1) = 1. Recurse on larger with index 1.\n    # We expect quick_select([40, 50], 1) to return 50 (since index 1 in [40, 50] is 50).\n    \n    # Mock random.randint to pick 30 (index 2) as pivot\n    with patch('random.randint', return_value=2):\n        result = quick_select(items, 4)\n        assert result == 50",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import quick_select, median, _partition\n\ndef test_quick_select_edge_case_index_out_of_bounds():\n    \"\"\"\n    FIX: Test the invalid input handling for quick_select when index is out of bounds\n    (index >= len(items) or index < 0). Expected return is None.\n    \"\"\"\n    items = [1, 2, 3]\n    assert quick_select(items, 3) is None\n    assert quick_select(items, -1) is None\n\ndef test_quick_select_path_pivot_is_equal_to_target():\n    \"\"\"\n    FIX: Test the branch where the pivot value itself is the element we are looking for.\n    This should hit the condition: m <= index < m + count.\n    We need to mock random.randint to ensure a predictable pivot selection.\n    \"\"\"\n    items = [10, 20, 30]\n    target_index = 1  # We expect 20 if 20 is chosen as pivot, or if the partition places it correctly.\n    \n    # Mock random.randint to always pick the middle element (20) as pivot for deterministic testing\n    with patch('random.randint', return_value=1):\n        # If pivot is 20: less=[], equal=[20], greater=[30]\n        # m=0, count=1. index=1. Condition: 0 <= 1 < 0 + 1 (True). Should return pivot (20).\n        result = quick_select(items, target_index)\n        assert result == 20\n\ndef test_quick_select_path_must_be_in_smaller():\n    \"\"\"\n    FIX: Test the branch where the target index falls within the 'smaller' partition range.\n    This tests the recursive call: elif m > index: return quick_select(smaller, index)\n    \"\"\"\n    items = [10, 20, 30, 40, 50]\n    # If we target index 0, and the pivot is 30 (index 2).\n    # Partition: less=[10, 20], equal=[30], greater=[40, 50]\n    # m=2, count=1. index=0. Condition: m > index (2 > 0) is True. Recurse on smaller.\n    # We expect quick_select([10, 20], 0) to return 10.\n    \n    # Mock random.randint to pick 30 (index 2) as pivot\n    with patch('random.randint', return_value=2):\n        result = quick_select(items, 0)\n        assert result == 10\n\ndef test_quick_select_path_must_be_in_larger():\n    \"\"\"\n    FIX: Test the branch where the target index falls within the 'larger' partition range.\n    This tests the recursive call: else: return quick_select(larger, index - (m + count))\n    \"\"\"\n    items = [10, 20, 30, 40, 50]\n    # If we target index 4, and the pivot is 30 (index 2).\n    # Partition: less=[10, 20], equal=[30], greater=[40, 50]\n    # m=2, count=1. index=4. Condition: m <= index < m + count (2 <= 4 < 3) is False.\n    # Condition: m > index (2 > 4) is False.\n    # Must be in larger: index - (m + count) = 4 - (2 + 1) = 1. Recurse on larger with index 1.\n    # We expect quick_select([40, 50], 1) to return 50 (since index 1 in [40, 50] is 50).\n    \n    # Mock random.randint to pick 30 (index 2) as pivot\n    with patch('random.randint', return_value=2):\n        result = quick_select(items, 4)\n        assert result == 50\n\ndef test_median_path_odd_length():\n    \"\"\"\n    FIX: Test the median calculation for an odd-length list, which relies on quick_select(index=mid).\n    This covers the case where rem == 1.\n",
+          "metrics": {
+            "tests_run": 15,
+            "tests_passed": 13,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_partition_basic_case",
+              "test_partition_all_equal",
+              "test_partition_no_elements_less_than_pivot",
+              "test_partition_no_elements_greater_than_pivot",
+              "test_quick_select_doc_test_1",
+              "test_quick_select_doc_test_2",
+              "test_quick_select_doc_test_3",
+              "test_quick_select_doc_test_4",
+              "test_quick_select_invalid_index_too_large",
+              "test_quick_select_invalid_index_negative",
+              "test_quick_select_edge_case_index_at_start",
+              "test_quick_select_edge_case_index_out_of_bounds",
+              "test_quick_select_path_pivot_is_equal_to_target"
+            ],
+            "failed_test_names": [
+              "test_quick_select_path_must_be_in_smaller",
+              "test_quick_select_path_must_be_in_larger"
+            ],
+            "line_coverage": 80.0,
+            "branch_coverage": 85.71,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmplu6h1q6u\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 15 items\n\ntest_generated.py::test_partition_basic_case PASSED                      [  6%]\ntest_generated.py::test_partition_all_equal PASSED                       [ 13%]\ntest_generated.py::test_partition_no_elements_less_than_pivot PASSED     [ 20%]\ntest_generated.py::test_partition_no_elements_greater_than_pivot PASSED  [ 26%]\ntest_generated.py::test_quick_select_doc_test_1 PASSED                   [ 33%]\ntest_generated.py::test_quick_select_doc_test_2 PASSED                   [ 40%]\ntest_generated.py::test_quick_select_doc_test_3 PASSED                   [ 46%]\ntest_generated.py::test_quick_select_doc_test_4 ",
+            "assertion_errors": "",
+            "missing_lines": [
+              78,
+              79,
+              80,
+              82,
+              83,
+              84
+            ],
+            "missing_branches": [
+              "79->80",
+              "79->82"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 57.58,
+            "killed": 19,
+            "survived": 14,
+            "timeout": 0,
+            "total_mutants": 33
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 11,
+          "it1_tests_passed": 11,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 11,
+          "cur_tests_passed": 11,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 80.0,
+          "cov_current": 80.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 11,
+          "it1_tests_passed": 11,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 15,
+          "cur_tests_passed": 13,
+          "cur_pass_rate": 86.67,
+          "fixed_tests": 2,
+          "cov_it1": 80.0,
+          "cov_current": 80.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nimport random\nfrom source_module import _partition, quick_select, median\n\ndef test_partition_basic_case():\n    \"\"\"Test _partition with a mix of elements.\"\"\"\n    data = [3, 1, 4, 1, 5, 9, 2, 6]\n    # Pivot = 4\n    # less: [3, 1, 1, 2]\n    # equal: [4]\n    # greater: [5, 9, 6]\n    less, equal, greater = _partition(data, 4)\n    assert less == [3, 1, 1, 2]\n    assert equal == [4]\n    assert greater == [5, 9, 6]\n\ndef test_partition_all_less():\n    \"\"\"Test _partition when all elements are less than the pivot.\"\"\"\n    data = [1, 2, 3]\n    # Pivot = 5\n    less, equal, greater = _partition(data, 5)\n    assert less == [1, 2, 3]\n    assert equal == []\n    assert greater == []\n\ndef test_partition_all_greater():\n    \"\"\"Test _partition when all elements are greater than the pivot.\"\"\"\n    data = [6, 7, 8]\n    # Pivot = 5\n    less, equal, greater = _partition(data, 5)\n    assert less == []\n    assert equal == []\n    assert greater == [6, 7, 8]\n\ndef test_partition_with_equal_elements():\n    \"\"\"Test _partition when there are elements equal to the pivot.\"\"\"\n    data = [5, 2, 5, 8, 5]\n    # Pivot = 5\n    less, equal, greater = _partition(data, 5)\n    assert less == [2]\n    assert equal == [5, 5, 5]\n    assert greater == [8]\n\ndef test_partition_empty_list():\n    \"\"\"Test _partition with an empty list.\"\"\"\n    data = []\n    less, equal, greater = _partition(data, 5)\n    assert less == []\n    assert equal == []\n    assert greater == []\n\ndef test_quick_select_known_case_1():\n    \"\"\"Test quick_select using a known case from doctests.\"\"\"\n    items = [2, 4, 5, 7, 899, 54, 32]\n    index = 5\n    # Expected result: 54\n    result = quick_select(items, index)\n    assert result == 54\n\ndef test_quick_select_known_case_2():\n    \"\"\"Test quick_select using another known case from doctests.\"\"\"\n    items = [2, 4, 5, 7, 899, 54, 32]\n    index = 1\n    # Expected result: 4\n    result = quick_select(items, index)\n    assert result == 4\n\ndef test_quick_select_known_case_3():\n    \"\"\"Test quick_select with reverse sorted list.\"\"\"\n    items = [5, 4, 3, 2]\n    index = 2\n    # Expected result: 4\n    result = quick_select(items, index)\n    assert result == 4\n\ndef test_quick_select_known_case_4():\n    \"\"\"Test quick_select with a different unsorted list.\"\"\"\n    items = [3, 5, 7, 10, 2, 12]\n    index = 3\n    # Expected result: 7\n    result = quick_select(items, index)\n    assert result == 7\n\ndef test_quick_select_invalid_index_too_large():\n    \"\"\"Test quick_select with an index out of bounds (too large).\"\"\"\n    items = [1, 2, 3]\n    index = 3  # len is 3, valid indices are 0, 1, 2\n    result = quick_select(items, index)\n    assert result is None\n\ndef test_quick_select_invalid_index_negative():\n    \"\"\"Test quick_select with a negative index.\"\"\"\n    items = [1, 2, 3]\n    index = -1\n    result = quick_select(items, index)\n    assert result is None",
+          "raw_output": "```python\nimport pytest\nimport random\nfrom source_module import _partition, quick_select, median\n\ndef test_partition_basic_case():\n    \"\"\"Test _partition with a mix of elements.\"\"\"\n    data = [3, 1, 4, 1, 5, 9, 2, 6]\n    # Pivot = 4\n    # less: [3, 1, 1, 2]\n    # equal: [4]\n    # greater: [5, 9, 6]\n    less, equal, greater = _partition(data, 4)\n    assert less == [3, 1, 1, 2]\n    assert equal == [4]\n    assert greater == [5, 9, 6]\n\ndef test_partition_all_less():\n    \"\"\"Test _partition when all elements are less than the pivot.\"\"\"\n    data = [1, 2, 3]\n    # Pivot = 5\n    less, equal, greater = _partition(data, 5)\n    assert less == [1, 2, 3]\n    assert equal == []\n    assert greater == []\n\ndef test_partition_all_greater():\n    \"\"\"Test _partition when all elements are greater than the pivot.\"\"\"\n    data = [6, 7, 8]\n    # Pivot = 5\n    less, equal, greater = _partition(data, 5)\n    assert less == []\n    assert equal == []\n    assert greater == [6, 7, 8]\n\ndef test_partition_with_equal_elements():\n    \"\"\"Test _partition when there are elements equal to the pivot.\"\"\"\n    data = [5, 2, 5, 8, 5]\n    # Pivot = 5\n    less, equal, greater = _partition(data, 5)\n    assert less == [2]\n    assert equal == [5, 5, 5]\n    assert greater == [8]\n\ndef test_partition_empty_list():\n    \"\"\"Test _partition with an empty list.\"\"\"\n    data = []\n    less, equal, greater = _partition(data, 5)\n    assert less == []\n    assert equal == []\n    assert greater == []\n\ndef test_quick_select_known_case_1():\n    \"\"\"Test quick_select using a known case from doctests.\"\"\"\n    items = [2, 4, 5, 7, 899, 54, 32]\n    index = 5\n    # Expected result: 54\n    result = quick_select(items, index)\n    assert result == 54\n\ndef test_quick_select_known_case_2():\n    \"\"\"Test quick_select using another known case from doctests.\"\"\"\n    items = [2, 4, 5, 7, 899, 54, 32]\n    index = 1\n    # Expected result: 4\n    result = quick_select(items, index)\n    assert result == 4\n\ndef test_quick_select_known_case_3():\n    \"\"\"Test quick_select with reverse sorted list.\"\"\"\n    items = [5, 4, 3, 2]\n    index = 2\n    # Expected result: 4\n    result = quick_select(items, index)\n    assert result == 4\n\ndef test_quick_select_known_case_4():\n    \"\"\"Test quick_select with a different unsorted list.\"\"\"\n    items = [3, 5, 7, 10, 2, 12]\n    index = 3\n    # Expected result: 7\n    result = quick_select(items, index)\n    assert result == 7\n\ndef test_quick_select_invalid_index_too_large():\n    \"\"\"Test quick_select with an index out of bounds (too large).\"\"\"\n    items = [1, 2, 3]\n    index = 3  # len is 3, valid indices are 0, 1, 2\n    result = quick_select(items, index)\n    assert result is None\n\ndef test_quick_select_invalid_index_negative():\n    \"\"\"Test quick_select with a negative index.\"\"\"\n    items = [1, 2, 3]\n    index = -1\n    result = quick_select(items, index)\n    assert result is None\n\ndef test_quick_select_finds_pivot_when_index_is_pivot_position",
+          "metrics": {
+            "tests_run": 11,
+            "tests_passed": 11,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_partition_basic_case",
+              "test_partition_all_less",
+              "test_partition_all_greater",
+              "test_partition_with_equal_elements",
+              "test_partition_empty_list",
+              "test_quick_select_known_case_1",
+              "test_quick_select_known_case_2",
+              "test_quick_select_known_case_3",
+              "test_quick_select_known_case_4",
+              "test_quick_select_invalid_index_too_large",
+              "test_quick_select_invalid_index_negative"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 80.0,
+            "branch_coverage": 85.71,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpt6arfege\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 11 items\n\ntest_generated.py::test_partition_basic_case PASSED                      [  9%]\ntest_generated.py::test_partition_all_less PASSED                        [ 18%]\ntest_generated.py::test_partition_all_greater PASSED                     [ 27%]\ntest_generated.py::test_partition_with_equal_elements PASSED             [ 36%]\ntest_generated.py::test_partition_empty_list PASSED                      [ 45%]\ntest_generated.py::test_quick_select_known_case_1 PASSED                 [ 54%]\ntest_generated.py::test_quick_select_known_case_2 PASSED                 [ 63%]\ntest_generated.py::test_quick_select_known_case_",
+            "assertion_errors": "",
+            "missing_lines": [
+              78,
+              79,
+              80,
+              82,
+              83,
+              84
+            ],
+            "missing_branches": [
+              "79->80",
+              "79->82"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 57.58,
+            "killed": 19,
+            "survived": 14,
+            "timeout": 0,
+            "total_mutants": 33
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nimport random\nfrom source_module import _partition, quick_select, median\n\ndef test_partition_basic_case():\n    \"\"\"Test _partition with a mix of elements.\"\"\"\n    data = [3, 1, 4, 1, 5, 9, 2, 6]\n    # Pivot = 4\n    # less: [3, 1, 1, 2]\n    # equal: [4]\n    # greater: [5, 9, 6]\n    less, equal, greater = _partition(data, 4)\n    assert less == [3, 1, 1, 2]\n    assert equal == [4]\n    assert greater == [5, 9, 6]\n\ndef test_partition_all_less():\n    \"\"\"Test _partition when all elements are less than the pivot.\"\"\"\n    data = [1, 2, 3]\n    # Pivot = 5\n    less, equal, greater = _partition(data, 5)\n    assert less == [1, 2, 3]\n    assert equal == []\n    assert greater == []\n\ndef test_partition_all_greater():\n    \"\"\"Test _partition when all elements are greater than the pivot.\"\"\"\n    data = [6, 7, 8]\n    # Pivot = 5\n    less, equal, greater = _partition(data, 5)\n    assert less == []\n    assert equal == []\n    assert greater == [6, 7, 8]\n\ndef test_partition_with_equal_elements():\n    \"\"\"Test _partition when there are elements equal to the pivot.\"\"\"\n    data = [5, 2, 5, 8, 5]\n    # Pivot = 5\n    less, equal, greater = _partition(data, 5)\n    assert less == [2]\n    assert equal == [5, 5, 5]\n    assert greater == [8]\n\ndef test_partition_empty_list():\n    \"\"\"Test _partition with an empty list.\"\"\"\n    data = []\n    less, equal, greater = _partition(data, 5)\n    assert less == []\n    assert equal == []\n    assert greater == []\n\ndef test_quick_select_known_case_1():\n    \"\"\"Test quick_select using a known case from doctests.\"\"\"\n    items = [2, 4, 5, 7, 899, 54, 32]\n    index = 5\n    # Expected result: 54\n    result = quick_select(items, index)\n    assert result == 54\n\ndef test_quick_select_known_case_2():\n    \"\"\"Test quick_select using another known case from doctests.\"\"\"\n    items = [2, 4, 5, 7, 899, 54, 32]\n    index = 1\n    # Expected result: 4\n    result = quick_select(items, index)\n    assert result == 4\n\ndef test_quick_select_known_case_3():\n    \"\"\"Test quick_select with reverse sorted list.\"\"\"\n    items = [5, 4, 3, 2]\n    index = 2\n    # Expected result: 4\n    result = quick_select(items, index)\n    assert result == 4\n\ndef test_quick_select_known_case_4():\n    \"\"\"Test quick_select with a different unsorted list.\"\"\"\n    items = [3, 5, 7, 10, 2, 12]\n    index = 3\n    # Expected result: 7\n    result = quick_select(items, index)\n    assert result == 7\n\ndef test_quick_select_invalid_index_too_large():\n    \"\"\"Test quick_select with an index out of bounds (too large).\"\"\"\n    items = [1, 2, 3]\n    index = 3  # len is 3, valid indices are 0, 1, 2\n    result = quick_select(items, index)\n    assert result is None\n\ndef test_quick_select_invalid_index_negative():\n    \"\"\"Test quick_select with a negative index.\"\"\"\n    items = [1, 2, 3]\n    index = -1\n    result = quick_select(items, index)\n    assert result is None\n\n# --- New tests from Iteration 2 ---\nfrom unittest.mock import call\nfrom unittest.mock import Mock\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import quick_select, median, _partition\n\ndef test_quick_select_invalid_index():\n    \"\"\"\n    FIX: Test the invalid input handling for quick_select where index is out of bounds.\n    The code checks if index >= len(items) or index < 0 and returns None.\n    \"\"\"\n    items = [1, 2, 3]\n    assert quick_select(items, 3) is None\n    assert quick_select(items, -1) is None\n\ndef test_quick_select_pivot_is_equal_to_target():\n    \"\"\"\n    FIX: Test the branch where the pivot value is exactly the element we are looking for.\n    This should hit the condition: if m <= index < m + count: return pivot\n    We need to mock random.randint to ensure a specific pivot is chosen, or rely on\n    the fact that if the pivot happens to be the target, it should return it.\n    Since we cannot easily control the random pivot selection without complex mocking,\n    we will test a case where the pivot selection leads to this branch.\n    \"\"\"\n    # We will use a list where the target index points to an element that is likely to be the pivot\n    # or where the partition results in the pivot being the target.\n    # For simplicity and determinism, we rely on the doctest logic structure.\n    # Since we cannot guarantee the random pivot selection, we test a scenario where\n    # the partition logic dictates the result based on the index.\n    # We will test the case where the pivot is the element at the target index.\n    items = [10, 20, 30, 40, 50]\n    # If we search for index 2 (value 30), and the random pivot happens to be 30.\n    # _partition([10, 20, 30, 40, 50], 30) -> less=[10, 20], equal=[30], greater=[40, 50]\n    # m=2, count=1. index=2. m <= index < m + count (2 <= 2 < 3) is True. Should return 30.\n    with patch('random.randint', return_value=2): # Mock pivot selection to be items[2] = 30\n        assert quick_select(items, 2) == 30\n\ndef test_quick_select_recursive_call_to_smaller():\n    \"\"\"\n    FIX: Test the branch where the target is in the 'smaller' partition (m > index).\n    This tests the recursive call: return quick_select(smaller, index)\n    \"\"\"\n    # We need a setup where the target index falls into the smaller partition.\n    # items = [10, 20, 30, 40, 50]. Target index = 0 (value 10).\n    # If pivot is 40. _partition -> less=[10, 20, 30], equal=[], greater=[50]\n    # m=3, count=0. index=0. m > index (3 > 0) is True. Should recurse on smaller=[10, 20, 30] with index=0.\n    items = [10, 20, 30, 40, 50]\n    with patch('random.randint', return_value=3): # Mock pivot selection to be 40 (index 3)\n        assert quick_select(items, 0) == 10\n\ndef test_quick_select_recursive_call_to_larger():\n    \"\"\"\n    FIX: Test the branch where the target is in the 'larger' partition (else block).\n    This tests the recursive call: return quick_select(larger, index - (m + count))\n    \"\"\"\n    # We need a setup where the target index falls into the larger partition.\n    # items = [10, 20, 30, 40, 50]. Target index = 4 (value 50).\n    # If pivot is 10. _partition -> less=[], equal=[10], greater=[20, 30, 40, 50]\n    # m=0, count=1. index=4. else branch: quick_select(larger, 4 - (0 + 1)) => quick_select([20, 30, 40,",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import quick_select, median, _partition\n\ndef test_quick_select_invalid_index():\n    \"\"\"\n    FIX: Test the invalid input handling for quick_select where index is out of bounds.\n    The code checks if index >= len(items) or index < 0 and returns None.\n    \"\"\"\n    items = [1, 2, 3]\n    assert quick_select(items, 3) is None\n    assert quick_select(items, -1) is None\n\ndef test_quick_select_pivot_is_equal_to_target():\n    \"\"\"\n    FIX: Test the branch where the pivot value is exactly the element we are looking for.\n    This should hit the condition: if m <= index < m + count: return pivot\n    We need to mock random.randint to ensure a specific pivot is chosen, or rely on\n    the fact that if the pivot happens to be the target, it should return it.\n    Since we cannot easily control the random pivot selection without complex mocking,\n    we will test a case where the pivot selection leads to this branch.\n    \"\"\"\n    # We will use a list where the target index points to an element that is likely to be the pivot\n    # or where the partition results in the pivot being the target.\n    # For simplicity and determinism, we rely on the doctest logic structure.\n    # Since we cannot guarantee the random pivot selection, we test a scenario where\n    # the partition logic dictates the result based on the index.\n    # We will test the case where the pivot is the element at the target index.\n    items = [10, 20, 30, 40, 50]\n    # If we search for index 2 (value 30), and the random pivot happens to be 30.\n    # _partition([10, 20, 30, 40, 50], 30) -> less=[10, 20], equal=[30], greater=[40, 50]\n    # m=2, count=1. index=2. m <= index < m + count (2 <= 2 < 3) is True. Should return 30.\n    with patch('random.randint', return_value=2): # Mock pivot selection to be items[2] = 30\n        assert quick_select(items, 2) == 30\n\ndef test_quick_select_recursive_call_to_smaller():\n    \"\"\"\n    FIX: Test the branch where the target is in the 'smaller' partition (m > index).\n    This tests the recursive call: return quick_select(smaller, index)\n    \"\"\"\n    # We need a setup where the target index falls into the smaller partition.\n    # items = [10, 20, 30, 40, 50]. Target index = 0 (value 10).\n    # If pivot is 40. _partition -> less=[10, 20, 30], equal=[], greater=[50]\n    # m=3, count=0. index=0. m > index (3 > 0) is True. Should recurse on smaller=[10, 20, 30] with index=0.\n    items = [10, 20, 30, 40, 50]\n    with patch('random.randint', return_value=3): # Mock pivot selection to be 40 (index 3)\n        assert quick_select(items, 0) == 10\n\ndef test_quick_select_recursive_call_to_larger():\n    \"\"\"\n    FIX: Test the branch where the target is in the 'larger' partition (else block).\n    This tests the recursive call: return quick_select(larger, index - (m + count))\n    \"\"\"\n    # We need a setup where the target index falls into the larger partition.\n    # items = [10, 20, 30, 40, 50]. Target index = 4 (value 50).\n    # If pivot is 10. _partition -> less=[], equal=[10], greater=[20, 30, 40, 50]\n    # m=0, count=1. index=4. else branch: quick_select(larger, 4 - (0 + 1)) => quick_select([20, 30, 40, ",
+          "metrics": {
+            "tests_run": 15,
+            "tests_passed": 14,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_partition_basic_case",
+              "test_partition_all_less",
+              "test_partition_all_greater",
+              "test_partition_with_equal_elements",
+              "test_partition_empty_list",
+              "test_quick_select_known_case_1",
+              "test_quick_select_known_case_2",
+              "test_quick_select_known_case_3",
+              "test_quick_select_known_case_4",
+              "test_quick_select_invalid_index_too_large",
+              "test_quick_select_invalid_index_negative",
+              "test_quick_select_invalid_index",
+              "test_quick_select_pivot_is_equal_to_target",
+              "test_quick_select_recursive_call_to_larger"
+            ],
+            "failed_test_names": [
+              "test_quick_select_recursive_call_to_smaller"
+            ],
+            "line_coverage": 80.0,
+            "branch_coverage": 85.71,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmprea7g2v9\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 15 items\n\ntest_generated.py::test_partition_basic_case PASSED                      [  6%]\ntest_generated.py::test_partition_all_less PASSED                        [ 13%]\ntest_generated.py::test_partition_all_greater PASSED                     [ 20%]\ntest_generated.py::test_partition_with_equal_elements PASSED             [ 26%]\ntest_generated.py::test_partition_empty_list PASSED                      [ 33%]\ntest_generated.py::test_quick_select_known_case_1 PASSED                 [ 40%]\ntest_generated.py::test_quick_select_known_case_2 PASSED                 [ 46%]\ntest_generated.py::test_quick_select_known_case_",
+            "assertion_errors": "",
+            "missing_lines": [
+              78,
+              79,
+              80,
+              82,
+              83,
+              84
+            ],
+            "missing_branches": [
+              "79->80",
+              "79->82"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 57.58,
+            "killed": 19,
+            "survived": 14,
+            "timeout": 0,
+            "total_mutants": 33
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 11,
+          "it1_tests_passed": 11,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 11,
+          "cur_tests_passed": 11,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 80.0,
+          "cov_current": 80.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 11,
+          "it1_tests_passed": 11,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 15,
+          "cur_tests_passed": 14,
+          "cur_pass_rate": 93.33,
+          "fixed_tests": 3,
+          "cov_it1": 80.0,
+          "cov_current": 80.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

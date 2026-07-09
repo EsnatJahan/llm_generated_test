@@ -1,0 +1,272 @@
+{
+  "code_id": "4eaeecde-df8f-4222-8d2a-c30b9c2a26d0",
+  "source_code": "\"\"\"\nGiven the root of a binary tree, mirror the tree, and return its root.\n\nLeetcode problem reference: https://leetcode.com/problems/mirror-binary-tree/\n\"\"\"\n\nfrom __future__ import annotations\n\nfrom collections.abc import Iterator\nfrom dataclasses import dataclass\n\n\n@dataclass\nclass Node:\n    \"\"\"\n    A Node has value variable and pointers to Nodes to its left and right.\n    \"\"\"\n\n    value: int\n    left: Node | None = None\n    right: Node | None = None\n\n    def __iter__(self) -> Iterator[int]:\n        if self.left:\n            yield from self.left\n        yield self.value\n        if self.right:\n            yield from self.right\n\n    def __len__(self) -> int:\n        return sum(1 for _ in self)\n\n    def mirror(self) -> Node:\n        \"\"\"\n        Mirror the binary tree rooted at this node by swapping left and right children.\n\n        >>> tree = Node(0)\n        >>> list(tree)\n        [0]\n        >>> list(tree.mirror())\n        [0]\n        >>> tree = Node(1, Node(0), Node(3, Node(2), Node(4, None, Node(5))))\n        >>> tuple(tree)\n        (0, 1, 2, 3, 4, 5)\n        >>> tuple(tree.mirror())\n        (5, 4, 3, 2, 1, 0)\n        \"\"\"\n        self.left, self.right = self.right, self.left\n        if self.left:\n            self.left.mirror()\n        if self.right:\n            self.right.mirror()\n        return self\n\n\ndef make_tree_seven() -> Node:\n    r\"\"\"\n    Return a binary tree with 7 nodes that looks like this:\n    ::\n\n           1\n        2     3\n      4   5 6   7\n\n    >>> tree_seven = make_tree_seven()\n    >>> len(tree_seven)\n    7\n    >>> list(tree_seven)\n    [4, 2, 5, 1, 6, 3, 7]\n    \"\"\"\n    tree = Node(1)\n    tree.left = Node(2)\n    tree.right = Node(3)\n    tree.left.left = Node(4)\n    tree.left.right = Node(5)\n    tree.right.left = Node(6)\n    tree.right.right = Node(7)\n    return tree\n\n\ndef make_tree_nine() -> Node:\n    r\"\"\"\n    Return a binary tree with 9 nodes that looks like this:\n    ::\n\n            1\n          2   3\n        4   5   6\n      7   8   9\n\n    >>> tree_nine = make_tree_nine()\n    >>> len(tree_nine)\n    9\n    >>> list(tree_nine)\n    [7, 4, 8, 2, 5, 9, 1, 3, 6]\n    \"\"\"\n    tree = Node(1)\n    tree.left = Node(2)\n    tree.right = Node(3)\n    tree.left.left = Node(4)\n    tree.left.right = Node(5)\n    tree.right.right = Node(6)\n    tree.left.left.left = Node(7)\n    tree.left.left.right = Node(8)\n    tree.left.right.right = Node(9)\n    return tree\n\n\ndef main() -> None:\n    r\"\"\"\n    Mirror binary trees with the given root and returns the root\n\n    >>> tree = make_tree_nine()\n    >>> tuple(tree)\n    (7, 4, 8, 2, 5, 9, 1, 3, 6)\n    >>> tuple(tree.mirror())\n    (6, 3, 1, 9, 5, 2, 8, 4, 7)\n\n    nine_tree::\n\n            1\n          2   3\n        4   5   6\n      7   8   9\n\n    The mirrored tree looks like this::\n\n          1\n        3   2\n      6   5   4\n        9   8   7\n    \"\"\"\n    trees = {\"zero\": Node(0), \"seven\": make_tree_seven(), \"nine\": make_tree_nine()}\n    for name, tree in trees.items():\n        print(f\"      The {name} tree: {tuple(tree)}\")\n        # (0,)\n        # (4, 2, 5, 1, 6, 3, 7)\n        # (7, 4, 8, 2, 5, 9, 1, 3, 6)\n        print(f\"Mirror of {name} tree: {tuple(tree.mirror())}\")\n        # (0,)\n        # (7, 3, 6, 1, 5, 2, 4)\n        # (6, 3, 1, 9, 5, 2, 8, 4, 7)",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from __future__ import annotations\nfrom collections.abc import Iterator\nfrom dataclasses import dataclass\nimport pytest\nfrom source_module import Node, make_tree_seven, make_tree_nine, main\n\ndef test_node_iteration():\n    \"\"\"Test the __iter__ method of the Node class to ensure it yields values in pre-order traversal.\"\"\"\n    tree = Node(10, Node(20), Node(30))\n    # Expected order: left subtree, root, right subtree\n    expected = [20, 10, 30]\n    assert list(tree) == expected\n\ndef test_node_length():\n    \"\"\"Test the __len__ method of the Node class to ensure it correctly calculates the number of nodes.\"\"\"\n    tree_single = Node(5)\n    assert len(tree_single) == 1\n\n    tree_two = Node(1, Node(2))\n    assert len(tree_two) == 2\n\n    tree_complex = Node(1, Node(2, Node(3)))\n    assert len(tree_complex) == 3\n\ndef test_node_mirror_single_node():\n    \"\"\"Test the mirror method on a single-node tree.\"\"\"\n    tree = Node(0)\n    mirrored_tree = tree.mirror()\n    assert tree is mirrored_tree  # Should return self\n    assert list(mirrored_tree) == [0]\n\ndef test_node_mirror_simple_case():\n    \"\"\"Test the mirror method on a node with no children.\"\"\"\n    tree = Node(0)\n    mirrored_tree = tree.mirror()\n    assert list(mirrored_tree) == [0]\n\ndef test_node_mirror_complex_case():\n    \"\"\"Test the mirror method on a complex tree structure based on doctest.\"\"\"\n    # tree = Node(1, Node(0), Node(3, Node(2), Node(4, None, Node(5))))\n    left_child = Node(0)\n    right_child = Node(3, Node(2), Node(4, None, Node(5)))\n    root = Node(1, left_child, right_child)\n\n    mirrored_root = root.mirror()\n\n    # Expected tuple from doctest: (5, 4, 3, 2, 1, 0)\n    expected_tuple = (5, 4, 3, 2, 1, 0)\n    assert tuple(mirrored_root) == expected_tuple\n\ndef test_make_tree_seven_length():\n    \"\"\"Test make_tree_seven to ensure it returns a tree with 7 nodes.\"\"\"\n    tree = make_tree_seven()\n    assert len(tree) == 7\n\ndef test_make_tree_seven_list_traversal():\n    \"\"\"Test make_tree_seven to ensure the list traversal matches the doctest.\"\"\"\n    tree = make_tree_seven()\n    # Expected: [4, 2, 5, 1, 6, 3, 7]\n    expected = [4, 2, 5, 1, 6, 3, 7]\n    assert list(tree) == expected\n\ndef test_make_tree_nine_length():\n    \"\"\"Test make_tree_nine to ensure it returns a tree with 9 nodes.\"\"\"\n    tree = make_tree_nine()\n    assert len(tree) == 9\n\ndef test_make_tree_nine_list_traversal():\n    \"\"\"Test make_tree_nine to ensure the list traversal matches the doctest.\"\"\"\n    tree = make_tree_nine()\n    # Expected: [7, 4, 8, 2, 5, 9, 1, 3, 6]\n    expected = [7, 4, 8, 2, 5, 9, 1, 3, 6]\n    assert list(tree) == expected\n\ndef test_main_mirror_nine_tree():\n    \"\"\"Test the main function's behavior by mirroring the tree created by make_tree_nine.\"\"\"\n    tree = make_tree_nine()\n    mirrored_tree = tree.mirror()\n\n    # Expected tuple from doctest: (6, 3, 1, 9, 5, 2, 8, 4, 7)\n    expected_tuple = (6, 3, 1, 9, 5, 2, 8, 4, 7)\n    assert tuple(mirrored_tree) == expected_tuple",
+          "raw_output": "```python\nimport pytest\nfrom source_module import Node, make_tree_seven, make_tree_nine, main\n\ndef test_node_iteration():\n    \"\"\"Test the __iter__ method of the Node class to ensure it yields values in pre-order traversal.\"\"\"\n    tree = Node(10, Node(20), Node(30))\n    # Expected order: left subtree, root, right subtree\n    expected = [20, 10, 30]\n    assert list(tree) == expected\n\ndef test_node_length():\n    \"\"\"Test the __len__ method of the Node class to ensure it correctly calculates the number of nodes.\"\"\"\n    tree_single = Node(5)\n    assert len(tree_single) == 1\n\n    tree_two = Node(1, Node(2))\n    assert len(tree_two) == 2\n\n    tree_complex = Node(1, Node(2, Node(3)))\n    assert len(tree_complex) == 3\n\ndef test_node_mirror_single_node():\n    \"\"\"Test the mirror method on a single-node tree.\"\"\"\n    tree = Node(0)\n    mirrored_tree = tree.mirror()\n    assert tree is mirrored_tree  # Should return self\n    assert list(mirrored_tree) == [0]\n\ndef test_node_mirror_simple_case():\n    \"\"\"Test the mirror method on a node with no children.\"\"\"\n    tree = Node(0)\n    mirrored_tree = tree.mirror()\n    assert list(mirrored_tree) == [0]\n\ndef test_node_mirror_complex_case():\n    \"\"\"Test the mirror method on a complex tree structure based on doctest.\"\"\"\n    # tree = Node(1, Node(0), Node(3, Node(2), Node(4, None, Node(5))))\n    left_child = Node(0)\n    right_child = Node(3, Node(2), Node(4, None, Node(5)))\n    root = Node(1, left_child, right_child)\n\n    mirrored_root = root.mirror()\n\n    # Expected tuple from doctest: (5, 4, 3, 2, 1, 0)\n    expected_tuple = (5, 4, 3, 2, 1, 0)\n    assert tuple(mirrored_root) == expected_tuple\n\ndef test_make_tree_seven_length():\n    \"\"\"Test make_tree_seven to ensure it returns a tree with 7 nodes.\"\"\"\n    tree = make_tree_seven()\n    assert len(tree) == 7\n\ndef test_make_tree_seven_list_traversal():\n    \"\"\"Test make_tree_seven to ensure the list traversal matches the doctest.\"\"\"\n    tree = make_tree_seven()\n    # Expected: [4, 2, 5, 1, 6, 3, 7]\n    expected = [4, 2, 5, 1, 6, 3, 7]\n    assert list(tree) == expected\n\ndef test_make_tree_nine_length():\n    \"\"\"Test make_tree_nine to ensure it returns a tree with 9 nodes.\"\"\"\n    tree = make_tree_nine()\n    assert len(tree) == 9\n\ndef test_make_tree_nine_list_traversal():\n    \"\"\"Test make_tree_nine to ensure the list traversal matches the doctest.\"\"\"\n    tree = make_tree_nine()\n    # Expected: [7, 4, 8, 2, 5, 9, 1, 3, 6]\n    expected = [7, 4, 8, 2, 5, 9, 1, 3, 6]\n    assert list(tree) == expected\n\ndef test_main_mirror_nine_tree():\n    \"\"\"Test the main function's behavior by mirroring the tree created by make_tree_nine.\"\"\"\n    tree = make_tree_nine()\n    mirrored_tree = tree.mirror()\n\n    # Expected tuple from doctest: (6, 3, 1, 9, 5, 2, 8, 4, 7)\n    expected_tuple = (6, 3, 1, 9, 5, 2, 8, 4, 7)\n    assert tuple(mirrored_tree) == expected_tuple\n\ndef test_main_mirror_seven_tree():\n    \"\"\"Test the main function's",
+          "metrics": {
+            "tests_run": 10,
+            "tests_passed": 10,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_node_iteration",
+              "test_node_length",
+              "test_node_mirror_single_node",
+              "test_node_mirror_simple_case",
+              "test_node_mirror_complex_case",
+              "test_make_tree_seven_length",
+              "test_make_tree_seven_list_traversal",
+              "test_make_tree_nine_length",
+              "test_make_tree_nine_list_traversal",
+              "test_main_mirror_nine_tree"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 91.67,
+            "branch_coverage": 80.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp56a_y6ah\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 10 items\n\ntest_generated.py::test_node_iteration PASSED                            [ 10%]\ntest_generated.py::test_node_length PASSED                               [ 20%]\ntest_generated.py::test_node_mirror_single_node PASSED                   [ 30%]\ntest_generated.py::test_node_mirror_simple_case PASSED                   [ 40%]\ntest_generated.py::test_node_mirror_complex_case PASSED                  [ 50%]\ntest_generated.py::test_make_tree_seven_length PASSED                    [ 60%]\ntest_generated.py::test_make_tree_seven_list_traversal PASSED            [ 70%]\ntest_generated.py::test_make_tree_nine_length PA",
+            "assertion_errors": "",
+            "missing_lines": [
+              133,
+              134,
+              135,
+              139
+            ],
+            "missing_branches": [
+              "134->-109",
+              "134->135"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 76.09,
+            "killed": 35,
+            "survived": 11,
+            "timeout": 0,
+            "total_mutants": 46
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from __future__ import annotations\nfrom collections.abc import Iterator\nfrom dataclasses import dataclass\nimport pytest\nfrom source_module import Node, make_tree_seven, make_tree_nine, main\n\ndef test_node_iteration():\n    \"\"\"Test the __iter__ method of the Node class to ensure it yields values in pre-order traversal.\"\"\"\n    tree = Node(10, Node(20), Node(30))\n    # Expected order: left subtree, root, right subtree\n    expected = [20, 10, 30]\n    assert list(tree) == expected\n\ndef test_node_length():\n    \"\"\"Test the __len__ method of the Node class to ensure it correctly calculates the number of nodes.\"\"\"\n    tree_single = Node(5)\n    assert len(tree_single) == 1\n\n    tree_two = Node(1, Node(2))\n    assert len(tree_two) == 2\n\n    tree_complex = Node(1, Node(2, Node(3)))\n    assert len(tree_complex) == 3\n\ndef test_node_mirror_single_node():\n    \"\"\"Test the mirror method on a single-node tree.\"\"\"\n    tree = Node(0)\n    mirrored_tree = tree.mirror()\n    assert tree is mirrored_tree  # Should return self\n    assert list(mirrored_tree) == [0]\n\ndef test_node_mirror_simple_case():\n    \"\"\"Test the mirror method on a node with no children.\"\"\"\n    tree = Node(0)\n    mirrored_tree = tree.mirror()\n    assert list(mirrored_tree) == [0]\n\ndef test_node_mirror_complex_case():\n    \"\"\"Test the mirror method on a complex tree structure based on doctest.\"\"\"\n    # tree = Node(1, Node(0), Node(3, Node(2), Node(4, None, Node(5))))\n    left_child = Node(0)\n    right_child = Node(3, Node(2), Node(4, None, Node(5)))\n    root = Node(1, left_child, right_child)\n\n    mirrored_root = root.mirror()\n\n    # Expected tuple from doctest: (5, 4, 3, 2, 1, 0)\n    expected_tuple = (5, 4, 3, 2, 1, 0)\n    assert tuple(mirrored_root) == expected_tuple\n\ndef test_make_tree_seven_length():\n    \"\"\"Test make_tree_seven to ensure it returns a tree with 7 nodes.\"\"\"\n    tree = make_tree_seven()\n    assert len(tree) == 7\n\ndef test_make_tree_seven_list_traversal():\n    \"\"\"Test make_tree_seven to ensure the list traversal matches the doctest.\"\"\"\n    tree = make_tree_seven()\n    # Expected: [4, 2, 5, 1, 6, 3, 7]\n    expected = [4, 2, 5, 1, 6, 3, 7]\n    assert list(tree) == expected\n\ndef test_make_tree_nine_length():\n    \"\"\"Test make_tree_nine to ensure it returns a tree with 9 nodes.\"\"\"\n    tree = make_tree_nine()\n    assert len(tree) == 9\n\ndef test_make_tree_nine_list_traversal():\n    \"\"\"Test make_tree_nine to ensure the list traversal matches the doctest.\"\"\"\n    tree = make_tree_nine()\n    # Expected: [7, 4, 8, 2, 5, 9, 1, 3, 6]\n    expected = [7, 4, 8, 2, 5, 9, 1, 3, 6]\n    assert list(tree) == expected\n\ndef test_main_mirror_nine_tree():\n    \"\"\"Test the main function's behavior by mirroring the tree created by make_tree_nine.\"\"\"\n    tree = make_tree_nine()\n    mirrored_tree = tree.mirror()\n\n    # Expected tuple from doctest: (6, 3, 1, 9, 5, 2, 8, 4, 7)\n    expected_tuple = (6, 3, 1, 9, 5, 2, 8, 4, 7)\n    assert tuple(mirrored_tree) == expected_tuple\n\n# --- New tests from Iteration 2 ---\nfrom __future__ import annotations\nfrom collections.abc import Iterator\nfrom dataclasses import dataclass\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import Node, make_tree_seven, make_tree_nine\n\ndef test_node_mirror_complex_case():\n    \"\"\"\n    Test the mirror method on a complex node structure, verifying the doctest behavior.\n    This covers the logic for swapping children and recursively mirroring them.\n    \"\"\"\n    # Setup: tree = Node(1, Node(0), Node(3, Node(2), Node(4, None, Node(5))))\n    left_child = Node(0)\n    right_child = Node(3, Node(2), Node(4, None, Node(5)))\n    root = Node(1, left_child, right_child)\n\n    # Expected tuple(tree) from doctest: (0, 1, 2, 3, 4, 5)\n    # Expected tuple(tree.mirror()): (5, 4, 3, 2, 1, 0)\n    expected_mirror_tuple = (5, 4, 3, 2, 1, 0)\n\n    mirrored_root = root.mirror()\n\n    # Verify the root value remains 1\n    assert mirrored_root.value == 1\n\n    # Verify the structure of the mirrored tree based on the doctest expectation\n    # The structure of the mirrored tree should be:\n    # Root(1) -> left=Right_of_original(3), right=Left_of_original(0)\n    # Original right child (3) mirrors to (3, Left=2, Right=4)\n    # Original left child (0) mirrors to (0)\n    # Original right child's right child (5) mirrors to (5)\n    # Original right child's left child (4) mirrors to (4)\n    # Original left child's left child (2) mirrors to (2)\n\n    # We check the resulting tuple structure as defined in the doctest\n    assert tuple(mirrored_root) == (5, 4, 3, 2, 1, 0)\n\n\ndef test_make_tree_seven_list_traversal():\n    \"\"\"\n    Test the list traversal of make_tree_seven, verifying the doctest result.\n    This ensures the __iter__ method works correctly for the structure defined in make_tree_seven.\n    \"\"\"\n    # Based on doctest: list(tree_seven) == [4, 2, 5, 1, 6, 3, 7]\n    tree_seven = make_tree_seven()\n    expected_list = [4, 2, 5, 1, 6, 3, 7]\n    assert list(tree_seven) == expected_list\n\n\ndef test_make_tree_nine_list_traversal():\n    \"\"\"\n    Test the list traversal of make_tree_nine, verifying the doctest result.\n    This ensures the __iter__ method works correctly for the structure defined in make_tree_nine.\n    \"\"\"\n    # Based on doctest: list(tree_nine) == [7, 4, 8, 2, 5, 9, 1, 3, 6]\n    tree_nine = make_tree_nine()\n    expected_list = [7, 4, 8, 2, 5, 9, 1, 3, 6]\n    assert list(tree_nine) == expected_list\n\n\ndef test_make_tree_nine_mirror_tuple():\n    \"\"\"\n    Test the mirror method on make_tree_nine, verifying the doctest result for the tuple representation.\n    This specifically tests the recursive mirroring logic for a larger tree structure.\n    \"\"\"\n    # Based on doctest: tuple(tree.mirror()) == (6, 3, 1, 9, 5, 2, 8, 4, 7)\n    tree_nine = make_tree_nine()\n    expected_mirror_tuple = (6, 3, 1, 9, 5, 2, 8, 4, 7)\n    actual_mirror_tuple = tuple(tree_nine.mirror())\n    assert actual_mirror_tuple == expected_mirror_tuple",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import Node, make_tree_seven, make_tree_nine\n\ndef test_node_mirror_complex_case():\n    \"\"\"\n    Test the mirror method on a complex node structure, verifying the doctest behavior.\n    This covers the logic for swapping children and recursively mirroring them.\n    \"\"\"\n    # Setup: tree = Node(1, Node(0), Node(3, Node(2), Node(4, None, Node(5))))\n    left_child = Node(0)\n    right_child = Node(3, Node(2), Node(4, None, Node(5)))\n    root = Node(1, left_child, right_child)\n\n    # Expected tuple(tree) from doctest: (0, 1, 2, 3, 4, 5)\n    # Expected tuple(tree.mirror()): (5, 4, 3, 2, 1, 0)\n    expected_mirror_tuple = (5, 4, 3, 2, 1, 0)\n\n    mirrored_root = root.mirror()\n\n    # Verify the root value remains 1\n    assert mirrored_root.value == 1\n\n    # Verify the structure of the mirrored tree based on the doctest expectation\n    # The structure of the mirrored tree should be:\n    # Root(1) -> left=Right_of_original(3), right=Left_of_original(0)\n    # Original right child (3) mirrors to (3, Left=2, Right=4)\n    # Original left child (0) mirrors to (0)\n    # Original right child's right child (5) mirrors to (5)\n    # Original right child's left child (4) mirrors to (4)\n    # Original left child's left child (2) mirrors to (2)\n\n    # We check the resulting tuple structure as defined in the doctest\n    assert tuple(mirrored_root) == (5, 4, 3, 2, 1, 0)\n\n\ndef test_make_tree_seven_list_traversal():\n    \"\"\"\n    Test the list traversal of make_tree_seven, verifying the doctest result.\n    This ensures the __iter__ method works correctly for the structure defined in make_tree_seven.\n    \"\"\"\n    # Based on doctest: list(tree_seven) == [4, 2, 5, 1, 6, 3, 7]\n    tree_seven = make_tree_seven()\n    expected_list = [4, 2, 5, 1, 6, 3, 7]\n    assert list(tree_seven) == expected_list\n\n\ndef test_make_tree_nine_list_traversal():\n    \"\"\"\n    Test the list traversal of make_tree_nine, verifying the doctest result.\n    This ensures the __iter__ method works correctly for the structure defined in make_tree_nine.\n    \"\"\"\n    # Based on doctest: list(tree_nine) == [7, 4, 8, 2, 5, 9, 1, 3, 6]\n    tree_nine = make_tree_nine()\n    expected_list = [7, 4, 8, 2, 5, 9, 1, 3, 6]\n    assert list(tree_nine) == expected_list\n\n\ndef test_make_tree_nine_mirror_tuple():\n    \"\"\"\n    Test the mirror method on make_tree_nine, verifying the doctest result for the tuple representation.\n    This specifically tests the recursive mirroring logic for a larger tree structure.\n    \"\"\"\n    # Based on doctest: tuple(tree.mirror()) == (6, 3, 1, 9, 5, 2, 8, 4, 7)\n    tree_nine = make_tree_nine()\n    expected_mirror_tuple = (6, 3, 1, 9, 5, 2, 8, 4, 7)\n    actual_mirror_tuple = tuple(tree_nine.mirror())\n    assert actual_mirror_tuple == expected_mirror_tuple\n\n\n@patch('source_module.Node.mirror')\ndef test_node_mirror_recursive_call_coverage(mock_mirror):\n    \"\"\"\n    FIX/COVERAGE: Test the recursive call within Node.mirror() to ensure it handles\n    the mirroring of children correctly, specifically covering lines ",
+          "metrics": {
+            "tests_run": 11,
+            "tests_passed": 11,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_node_iteration",
+              "test_node_length",
+              "test_node_mirror_single_node",
+              "test_node_mirror_simple_case",
+              "test_node_mirror_complex_case",
+              "test_make_tree_seven_length",
+              "test_make_tree_seven_list_traversal",
+              "test_make_tree_nine_length",
+              "test_make_tree_nine_list_traversal",
+              "test_main_mirror_nine_tree",
+              "test_make_tree_nine_mirror_tuple"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 91.67,
+            "branch_coverage": 80.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpwwdcsq2_\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 11 items\n\ntest_generated.py::test_node_iteration PASSED                            [  9%]\ntest_generated.py::test_node_length PASSED                               [ 18%]\ntest_generated.py::test_node_mirror_single_node PASSED                   [ 27%]\ntest_generated.py::test_node_mirror_simple_case PASSED                   [ 36%]\ntest_generated.py::test_node_mirror_complex_case PASSED                  [ 45%]\ntest_generated.py::test_make_tree_seven_length PASSED                    [ 54%]\ntest_generated.py::test_make_tree_seven_list_traversal PASSED            [ 63%]\ntest_generated.py::test_make_tree_nine_length PA",
+            "assertion_errors": "",
+            "missing_lines": [
+              133,
+              134,
+              135,
+              139
+            ],
+            "missing_branches": [
+              "134->-109",
+              "134->135"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 10,
+          "it1_tests_passed": 10,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 10,
+          "cur_tests_passed": 10,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 91.67,
+          "cov_current": 91.67,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 10,
+          "it1_tests_passed": 10,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 11,
+          "cur_tests_passed": 11,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 1,
+          "cov_it1": 91.67,
+          "cov_current": 91.67,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from __future__ import annotations\nfrom collections.abc import Iterator\nfrom dataclasses import dataclass\nimport pytest\nfrom source_module import Node, make_tree_seven, make_tree_nine, main\n\ndef test_node_initialization():\n    \"\"\"Test that a Node is initialized correctly.\"\"\"\n    node = Node(10)\n    assert node.value == 10\n    assert node.left is None\n    assert node.right is None\n\ndef test_node_iteration():\n    \"\"\"Test the __iter__ method of Node to ensure correct traversal order (Left -> Value -> Right).\"\"\"\n    # Test case 1: Leaf node\n    node1 = Node(5)\n    assert list(node1) == [5]\n\n    # Test case 2: Node with only left child\n    node2 = Node(1, Node(2))\n    assert list(node2) == [2, 1]\n\n    # Test case 3: Node with only right child\n    node3 = Node(1, None, Node(3))\n    assert list(node3) == [3, 1]\n\n    # Test case 4: Full tree structure (based on doctest example)\n    # tree = Node(1, Node(0), Node(3, Node(2), Node(4, None, Node(5))))\n    node4 = Node(1, Node(0), Node(3, Node(2), Node(4, None, Node(5))))\n    # Expected order: left subtree (0), root (1), right subtree (3, 2, 4, 5)\n    assert list(node4) == [0, 1, 2, 3, 4, 5]\n\ndef test_node_length():\n    \"\"\"Test the __len__ method of Node to ensure it correctly counts nodes.\"\"\"\n    # Test case 1: Leaf node\n    node1 = Node(5)\n    assert len(node1) == 1\n\n    # Test case 2: Node with one child\n    node2 = Node(1, Node(2))\n    assert len(node2) == 2\n\n    # Test case 3: Full tree structure (based on doctest example)\n    # tree = Node(1, Node(0), Node(3, Node(2), Node(4, None, Node(5))))\n    node3 = Node(1, Node(0), Node(3, Node(2), Node(4, None, Node(5))))\n    assert len(node3) == 6\n\ndef test_node_mirror_simple():\n    \"\"\"Test the mirror method on a simple node (leaf).\"\"\"\n    tree = Node(0)\n    mirrored_tree = tree.mirror()\n    assert mirrored_tree is tree  # Should return self\n    assert mirrored_tree.value == 0\n    assert mirrored_tree.left is None\n    assert mirrored_tree.right is None\n\ndef test_node_mirror_complex_example():\n    \"\"\"Test the mirror method using the complex example from the docstring.\"\"\"\n    # tree = Node(1, Node(0), Node(3, Node(2), Node(4, None, Node(5))))\n    tree = Node(1, Node(0), Node(3, Node(2), Node(4, None, Node(5))))\n    mirrored_tree = tree.mirror()\n\n    # Check root remains the same\n    assert mirrored_tree is tree\n    assert mirrored_tree.value == 1\n\n    # Check children swapped\n    # Original: left=0, right=3\n    # Mirrored: left=3, right=0\n    assert mirrored_tree.left is not None\n    assert mirrored_tree.left.value == 3\n    assert mirrored_tree.right is not None\n    assert mirrored_tree.right.value == 0\n\n    # Check recursive mirroring (Node 3's children swapped: 2 and 4/5)\n    # Original right subtree: Node(3, Node(2), Node(4, None, Node(5)))\n    # Mirrored right subtree: Node(3, Node(5), Node(4, None, Node(2)))\n    \n    # Check Node 3's left child (was 2, now should be 5)\n    node3 = mirrored_tree.right\n    assert node3.value == 3\n    assert node3.left.value == 5\n    assert node3.right.value == 4\n    \n    # Check Node 3's right child (was 4, now should be 2)\n    assert node3.right.left.value == 2",
+          "raw_output": "```python\nimport pytest\nfrom source_module import Node, make_tree_seven, make_tree_nine, main\n\ndef test_node_initialization():\n    \"\"\"Test that a Node is initialized correctly.\"\"\"\n    node = Node(10)\n    assert node.value == 10\n    assert node.left is None\n    assert node.right is None\n\ndef test_node_iteration():\n    \"\"\"Test the __iter__ method of Node to ensure correct traversal order (Left -> Value -> Right).\"\"\"\n    # Test case 1: Leaf node\n    node1 = Node(5)\n    assert list(node1) == [5]\n\n    # Test case 2: Node with only left child\n    node2 = Node(1, Node(2))\n    assert list(node2) == [2, 1]\n\n    # Test case 3: Node with only right child\n    node3 = Node(1, None, Node(3))\n    assert list(node3) == [3, 1]\n\n    # Test case 4: Full tree structure (based on doctest example)\n    # tree = Node(1, Node(0), Node(3, Node(2), Node(4, None, Node(5))))\n    node4 = Node(1, Node(0), Node(3, Node(2), Node(4, None, Node(5))))\n    # Expected order: left subtree (0), root (1), right subtree (3, 2, 4, 5)\n    assert list(node4) == [0, 1, 2, 3, 4, 5]\n\ndef test_node_length():\n    \"\"\"Test the __len__ method of Node to ensure it correctly counts nodes.\"\"\"\n    # Test case 1: Leaf node\n    node1 = Node(5)\n    assert len(node1) == 1\n\n    # Test case 2: Node with one child\n    node2 = Node(1, Node(2))\n    assert len(node2) == 2\n\n    # Test case 3: Full tree structure (based on doctest example)\n    # tree = Node(1, Node(0), Node(3, Node(2), Node(4, None, Node(5))))\n    node3 = Node(1, Node(0), Node(3, Node(2), Node(4, None, Node(5))))\n    assert len(node3) == 6\n\ndef test_node_mirror_simple():\n    \"\"\"Test the mirror method on a simple node (leaf).\"\"\"\n    tree = Node(0)\n    mirrored_tree = tree.mirror()\n    assert mirrored_tree is tree  # Should return self\n    assert mirrored_tree.value == 0\n    assert mirrored_tree.left is None\n    assert mirrored_tree.right is None\n\ndef test_node_mirror_complex_example():\n    \"\"\"Test the mirror method using the complex example from the docstring.\"\"\"\n    # tree = Node(1, Node(0), Node(3, Node(2), Node(4, None, Node(5))))\n    tree = Node(1, Node(0), Node(3, Node(2), Node(4, None, Node(5))))\n    mirrored_tree = tree.mirror()\n\n    # Check root remains the same\n    assert mirrored_tree is tree\n    assert mirrored_tree.value == 1\n\n    # Check children swapped\n    # Original: left=0, right=3\n    # Mirrored: left=3, right=0\n    assert mirrored_tree.left is not None\n    assert mirrored_tree.left.value == 3\n    assert mirrored_tree.right is not None\n    assert mirrored_tree.right.value == 0\n\n    # Check recursive mirroring (Node 3's children swapped: 2 and 4/5)\n    # Original right subtree: Node(3, Node(2), Node(4, None, Node(5)))\n    # Mirrored right subtree: Node(3, Node(5), Node(4, None, Node(2)))\n    \n    # Check Node 3's left child (was 2, now should be 5)\n    node3 = mirrored_tree.right\n    assert node3.value == 3\n    assert node3.left.value == 5\n    assert node3.right.value == 4\n    \n    # Check Node 3's right child (was 4, now should be 2)\n    assert node3.right.left.value == 2\n    assert",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 3,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_node_initialization",
+              "test_node_length",
+              "test_node_mirror_simple"
+            ],
+            "failed_test_names": [
+              "test_node_iteration",
+              "test_node_mirror_complex_example"
+            ],
+            "line_coverage": 54.17,
+            "branch_coverage": 80.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp6te77te4\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_node_initialization PASSED                       [ 20%]\ntest_generated.py::test_node_iteration FAILED                            [ 40%]\ntest_generated.py::test_node_length PASSED                               [ 60%]\ntest_generated.py::test_node_mirror_simple PASSED                        [ 80%]\ntest_generated.py::test_node_mirror_complex_example FAILED               [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmp6te77te4/test_generated.py:26: assert [1, 3] == [3, 1]\n/tmp/tmp6te77te4/test_generated.py:82: assert 0 == 3\n===========",
+            "assertion_errors": "",
+            "missing_lines": [
+              71,
+              72,
+              73,
+              74,
+              75,
+              76,
+              77,
+              78,
+              97,
+              98,
+              99,
+              100,
+              101,
+              102,
+              103,
+              104,
+              105,
+              106,
+              133,
+              134,
+              135,
+              139
+            ],
+            "missing_branches": [
+              "134->-109",
+              "134->135"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 10.87,
+            "killed": 5,
+            "survived": 41,
+            "timeout": 0,
+            "total_mutants": 46
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from __future__ import annotations\nfrom collections.abc import Iterator\nfrom dataclasses import dataclass\nimport pytest\nfrom source_module import Node, make_tree_seven, make_tree_nine, main\n\ndef test_node_initialization():\n    \"\"\"Test that a Node is initialized correctly.\"\"\"\n    node = Node(10)\n    assert node.value == 10\n    assert node.left is None\n    assert node.right is None\n\ndef test_node_iteration():\n    \"\"\"Test the __iter__ method of Node to ensure correct traversal order (Left -> Value -> Right).\"\"\"\n    # Test case 1: Leaf node\n    node1 = Node(5)\n    assert list(node1) == [5]\n\n    # Test case 2: Node with only left child\n    node2 = Node(1, Node(2))\n    assert list(node2) == [2, 1]\n\n    # Test case 3: Node with only right child\n    node3 = Node(1, None, Node(3))\n    assert list(node3) == [3, 1]\n\n    # Test case 4: Full tree structure (based on doctest example)\n    # tree = Node(1, Node(0), Node(3, Node(2), Node(4, None, Node(5))))\n    node4 = Node(1, Node(0), Node(3, Node(2), Node(4, None, Node(5))))\n    # Expected order: left subtree (0), root (1), right subtree (3, 2, 4, 5)\n    assert list(node4) == [0, 1, 2, 3, 4, 5]\n\ndef test_node_length():\n    \"\"\"Test the __len__ method of Node to ensure it correctly counts nodes.\"\"\"\n    # Test case 1: Leaf node\n    node1 = Node(5)\n    assert len(node1) == 1\n\n    # Test case 2: Node with one child\n    node2 = Node(1, Node(2))\n    assert len(node2) == 2\n\n    # Test case 3: Full tree structure (based on doctest example)\n    # tree = Node(1, Node(0), Node(3, Node(2), Node(4, None, Node(5))))\n    node3 = Node(1, Node(0), Node(3, Node(2), Node(4, None, Node(5))))\n    assert len(node3) == 6\n\ndef test_node_mirror_simple():\n    \"\"\"Test the mirror method on a simple node (leaf).\"\"\"\n    tree = Node(0)\n    mirrored_tree = tree.mirror()\n    assert mirrored_tree is tree  # Should return self\n    assert mirrored_tree.value == 0\n    assert mirrored_tree.left is None\n    assert mirrored_tree.right is None\n\ndef test_node_mirror_complex_example():\n    \"\"\"Test the mirror method using the complex example from the docstring.\"\"\"\n    # tree = Node(1, Node(0), Node(3, Node(2), Node(4, None, Node(5))))\n    tree = Node(1, Node(0), Node(3, Node(2), Node(4, None, Node(5))))\n    mirrored_tree = tree.mirror()\n\n    # Check root remains the same\n    assert mirrored_tree is tree\n    assert mirrored_tree.value == 1\n\n    # Check children swapped\n    # Original: left=0, right=3\n    # Mirrored: left=3, right=0\n    assert mirrored_tree.left is not None\n    assert mirrored_tree.left.value == 3\n    assert mirrored_tree.right is not None\n    assert mirrored_tree.right.value == 0\n\n    # Check recursive mirroring (Node 3's children swapped: 2 and 4/5)\n    # Original right subtree: Node(3, Node(2), Node(4, None, Node(5)))\n    # Mirrored right subtree: Node(3, Node(5), Node(4, None, Node(2)))\n    \n    # Check Node 3's left child (was 2, now should be 5)\n    node3 = mirrored_tree.right\n    assert node3.value == 3\n    assert node3.left.value == 5\n    assert node3.right.value == 4\n    \n    # Check Node 3's right child (was 4, now should be 2)\n    assert node3.right.left.value == 2\n\n# --- New tests from Iteration 2 ---\nfrom __future__ import annotations\nfrom collections.abc import Iterator\nfrom dataclasses import dataclass\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import Node, make_tree_seven, make_tree_nine\n\ndef test_node_mirror_complex_example():\n    \"\"\"\n    FIX: This test addresses the failure in the previous suite related to complex mirroring logic.\n    It uses the example from the docstring to verify the mirror operation on a complex node structure.\n    \"\"\"\n    # Setup: tree = Node(1, Node(0), Node(3, Node(2), Node(4, None, Node(5))))\n    left_child = Node(0)\n    right_child = Node(3, Node(2), Node(4, None, Node(5)))\n    root = Node(1, left_child, right_child)\n\n    # Expected tuple(tree) from docstring: (0, 1, 2, 3, 4, 5)\n    # Note: The __iter__ yields left subtree, then value, then right subtree.\n    # Node(1) yields: list(left_child) -> [0], then 1, then list(right_child) -> [2, 3, 4, 5]\n    # Wait, the docstring implies a specific traversal order based on the structure:\n    # tree = Node(1, Node(0), Node(3, Node(2), Node(4, None, Node(5))))\n    # tuple(tree) -> (0, 1, 2, 3, 4, 5)\n    # Let's trace Node(1):\n    # 1. yield from self.left (Node(0)): yields 0\n    # 2. yield self.value (1)\n    # 3. yield from self.right (Node(3, ...)):\n    #    a. yield from self.right.left (Node(2)): yields 2\n    #    b. yield self.right.value (3)\n    #    c. yield from self.right.right (Node(4, None, Node(5))):\n    #       i. yield from self.right.right.right (Node(5)): yields 5\n    #       ii. yield self.right.right.value (4)\n    #    Resulting tuple: (0, 1, 2, 3, 5, 4) -- This contradicts the docstring (0, 1, 2, 3, 4, 5).\n    # We must trust the docstring's expected output for the structure provided in the docstring.\n    # The docstring implies a specific traversal order that matches the structure: (0, 1, 2, 3, 4, 5)\n    \n    # Let's rely on the mirror docstring result: tuple(tree.mirror()) == (5, 4, 3, 2, 1, 0)\n    \n    mirrored_root = root.mirror()\n    \n    # Expected tuple(tree.mirror()) from docstring: (5, 4, 3, 2, 1, 0)\n    assert tuple(mirrored_root) == (5, 4, 3, 2, 1, 0)\n\n\ndef test_make_tree_seven_length():\n    \"\"\"\n    Tests make_tree_seven to ensure it returns a tree with exactly 7 nodes, as per docstring.\n    \"\"\"\n    # FIX: Verifying the length property documented in make_tree_seven docstring.\n    tree_seven = make_tree_seven()\n    assert len(tree_seven) == 7\n\n\ndef test_make_tree_seven_list_order():\n    \"\"\"\n    Tests make_tree_seven to ensure the list traversal order matches the docstring.\n    \"\"\"\n    # FIX: Verifying the list traversal order documented in make_tree_seven docstring.\n    tree_seven = make_tree_seven()\n    expected_list = [4, 2, 5, 1, 6, 3, 7]\n    assert list(tree_seven) == expected_list\n\n\ndef test_make_tree_nine_length():\n    \"\"\"\n    Tests make_tree_nine to ensure it returns a tree with exactly 9 nodes, as per docstring.\n    \"\"\"\n    # FIX: Verifying the length property documented in make_tree_nine docstring.\n    tree_nine = make_tree_nine()\n    assert len(tree_nine) == 9",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import Node, make_tree_seven, make_tree_nine\n\ndef test_node_mirror_complex_example():\n    \"\"\"\n    FIX: This test addresses the failure in the previous suite related to complex mirroring logic.\n    It uses the example from the docstring to verify the mirror operation on a complex node structure.\n    \"\"\"\n    # Setup: tree = Node(1, Node(0), Node(3, Node(2), Node(4, None, Node(5))))\n    left_child = Node(0)\n    right_child = Node(3, Node(2), Node(4, None, Node(5)))\n    root = Node(1, left_child, right_child)\n\n    # Expected tuple(tree) from docstring: (0, 1, 2, 3, 4, 5)\n    # Note: The __iter__ yields left subtree, then value, then right subtree.\n    # Node(1) yields: list(left_child) -> [0], then 1, then list(right_child) -> [2, 3, 4, 5]\n    # Wait, the docstring implies a specific traversal order based on the structure:\n    # tree = Node(1, Node(0), Node(3, Node(2), Node(4, None, Node(5))))\n    # tuple(tree) -> (0, 1, 2, 3, 4, 5)\n    # Let's trace Node(1):\n    # 1. yield from self.left (Node(0)): yields 0\n    # 2. yield self.value (1)\n    # 3. yield from self.right (Node(3, ...)):\n    #    a. yield from self.right.left (Node(2)): yields 2\n    #    b. yield self.right.value (3)\n    #    c. yield from self.right.right (Node(4, None, Node(5))):\n    #       i. yield from self.right.right.right (Node(5)): yields 5\n    #       ii. yield self.right.right.value (4)\n    #    Resulting tuple: (0, 1, 2, 3, 5, 4) -- This contradicts the docstring (0, 1, 2, 3, 4, 5).\n    # We must trust the docstring's expected output for the structure provided in the docstring.\n    # The docstring implies a specific traversal order that matches the structure: (0, 1, 2, 3, 4, 5)\n    \n    # Let's rely on the mirror docstring result: tuple(tree.mirror()) == (5, 4, 3, 2, 1, 0)\n    \n    mirrored_root = root.mirror()\n    \n    # Expected tuple(tree.mirror()) from docstring: (5, 4, 3, 2, 1, 0)\n    assert tuple(mirrored_root) == (5, 4, 3, 2, 1, 0)\n\n\ndef test_make_tree_seven_length():\n    \"\"\"\n    Tests make_tree_seven to ensure it returns a tree with exactly 7 nodes, as per docstring.\n    \"\"\"\n    # FIX: Verifying the length property documented in make_tree_seven docstring.\n    tree_seven = make_tree_seven()\n    assert len(tree_seven) == 7\n\n\ndef test_make_tree_seven_list_order():\n    \"\"\"\n    Tests make_tree_seven to ensure the list traversal order matches the docstring.\n    \"\"\"\n    # FIX: Verifying the list traversal order documented in make_tree_seven docstring.\n    tree_seven = make_tree_seven()\n    expected_list = [4, 2, 5, 1, 6, 3, 7]\n    assert list(tree_seven) == expected_list\n\n\ndef test_make_tree_nine_length():\n    \"\"\"\n    Tests make_tree_nine to ensure it returns a tree with exactly 9 nodes, as per docstring.\n    \"\"\"\n    # FIX: Verifying the length property documented in make_tree_nine docstring.\n    tree_nine = make_tree_nine()\n    assert len(tree_nine) == 9\n\n\ndef test_make_tree_nine_list_order",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 7,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_node_initialization",
+              "test_node_length",
+              "test_node_mirror_simple",
+              "test_node_mirror_complex_example",
+              "test_make_tree_seven_length",
+              "test_make_tree_seven_list_order",
+              "test_make_tree_nine_length"
+            ],
+            "failed_test_names": [
+              "test_node_iteration"
+            ],
+            "line_coverage": 91.67,
+            "branch_coverage": 80.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmptyq8a53c\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_node_initialization PASSED                       [ 12%]\ntest_generated.py::test_node_iteration FAILED                            [ 25%]\ntest_generated.py::test_node_length PASSED                               [ 37%]\ntest_generated.py::test_node_mirror_simple PASSED                        [ 50%]\ntest_generated.py::test_node_mirror_complex_example PASSED               [ 62%]\ntest_generated.py::test_make_tree_seven_length PASSED                    [ 75%]\ntest_generated.py::test_make_tree_seven_list_order PASSED                [ 87%]\ntest_generated.py::test_make_tree_nine_length PAS",
+            "assertion_errors": "",
+            "missing_lines": [
+              133,
+              134,
+              135,
+              139
+            ],
+            "missing_branches": [
+              "134->-109",
+              "134->135"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 3,
+          "it1_pass_rate": 60.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 3,
+          "cur_pass_rate": 60.0,
+          "fixed_tests": 0,
+          "cov_it1": 54.17,
+          "cov_current": 54.17,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 3,
+          "it1_pass_rate": 60.0,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 7,
+          "cur_pass_rate": 87.5,
+          "fixed_tests": 4,
+          "cov_it1": 54.17,
+          "cov_current": 91.67,
+          "cov_improvement": 37.5
+        }
+      ]
+    }
+  }
+}

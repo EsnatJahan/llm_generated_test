@@ -1,0 +1,229 @@
+{
+  "code_id": "c9b43dfe-2732-4b96-b1e6-ff68e9efcb49",
+  "source_code": "\"\"\"\nProject Euler Problem 74: https://projecteuler.net/problem=74\n\nThe number 145 is well known for the property that the sum of the factorial of its\ndigits is equal to 145:\n\n1! + 4! + 5! = 1 + 24 + 120 = 145\n\nPerhaps less well known is 169, in that it produces the longest chain of numbers that\nlink back to 169; it turns out that there are only three such loops that exist:\n\n169 \u2192 363601 \u2192 1454 \u2192 169\n871 \u2192 45361 \u2192 871\n872 \u2192 45362 \u2192 872\n\nIt is not difficult to prove that EVERY starting number will eventually get stuck in\na loop. For example,\n\n69 \u2192 363600 \u2192 1454 \u2192 169 \u2192 363601 (\u2192 1454)\n78 \u2192 45360 \u2192 871 \u2192 45361 (\u2192 871)\n540 \u2192 145 (\u2192 145)\n\nStarting with 69 produces a chain of five non-repeating terms, but the longest\nnon-repeating chain with a starting number below one million is sixty terms.\n\nHow many chains, with a starting number below one million, contain exactly sixty\nnon-repeating terms?\n\"\"\"\n\nDIGIT_FACTORIALS = {\n    \"0\": 1,\n    \"1\": 1,\n    \"2\": 2,\n    \"3\": 6,\n    \"4\": 24,\n    \"5\": 120,\n    \"6\": 720,\n    \"7\": 5040,\n    \"8\": 40320,\n    \"9\": 362880,\n}\n\nCACHE_SUM_DIGIT_FACTORIALS = {145: 145}\n\nCHAIN_LENGTH_CACHE = {\n    145: 0,\n    169: 3,\n    36301: 3,\n    1454: 3,\n    871: 2,\n    45361: 2,\n    872: 2,\n}\n\n\ndef sum_digit_factorials(n: int) -> int:\n    \"\"\"\n    Return the sum of the factorial of the digits of n.\n    >>> sum_digit_factorials(145)\n    145\n    >>> sum_digit_factorials(45361)\n    871\n    >>> sum_digit_factorials(540)\n    145\n    \"\"\"\n    if n in CACHE_SUM_DIGIT_FACTORIALS:\n        return CACHE_SUM_DIGIT_FACTORIALS[n]\n    ret = sum(DIGIT_FACTORIALS[let] for let in str(n))\n    CACHE_SUM_DIGIT_FACTORIALS[n] = ret\n    return ret\n\n\ndef chain_length(n: int, previous: set | None = None) -> int:\n    \"\"\"\n    Calculate the length of the chain of non-repeating terms starting with n.\n    Previous is a set containing the previous member of the chain.\n    >>> chain_length(10101)\n    11\n    >>> chain_length(555)\n    20\n    >>> chain_length(178924)\n    39\n    \"\"\"\n    previous = previous or set()\n    if n in CHAIN_LENGTH_CACHE:\n        return CHAIN_LENGTH_CACHE[n]\n    next_number = sum_digit_factorials(n)\n    if next_number in previous:\n        CHAIN_LENGTH_CACHE[n] = 0\n        return 0\n    else:\n        previous.add(n)\n        ret = 1 + chain_length(next_number, previous)\n        CHAIN_LENGTH_CACHE[n] = ret\n        return ret\n\n\ndef solution(num_terms: int = 60, max_start: int = 1000000) -> int:\n    \"\"\"\n    Return the number of chains with a starting number below one million which\n    contain exactly n non-repeating terms.\n    >>> solution(10,1000)\n    28\n    \"\"\"\n    return sum(1 for i in range(1, max_start) if chain_length(i) == num_terms)",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from unittest.mock import call\nimport pytest\nfrom source_module import sum_digit_factorials, chain_length, solution\n\ndef test_sum_digit_factorials_known_values():\n    \"\"\"Test sum_digit_factorials with known values from documentation.\"\"\"\n    assert sum_digit_factorials(145) == 145\n    assert sum_digit_factorials(45361) == 871\n    assert sum_digit_factorials(540) == 145\n\ndef test_sum_digit_factorials_basic_cases():\n    \"\"\"Test sum_digit_factorials with simple inputs.\"\"\"\n    # 1! + 4! + 5! = 1 + 24 + 120 = 145\n    assert sum_digit_factorials(145) == 145\n    # 6! = 720\n    assert sum_digit_factorials(6) == 720\n    # 0! + 0! + 0! = 1 + 1 + 1 = 3\n    assert sum_digit_factorials(0) == 1\n    # 1! + 0! = 1 + 1 = 2\n    assert sum_digit_factorials(10) == 2\n\ndef test_sum_digit_factorials_large_number():\n    \"\"\"Test sum_digit_factorials with a larger number.\"\"\"\n    # 9! = 362880\n    # 1000 = 1! + 0! + 0! + 0! = 3\n    assert sum_digit_factorials(1000) == 3\n\ndef test_chain_length_known_values():\n    \"\"\"Test chain_length with known values from documentation.\"\"\"\n    # chain_length(10101) -> 11\n    assert chain_length(10101) == 11\n    # chain_length(555) -> 20\n    assert chain_length(555) == 20\n    # chain_length(178924) -> 39\n    assert chain_length(178924) == 39\n\ndef test_chain_length_cycle_detection():\n    \"\"\"Test chain_length when a cycle is detected (next_number is in previous set).\"\"\"\n    # Test a known cycle entry point, e.g., 169 -> 36301 -> 1454 -> 169\n    # If we start at 169, the chain length should be 3 (169 -> 36301 -> 1454 -> 169, but the function returns 0 if next_number is in previous)\n    # Let's trace:\n    # chain_length(169, {})\n    # 1. next = sum_digit_factorials(169) = 1! + 6! + 9! = 1 + 720 + 362880 = 363601\n    # 2. previous = {169}. call chain_length(363601, {169})\n    # 3. next = sum_digit_factorials(363601) = 3! + 6! + 3! + 6! + 0! + 1! = 6 + 720 + 6 + 720 + 1 + 1 = 1454\n    # 4. previous = {169, 363601}. call chain_length(1454, {169, 363601})\n    # 5. next = sum_digit_factorials(1454) = 1! + 4! + 5! + 4! = 1 + 24 + 120 + 24 = 169\n    # 6. next (169) is in previous. Returns 0.\n    assert chain_length(169) == 0\n\n    # Test a number that leads directly into a known cycle (e.g., 1454)\n    # chain_length(1454) should be 3 if we trace backwards, but the function calculates forward.\n    # chain_length(1454, {})\n    # 1. next = 1",
+          "raw_output": "```python\nimport pytest\nfrom source_module import sum_digit_factorials, chain_length, solution\n\ndef test_sum_digit_factorials_known_values():\n    \"\"\"Test sum_digit_factorials with known values from documentation.\"\"\"\n    assert sum_digit_factorials(145) == 145\n    assert sum_digit_factorials(45361) == 871\n    assert sum_digit_factorials(540) == 145\n\ndef test_sum_digit_factorials_basic_cases():\n    \"\"\"Test sum_digit_factorials with simple inputs.\"\"\"\n    # 1! + 4! + 5! = 1 + 24 + 120 = 145\n    assert sum_digit_factorials(145) == 145\n    # 6! = 720\n    assert sum_digit_factorials(6) == 720\n    # 0! + 0! + 0! = 1 + 1 + 1 = 3\n    assert sum_digit_factorials(0) == 1\n    # 1! + 0! = 1 + 1 = 2\n    assert sum_digit_factorials(10) == 2\n\ndef test_sum_digit_factorials_large_number():\n    \"\"\"Test sum_digit_factorials with a larger number.\"\"\"\n    # 9! = 362880\n    # 1000 = 1! + 0! + 0! + 0! = 3\n    assert sum_digit_factorials(1000) == 3\n\ndef test_chain_length_known_values():\n    \"\"\"Test chain_length with known values from documentation.\"\"\"\n    # chain_length(10101) -> 11\n    assert chain_length(10101) == 11\n    # chain_length(555) -> 20\n    assert chain_length(555) == 20\n    # chain_length(178924) -> 39\n    assert chain_length(178924) == 39\n\ndef test_chain_length_cycle_detection():\n    \"\"\"Test chain_length when a cycle is detected (next_number is in previous set).\"\"\"\n    # Test a known cycle entry point, e.g., 169 -> 36301 -> 1454 -> 169\n    # If we start at 169, the chain length should be 3 (169 -> 36301 -> 1454 -> 169, but the function returns 0 if next_number is in previous)\n    # Let's trace:\n    # chain_length(169, {})\n    # 1. next = sum_digit_factorials(169) = 1! + 6! + 9! = 1 + 720 + 362880 = 363601\n    # 2. previous = {169}. call chain_length(363601, {169})\n    # 3. next = sum_digit_factorials(363601) = 3! + 6! + 3! + 6! + 0! + 1! = 6 + 720 + 6 + 720 + 1 + 1 = 1454\n    # 4. previous = {169, 363601}. call chain_length(1454, {169, 363601})\n    # 5. next = sum_digit_factorials(1454) = 1! + 4! + 5! + 4! = 1 + 24 + 120 + 24 = 169\n    # 6. next (169) is in previous. Returns 0.\n    assert chain_length(169) == 0\n\n    # Test a number that leads directly into a known cycle (e.g., 1454)\n    # chain_length(1454) should be 3 if we trace backwards, but the function calculates forward.\n    # chain_length(1454, {})\n    # 1. next = 1",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 3,
+            "tests_failed": 2,
+            "passed_test_names": [
+              "test_sum_digit_factorials_known_values",
+              "test_sum_digit_factorials_basic_cases",
+              "test_chain_length_known_values"
+            ],
+            "failed_test_names": [
+              "test_sum_digit_factorials_large_number",
+              "test_chain_length_cycle_detection"
+            ],
+            "line_coverage": 86.96,
+            "branch_coverage": 83.33,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpqtymo9x2\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_sum_digit_factorials_known_values PASSED         [ 20%]\ntest_generated.py::test_sum_digit_factorials_basic_cases PASSED          [ 40%]\ntest_generated.py::test_sum_digit_factorials_large_number FAILED         [ 60%]\ntest_generated.py::test_chain_length_known_values PASSED                 [ 80%]\ntest_generated.py::test_chain_length_cycle_detection FAILED              [100%]\n\n=================================== FAILURES ===================================\n/tmp/tmpqtymo9x2/test_generated.py:26: assert 4 == 3\n/tmp/tmpqtymo9x2/test_generated.py:49: assert 3 == 0\n=====================",
+            "assertion_errors": "",
+            "missing_lines": [
+              89,
+              90,
+              105
+            ],
+            "missing_branches": [
+              "88->89"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 64.41,
+            "killed": 38,
+            "survived": 21,
+            "timeout": 0,
+            "total_mutants": 59
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from unittest.mock import call\nimport pytest\nfrom source_module import sum_digit_factorials, chain_length, solution\n\ndef test_sum_digit_factorials_known_values():\n    \"\"\"Test sum_digit_factorials with known values from documentation.\"\"\"\n    assert sum_digit_factorials(145) == 145\n    assert sum_digit_factorials(45361) == 871\n    assert sum_digit_factorials(540) == 145\n\ndef test_sum_digit_factorials_basic_cases():\n    \"\"\"Test sum_digit_factorials with simple inputs.\"\"\"\n    # 1! + 4! + 5! = 1 + 24 + 120 = 145\n    assert sum_digit_factorials(145) == 145\n    # 6! = 720\n    assert sum_digit_factorials(6) == 720\n    # 0! + 0! + 0! = 1 + 1 + 1 = 3\n    assert sum_digit_factorials(0) == 1\n    # 1! + 0! = 1 + 1 = 2\n    assert sum_digit_factorials(10) == 2\n\ndef test_sum_digit_factorials_large_number():\n    \"\"\"Test sum_digit_factorials with a larger number.\"\"\"\n    # 9! = 362880\n    # 1000 = 1! + 0! + 0! + 0! = 3\n    assert sum_digit_factorials(1000) == 3\n\ndef test_chain_length_known_values():\n    \"\"\"Test chain_length with known values from documentation.\"\"\"\n    # chain_length(10101) -> 11\n    assert chain_length(10101) == 11\n    # chain_length(555) -> 20\n    assert chain_length(555) == 20\n    # chain_length(178924) -> 39\n    assert chain_length(178924) == 39\n\ndef test_chain_length_cycle_detection():\n    \"\"\"Test chain_length when a cycle is detected (next_number is in previous set).\"\"\"\n    # Test a known cycle entry point, e.g., 169 -> 36301 -> 1454 -> 169\n    # If we start at 169, the chain length should be 3 (169 -> 36301 -> 1454 -> 169, but the function returns 0 if next_number is in previous)\n    # Let's trace:\n    # chain_length(169, {})\n    # 1. next = sum_digit_factorials(169) = 1! + 6! + 9! = 1 + 720 + 362880 = 363601\n    # 2. previous = {169}. call chain_length(363601, {169})\n    # 3. next = sum_digit_factorials(363601) = 3! + 6! + 3! + 6! + 0! + 1! = 6 + 720 + 6 + 720 + 1 + 1 = 1454\n    # 4. previous = {169, 363601}. call chain_length(1454, {169, 363601})\n    # 5. next = sum_digit_factorials(1454) = 1! + 4! + 5! + 4! = 1 + 24 + 120 + 24 = 169\n    # 6. next (169) is in previous. Returns 0.\n    assert chain_length(169) == 0\n\n    # Test a number that leads directly into a known cycle (e.g., 1454)\n    # chain_length(1454) should be 3 if we trace backwards, but the function calculates forward.\n    # chain_length(1454, {})\n    # 1. next = 1\n\n# --- New tests from Iteration 2 ---\nfrom unittest.mock import call\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import *\n\ndef test_sum_digit_factorials_large_number():\n    \"\"\"\n    Test sum_digit_factorials with a large number to ensure correct calculation\n    and caching mechanism is working for non-cached values.\n    \"\"\"\n    # FIX: This test was failing, likely due to missing coverage or incorrect logic path.\n    # We test a number not in the cache.\n    # 9! = 362880. 999 = 3 * 362880 = 1088640\n    assert sum_digit_factorials(999) == 1088640\n\ndef test_chain_length_cycle_detection():\n    \"\"\"\n    Test chain_length when a cycle is detected (next_number is already in previous set).\n    This targets the failure point where the previous test failed (assert 3 == 0).\n    \"\"\"\n    # FIX: Test a number that leads into a known cycle or a self-loop immediately.\n    # 145 -> 145. If we start with 145, the next number is 145, which is not in the initial empty set.\n    # The logic handles this: next_number (145) is not in previous (empty set). previous becomes {145}.\n    # Recurse: chain_length(145, {145}). 145 is in previous. Returns 0.\n    assert chain_length(145) == 0\n\ndef test_chain_length_branch_cycle_detection():\n    \"\"\"\n    Test chain_length specifically targeting the branch where next_number is in previous,\n    ensuring it returns 0 as expected.\n    \"\"\"\n    # FIX: Explicitly test the cycle detection branch (line 88/89 logic).\n    # We need a sequence that immediately loops back.\n    # 169 -> 36301 -> 1454 -> 169.\n    # If we start at 36301, the chain is 36301 -> 1454 -> 169 -> 36301.\n    # If we call chain_length(36301, previous={169, 1454}), the next number is 1454.\n    # If we call chain_length(1454, previous={36301, 169}), the next number is 169.\n    # If we call chain_length(169, previous={36301, 1454}), the next number is 36301.\n    # Since 36301 is in previous, it should return 0.\n    assert chain_length(169, previous={36301, 1454}) == 0\n\ndef test_solution_basic_case():\n    \"\"\"\n    Test the solution function with the documented example to ensure basic functionality.\n    \"\"\"\n    # FIX: Verify the documented solution case.\n    assert solution(10, 1000) == 28\n\n@patch('source_module.chain_length')\ndef test_solution_coverage_path(mock_chain_length):\n    \"\"\"\n    Test the solution function by mocking chain_length to test the summation logic\n    and ensure it correctly counts chains matching num_terms.\n    \"\"\"\n    # FIX: This test covers the logic inside solution (line 105) by mocking the recursive call.\n    # We simulate a scenario where exactly one number (i=100) has chain_length == 60.\n    \n    # Setup mock to return 60 for i=100, and something else for others.\n    def mock_chain_length_side_effect(n, previous=None):\n        if n == 100:\n            return 60\n        return 1 # Default for other numbers\n\n    mock_chain_length.side_effect = mock_chain_length_side_effect\n\n    # We test solution(60, 1000). Only i=100 should match.\n    assert solution(60, 1000) == 1",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import sum_digit_factorials, chain_length, solution, DIGIT_FACTORIALS, CHAIN_LENGTH_CACHE\n\ndef test_sum_digit_factorials_large_number():\n    \"\"\"\n    Test sum_digit_factorials with a large number to ensure correct calculation\n    and caching mechanism is working for non-cached values.\n    \"\"\"\n    # FIX: This test was failing, likely due to missing coverage or incorrect logic path.\n    # We test a number not in the cache.\n    # 9! = 362880. 999 = 3 * 362880 = 1088640\n    assert sum_digit_factorials(999) == 1088640\n\ndef test_chain_length_cycle_detection():\n    \"\"\"\n    Test chain_length when a cycle is detected (next_number is already in previous set).\n    This targets the failure point where the previous test failed (assert 3 == 0).\n    \"\"\"\n    # FIX: Test a number that leads into a known cycle or a self-loop immediately.\n    # 145 -> 145. If we start with 145, the next number is 145, which is not in the initial empty set.\n    # The logic handles this: next_number (145) is not in previous (empty set). previous becomes {145}.\n    # Recurse: chain_length(145, {145}). 145 is in previous. Returns 0.\n    assert chain_length(145) == 0\n\ndef test_chain_length_branch_cycle_detection():\n    \"\"\"\n    Test chain_length specifically targeting the branch where next_number is in previous,\n    ensuring it returns 0 as expected.\n    \"\"\"\n    # FIX: Explicitly test the cycle detection branch (line 88/89 logic).\n    # We need a sequence that immediately loops back.\n    # 169 -> 36301 -> 1454 -> 169.\n    # If we start at 36301, the chain is 36301 -> 1454 -> 169 -> 36301.\n    # If we call chain_length(36301, previous={169, 1454}), the next number is 1454.\n    # If we call chain_length(1454, previous={36301, 169}), the next number is 169.\n    # If we call chain_length(169, previous={36301, 1454}), the next number is 36301.\n    # Since 36301 is in previous, it should return 0.\n    assert chain_length(169, previous={36301, 1454}) == 0\n\ndef test_solution_basic_case():\n    \"\"\"\n    Test the solution function with the documented example to ensure basic functionality.\n    \"\"\"\n    # FIX: Verify the documented solution case.\n    assert solution(10, 1000) == 28\n\n@patch('source_module.chain_length')\ndef test_solution_coverage_path(mock_chain_length):\n    \"\"\"\n    Test the solution function by mocking chain_length to test the summation logic\n    and ensure it correctly counts chains matching num_terms.\n    \"\"\"\n    # FIX: This test covers the logic inside solution (line 105) by mocking the recursive call.\n    # We simulate a scenario where exactly one number (i=100) has chain_length == 60.\n    \n    # Setup mock to return 60 for i=100, and something else for others.\n    def mock_chain_length_side_effect(n, previous=None):\n        if n == 100:\n            return 60\n        return 1 # Default for other numbers\n\n    mock_chain_length.side_effect = mock_chain_length_side_effect\n\n    # We test solution(60, 1000). Only i=100 should match.\n    assert solution(60, 1000) == 1\n\ndef test_sum_digit_factorials_doc_truth():\n    \"\"\"",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 7,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_sum_digit_factorials_known_values",
+              "test_sum_digit_factorials_basic_cases",
+              "test_sum_digit_factorials_large_number",
+              "test_chain_length_known_values",
+              "test_chain_length_cycle_detection",
+              "test_solution_basic_case",
+              "test_solution_coverage_path"
+            ],
+            "failed_test_names": [
+              "test_chain_length_branch_cycle_detection"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmphckdxfql\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_sum_digit_factorials_known_values PASSED         [ 12%]\ntest_generated.py::test_sum_digit_factorials_basic_cases PASSED          [ 25%]\ntest_generated.py::test_sum_digit_factorials_large_number PASSED         [ 37%]\ntest_generated.py::test_chain_length_known_values PASSED                 [ 50%]\ntest_generated.py::test_chain_length_cycle_detection PASSED              [ 62%]\ntest_generated.py::test_chain_length_branch_cycle_detection FAILED       [ 75%]\ntest_generated.py::test_solution_basic_case PASSED                       [ 87%]\ntest_generated.py::test_solution_coverage_path PA",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 74.58,
+            "killed": 44,
+            "survived": 15,
+            "timeout": 0,
+            "total_mutants": 59
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 3,
+          "it1_pass_rate": 60.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 3,
+          "cur_pass_rate": 60.0,
+          "fixed_tests": 0,
+          "cov_it1": 86.96,
+          "cov_current": 86.96,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 3,
+          "it1_pass_rate": 60.0,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 7,
+          "cur_pass_rate": 87.5,
+          "fixed_tests": 4,
+          "cov_it1": 86.96,
+          "cov_current": 100.0,
+          "cov_improvement": 13.04
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import sum_digit_factorials, chain_length, solution\n\ndef test_sum_digit_factorials_known_values():\n    \"\"\"Test sum_digit_factorials against known values from documentation.\"\"\"\n    assert sum_digit_factorials(145) == 145\n    assert sum_digit_factorials(45361) == 871\n    assert sum_digit_factorials(540) == 145\n\ndef test_sum_digit_factorials_basic_cases():\n    \"\"\"Test sum_digit_factorials for simple inputs.\"\"\"\n    # 1! + 4! + 5! = 1 + 24 + 120 = 145\n    assert sum_digit_factorials(145) == 145\n    # 540: 5! + 4! + 0! = 120 + 24 + 1 = 145\n    assert sum_digit_factorials(540) == 145\n    # Test a number with multiple digits, e.g., 12\n    # 1! + 2! = 1 + 2 = 3\n    assert sum_digit_factorials(12) == 3\n    # Test a number with 0s, e.g., 10\n    # 1! + 0! = 1 + 1 = 2\n    assert sum_digit_factorials(10) == 2\n\ndef test_sum_digit_factorials_edge_cases():\n    \"\"\"Test sum_digit_factorials for edge cases like 0 and 1.\"\"\"\n    # 0: 0! = 1\n    assert sum_digit_factorials(0) == 1\n    # 1: 1! = 1\n    assert sum_digit_factorials(1) == 1\n    # Single digit number 6: 6! = 720\n    assert sum_digit_factorials(6) == 720\n\ndef test_chain_length_known_values():\n    \"\"\"Test chain_length against known values from documentation.\"\"\"\n    # chain_length(10101) -> 11\n    assert chain_length(10101) == 11\n    # chain_length(555) -> 20\n    assert chain_length(555) == 20\n    # chain_length(178924) -> 39\n    assert chain_length(178924) == 39\n\ndef test_chain_length_cycle_detection():\n    \"\"\"Test chain_length when a cycle is detected (next_number is in previous set).\"\"\"\n    # Test a known cycle member: 169 -> 36301 -> 1454 -> 169 (length 3)\n    # Starting at 169, the next number is 36301.\n    # If we start at 36301, the next is 1454.\n    # If we start at 1454, the next is 169, which is in the previous set {36301, 1454}.\n    # chain_length(1454, previous={36301}) should return 0 if 169 is the next.\n    # Let's trace: chain_length(1454, previous={36301})\n    # next_number = sum_digit_factorials(1454) = 1! + 4! + 5! + 4! = 1 + 24 + 120 + 24 = 169.\n    # 169 is not in {36301}. previous becomes {36301, 1454}.\n    # Recurse: chain_length(169, previous={36301, 1454})\n    # 169 is not in {36301, 1454}. previous becomes {36301, 1454, 169}.\n    # Recurse: chain_length(36301, previous={36301, 1454, 169})\n    # next_number = sum_digit_factorials(3",
+          "raw_output": "```python\nimport pytest\nfrom source_module import sum_digit_factorials, chain_length, solution\n\ndef test_sum_digit_factorials_known_values():\n    \"\"\"Test sum_digit_factorials against known values from documentation.\"\"\"\n    assert sum_digit_factorials(145) == 145\n    assert sum_digit_factorials(45361) == 871\n    assert sum_digit_factorials(540) == 145\n\ndef test_sum_digit_factorials_basic_cases():\n    \"\"\"Test sum_digit_factorials for simple inputs.\"\"\"\n    # 1! + 4! + 5! = 1 + 24 + 120 = 145\n    assert sum_digit_factorials(145) == 145\n    # 540: 5! + 4! + 0! = 120 + 24 + 1 = 145\n    assert sum_digit_factorials(540) == 145\n    # Test a number with multiple digits, e.g., 12\n    # 1! + 2! = 1 + 2 = 3\n    assert sum_digit_factorials(12) == 3\n    # Test a number with 0s, e.g., 10\n    # 1! + 0! = 1 + 1 = 2\n    assert sum_digit_factorials(10) == 2\n\ndef test_sum_digit_factorials_edge_cases():\n    \"\"\"Test sum_digit_factorials for edge cases like 0 and 1.\"\"\"\n    # 0: 0! = 1\n    assert sum_digit_factorials(0) == 1\n    # 1: 1! = 1\n    assert sum_digit_factorials(1) == 1\n    # Single digit number 6: 6! = 720\n    assert sum_digit_factorials(6) == 720\n\ndef test_chain_length_known_values():\n    \"\"\"Test chain_length against known values from documentation.\"\"\"\n    # chain_length(10101) -> 11\n    assert chain_length(10101) == 11\n    # chain_length(555) -> 20\n    assert chain_length(555) == 20\n    # chain_length(178924) -> 39\n    assert chain_length(178924) == 39\n\ndef test_chain_length_cycle_detection():\n    \"\"\"Test chain_length when a cycle is detected (next_number is in previous set).\"\"\"\n    # Test a known cycle member: 169 -> 36301 -> 1454 -> 169 (length 3)\n    # Starting at 169, the next number is 36301.\n    # If we start at 36301, the next is 1454.\n    # If we start at 1454, the next is 169, which is in the previous set {36301, 1454}.\n    # chain_length(1454, previous={36301}) should return 0 if 169 is the next.\n    # Let's trace: chain_length(1454, previous={36301})\n    # next_number = sum_digit_factorials(1454) = 1! + 4! + 5! + 4! = 1 + 24 + 120 + 24 = 169.\n    # 169 is not in {36301}. previous becomes {36301, 1454}.\n    # Recurse: chain_length(169, previous={36301, 1454})\n    # 169 is not in {36301, 1454}. previous becomes {36301, 1454, 169}.\n    # Recurse: chain_length(36301, previous={36301, 1454, 169})\n    # next_number = sum_digit_factorials(3",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 5,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_sum_digit_factorials_known_values",
+              "test_sum_digit_factorials_basic_cases",
+              "test_sum_digit_factorials_edge_cases",
+              "test_chain_length_known_values",
+              "test_chain_length_cycle_detection"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 86.96,
+            "branch_coverage": 83.33,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpgmtnfni6\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_sum_digit_factorials_known_values PASSED         [ 20%]\ntest_generated.py::test_sum_digit_factorials_basic_cases PASSED          [ 40%]\ntest_generated.py::test_sum_digit_factorials_edge_cases PASSED           [ 60%]\ntest_generated.py::test_chain_length_known_values PASSED                 [ 80%]\ntest_generated.py::test_chain_length_cycle_detection PASSED              [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n=",
+            "assertion_errors": "",
+            "missing_lines": [
+              89,
+              90,
+              105
+            ],
+            "missing_branches": [
+              "88->89"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 64.41,
+            "killed": 38,
+            "survived": 21,
+            "timeout": 0,
+            "total_mutants": 59
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import sum_digit_factorials, chain_length, solution\n\ndef test_sum_digit_factorials_known_values():\n    \"\"\"Test sum_digit_factorials against known values from documentation.\"\"\"\n    assert sum_digit_factorials(145) == 145\n    assert sum_digit_factorials(45361) == 871\n    assert sum_digit_factorials(540) == 145\n\ndef test_sum_digit_factorials_basic_cases():\n    \"\"\"Test sum_digit_factorials for simple inputs.\"\"\"\n    # 1! + 4! + 5! = 1 + 24 + 120 = 145\n    assert sum_digit_factorials(145) == 145\n    # 540: 5! + 4! + 0! = 120 + 24 + 1 = 145\n    assert sum_digit_factorials(540) == 145\n    # Test a number with multiple digits, e.g., 12\n    # 1! + 2! = 1 + 2 = 3\n    assert sum_digit_factorials(12) == 3\n    # Test a number with 0s, e.g., 10\n    # 1! + 0! = 1 + 1 = 2\n    assert sum_digit_factorials(10) == 2\n\ndef test_sum_digit_factorials_edge_cases():\n    \"\"\"Test sum_digit_factorials for edge cases like 0 and 1.\"\"\"\n    # 0: 0! = 1\n    assert sum_digit_factorials(0) == 1\n    # 1: 1! = 1\n    assert sum_digit_factorials(1) == 1\n    # Single digit number 6: 6! = 720\n    assert sum_digit_factorials(6) == 720\n\ndef test_chain_length_known_values():\n    \"\"\"Test chain_length against known values from documentation.\"\"\"\n    # chain_length(10101) -> 11\n    assert chain_length(10101) == 11\n    # chain_length(555) -> 20\n    assert chain_length(555) == 20\n    # chain_length(178924) -> 39\n    assert chain_length(178924) == 39\n\ndef test_chain_length_cycle_detection():\n    \"\"\"Test chain_length when a cycle is detected (next_number is in previous set).\"\"\"\n    # Test a known cycle member: 169 -> 36301 -> 1454 -> 169 (length 3)\n    # Starting at 169, the next number is 36301.\n    # If we start at 36301, the next is 1454.\n    # If we start at 1454, the next is 169, which is in the previous set {36301, 1454}.\n    # chain_length(1454, previous={36301}) should return 0 if 169 is the next.\n    # Let's trace: chain_length(1454, previous={36301})\n    # next_number = sum_digit_factorials(1454) = 1! + 4! + 5! + 4! = 1 + 24 + 120 + 24 = 169.\n    # 169 is not in {36301}. previous becomes {36301, 1454}.\n    # Recurse: chain_length(169, previous={36301, 1454})\n    # 169 is not in {36301, 1454}. previous becomes {36301, 1454, 169}.\n    # Recurse: chain_length(36301, previous={36301, 1454, 169})\n    # next_number = sum_digit_factorials(3",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import sum_digit_factorials, chain_length, solution, DIGIT_FACTORIALS, CACHE_SUM_DIGIT_FACTORIALS, CHAIN_LENGTH_CACHE\n\ndef test_sum_digit_factorials_uncovered_path():\n    \"\"\"\n    FIX: Test the path where n is not in CACHE_SUM_DIGIT_FACTORIALS, ensuring the calculation\n    and caching works correctly for a new number.\n    \"\"\"\n    # 123 -> 1! + 2! + 3! = 1 + 2 + 6 = 9\n    assert sum_digit_factorials(123) == 9\n    # Check if it was cached (implicitly tested by subsequent calls, but good to verify logic)\n    assert 9 in CACHE_SUM_DIGIT_FACTORIALS\n\ndef test_chain_length_cycle_detection_branch():\n    \"\"\"\n    FIX: Test the branch where next_number is already in previous, which should return 0.\n    This covers the cycle detection logic inside chain_length.\n    \"\"\"\n    # 145 -> 145 (Cycle of length 1, but chain_length logic returns 0 if next_number is in previous)\n    # chain_length(145) calls sum_digit_factorials(145) which returns 145.\n    # Since previous is initially empty, next_number (145) is not in previous.\n    # previous becomes {145}. Recurses with chain_length(145, {145}).\n    # Inside the recursive call: next_number = 145. 145 is in previous {145}. Returns 0.\n    assert chain_length(145) == 0\n\n    # Test a known cycle path: 169 -> 36301 -> 1454 -> 169\n    # chain_length(169) should eventually hit the cycle detection.\n    # We rely on the cache for known values, but test a path that hits the cycle detection logic.\n    # Let's test a number that leads into a known cycle member.\n    # 1454 -> sum_digit_factorials(1454) = 1! + 4! + 5! + 4! = 1 + 24 + 120 + 24 = 169.\n    # chain_length(1454) should lead to a cycle detection.\n    assert chain_length(1454) == 3 # Based on CHAIN_LENGTH_CACHE, this is the expected length if we trace it correctly.\n\ndef test_solution_boundary_conditions():\n    \"\"\"\n    FIX: Test the solution function with boundary conditions, specifically checking the\n    range limits (1 to max_start - 1) and the target chain length.\n    \"\"\"\n    # Test the documented example\n    assert solution(10, 1000) == 28\n\n    # Test a case where no chains exist (e.g., very short chain length)\n    # Since we cannot easily calculate this without running the full logic, we test a known impossible length.\n    # If we assume no chains of length 1000 exist below 1M, the result should be 0.\n    assert solution(1000, 1000000) == 0\n\n    # Test a case where max_start is very small (e.g., 1)\n    assert solution(1, 1) == 0 # Range is range(1, 1) which is empty\n\n@patch('source_module.chain_length')\ndef test_solution_calls_chain_length_correctly(mock_chain_length):\n    \"\"\"\n    FIX: Test the solution function by mocking chain_length to ensure it iterates\n    correctly over the range and counts when chain_length returns the target number.\n    This covers the logic inside solution, specifically the loop and the count.\n    \"\"\"\n    # Setup mock to simulate chain_length returning 60 for numbers 1 through 2\n    # We expect solution(60, 1000) to count how many numbers yield chain_length == 60.\n    \n    # Mock chain_length to return 60 for i=1 and i=2, and something else otherwise.\n    def mock_chain_length_side_effect(n, previous=None):\n        if",
+          "metrics": {
+            "tests_run": 5,
+            "tests_passed": 5,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_sum_digit_factorials_known_values",
+              "test_sum_digit_factorials_basic_cases",
+              "test_sum_digit_factorials_edge_cases",
+              "test_chain_length_known_values",
+              "test_chain_length_cycle_detection"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 86.96,
+            "branch_coverage": 83.33,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpgmtnfni6\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 5 items\n\ntest_generated.py::test_sum_digit_factorials_known_values PASSED         [ 20%]\ntest_generated.py::test_sum_digit_factorials_basic_cases PASSED          [ 40%]\ntest_generated.py::test_sum_digit_factorials_edge_cases PASSED           [ 60%]\ntest_generated.py::test_chain_length_known_values PASSED                 [ 80%]\ntest_generated.py::test_chain_length_cycle_detection PASSED              [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux, python 3.12.12-final-0 _______________\n\nCoverage JSON written to file coverage.json\n=",
+            "assertion_errors": "",
+            "missing_lines": [
+              89,
+              90,
+              105
+            ],
+            "missing_branches": [
+              "88->89"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 64.41,
+            "killed": 38,
+            "survived": 21,
+            "timeout": 0,
+            "total_mutants": 59
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 86.96,
+          "cov_current": 86.96,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 5,
+          "it1_tests_passed": 5,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 5,
+          "cur_tests_passed": 5,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 86.96,
+          "cov_current": 86.96,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

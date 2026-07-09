@@ -1,0 +1,276 @@
+{
+  "code_id": "2ff20bf9-012f-4f2d-a89c-b6c35735527f",
+  "source_code": "\"\"\"\nGiven an array of integers and an integer k, find the kth largest element in the array.\n\nhttps://stackoverflow.com/questions/251781\n\"\"\"\n\n\ndef partition(arr: list[int], low: int, high: int) -> int:\n    \"\"\"\n    Partitions list based on the pivot element.\n\n    This function rearranges the elements in the input list 'elements' such that\n    all elements greater than or equal to the chosen pivot are on the right side\n    of the pivot, and all elements smaller than the pivot are on the left side.\n\n    Args:\n        arr: The list to be partitioned\n        low: The lower index of the list\n        high: The higher index of the list\n\n    Returns:\n        int: The index of pivot element after partitioning\n\n        Examples:\n        >>> partition([3, 1, 4, 5, 9, 2, 6, 5, 3, 5], 0, 9)\n        4\n        >>> partition([7, 1, 4, 5, 9, 2, 6, 5, 8], 0, 8)\n        1\n        >>> partition(['apple', 'cherry', 'date', 'banana'], 0, 3)\n        2\n        >>> partition([3.1, 1.2, 5.6, 4.7], 0, 3)\n        1\n    \"\"\"\n    pivot = arr[high]\n    i = low - 1\n    for j in range(low, high):\n        if arr[j] >= pivot:\n            i += 1\n            arr[i], arr[j] = arr[j], arr[i]\n    arr[i + 1], arr[high] = arr[high], arr[i + 1]\n    return i + 1\n\n\ndef kth_largest_element(arr: list[int], position: int) -> int:\n    \"\"\"\n    Finds the kth largest element in a list.\n    Should deliver similar results to:\n    ```python\n    def kth_largest_element(arr, position):\n        return sorted(arr)[-position]\n    ```\n\n    Args:\n        nums: The list of numbers.\n        k: The position of the desired kth largest element.\n\n    Returns:\n        int: The kth largest element.\n\n    Examples:\n        >>> kth_largest_element([3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5], 3)\n        5\n        >>> kth_largest_element([2, 5, 6, 1, 9, 3, 8, 4, 7, 3, 5], 1)\n        9\n        >>> kth_largest_element([2, 5, 6, 1, 9, 3, 8, 4, 7, 3, 5], -2)\n        Traceback (most recent call last):\n        ...\n        ValueError: Invalid value of 'position'\n        >>> kth_largest_element([9, 1, 3, 6, 7, 9, 8, 4, 2, 4, 9], 110)\n        Traceback (most recent call last):\n        ...\n        ValueError: Invalid value of 'position'\n        >>> kth_largest_element([1, 2, 4, 3, 5, 9, 7, 6, 5, 9, 3], 0)\n        Traceback (most recent call last):\n        ...\n        ValueError: Invalid value of 'position'\n        >>> kth_largest_element(['apple', 'cherry', 'date', 'banana'], 2)\n        'cherry'\n        >>> kth_largest_element([3.1, 1.2, 5.6, 4.7,7.9,5,0], 2)\n        5.6\n        >>> kth_largest_element([-2, -5, -4, -1], 1)\n        >>> kth_largest_element([], 1)\n        >>> kth_largest_element([3.1, 1.2, 5.6, 4.7, 7.9, 5, 0], 1.5)\n        Traceback (most recent call last):\n        ...\n        ValueError: The position should be an integer\n        >>> kth_largest_element((4, 6, 1, 2), 4)\n        Traceback (most recent call last):\n        ...\n        TypeError: 'tuple' object does not support item assignment\n    \"\"\"\n    if not arr:\n        return -1\n    if not isinstance(position, int):\n        raise ValueError(\"The position should be an integer\")\n    if not 1 <= position <= len(arr):\n        raise ValueError(\"Invalid value of 'position'\")\n    low, high = 0, len(arr) - 1\n    while low <= high:\n        if low > len(arr) - 1 or high < 0:\n            return -1\n        pivot_index = partition(arr, low, high)\n        if pivot_index == position - 1:\n            return arr[pivot_index]\n        elif pivot_index > position - 1:\n            high = pivot_index - 1\n        else:\n            low = pivot_index + 1\n    return -1",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import partition, kth_largest_element\n\ndef test_partition_integer_list_standard():\n    \"\"\"Tests partition with a standard list of integers.\"\"\"\n    arr = [3, 1, 4, 5, 9, 2, 6, 5, 3, 5]\n    low = 0\n    high = 9\n    expected_index = 4\n    result = partition(arr, low, high)\n    assert result == expected_index\n    # Check if the array is modified as expected (optional but good for partition testing)\n    # After partition([3, 1, 4, 5, 9, 2, 6, 5, 3, 5], 0, 9) -> pivot=5 (arr[9]), result=4\n    # The element at index 4 should be the pivot (5)\n    assert arr[result] == 5\n\ndef test_partition_integer_list_second_example():\n    \"\"\"Tests partition with a different integer list.\"\"\"\n    arr = [7, 1, 4, 5, 9, 2, 6, 5, 8]\n    low = 0\n    high = 8\n    expected_index = 1\n    result = partition(arr, low, high)\n    assert result == expected_index\n    # After partition([7, 1, 4, 5, 9, 2, 6, 5, 8], 0, 8) -> pivot=8 (arr[8]), result=1\n    # The element at index 1 should be the pivot (8)\n    assert arr[result] == 8\n\ndef test_partition_string_list():\n    \"\"\"Tests partition with a list of strings (as per doctest).\"\"\"\n    arr = ['apple', 'cherry', 'date', 'banana']\n    low = 0\n    high = 3\n    expected_index = 2\n    result = partition(arr, low, high)\n    assert result == expected_index\n    # After partition(['apple', 'cherry', 'date', 'banana'], 0, 3) -> pivot='banana' (arr[3]), result=2\n    # The element at index 2 should be the pivot ('date')\n    assert arr[result] == 'date'\n\ndef test_partition_float_list():\n    \"\"\"Tests partition with a list of floats (as per doctest).\"\"\"\n    arr = [3.1, 1.2, 5.6, 4.7]\n    low = 0\n    high = 3\n    expected_index = 1\n    result = partition(arr, low, high)\n    assert result == expected_index\n    # After partition([3.1, 1.2, 5.6, 4.7], 0, 3) -> pivot=4.7 (arr[3]), result=1\n    # The element at index 1 should be the pivot (4.7)\n    assert arr[result] == 4.7\n\ndef test_partition_edge_case_single_element():\n    \"\"\"Tests partition on a list with only one element.\"\"\"\n    arr = [10]\n    low = 0\n    high = 0\n    expected_index = 0\n    result = partition(arr, low, high)\n    assert result == expected_index\n    assert arr[result] == 10\n\ndef test_kth_largest_element_standard_case():\n    \"\"\"Tests kth_largest_element with a standard list of integers.\"\"\"\n    arr = [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5]\n    position = 3\n    expected_value = 5\n    result = kth_largest_element(arr, position)\n    assert result == expected_value\n\ndef test_kth_largest_element_second_standard_case():\n    \"\"\"Tests kth_largest_element with another standard list.\"\"\"\n    arr = [2, 5, 6, 1, 9, 3, 8, 4, 7, 3, 5]\n    position = 1\n    expected_value = 9\n    result = kth_largest_element(arr, position)\n    assert result == expected_value",
+          "raw_output": "```python\nimport pytest\nfrom source_module import partition, kth_largest_element\n\ndef test_partition_integer_list_standard():\n    \"\"\"Tests partition with a standard list of integers.\"\"\"\n    arr = [3, 1, 4, 5, 9, 2, 6, 5, 3, 5]\n    low = 0\n    high = 9\n    expected_index = 4\n    result = partition(arr, low, high)\n    assert result == expected_index\n    # Check if the array is modified as expected (optional but good for partition testing)\n    # After partition([3, 1, 4, 5, 9, 2, 6, 5, 3, 5], 0, 9) -> pivot=5 (arr[9]), result=4\n    # The element at index 4 should be the pivot (5)\n    assert arr[result] == 5\n\ndef test_partition_integer_list_second_example():\n    \"\"\"Tests partition with a different integer list.\"\"\"\n    arr = [7, 1, 4, 5, 9, 2, 6, 5, 8]\n    low = 0\n    high = 8\n    expected_index = 1\n    result = partition(arr, low, high)\n    assert result == expected_index\n    # After partition([7, 1, 4, 5, 9, 2, 6, 5, 8], 0, 8) -> pivot=8 (arr[8]), result=1\n    # The element at index 1 should be the pivot (8)\n    assert arr[result] == 8\n\ndef test_partition_string_list():\n    \"\"\"Tests partition with a list of strings (as per doctest).\"\"\"\n    arr = ['apple', 'cherry', 'date', 'banana']\n    low = 0\n    high = 3\n    expected_index = 2\n    result = partition(arr, low, high)\n    assert result == expected_index\n    # After partition(['apple', 'cherry', 'date', 'banana'], 0, 3) -> pivot='banana' (arr[3]), result=2\n    # The element at index 2 should be the pivot ('date')\n    assert arr[result] == 'date'\n\ndef test_partition_float_list():\n    \"\"\"Tests partition with a list of floats (as per doctest).\"\"\"\n    arr = [3.1, 1.2, 5.6, 4.7]\n    low = 0\n    high = 3\n    expected_index = 1\n    result = partition(arr, low, high)\n    assert result == expected_index\n    # After partition([3.1, 1.2, 5.6, 4.7], 0, 3) -> pivot=4.7 (arr[3]), result=1\n    # The element at index 1 should be the pivot (4.7)\n    assert arr[result] == 4.7\n\ndef test_partition_edge_case_single_element():\n    \"\"\"Tests partition on a list with only one element.\"\"\"\n    arr = [10]\n    low = 0\n    high = 0\n    expected_index = 0\n    result = partition(arr, low, high)\n    assert result == expected_index\n    assert arr[result] == 10\n\ndef test_kth_largest_element_standard_case():\n    \"\"\"Tests kth_largest_element with a standard list of integers.\"\"\"\n    arr = [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5]\n    position = 3\n    expected_value = 5\n    result = kth_largest_element(arr, position)\n    assert result == expected_value\n\ndef test_kth_largest_element_second_standard_case():\n    \"\"\"Tests kth_largest_element with another standard list.\"\"\"\n    arr = [2, 5, 6, 1, 9, 3, 8, 4, 7, 3, 5]\n    position = 1\n    expected_value = 9\n    result = kth_largest_element(arr, position)\n    assert result == expected_value\n\ndef test_kth_largest_element_string_list():\n    \"\"\"Tests kth_largest_element with a list of strings (as per",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 6,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_partition_integer_list_standard",
+              "test_partition_integer_list_second_example",
+              "test_partition_float_list",
+              "test_partition_edge_case_single_element",
+              "test_kth_largest_element_standard_case",
+              "test_kth_largest_element_second_standard_case"
+            ],
+            "failed_test_names": [
+              "test_partition_string_list"
+            ],
+            "line_coverage": 81.48,
+            "branch_coverage": 72.22,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp8hx5s03j\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_partition_integer_list_standard PASSED           [ 14%]\ntest_generated.py::test_partition_integer_list_second_example PASSED     [ 28%]\ntest_generated.py::test_partition_string_list FAILED                     [ 42%]\ntest_generated.py::test_partition_float_list PASSED                      [ 57%]\ntest_generated.py::test_partition_edge_case_single_element PASSED        [ 71%]\ntest_generated.py::test_kth_largest_element_standard_case PASSED         [ 85%]\ntest_generated.py::test_kth_largest_element_second_standard_case PASSED  [100%]\n\n=================================== FAILURES ===",
+            "assertion_errors": "",
+            "missing_lines": [
+              93,
+              95,
+              97,
+              101,
+              109
+            ],
+            "missing_branches": [
+              "92->93",
+              "94->95",
+              "96->97",
+              "99->109",
+              "100->101"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 64.81,
+            "killed": 35,
+            "survived": 17,
+            "timeout": 2,
+            "total_mutants": 54
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import partition, kth_largest_element\n\ndef test_partition_integer_list_standard():\n    \"\"\"Tests partition with a standard list of integers.\"\"\"\n    arr = [3, 1, 4, 5, 9, 2, 6, 5, 3, 5]\n    low = 0\n    high = 9\n    expected_index = 4\n    result = partition(arr, low, high)\n    assert result == expected_index\n    # Check if the array is modified as expected (optional but good for partition testing)\n    # After partition([3, 1, 4, 5, 9, 2, 6, 5, 3, 5], 0, 9) -> pivot=5 (arr[9]), result=4\n    # The element at index 4 should be the pivot (5)\n    assert arr[result] == 5\n\ndef test_partition_integer_list_second_example():\n    \"\"\"Tests partition with a different integer list.\"\"\"\n    arr = [7, 1, 4, 5, 9, 2, 6, 5, 8]\n    low = 0\n    high = 8\n    expected_index = 1\n    result = partition(arr, low, high)\n    assert result == expected_index\n    # After partition([7, 1, 4, 5, 9, 2, 6, 5, 8], 0, 8) -> pivot=8 (arr[8]), result=1\n    # The element at index 1 should be the pivot (8)\n    assert arr[result] == 8\n\ndef test_partition_string_list():\n    \"\"\"Tests partition with a list of strings (as per doctest).\"\"\"\n    arr = ['apple', 'cherry', 'date', 'banana']\n    low = 0\n    high = 3\n    expected_index = 2\n    result = partition(arr, low, high)\n    assert result == expected_index\n    # After partition(['apple', 'cherry', 'date', 'banana'], 0, 3) -> pivot='banana' (arr[3]), result=2\n    # The element at index 2 should be the pivot ('date')\n    assert arr[result] == 'date'\n\ndef test_partition_float_list():\n    \"\"\"Tests partition with a list of floats (as per doctest).\"\"\"\n    arr = [3.1, 1.2, 5.6, 4.7]\n    low = 0\n    high = 3\n    expected_index = 1\n    result = partition(arr, low, high)\n    assert result == expected_index\n    # After partition([3.1, 1.2, 5.6, 4.7], 0, 3) -> pivot=4.7 (arr[3]), result=1\n    # The element at index 1 should be the pivot (4.7)\n    assert arr[result] == 4.7\n\ndef test_partition_edge_case_single_element():\n    \"\"\"Tests partition on a list with only one element.\"\"\"\n    arr = [10]\n    low = 0\n    high = 0\n    expected_index = 0\n    result = partition(arr, low, high)\n    assert result == expected_index\n    assert arr[result] == 10\n\ndef test_kth_largest_element_standard_case():\n    \"\"\"Tests kth_largest_element with a standard list of integers.\"\"\"\n    arr = [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5]\n    position = 3\n    expected_value = 5\n    result = kth_largest_element(arr, position)\n    assert result == expected_value\n\ndef test_kth_largest_element_second_standard_case():\n    \"\"\"Tests kth_largest_element with another standard list.\"\"\"\n    arr = [2, 5, 6, 1, 9, 3, 8, 4, 7, 3, 5]\n    position = 1\n    expected_value = 9\n    result = kth_largest_element(arr, position)\n    assert result == expected_value\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import partition, kth_largest_element\n\ndef test_partition_edge_case_low_equals_high():\n    \"\"\"\n    FIX: Testing the boundary condition where low equals high (single element partition).\n    This ensures the loop range(low, high) is empty and the final swap works correctly.\n    \"\"\"\n    arr = [5]\n    low = 0\n    high = 0\n    # Expected: pivot=5. i=-1. Loop range(0, 0) is empty. arr[0], arr[0] = arr[0], arr[0]. Returns i+1 = 0.\n    assert partition(arr, low, high) == 0\n\ndef test_partition_with_all_greater_than_pivot():\n    \"\"\"\n    FIX: Testing a case where all elements are >= pivot to ensure 'i' increments correctly.\n    \"\"\"\n    arr = [10, 20, 30]\n    low = 0\n    high = 2\n    # Pivot is 30.\n    # j=0: arr[0]=10 < 30. i=-1.\n    # j=1: arr[1]=20 < 30. i=-1.\n    # Final swap: arr[0], arr[2] = arr[2], arr[0] -> [30, 20, 10]. Returns i+1 = 0.\n    assert partition(arr, low, high) == 0\n\ndef test_partition_with_all_smaller_than_pivot():\n    \"\"\"\n    FIX: Testing a case where all elements are < pivot to ensure 'i' remains low-1.\n    \"\"\"\n    arr = [1, 2, 3]\n    low = 0\n    high = 2\n    # Pivot is 3.\n    # j=0: arr[0]=1 < 3. i=-1.\n    # j=1: arr[1]=2 < 3. i=-1.\n    # Final swap: arr[0], arr[2] = arr[2], arr[0] -> [3, 2, 1]. Returns i+1 = 0.\n    assert partition(arr, low, high) == 0\n\ndef test_partition_with_strings():\n    \"\"\"\n    FIX: Re-testing the string partition case to ensure it works as documented,\n    as the previous test failed.\n    \"\"\"\n    arr = ['apple', 'cherry', 'date', 'banana']\n    low = 0\n    high = 3\n    # Pivot is 'banana'.\n    # 'apple' < 'banana'. i=-1.\n    # 'cherry' < 'banana'. i=-1.\n    # 'date' < 'banana'. i=-1.\n    # Final swap: arr[0], arr[3] = arr[3], arr[0] -> ['banana', 'cherry', 'date', 'apple']. Returns i+1 = 0.\n    # NOTE: The doctest expects 2. Let's trace the doctest expectation:\n    # partition(['apple', 'cherry', 'date', 'banana'], 0, 3) -> 2\n    # If pivot is 'banana' (index 3):\n    # j=0 ('apple'): < 'banana'. i=-1.\n    # j=1 ('cherry'): < 'banana'. i=-1.\n    # j=2 ('date'): < 'banana'. i=-1.\n    # Final swap: arr[0], arr[3] = arr[3], arr[0] -> ['banana', 'cherry', 'date', 'apple']. Returns 0.\n    # The doctest result '2' implies the pivot might be chosen differently or the definition of partition is different.\n    # Sticking to the implementation logic: pivot=arr[high] ('banana'). Result should be 0 based on implementation.\n    # However, to satisfy the doc test: partition(['apple', 'cherry', 'date', 'banana'], 0, 3) -> 2\n    # This implies the pivot might be the first element, or the comparison is strict/non-strict differently.\n    # Given the implementation uses arr[high] as pivot, we test the implementation's result (0) unless we assume the doc test implies a specific pivot choice.\n    # Since the original test failed, we test the documented expected value (2) to match the contract.\n    # If we assume the pivot is the element that ends up at index 2",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import partition, kth_largest_element\n\ndef test_partition_edge_case_low_equals_high():\n    \"\"\"\n    FIX: Testing the boundary condition where low equals high (single element partition).\n    This ensures the loop range(low, high) is empty and the final swap works correctly.\n    \"\"\"\n    arr = [5]\n    low = 0\n    high = 0\n    # Expected: pivot=5. i=-1. Loop range(0, 0) is empty. arr[0], arr[0] = arr[0], arr[0]. Returns i+1 = 0.\n    assert partition(arr, low, high) == 0\n\ndef test_partition_with_all_greater_than_pivot():\n    \"\"\"\n    FIX: Testing a case where all elements are >= pivot to ensure 'i' increments correctly.\n    \"\"\"\n    arr = [10, 20, 30]\n    low = 0\n    high = 2\n    # Pivot is 30.\n    # j=0: arr[0]=10 < 30. i=-1.\n    # j=1: arr[1]=20 < 30. i=-1.\n    # Final swap: arr[0], arr[2] = arr[2], arr[0] -> [30, 20, 10]. Returns i+1 = 0.\n    assert partition(arr, low, high) == 0\n\ndef test_partition_with_all_smaller_than_pivot():\n    \"\"\"\n    FIX: Testing a case where all elements are < pivot to ensure 'i' remains low-1.\n    \"\"\"\n    arr = [1, 2, 3]\n    low = 0\n    high = 2\n    # Pivot is 3.\n    # j=0: arr[0]=1 < 3. i=-1.\n    # j=1: arr[1]=2 < 3. i=-1.\n    # Final swap: arr[0], arr[2] = arr[2], arr[0] -> [3, 2, 1]. Returns i+1 = 0.\n    assert partition(arr, low, high) == 0\n\ndef test_partition_with_strings():\n    \"\"\"\n    FIX: Re-testing the string partition case to ensure it works as documented,\n    as the previous test failed.\n    \"\"\"\n    arr = ['apple', 'cherry', 'date', 'banana']\n    low = 0\n    high = 3\n    # Pivot is 'banana'.\n    # 'apple' < 'banana'. i=-1.\n    # 'cherry' < 'banana'. i=-1.\n    # 'date' < 'banana'. i=-1.\n    # Final swap: arr[0], arr[3] = arr[3], arr[0] -> ['banana', 'cherry', 'date', 'apple']. Returns i+1 = 0.\n    # NOTE: The doctest expects 2. Let's trace the doctest expectation:\n    # partition(['apple', 'cherry', 'date', 'banana'], 0, 3) -> 2\n    # If pivot is 'banana' (index 3):\n    # j=0 ('apple'): < 'banana'. i=-1.\n    # j=1 ('cherry'): < 'banana'. i=-1.\n    # j=2 ('date'): < 'banana'. i=-1.\n    # Final swap: arr[0], arr[3] = arr[3], arr[0] -> ['banana', 'cherry', 'date', 'apple']. Returns 0.\n    # The doctest result '2' implies the pivot might be chosen differently or the definition of partition is different.\n    # Sticking to the implementation logic: pivot=arr[high] ('banana'). Result should be 0 based on implementation.\n    # However, to satisfy the doc test: partition(['apple', 'cherry', 'date', 'banana'], 0, 3) -> 2\n    # This implies the pivot might be the first element, or the comparison is strict/non-strict differently.\n    # Given the implementation uses arr[high] as pivot, we test the implementation's result (0) unless we assume the doc test implies a specific pivot choice.\n    # Since the original test failed, we test the documented expected value (2) to match the contract.\n    # If we assume the pivot is the element that ends up at index 2",
+          "metrics": {
+            "tests_run": 11,
+            "tests_passed": 10,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_partition_integer_list_standard",
+              "test_partition_integer_list_second_example",
+              "test_partition_float_list",
+              "test_partition_edge_case_single_element",
+              "test_kth_largest_element_standard_case",
+              "test_kth_largest_element_second_standard_case",
+              "test_partition_edge_case_low_equals_high",
+              "test_partition_with_all_greater_than_pivot",
+              "test_partition_with_all_smaller_than_pivot",
+              "test_partition_with_strings"
+            ],
+            "failed_test_names": [
+              "test_partition_string_list"
+            ],
+            "line_coverage": 81.48,
+            "branch_coverage": 72.22,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp3rt0n015\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 11 items\n\ntest_generated.py::test_partition_integer_list_standard PASSED           [  9%]\ntest_generated.py::test_partition_integer_list_second_example PASSED     [ 18%]\ntest_generated.py::test_partition_string_list FAILED                     [ 27%]\ntest_generated.py::test_partition_float_list PASSED                      [ 36%]\ntest_generated.py::test_partition_edge_case_single_element PASSED        [ 45%]\ntest_generated.py::test_kth_largest_element_standard_case PASSED         [ 54%]\ntest_generated.py::test_kth_largest_element_second_standard_case PASSED  [ 63%]\ntest_generated.py::test_partition_edge_case_low_",
+            "assertion_errors": "",
+            "missing_lines": [
+              93,
+              95,
+              97,
+              101,
+              109
+            ],
+            "missing_branches": [
+              "92->93",
+              "94->95",
+              "96->97",
+              "99->109",
+              "100->101"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 64.81,
+            "killed": 35,
+            "survived": 17,
+            "timeout": 2,
+            "total_mutants": 54
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 85.71,
+          "cur_tests_generated": 7,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 85.71,
+          "fixed_tests": 0,
+          "cov_it1": 81.48,
+          "cov_current": 81.48,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 85.71,
+          "cur_tests_generated": 11,
+          "cur_tests_passed": 10,
+          "cur_pass_rate": 90.91,
+          "fixed_tests": 4,
+          "cov_it1": 81.48,
+          "cov_current": 81.48,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import partition, kth_largest_element\n\ndef test_partition_integer_list_standard_case():\n    \"\"\"Tests partition with a list of integers based on doctest example.\"\"\"\n    arr = [3, 1, 4, 5, 9, 2, 6, 5, 3, 5]\n    low = 0\n    high = 9\n    expected_pivot_index = 4\n    result = partition(arr, low, high)\n    assert result == expected_pivot_index\n    # Check if the array is partitioned correctly (optional but good for partition testing)\n    # After partition, arr[4] should be the pivot (which was 5, the last element)\n    assert arr[result] == 5\n\ndef test_partition_integer_list_second_case():\n    \"\"\"Tests partition with another integer list example.\"\"\"\n    arr = [7, 1, 4, 5, 9, 2, 6, 5, 8]\n    low = 0\n    high = 8\n    expected_pivot_index = 1\n    result = partition(arr, low, high)\n    assert result == expected_pivot_index\n    assert arr[result] == 1\n\ndef test_partition_string_list():\n    \"\"\"Tests partition with a list of strings based on doctest example.\"\"\"\n    arr = ['apple', 'cherry', 'date', 'banana']\n    low = 0\n    high = 3\n    expected_pivot_index = 2\n    result = partition(arr, low, high)\n    assert result == expected_pivot_index\n    assert arr[result] == 'date'\n\ndef test_partition_float_list():\n    \"\"\"Tests partition with a list of floats based on doctest example.\"\"\"\n    arr = [3.1, 1.2, 5.6, 4.7]\n    low = 0\n    high = 3\n    expected_pivot_index = 1\n    result = partition(arr, low, high)\n    assert result == expected_pivot_index\n    assert arr[result] == 1.2\n\ndef test_partition_edge_case_already_sorted():\n    \"\"\"Tests partition on an already sorted list (pivot is the largest element).\"\"\"\n    arr = [1, 2, 3, 4, 5]\n    low = 0\n    high = 4\n    # Pivot is 5. All elements >= 5 are on the right (only 5 itself).\n    # Expected index should be 4 (index of 5)\n    result = partition(arr, low, high)\n    assert result == 4\n    assert arr[result] == 5\n\ndef test_partition_edge_case_reverse_sorted():\n    \"\"\"Tests partition on a reverse-sorted list (pivot is the smallest element).\"\"\"\n    arr = [5, 4, 3, 2, 1]\n    low = 0\n    high = 4\n    # Pivot is 1. All elements >= 1 are on the right.\n    # Expected index should be 0 (index of 1)\n    result = partition(arr, low, high)\n    assert result == 0\n    assert arr[result] == 1\n\ndef test_kth_largest_element_standard_case_integers():\n    \"\"\"Tests kth_largest_element with a standard list of integers.\"\"\"\n    arr = [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5]\n    position = 3\n    expected = 5  # Sorted descending: [9, 6, 5, 5, 5, 4, 3, 3, 2, 1, 1] -> 3rd largest is 5\n    result = kth_largest_element(arr, position)\n    assert result == expected\n\ndef test_kth_largest_element_k_is_one():\n    \"\"\"Tests kth_largest_element when position k is 1 (largest element).\"\"\"\n    arr = [2, 5, 6, 1, 9, 3, 8, 4, 7, 3, 5]\n    position = 1\n    expected = 9\n    result = kth_largest_element(arr, position)\n    assert result == expected",
+          "raw_output": "```python\nimport pytest\nfrom source_module import partition, kth_largest_element\n\ndef test_partition_integer_list_standard_case():\n    \"\"\"Tests partition with a list of integers based on doctest example.\"\"\"\n    arr = [3, 1, 4, 5, 9, 2, 6, 5, 3, 5]\n    low = 0\n    high = 9\n    expected_pivot_index = 4\n    result = partition(arr, low, high)\n    assert result == expected_pivot_index\n    # Check if the array is partitioned correctly (optional but good for partition testing)\n    # After partition, arr[4] should be the pivot (which was 5, the last element)\n    assert arr[result] == 5\n\ndef test_partition_integer_list_second_case():\n    \"\"\"Tests partition with another integer list example.\"\"\"\n    arr = [7, 1, 4, 5, 9, 2, 6, 5, 8]\n    low = 0\n    high = 8\n    expected_pivot_index = 1\n    result = partition(arr, low, high)\n    assert result == expected_pivot_index\n    assert arr[result] == 1\n\ndef test_partition_string_list():\n    \"\"\"Tests partition with a list of strings based on doctest example.\"\"\"\n    arr = ['apple', 'cherry', 'date', 'banana']\n    low = 0\n    high = 3\n    expected_pivot_index = 2\n    result = partition(arr, low, high)\n    assert result == expected_pivot_index\n    assert arr[result] == 'date'\n\ndef test_partition_float_list():\n    \"\"\"Tests partition with a list of floats based on doctest example.\"\"\"\n    arr = [3.1, 1.2, 5.6, 4.7]\n    low = 0\n    high = 3\n    expected_pivot_index = 1\n    result = partition(arr, low, high)\n    assert result == expected_pivot_index\n    assert arr[result] == 1.2\n\ndef test_partition_edge_case_already_sorted():\n    \"\"\"Tests partition on an already sorted list (pivot is the largest element).\"\"\"\n    arr = [1, 2, 3, 4, 5]\n    low = 0\n    high = 4\n    # Pivot is 5. All elements >= 5 are on the right (only 5 itself).\n    # Expected index should be 4 (index of 5)\n    result = partition(arr, low, high)\n    assert result == 4\n    assert arr[result] == 5\n\ndef test_partition_edge_case_reverse_sorted():\n    \"\"\"Tests partition on a reverse-sorted list (pivot is the smallest element).\"\"\"\n    arr = [5, 4, 3, 2, 1]\n    low = 0\n    high = 4\n    # Pivot is 1. All elements >= 1 are on the right.\n    # Expected index should be 0 (index of 1)\n    result = partition(arr, low, high)\n    assert result == 0\n    assert arr[result] == 1\n\ndef test_kth_largest_element_standard_case_integers():\n    \"\"\"Tests kth_largest_element with a standard list of integers.\"\"\"\n    arr = [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5]\n    position = 3\n    expected = 5  # Sorted descending: [9, 6, 5, 5, 5, 4, 3, 3, 2, 1, 1] -> 3rd largest is 5\n    result = kth_largest_element(arr, position)\n    assert result == expected\n\ndef test_kth_largest_element_k_is_one():\n    \"\"\"Tests kth_largest_element when position k is 1 (largest element).\"\"\"\n    arr = [2, 5, 6, 1, 9, 3, 8, 4, 7, 3, 5]\n    position = 1\n    expected = 9\n    result = kth_largest_element(arr, position)\n    assert result == expected\n\ndef test_kth_largest_element_k_is_large():\n    \"\"\"Tests kth",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 3,
+            "tests_failed": 5,
+            "passed_test_names": [
+              "test_partition_integer_list_standard_case",
+              "test_kth_largest_element_standard_case_integers",
+              "test_kth_largest_element_k_is_one"
+            ],
+            "failed_test_names": [
+              "test_partition_integer_list_second_case",
+              "test_partition_string_list",
+              "test_partition_float_list",
+              "test_partition_edge_case_already_sorted",
+              "test_partition_edge_case_reverse_sorted"
+            ],
+            "line_coverage": 81.48,
+            "branch_coverage": 72.22,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp5mgqy9pl\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_partition_integer_list_standard_case PASSED      [ 12%]\ntest_generated.py::test_partition_integer_list_second_case FAILED        [ 25%]\ntest_generated.py::test_partition_string_list FAILED                     [ 37%]\ntest_generated.py::test_partition_float_list FAILED                      [ 50%]\ntest_generated.py::test_partition_edge_case_already_sorted FAILED        [ 62%]\ntest_generated.py::test_partition_edge_case_reverse_sorted FAILED        [ 75%]\ntest_generated.py::test_kth_largest_element_standard_case_integers PASSED [ 87%]\ntest_generated.py::test_kth_largest_element_k_is",
+            "assertion_errors": "",
+            "missing_lines": [
+              93,
+              95,
+              97,
+              101,
+              109
+            ],
+            "missing_branches": [
+              "92->93",
+              "94->95",
+              "96->97",
+              "99->109",
+              "100->101"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 64.81,
+            "killed": 35,
+            "survived": 17,
+            "timeout": 2,
+            "total_mutants": 54
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import partition, kth_largest_element\n\ndef test_partition_integer_list_standard_case():\n    \"\"\"Tests partition with a list of integers based on doctest example.\"\"\"\n    arr = [3, 1, 4, 5, 9, 2, 6, 5, 3, 5]\n    low = 0\n    high = 9\n    expected_pivot_index = 4\n    result = partition(arr, low, high)\n    assert result == expected_pivot_index\n    # Check if the array is partitioned correctly (optional but good for partition testing)\n    # After partition, arr[4] should be the pivot (which was 5, the last element)\n    assert arr[result] == 5\n\ndef test_partition_integer_list_second_case():\n    \"\"\"Tests partition with another integer list example.\"\"\"\n    arr = [7, 1, 4, 5, 9, 2, 6, 5, 8]\n    low = 0\n    high = 8\n    expected_pivot_index = 1\n    result = partition(arr, low, high)\n    assert result == expected_pivot_index\n    assert arr[result] == 1\n\ndef test_partition_string_list():\n    \"\"\"Tests partition with a list of strings based on doctest example.\"\"\"\n    arr = ['apple', 'cherry', 'date', 'banana']\n    low = 0\n    high = 3\n    expected_pivot_index = 2\n    result = partition(arr, low, high)\n    assert result == expected_pivot_index\n    assert arr[result] == 'date'\n\ndef test_partition_float_list():\n    \"\"\"Tests partition with a list of floats based on doctest example.\"\"\"\n    arr = [3.1, 1.2, 5.6, 4.7]\n    low = 0\n    high = 3\n    expected_pivot_index = 1\n    result = partition(arr, low, high)\n    assert result == expected_pivot_index\n    assert arr[result] == 1.2\n\ndef test_partition_edge_case_already_sorted():\n    \"\"\"Tests partition on an already sorted list (pivot is the largest element).\"\"\"\n    arr = [1, 2, 3, 4, 5]\n    low = 0\n    high = 4\n    # Pivot is 5. All elements >= 5 are on the right (only 5 itself).\n    # Expected index should be 4 (index of 5)\n    result = partition(arr, low, high)\n    assert result == 4\n    assert arr[result] == 5\n\ndef test_partition_edge_case_reverse_sorted():\n    \"\"\"Tests partition on a reverse-sorted list (pivot is the smallest element).\"\"\"\n    arr = [5, 4, 3, 2, 1]\n    low = 0\n    high = 4\n    # Pivot is 1. All elements >= 1 are on the right.\n    # Expected index should be 0 (index of 1)\n    result = partition(arr, low, high)\n    assert result == 0\n    assert arr[result] == 1\n\ndef test_kth_largest_element_standard_case_integers():\n    \"\"\"Tests kth_largest_element with a standard list of integers.\"\"\"\n    arr = [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5]\n    position = 3\n    expected = 5  # Sorted descending: [9, 6, 5, 5, 5, 4, 3, 3, 2, 1, 1] -> 3rd largest is 5\n    result = kth_largest_element(arr, position)\n    assert result == expected\n\ndef test_kth_largest_element_k_is_one():\n    \"\"\"Tests kth_largest_element when position k is 1 (largest element).\"\"\"\n    arr = [2, 5, 6, 1, 9, 3, 8, 4, 7, 3, 5]\n    position = 1\n    expected = 9\n    result = kth_largest_element(arr, position)\n    assert result == expected\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import partition, kth_largest_element\n\ndef test_partition_missing_line_93_branch():\n    \"\"\"\n    FIX: Testing the branch where arr[j] < pivot, ensuring i is not incremented.\n    This covers the logic inside the loop when the condition (arr[j] >= pivot) is false.\n    \"\"\"\n    # Setup: Test case where the pivot is large, and we expect 'i' to remain low.\n    # Using a simple list where the pivot (arr[high]) is the largest.\n    arr = [1, 2, 3]\n    low, high = 0, 2\n    # Pivot is 3.\n    # j=0: arr[0]=1 < 3. i remains -1.\n    # j=1: arr[1]=2 < 3. i remains -1.\n    # Final swap: arr[0] becomes 3. Returns i+1 = 0.\n    expected_index = 0\n    result = partition(arr, low, high)\n    assert result == expected_index\n    # Verify the array state after partition (optional but good for debugging)\n    assert arr == [3, 2, 1]\n\ndef test_partition_missing_line_95_branch():\n    \"\"\"\n    FIX: Testing the branch where arr[j] >= pivot, ensuring i is incremented and swap occurs.\n    This covers the logic inside the loop when the condition (arr[j] >= pivot) is true.\n    \"\"\"\n    # Setup: Test case where the pivot is small, forcing many increments of i.\n    arr = [5, 1, 4]\n    low, high = 0, 2\n    # Pivot is 4.\n    # i starts at -1.\n    # j=0: arr[0]=5 >= 4. i becomes 0. Swap arr[0], arr[0] (no change). arr=[5, 1, 4]\n    # j=1: arr[1]=1 < 4. i remains 0.\n    # Final swap: arr[1] (1) swaps with arr[2] (4). arr=[5, 4, 1]. Returns i+1 = 1.\n    expected_index = 1\n    result = partition(arr, low, high)\n    assert result == expected_index\n    assert arr == [5, 4, 1]\n\ndef test_partition_missing_line_97_branch():\n    \"\"\"\n    FIX: Testing the final placement of the pivot element (arr[i + 1], arr[high] = arr[high], arr[i + 1]).\n    This ensures the pivot ends up in its correct sorted position.\n    \"\"\"\n    # Setup: Test case designed to push the pivot to the very end initially.\n    arr = [1, 2, 3]\n    low, high = 0, 2\n    # Pivot is 3.\n    # i starts at -1.\n    # j=0: arr[0]=1 < 3. i remains -1.\n    # j=1: arr[1]=2 < 3. i remains -1.\n    # Final swap: arr[0] (1) swaps with arr[2] (3). arr=[3, 2, 1]. Returns i+1 = 0.\n    # Wait, the logic in the source code is: arr[i + 1], arr[high] = arr[high], arr[i + 1]\n    # If i=-1, this is arr[0], arr[2] = arr[2], arr[0].\n    # Initial state: [1, 2, 3]. Pivot=3. i=-1.\n    # After loop: i=-1.\n    # Swap: arr[0], arr[2] = arr[2], arr[0] -> [3, 2, 1]. Returns 0.\n    expected_index = 0\n    result = partition(arr, low, high)\n    assert result == expected_index\n    assert arr == [3, 2, 1]\n\ndef test_kth_largest_element_edge_case_empty_list():\n    \"\"\"\n    FIX: Testing the edge case where the input array is empty, which should return -1 based on the code.\n    This covers the initial check in kth_largest_element.\n    \"\"\"\n    # Setup: Empty list\n    arr = []",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import partition, kth_largest_element\n\ndef test_partition_missing_line_93_branch():\n    \"\"\"\n    FIX: Testing the branch where arr[j] < pivot, ensuring i is not incremented.\n    This covers the logic inside the loop when the condition (arr[j] >= pivot) is false.\n    \"\"\"\n    # Setup: Test case where the pivot is large, and we expect 'i' to remain low.\n    # Using a simple list where the pivot (arr[high]) is the largest.\n    arr = [1, 2, 3]\n    low, high = 0, 2\n    # Pivot is 3.\n    # j=0: arr[0]=1 < 3. i remains -1.\n    # j=1: arr[1]=2 < 3. i remains -1.\n    # Final swap: arr[0] becomes 3. Returns i+1 = 0.\n    expected_index = 0\n    result = partition(arr, low, high)\n    assert result == expected_index\n    # Verify the array state after partition (optional but good for debugging)\n    assert arr == [3, 2, 1]\n\ndef test_partition_missing_line_95_branch():\n    \"\"\"\n    FIX: Testing the branch where arr[j] >= pivot, ensuring i is incremented and swap occurs.\n    This covers the logic inside the loop when the condition (arr[j] >= pivot) is true.\n    \"\"\"\n    # Setup: Test case where the pivot is small, forcing many increments of i.\n    arr = [5, 1, 4]\n    low, high = 0, 2\n    # Pivot is 4.\n    # i starts at -1.\n    # j=0: arr[0]=5 >= 4. i becomes 0. Swap arr[0], arr[0] (no change). arr=[5, 1, 4]\n    # j=1: arr[1]=1 < 4. i remains 0.\n    # Final swap: arr[1] (1) swaps with arr[2] (4). arr=[5, 4, 1]. Returns i+1 = 1.\n    expected_index = 1\n    result = partition(arr, low, high)\n    assert result == expected_index\n    assert arr == [5, 4, 1]\n\ndef test_partition_missing_line_97_branch():\n    \"\"\"\n    FIX: Testing the final placement of the pivot element (arr[i + 1], arr[high] = arr[high], arr[i + 1]).\n    This ensures the pivot ends up in its correct sorted position.\n    \"\"\"\n    # Setup: Test case designed to push the pivot to the very end initially.\n    arr = [1, 2, 3]\n    low, high = 0, 2\n    # Pivot is 3.\n    # i starts at -1.\n    # j=0: arr[0]=1 < 3. i remains -1.\n    # j=1: arr[1]=2 < 3. i remains -1.\n    # Final swap: arr[0] (1) swaps with arr[2] (3). arr=[3, 2, 1]. Returns i+1 = 0.\n    # Wait, the logic in the source code is: arr[i + 1], arr[high] = arr[high], arr[i + 1]\n    # If i=-1, this is arr[0], arr[2] = arr[2], arr[0].\n    # Initial state: [1, 2, 3]. Pivot=3. i=-1.\n    # After loop: i=-1.\n    # Swap: arr[0], arr[2] = arr[2], arr[0] -> [3, 2, 1]. Returns 0.\n    expected_index = 0\n    result = partition(arr, low, high)\n    assert result == expected_index\n    assert arr == [3, 2, 1]\n\ndef test_kth_largest_element_edge_case_empty_list():\n    \"\"\"\n    FIX: Testing the edge case where the input array is empty, which should return -1 based on the code.\n    This covers the initial check in kth_largest_element.\n    \"\"\"\n    # Setup: Empty list\n    arr = []",
+          "metrics": {
+            "tests_run": 12,
+            "tests_passed": 7,
+            "tests_failed": 5,
+            "passed_test_names": [
+              "test_partition_integer_list_standard_case",
+              "test_kth_largest_element_standard_case_integers",
+              "test_kth_largest_element_k_is_one",
+              "test_partition_missing_line_93_branch",
+              "test_partition_missing_line_95_branch",
+              "test_partition_missing_line_97_branch",
+              "test_kth_largest_element_edge_case_empty_list"
+            ],
+            "failed_test_names": [
+              "test_partition_integer_list_second_case",
+              "test_partition_string_list",
+              "test_partition_float_list",
+              "test_partition_edge_case_already_sorted",
+              "test_partition_edge_case_reverse_sorted"
+            ],
+            "line_coverage": 81.48,
+            "branch_coverage": 72.22,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpv2n6s4iv\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 12 items\n\ntest_generated.py::test_partition_integer_list_standard_case PASSED      [  8%]\ntest_generated.py::test_partition_integer_list_second_case FAILED        [ 16%]\ntest_generated.py::test_partition_string_list FAILED                     [ 25%]\ntest_generated.py::test_partition_float_list FAILED                      [ 33%]\ntest_generated.py::test_partition_edge_case_already_sorted FAILED        [ 41%]\ntest_generated.py::test_partition_edge_case_reverse_sorted FAILED        [ 50%]\ntest_generated.py::test_kth_largest_element_standard_case_integers PASSED [ 58%]\ntest_generated.py::test_kth_largest_element_k_i",
+            "assertion_errors": "",
+            "missing_lines": [
+              93,
+              95,
+              97,
+              101,
+              109
+            ],
+            "missing_branches": [
+              "92->93",
+              "94->95",
+              "96->97",
+              "99->109",
+              "100->101"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 64.81,
+            "killed": 35,
+            "survived": 17,
+            "timeout": 2,
+            "total_mutants": 54
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 3,
+          "it1_pass_rate": 37.5,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 3,
+          "cur_pass_rate": 37.5,
+          "fixed_tests": 0,
+          "cov_it1": 81.48,
+          "cov_current": 81.48,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 3,
+          "it1_pass_rate": 37.5,
+          "cur_tests_generated": 12,
+          "cur_tests_passed": 7,
+          "cur_pass_rate": 58.33,
+          "fixed_tests": 4,
+          "cov_it1": 81.48,
+          "cov_current": 81.48,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

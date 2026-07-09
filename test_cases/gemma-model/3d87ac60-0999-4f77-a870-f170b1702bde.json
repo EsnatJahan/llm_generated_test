@@ -1,0 +1,229 @@
+{
+  "code_id": "3d87ac60-0999-4f77-a870-f170b1702bde",
+  "source_code": "\"\"\"\nThe Jaccard similarity coefficient is a commonly used indicator of the\nsimilarity between two sets. Let U be a set and A and B be subsets of U,\nthen the Jaccard index/similarity is defined to be the ratio of the number\nof elements of their intersection and the number of elements of their union.\n\nInspired from Wikipedia and\nthe book Mining of Massive Datasets [MMDS 2nd Edition, Chapter 3]\n\nhttps://en.wikipedia.org/wiki/Jaccard_index\nhttps://mmds.org\n\nJaccard similarity is widely used with MinHashing.\n\"\"\"\n\n\ndef jaccard_similarity(\n    set_a: set[str] | list[str] | tuple[str],\n    set_b: set[str] | list[str] | tuple[str],\n    alternative_union=False,\n):\n    \"\"\"\n    Finds the jaccard similarity between two sets.\n    Essentially, its intersection over union.\n\n    The alternative way to calculate this is to take union as sum of the\n    number of items in the two sets. This will lead to jaccard similarity\n    of a set with itself be 1/2 instead of 1. [MMDS 2nd Edition, Page 77]\n\n    Parameters:\n        :set_a (set,list,tuple): A non-empty set/list\n        :set_b (set,list,tuple): A non-empty set/list\n        :alternativeUnion (boolean): If True, use sum of number of\n        items as union\n\n    Output:\n        (float) The jaccard similarity between the two sets.\n\n    Examples:\n    >>> set_a = {'a', 'b', 'c', 'd', 'e'}\n    >>> set_b = {'c', 'd', 'e', 'f', 'h', 'i'}\n    >>> jaccard_similarity(set_a, set_b)\n    0.375\n    >>> jaccard_similarity(set_a, set_a)\n    1.0\n    >>> jaccard_similarity(set_a, set_a, True)\n    0.5\n    >>> set_a = ['a', 'b', 'c', 'd', 'e']\n    >>> set_b = ('c', 'd', 'e', 'f', 'h', 'i')\n    >>> jaccard_similarity(set_a, set_b)\n    0.375\n    >>> set_a = ('c', 'd', 'e', 'f', 'h', 'i')\n    >>> set_b = ['a', 'b', 'c', 'd', 'e']\n    >>> jaccard_similarity(set_a, set_b)\n    0.375\n    >>> set_a = ('c', 'd', 'e', 'f', 'h', 'i')\n    >>> set_b = ['a', 'b', 'c', 'd']\n    >>> jaccard_similarity(set_a, set_b, True)\n    0.2\n    >>> set_a = {'a', 'b'}\n    >>> set_b = ['c', 'd']\n    >>> jaccard_similarity(set_a, set_b)\n    Traceback (most recent call last):\n        ...\n    ValueError: Set a and b must either both be sets or be either a list or a tuple.\n    \"\"\"\n\n    if isinstance(set_a, set) and isinstance(set_b, set):\n        intersection_length = len(set_a.intersection(set_b))\n\n        if alternative_union:\n            union_length = len(set_a) + len(set_b)\n        else:\n            union_length = len(set_a.union(set_b))\n\n        return intersection_length / union_length\n\n    elif isinstance(set_a, (list, tuple)) and isinstance(set_b, (list, tuple)):\n        intersection = [element for element in set_a if element in set_b]\n\n        if alternative_union:\n            return len(intersection) / (len(set_a) + len(set_b))\n        else:\n            # Cast set_a to list because tuples cannot be mutated\n            union = list(set_a) + [element for element in set_b if element not in set_a]\n            return len(intersection) / len(union)\n    raise ValueError(\n        \"Set a and b must either both be sets or be either a list or a tuple.\"\n    )",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "import pytest\nfrom source_module import jaccard_similarity\n\ndef test_jaccard_similarity_sets_normal_case():\n    \"\"\"Tests jaccard_similarity with two sets, matching doctest example.\"\"\"\n    set_a = {'a', 'b', 'c', 'd', 'e'}\n    set_b = {'c', 'd', 'e', 'f', 'h', 'i'}\n    expected = 0.375\n    assert jaccard_similarity(set_a, set_b) == expected\n\ndef test_jaccard_similarity_sets_identical():\n    \"\"\"Tests jaccard_similarity when set_a and set_b are identical sets.\"\"\"\n    set_a = {'a', 'b', 'c', 'd', 'e'}\n    expected = 1.0\n    assert jaccard_similarity(set_a, set_a) == expected\n\ndef test_jaccard_similarity_sets_identical_alternative_union():\n    \"\"\"Tests jaccard_similarity when set_a and set_b are identical sets with alternative_union=True.\"\"\"\n    set_a = {'a', 'b', 'c', 'd', 'e'}\n    # Expected based on doctest: 0.5 (len(A) + len(B)) / (len(A) + len(B)) = 1.0 / 2.0 = 0.5\n    expected = 0.5\n    assert jaccard_similarity(set_a, set_a, True) == expected\n\ndef test_jaccard_similarity_lists_and_tuples_normal_case():\n    \"\"\"Tests jaccard_similarity with list and tuple inputs, matching doctest example.\"\"\"\n    set_a = ['a', 'b', 'c', 'd', 'e']\n    set_b = ('c', 'd', 'e', 'f', 'h', 'i')\n    expected = 0.375\n    assert jaccard_similarity(set_a, set_b) == expected\n\ndef test_jaccard_similarity_lists_and_tuples_order_independent():\n    \"\"\"Tests jaccard_similarity when inputs are lists and tuples, order should not matter.\"\"\"\n    set_a = ('c', 'd', 'e', 'f', 'h', 'i')\n    set_b = ['a', 'b', 'c', 'd', 'e']\n    expected = 0.375\n    assert jaccard_similarity(set_a, set_b) == expected\n\ndef test_jaccard_similarity_lists_and_tuples_alternative_union_case():\n    \"\"\"Tests jaccard_similarity with list and tuple inputs and alternative_union=True, matching doctest example.\"\"\"\n    set_a = ('c', 'd', 'e', 'f', 'h', 'i')  # len = 6\n    set_b = ['a', 'b', 'c', 'd']          # len = 4\n    # Intersection: {'c', 'd'} -> length 2\n    # Alternative Union: len(A) + len(B) = 6 + 4 = 10\n    # Expected: 2 / 10 = 0.2\n    expected = 0.2\n    assert jaccard_similarity(set_a, set_b, True) == expected\n\ndef test_jaccard_similarity_sets_and_list_mixed_types():\n    \"\"\"Tests jaccard_similarity when one input is a set and the other is a list.\"\"\"\n    set_a = {'a', 'b'}\n    set_b = ['c', 'd']\n    # Intersection: 0\n    # Union (standard): {'a', 'b', 'c', 'd'} -> length 4\n    # Expected: 0 / 4 = 0.0\n    expected = 0.0\n    assert jaccard_similarity(set_a, set_b) == expected\n\ndef test_jaccard_similarity_sets_and_list_alternative_union():\n    \"\"\"Tests jaccard_similarity when one input is a set and the other is a list with alternative_union=True.\"\"\"\n    set_a = {'a', 'b'}  # len 2\n    set_b = ['c', 'd']  # len 2\n    # Intersection: 0\n    # Alternative Union: len(A) + len(B) = 2 + 2 = 4\n    # Expected:",
+          "raw_output": "```python\nimport pytest\nfrom source_module import jaccard_similarity\n\ndef test_jaccard_similarity_sets_normal_case():\n    \"\"\"Tests jaccard_similarity with two sets, matching doctest example.\"\"\"\n    set_a = {'a', 'b', 'c', 'd', 'e'}\n    set_b = {'c', 'd', 'e', 'f', 'h', 'i'}\n    expected = 0.375\n    assert jaccard_similarity(set_a, set_b) == expected\n\ndef test_jaccard_similarity_sets_identical():\n    \"\"\"Tests jaccard_similarity when set_a and set_b are identical sets.\"\"\"\n    set_a = {'a', 'b', 'c', 'd', 'e'}\n    expected = 1.0\n    assert jaccard_similarity(set_a, set_a) == expected\n\ndef test_jaccard_similarity_sets_identical_alternative_union():\n    \"\"\"Tests jaccard_similarity when set_a and set_b are identical sets with alternative_union=True.\"\"\"\n    set_a = {'a', 'b', 'c', 'd', 'e'}\n    # Expected based on doctest: 0.5 (len(A) + len(B)) / (len(A) + len(B)) = 1.0 / 2.0 = 0.5\n    expected = 0.5\n    assert jaccard_similarity(set_a, set_a, True) == expected\n\ndef test_jaccard_similarity_lists_and_tuples_normal_case():\n    \"\"\"Tests jaccard_similarity with list and tuple inputs, matching doctest example.\"\"\"\n    set_a = ['a', 'b', 'c', 'd', 'e']\n    set_b = ('c', 'd', 'e', 'f', 'h', 'i')\n    expected = 0.375\n    assert jaccard_similarity(set_a, set_b) == expected\n\ndef test_jaccard_similarity_lists_and_tuples_order_independent():\n    \"\"\"Tests jaccard_similarity when inputs are lists and tuples, order should not matter.\"\"\"\n    set_a = ('c', 'd', 'e', 'f', 'h', 'i')\n    set_b = ['a', 'b', 'c', 'd', 'e']\n    expected = 0.375\n    assert jaccard_similarity(set_a, set_b) == expected\n\ndef test_jaccard_similarity_lists_and_tuples_alternative_union_case():\n    \"\"\"Tests jaccard_similarity with list and tuple inputs and alternative_union=True, matching doctest example.\"\"\"\n    set_a = ('c', 'd', 'e', 'f', 'h', 'i')  # len = 6\n    set_b = ['a', 'b', 'c', 'd']          # len = 4\n    # Intersection: {'c', 'd'} -> length 2\n    # Alternative Union: len(A) + len(B) = 6 + 4 = 10\n    # Expected: 2 / 10 = 0.2\n    expected = 0.2\n    assert jaccard_similarity(set_a, set_b, True) == expected\n\ndef test_jaccard_similarity_sets_and_list_mixed_types():\n    \"\"\"Tests jaccard_similarity when one input is a set and the other is a list.\"\"\"\n    set_a = {'a', 'b'}\n    set_b = ['c', 'd']\n    # Intersection: 0\n    # Union (standard): {'a', 'b', 'c', 'd'} -> length 4\n    # Expected: 0 / 4 = 0.0\n    expected = 0.0\n    assert jaccard_similarity(set_a, set_b) == expected\n\ndef test_jaccard_similarity_sets_and_list_alternative_union():\n    \"\"\"Tests jaccard_similarity when one input is a set and the other is a list with alternative_union=True.\"\"\"\n    set_a = {'a', 'b'}  # len 2\n    set_b = ['c', 'd']  # len 2\n    # Intersection: 0\n    # Alternative Union: len(A) + len(B) = 2 + 2 = 4\n    # Expected: ",
+          "metrics": {
+            "tests_run": 8,
+            "tests_passed": 7,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_jaccard_similarity_sets_normal_case",
+              "test_jaccard_similarity_sets_identical",
+              "test_jaccard_similarity_sets_identical_alternative_union",
+              "test_jaccard_similarity_lists_and_tuples_normal_case",
+              "test_jaccard_similarity_lists_and_tuples_order_independent",
+              "test_jaccard_similarity_lists_and_tuples_alternative_union_case",
+              "test_jaccard_similarity_sets_and_list_alternative_union"
+            ],
+            "failed_test_names": [
+              "test_jaccard_similarity_sets_and_list_mixed_types"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpt6guun5d\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 8 items\n\ntest_generated.py::test_jaccard_similarity_sets_normal_case PASSED       [ 12%]\ntest_generated.py::test_jaccard_similarity_sets_identical PASSED         [ 25%]\ntest_generated.py::test_jaccard_similarity_sets_identical_alternative_union PASSED [ 37%]\ntest_generated.py::test_jaccard_similarity_lists_and_tuples_normal_case PASSED [ 50%]\ntest_generated.py::test_jaccard_similarity_lists_and_tuples_order_independent PASSED [ 62%]\ntest_generated.py::test_jaccard_similarity_lists_and_tuples_alternative_union_case PASSED [ 75%]\ntest_generated.py::test_jaccard_similarity_sets_and_list_mixed_types FAILED [ 87%]\nt",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 82.35,
+            "killed": 14,
+            "survived": 3,
+            "timeout": 0,
+            "total_mutants": 17
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import jaccard_similarity\n\ndef test_jaccard_similarity_sets_normal_case():\n    \"\"\"Tests jaccard_similarity with two sets, matching doctest example.\"\"\"\n    set_a = {'a', 'b', 'c', 'd', 'e'}\n    set_b = {'c', 'd', 'e', 'f', 'h', 'i'}\n    expected = 0.375\n    assert jaccard_similarity(set_a, set_b) == expected\n\ndef test_jaccard_similarity_sets_identical():\n    \"\"\"Tests jaccard_similarity when set_a and set_b are identical sets.\"\"\"\n    set_a = {'a', 'b', 'c', 'd', 'e'}\n    expected = 1.0\n    assert jaccard_similarity(set_a, set_a) == expected\n\ndef test_jaccard_similarity_sets_identical_alternative_union():\n    \"\"\"Tests jaccard_similarity when set_a and set_b are identical sets with alternative_union=True.\"\"\"\n    set_a = {'a', 'b', 'c', 'd', 'e'}\n    # Expected based on doctest: 0.5 (len(A) + len(B)) / (len(A) + len(B)) = 1.0 / 2.0 = 0.5\n    expected = 0.5\n    assert jaccard_similarity(set_a, set_a, True) == expected\n\ndef test_jaccard_similarity_lists_and_tuples_normal_case():\n    \"\"\"Tests jaccard_similarity with list and tuple inputs, matching doctest example.\"\"\"\n    set_a = ['a', 'b', 'c', 'd', 'e']\n    set_b = ('c', 'd', 'e', 'f', 'h', 'i')\n    expected = 0.375\n    assert jaccard_similarity(set_a, set_b) == expected\n\ndef test_jaccard_similarity_lists_and_tuples_order_independent():\n    \"\"\"Tests jaccard_similarity when inputs are lists and tuples, order should not matter.\"\"\"\n    set_a = ('c', 'd', 'e', 'f', 'h', 'i')\n    set_b = ['a', 'b', 'c', 'd', 'e']\n    expected = 0.375\n    assert jaccard_similarity(set_a, set_b) == expected\n\ndef test_jaccard_similarity_lists_and_tuples_alternative_union_case():\n    \"\"\"Tests jaccard_similarity with list and tuple inputs and alternative_union=True, matching doctest example.\"\"\"\n    set_a = ('c', 'd', 'e', 'f', 'h', 'i')  # len = 6\n    set_b = ['a', 'b', 'c', 'd']          # len = 4\n    # Intersection: {'c', 'd'} -> length 2\n    # Alternative Union: len(A) + len(B) = 6 + 4 = 10\n    # Expected: 2 / 10 = 0.2\n    expected = 0.2\n    assert jaccard_similarity(set_a, set_b, True) == expected\n\ndef test_jaccard_similarity_sets_and_list_mixed_types():\n    \"\"\"Tests jaccard_similarity when one input is a set and the other is a list.\"\"\"\n    set_a = {'a', 'b'}\n    set_b = ['c', 'd']\n    # Intersection: 0\n    # Union (standard): {'a', 'b', 'c', 'd'} -> length 4\n    # Expected: 0 / 4 = 0.0\n    expected = 0.0\n    assert jaccard_similarity(set_a, set_b) == expected\n\ndef test_jaccard_similarity_sets_and_list_alternative_union():\n    \"\"\"Tests jaccard_similarity when one input is a set and the other is a list with alternative_union=True.\"\"\"\n    set_a = {'a', 'b'}  # len 2\n    set_b = ['c', 'd']  # len 2\n    # Intersection: 0\n    # Alternative Union: len(A) + len(B) = 2 + 2 = 4\n    # Expected:\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import jaccard_similarity\n\ndef test_jaccard_similarity_sets_normal_case():\n    \"\"\"Test the standard Jaccard similarity calculation when both inputs are sets.\"\"\"\n    # FIX: This test is likely passing, but we verify the documented example.\n    set_a = {'a', 'b', 'c', 'd', 'e'}\n    set_b = {'c', 'd', 'e', 'f', 'h', 'i'}\n    assert jaccard_similarity(set_a, set_b) == 0.375\n\ndef test_jaccard_similarity_sets_identical():\n    \"\"\"Test Jaccard similarity when set_a and set_b are identical sets.\"\"\"\n    # FIX: This test is likely passing, verifying the documented example.\n    set_a = {'a', 'b', 'c', 'd', 'e'}\n    assert jaccard_similarity(set_a, set_a) == 1.0\n\ndef test_jaccard_similarity_sets_identical_alternative_union():\n    \"\"\"Test Jaccard similarity when sets are identical and alternative_union is True.\"\"\"\n    # FIX: This test is likely passing, verifying the documented example.\n    set_a = {'a', 'b', 'c', 'd', 'e'}\n    assert jaccard_similarity(set_a, set_a, True) == 0.5\n\ndef test_jaccard_similarity_lists_and_tuples_normal_case():\n    \"\"\"Test Jaccard similarity when set_a is a list and set_b is a tuple.\"\"\"\n    # FIX: This test is likely passing, verifying the documented example.\n    set_a = ['a', 'b', 'c', 'd', 'e']\n    set_b = ('c', 'd', 'e', 'f', 'h', 'i')\n    assert jaccard_similarity(set_a, set_b) == 0.375\n\ndef test_jaccard_similarity_tuples_and_lists_order_independent():\n    \"\"\"Test Jaccard similarity when set_a is a tuple and set_b is a list (order independent check).\"\"\"\n    # FIX: This test is likely passing, verifying the documented example.\n    set_a = ('c', 'd', 'e', 'f', 'h', 'i')\n    set_b = ['a', 'b', 'c', 'd', 'e']\n    assert jaccard_similarity(set_a, set_b) == 0.375\n\ndef test_jaccard_similarity_tuples_and_lists_alternative_union_case():\n    \"\"\"Test Jaccard similarity when set_a is a tuple and set_b is a list with alternative_union=True.\"\"\"\n    # FIX: This test is likely passing, verifying the documented example.\n    set_a = ('c', 'd', 'e', 'f', 'h', 'i')\n    set_b = ['a', 'b', 'c', 'd']\n    assert jaccard_similarity(set_a, set_b, True) == 0.2\n\ndef test_jaccard_similarity_sets_and_list_mixed_types_failure():\n    \"\"\"\n    Test the specific ValueError raised when mixing set and list/tuple types,\n    as indicated by the failing test in the previous run.\n    \"\"\"\n    # FIX: This test specifically targets the documented ValueError condition.\n    set_a = {'a', 'b'}\n    list_b = ['c', 'd']\n    with pytest.raises(ValueError, match=\"Set a and b must either both be sets or be either a list or a tuple.\"):\n        jaccard_similarity(set_a, list_b)\n\ndef test_jaccard_similarity_list_and_list_alternative_union():\n    \"\"\"Test Jaccard similarity when both inputs are lists and alternative_union is True.\"\"\"\n    # FIX: New test case to ensure list/list handling with alternative_union works correctly.\n    list_a = ['x', 'y']\n    list_b = ['y', 'z']\n    # Intersection: {'y'} (length 1)\n    # Alternative Union: len(list_a) + len(list_b) = 2 + 2 = 4\n    # Expected: 1 / 4 = 0.25",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import jaccard_similarity\n\ndef test_jaccard_similarity_sets_normal_case():\n    \"\"\"Test the standard Jaccard similarity calculation when both inputs are sets.\"\"\"\n    # FIX: This test is likely passing, but we verify the documented example.\n    set_a = {'a', 'b', 'c', 'd', 'e'}\n    set_b = {'c', 'd', 'e', 'f', 'h', 'i'}\n    assert jaccard_similarity(set_a, set_b) == 0.375\n\ndef test_jaccard_similarity_sets_identical():\n    \"\"\"Test Jaccard similarity when set_a and set_b are identical sets.\"\"\"\n    # FIX: This test is likely passing, verifying the documented example.\n    set_a = {'a', 'b', 'c', 'd', 'e'}\n    assert jaccard_similarity(set_a, set_a) == 1.0\n\ndef test_jaccard_similarity_sets_identical_alternative_union():\n    \"\"\"Test Jaccard similarity when sets are identical and alternative_union is True.\"\"\"\n    # FIX: This test is likely passing, verifying the documented example.\n    set_a = {'a', 'b', 'c', 'd', 'e'}\n    assert jaccard_similarity(set_a, set_a, True) == 0.5\n\ndef test_jaccard_similarity_lists_and_tuples_normal_case():\n    \"\"\"Test Jaccard similarity when set_a is a list and set_b is a tuple.\"\"\"\n    # FIX: This test is likely passing, verifying the documented example.\n    set_a = ['a', 'b', 'c', 'd', 'e']\n    set_b = ('c', 'd', 'e', 'f', 'h', 'i')\n    assert jaccard_similarity(set_a, set_b) == 0.375\n\ndef test_jaccard_similarity_tuples_and_lists_order_independent():\n    \"\"\"Test Jaccard similarity when set_a is a tuple and set_b is a list (order independent check).\"\"\"\n    # FIX: This test is likely passing, verifying the documented example.\n    set_a = ('c', 'd', 'e', 'f', 'h', 'i')\n    set_b = ['a', 'b', 'c', 'd', 'e']\n    assert jaccard_similarity(set_a, set_b) == 0.375\n\ndef test_jaccard_similarity_tuples_and_lists_alternative_union_case():\n    \"\"\"Test Jaccard similarity when set_a is a tuple and set_b is a list with alternative_union=True.\"\"\"\n    # FIX: This test is likely passing, verifying the documented example.\n    set_a = ('c', 'd', 'e', 'f', 'h', 'i')\n    set_b = ['a', 'b', 'c', 'd']\n    assert jaccard_similarity(set_a, set_b, True) == 0.2\n\ndef test_jaccard_similarity_sets_and_list_mixed_types_failure():\n    \"\"\"\n    Test the specific ValueError raised when mixing set and list/tuple types,\n    as indicated by the failing test in the previous run.\n    \"\"\"\n    # FIX: This test specifically targets the documented ValueError condition.\n    set_a = {'a', 'b'}\n    list_b = ['c', 'd']\n    with pytest.raises(ValueError, match=\"Set a and b must either both be sets or be either a list or a tuple.\"):\n        jaccard_similarity(set_a, list_b)\n\ndef test_jaccard_similarity_list_and_list_alternative_union():\n    \"\"\"Test Jaccard similarity when both inputs are lists and alternative_union is True.\"\"\"\n    # FIX: New test case to ensure list/list handling with alternative_union works correctly.\n    list_a = ['x', 'y']\n    list_b = ['y', 'z']\n    # Intersection: {'y'} (length 1)\n    # Alternative Union: len(list_a) + len(list_b) = 2 + 2 = 4\n    # Expected: 1 / 4 = 0.25\n    assert jaccard_similarity(list_a,",
+          "metrics": {
+            "tests_run": 12,
+            "tests_passed": 11,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_jaccard_similarity_sets_normal_case",
+              "test_jaccard_similarity_sets_identical",
+              "test_jaccard_similarity_sets_identical_alternative_union",
+              "test_jaccard_similarity_lists_and_tuples_normal_case",
+              "test_jaccard_similarity_lists_and_tuples_order_independent",
+              "test_jaccard_similarity_lists_and_tuples_alternative_union_case",
+              "test_jaccard_similarity_sets_and_list_alternative_union",
+              "test_jaccard_similarity_tuples_and_lists_order_independent",
+              "test_jaccard_similarity_tuples_and_lists_alternative_union_case",
+              "test_jaccard_similarity_sets_and_list_mixed_types_failure",
+              "test_jaccard_similarity_list_and_list_alternative_union"
+            ],
+            "failed_test_names": [
+              "test_jaccard_similarity_sets_and_list_mixed_types"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp4uvhu3d4\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 12 items\n\ntest_generated.py::test_jaccard_similarity_sets_normal_case PASSED       [  8%]\ntest_generated.py::test_jaccard_similarity_sets_identical PASSED         [ 16%]\ntest_generated.py::test_jaccard_similarity_sets_identical_alternative_union PASSED [ 25%]\ntest_generated.py::test_jaccard_similarity_lists_and_tuples_normal_case PASSED [ 33%]\ntest_generated.py::test_jaccard_similarity_lists_and_tuples_order_independent PASSED [ 41%]\ntest_generated.py::test_jaccard_similarity_lists_and_tuples_alternative_union_case PASSED [ 50%]\ntest_generated.py::test_jaccard_similarity_sets_and_list_mixed_types FAILED [ 58%]\n",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 94.12,
+            "killed": 16,
+            "survived": 1,
+            "timeout": 0,
+            "total_mutants": 17
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 87.5,
+          "cur_tests_generated": 8,
+          "cur_tests_passed": 7,
+          "cur_pass_rate": 87.5,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 8,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 87.5,
+          "cur_tests_generated": 12,
+          "cur_tests_passed": 11,
+          "cur_pass_rate": 91.67,
+          "fixed_tests": 4,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "import pytest\nfrom source_module import jaccard_similarity\n\ndef test_jaccard_similarity_sets_normal_case():\n    \"\"\"Tests jaccard_similarity with two sets, expecting 0.375 based on documentation.\"\"\"\n    set_a = {'a', 'b', 'c', 'd', 'e'}\n    set_b = {'c', 'd', 'e', 'f', 'h', 'i'}\n    assert jaccard_similarity(set_a, set_b) == 0.375\n\ndef test_jaccard_similarity_sets_identical():\n    \"\"\"Tests jaccard_similarity when set_a and set_b are identical sets, expecting 1.0.\"\"\"\n    set_a = {'a', 'b', 'c', 'd', 'e'}\n    assert jaccard_similarity(set_a, set_a) == 1.0\n\ndef test_jaccard_similarity_sets_identical_alternative_union():\n    \"\"\"Tests jaccard_similarity when set_a and set_b are identical sets with alternative_union=True, expecting 0.5.\"\"\"\n    set_a = {'a', 'b', 'c', 'd', 'e'}\n    assert jaccard_similarity(set_a, set_a, True) == 0.5\n\ndef test_jaccard_similarity_lists_and_tuples_normal_case():\n    \"\"\"Tests jaccard_similarity with list and tuple inputs, expecting 0.375.\"\"\"\n    set_a = ['a', 'b', 'c', 'd', 'e']\n    set_b = ('c', 'd', 'e', 'f', 'h', 'i')\n    assert jaccard_similarity(set_a, set_b) == 0.375\n\ndef test_jaccard_similarity_tuples_and_lists_order_independent():\n    \"\"\"Tests jaccard_similarity when input types are mixed (tuple and list), expecting 0.375.\"\"\"\n    set_a = ('c', 'd', 'e', 'f', 'h', 'i')\n    set_b = ['a', 'b', 'c', 'd', 'e']\n    assert jaccard_similarity(set_a, set_b) == 0.375\n\ndef test_jaccard_similarity_lists_and_tuples_alternative_union_case():\n    \"\"\"Tests jaccard_similarity with list and tuple inputs and alternative_union=True, expecting 0.2.\"\"\"\n    set_a = ('c', 'd', 'e', 'f', 'h', 'i')\n    set_b = ['a', 'b', 'c', 'd']\n    # Intersection: {'c', 'd'} -> length 2\n    # Alternative Union: len(set_a) + len(set_b) = 6 + 4 = 10\n    # Expected: 2 / 10 = 0.2\n    assert jaccard_similarity(set_a, set_b, True) == 0.2\n\ndef test_jaccard_similarity_sets_and_list_mixed_types():\n    \"\"\"Tests jaccard_similarity with a set and a list input.\"\"\"\n    set_a = {'a', 'b'}\n    set_b = ['c', 'd']\n    # Intersection: 0\n    # Union (standard): {'a', 'b', 'c', 'd'} -> length 4. Result: 0/4 = 0.0\n    assert jaccard_similarity(set_a, set_b) == 0.0\n\ndef test_jaccard_similarity_list_and_list_no_intersection():\n    \"\"\"Tests jaccard_similarity with two lists with no common elements.\"\"\"\n    list_a = [1, 2, 3]\n    list_b = [4, 5, 6]\n    # Intersection: 0\n    # Union (standard): [1, 2, 3, 4, 5, 6] -> length 6. Result: 0/6 = 0.0\n    assert jaccard_similarity(list_a, list_b) == 0.0\n\ndef test_jaccard_similarity_list_and_list_with_intersection():\n    \"\"\"Tests jaccard_similarity with two lists that share elements.\"\"\"\n    list_a = [1, 2, 3]\n    list",
+          "raw_output": "```python\nimport pytest\nfrom source_module import jaccard_similarity\n\ndef test_jaccard_similarity_sets_normal_case():\n    \"\"\"Tests jaccard_similarity with two sets, expecting 0.375 based on documentation.\"\"\"\n    set_a = {'a', 'b', 'c', 'd', 'e'}\n    set_b = {'c', 'd', 'e', 'f', 'h', 'i'}\n    assert jaccard_similarity(set_a, set_b) == 0.375\n\ndef test_jaccard_similarity_sets_identical():\n    \"\"\"Tests jaccard_similarity when set_a and set_b are identical sets, expecting 1.0.\"\"\"\n    set_a = {'a', 'b', 'c', 'd', 'e'}\n    assert jaccard_similarity(set_a, set_a) == 1.0\n\ndef test_jaccard_similarity_sets_identical_alternative_union():\n    \"\"\"Tests jaccard_similarity when set_a and set_b are identical sets with alternative_union=True, expecting 0.5.\"\"\"\n    set_a = {'a', 'b', 'c', 'd', 'e'}\n    assert jaccard_similarity(set_a, set_a, True) == 0.5\n\ndef test_jaccard_similarity_lists_and_tuples_normal_case():\n    \"\"\"Tests jaccard_similarity with list and tuple inputs, expecting 0.375.\"\"\"\n    set_a = ['a', 'b', 'c', 'd', 'e']\n    set_b = ('c', 'd', 'e', 'f', 'h', 'i')\n    assert jaccard_similarity(set_a, set_b) == 0.375\n\ndef test_jaccard_similarity_tuples_and_lists_order_independent():\n    \"\"\"Tests jaccard_similarity when input types are mixed (tuple and list), expecting 0.375.\"\"\"\n    set_a = ('c', 'd', 'e', 'f', 'h', 'i')\n    set_b = ['a', 'b', 'c', 'd', 'e']\n    assert jaccard_similarity(set_a, set_b) == 0.375\n\ndef test_jaccard_similarity_lists_and_tuples_alternative_union_case():\n    \"\"\"Tests jaccard_similarity with list and tuple inputs and alternative_union=True, expecting 0.2.\"\"\"\n    set_a = ('c', 'd', 'e', 'f', 'h', 'i')\n    set_b = ['a', 'b', 'c', 'd']\n    # Intersection: {'c', 'd'} -> length 2\n    # Alternative Union: len(set_a) + len(set_b) = 6 + 4 = 10\n    # Expected: 2 / 10 = 0.2\n    assert jaccard_similarity(set_a, set_b, True) == 0.2\n\ndef test_jaccard_similarity_sets_and_list_mixed_types():\n    \"\"\"Tests jaccard_similarity with a set and a list input.\"\"\"\n    set_a = {'a', 'b'}\n    set_b = ['c', 'd']\n    # Intersection: 0\n    # Union (standard): {'a', 'b', 'c', 'd'} -> length 4. Result: 0/4 = 0.0\n    assert jaccard_similarity(set_a, set_b) == 0.0\n\ndef test_jaccard_similarity_list_and_list_no_intersection():\n    \"\"\"Tests jaccard_similarity with two lists with no common elements.\"\"\"\n    list_a = [1, 2, 3]\n    list_b = [4, 5, 6]\n    # Intersection: 0\n    # Union (standard): [1, 2, 3, 4, 5, 6] -> length 6. Result: 0/6 = 0.0\n    assert jaccard_similarity(list_a, list_b) == 0.0\n\ndef test_jaccard_similarity_list_and_list_with_intersection():\n    \"\"\"Tests jaccard_similarity with two lists that share elements.\"\"\"\n    list_a = [1, 2, 3]\n    list",
+          "metrics": {
+            "tests_run": 9,
+            "tests_passed": 8,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_jaccard_similarity_sets_normal_case",
+              "test_jaccard_similarity_sets_identical",
+              "test_jaccard_similarity_sets_identical_alternative_union",
+              "test_jaccard_similarity_lists_and_tuples_normal_case",
+              "test_jaccard_similarity_tuples_and_lists_order_independent",
+              "test_jaccard_similarity_lists_and_tuples_alternative_union_case",
+              "test_jaccard_similarity_list_and_list_no_intersection",
+              "test_jaccard_similarity_list_and_list_with_intersection"
+            ],
+            "failed_test_names": [
+              "test_jaccard_similarity_sets_and_list_mixed_types"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmp8lrvmn72\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 9 items\n\ntest_generated.py::test_jaccard_similarity_sets_normal_case PASSED       [ 11%]\ntest_generated.py::test_jaccard_similarity_sets_identical PASSED         [ 22%]\ntest_generated.py::test_jaccard_similarity_sets_identical_alternative_union PASSED [ 33%]\ntest_generated.py::test_jaccard_similarity_lists_and_tuples_normal_case PASSED [ 44%]\ntest_generated.py::test_jaccard_similarity_tuples_and_lists_order_independent PASSED [ 55%]\ntest_generated.py::test_jaccard_similarity_lists_and_tuples_alternative_union_case PASSED [ 66%]\ntest_generated.py::test_jaccard_similarity_sets_and_list_mixed_types FAILED [ 77%]\nt",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 82.35,
+            "killed": 14,
+            "survived": 3,
+            "timeout": 0,
+            "total_mutants": 17
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "import pytest\nfrom source_module import jaccard_similarity\n\ndef test_jaccard_similarity_sets_normal_case():\n    \"\"\"Tests jaccard_similarity with two sets, expecting 0.375 based on documentation.\"\"\"\n    set_a = {'a', 'b', 'c', 'd', 'e'}\n    set_b = {'c', 'd', 'e', 'f', 'h', 'i'}\n    assert jaccard_similarity(set_a, set_b) == 0.375\n\ndef test_jaccard_similarity_sets_identical():\n    \"\"\"Tests jaccard_similarity when set_a and set_b are identical sets, expecting 1.0.\"\"\"\n    set_a = {'a', 'b', 'c', 'd', 'e'}\n    assert jaccard_similarity(set_a, set_a) == 1.0\n\ndef test_jaccard_similarity_sets_identical_alternative_union():\n    \"\"\"Tests jaccard_similarity when set_a and set_b are identical sets with alternative_union=True, expecting 0.5.\"\"\"\n    set_a = {'a', 'b', 'c', 'd', 'e'}\n    assert jaccard_similarity(set_a, set_a, True) == 0.5\n\ndef test_jaccard_similarity_lists_and_tuples_normal_case():\n    \"\"\"Tests jaccard_similarity with list and tuple inputs, expecting 0.375.\"\"\"\n    set_a = ['a', 'b', 'c', 'd', 'e']\n    set_b = ('c', 'd', 'e', 'f', 'h', 'i')\n    assert jaccard_similarity(set_a, set_b) == 0.375\n\ndef test_jaccard_similarity_tuples_and_lists_order_independent():\n    \"\"\"Tests jaccard_similarity when input types are mixed (tuple and list), expecting 0.375.\"\"\"\n    set_a = ('c', 'd', 'e', 'f', 'h', 'i')\n    set_b = ['a', 'b', 'c', 'd', 'e']\n    assert jaccard_similarity(set_a, set_b) == 0.375\n\ndef test_jaccard_similarity_lists_and_tuples_alternative_union_case():\n    \"\"\"Tests jaccard_similarity with list and tuple inputs and alternative_union=True, expecting 0.2.\"\"\"\n    set_a = ('c', 'd', 'e', 'f', 'h', 'i')\n    set_b = ['a', 'b', 'c', 'd']\n    # Intersection: {'c', 'd'} -> length 2\n    # Alternative Union: len(set_a) + len(set_b) = 6 + 4 = 10\n    # Expected: 2 / 10 = 0.2\n    assert jaccard_similarity(set_a, set_b, True) == 0.2\n\ndef test_jaccard_similarity_sets_and_list_mixed_types():\n    \"\"\"Tests jaccard_similarity with a set and a list input.\"\"\"\n    set_a = {'a', 'b'}\n    set_b = ['c', 'd']\n    # Intersection: 0\n    # Union (standard): {'a', 'b', 'c', 'd'} -> length 4. Result: 0/4 = 0.0\n    assert jaccard_similarity(set_a, set_b) == 0.0\n\ndef test_jaccard_similarity_list_and_list_no_intersection():\n    \"\"\"Tests jaccard_similarity with two lists with no common elements.\"\"\"\n    list_a = [1, 2, 3]\n    list_b = [4, 5, 6]\n    # Intersection: 0\n    # Union (standard): [1, 2, 3, 4, 5, 6] -> length 6. Result: 0/6 = 0.0\n    assert jaccard_similarity(list_a, list_b) == 0.0\n\ndef test_jaccard_similarity_list_and_list_with_intersection():\n    \"\"\"Tests jaccard_similarity with two lists that share elements.\"\"\"\n    list_a = [1, 2, 3]\n    list\n\n# --- New tests from Iteration 2 ---\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import jaccard_similarity\n\ndef test_jaccard_similarity_sets_normal_case():\n    \"\"\"Test the standard Jaccard similarity calculation when both inputs are sets.\"\"\"\n    # FIX: This test is likely passing, but we verify the documented example.\n    set_a = {'a', 'b', 'c', 'd', 'e'}\n    set_b = {'c', 'd', 'e', 'f', 'h', 'i'}\n    assert jaccard_similarity(set_a, set_b) == 0.375\n\ndef test_jaccard_similarity_sets_identical():\n    \"\"\"Test Jaccard similarity when both sets are identical (should be 1.0).\"\"\"\n    # FIX: Verifying the documented case for identical sets.\n    set_a = {'a', 'b', 'c', 'd', 'e'}\n    assert jaccard_similarity(set_a, set_a) == 1.0\n\ndef test_jaccard_similarity_sets_identical_alternative_union():\n    \"\"\"Test Jaccard similarity when both sets are identical with alternative_union=True (should be 0.5).\"\"\"\n    # FIX: Verifying the documented case for identical sets with alternative_union=True.\n    set_a = {'a', 'b', 'c', 'd', 'e'}\n    assert jaccard_similarity(set_a, set_a, True) == 0.5\n\ndef test_jaccard_similarity_lists_and_tuples_normal_case():\n    \"\"\"Test Jaccard similarity when inputs are lists and tuples, checking order independence.\"\"\"\n    # FIX: Verifying the documented case where list and tuple are mixed types.\n    set_a = ['a', 'b', 'c', 'd', 'e']\n    set_b = ('c', 'd', 'e', 'f', 'h', 'i')\n    assert jaccard_similarity(set_a, set_b) == 0.375\n\ndef test_jaccard_similarity_tuples_and_lists_order_independent():\n    \"\"\"Test Jaccard similarity when inputs are tuples and lists, ensuring order doesn't matter.\"\"\"\n    # FIX: Verifying the documented case where tuple and list are swapped.\n    set_a = ('c', 'd', 'e', 'f', 'h', 'i')\n    set_b = ['a', 'b', 'c', 'd', 'e']\n    assert jaccard_similarity(set_a, set_b) == 0.375\n\ndef test_jaccard_similarity_tuples_and_lists_alternative_union_case():\n    \"\"\"Test Jaccard similarity when inputs are tuple and list with alternative_union=True.\"\"\"\n    # FIX: Verifying the documented case for tuple and list with alternative_union=True.\n    set_a = ('c', 'd', 'e', 'f', 'h', 'i')\n    set_b = ['a', 'b', 'c', 'd']\n    assert jaccard_similarity(set_a, set_b, True) == 0.2\n\ndef test_jaccard_similarity_sets_and_list_mixed_types():\n    \"\"\"\n    Test the failing case identified in the previous run: set vs list input.\n    The function logic should handle this by raising ValueError if types are mixed\n    and not both set/set or both list/tuple.\n    \"\"\"\n    # FIX: This test targets the ValueError raised when types are mixed (set and list).\n    set_a = {'a', 'b'}\n    set_b = ['c', 'd']\n    with pytest.raises(ValueError, match=\"Set a and b must either both be sets or be either a list or a tuple.\"):\n        jaccard_similarity(set_a, set_b)\n\ndef test_jaccard_similarity_list_and_tuple_alternative_union():\n    \"\"\"Test Jaccard similarity for list and tuple inputs with alternative_union=True.\"\"\"\n    # FIX: Testing the list/tuple branch with alternative_union=True.\n    set_a = ['x', 'y']\n    set_b = ('y', 'z')\n    # Intersection: {'y'} -> length 1\n    # Alternative Union: len(set_a) + len(set_b) = 2 + 2 = 4\n    # Expected: 1 /",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import jaccard_similarity\n\ndef test_jaccard_similarity_sets_normal_case():\n    \"\"\"Test the standard Jaccard similarity calculation when both inputs are sets.\"\"\"\n    # FIX: This test is likely passing, but we verify the documented example.\n    set_a = {'a', 'b', 'c', 'd', 'e'}\n    set_b = {'c', 'd', 'e', 'f', 'h', 'i'}\n    assert jaccard_similarity(set_a, set_b) == 0.375\n\ndef test_jaccard_similarity_sets_identical():\n    \"\"\"Test Jaccard similarity when both sets are identical (should be 1.0).\"\"\"\n    # FIX: Verifying the documented case for identical sets.\n    set_a = {'a', 'b', 'c', 'd', 'e'}\n    assert jaccard_similarity(set_a, set_a) == 1.0\n\ndef test_jaccard_similarity_sets_identical_alternative_union():\n    \"\"\"Test Jaccard similarity when both sets are identical with alternative_union=True (should be 0.5).\"\"\"\n    # FIX: Verifying the documented case for identical sets with alternative_union=True.\n    set_a = {'a', 'b', 'c', 'd', 'e'}\n    assert jaccard_similarity(set_a, set_a, True) == 0.5\n\ndef test_jaccard_similarity_lists_and_tuples_normal_case():\n    \"\"\"Test Jaccard similarity when inputs are lists and tuples, checking order independence.\"\"\"\n    # FIX: Verifying the documented case where list and tuple are mixed types.\n    set_a = ['a', 'b', 'c', 'd', 'e']\n    set_b = ('c', 'd', 'e', 'f', 'h', 'i')\n    assert jaccard_similarity(set_a, set_b) == 0.375\n\ndef test_jaccard_similarity_tuples_and_lists_order_independent():\n    \"\"\"Test Jaccard similarity when inputs are tuples and lists, ensuring order doesn't matter.\"\"\"\n    # FIX: Verifying the documented case where tuple and list are swapped.\n    set_a = ('c', 'd', 'e', 'f', 'h', 'i')\n    set_b = ['a', 'b', 'c', 'd', 'e']\n    assert jaccard_similarity(set_a, set_b) == 0.375\n\ndef test_jaccard_similarity_tuples_and_lists_alternative_union_case():\n    \"\"\"Test Jaccard similarity when inputs are tuple and list with alternative_union=True.\"\"\"\n    # FIX: Verifying the documented case for tuple and list with alternative_union=True.\n    set_a = ('c', 'd', 'e', 'f', 'h', 'i')\n    set_b = ['a', 'b', 'c', 'd']\n    assert jaccard_similarity(set_a, set_b, True) == 0.2\n\ndef test_jaccard_similarity_sets_and_list_mixed_types():\n    \"\"\"\n    Test the failing case identified in the previous run: set vs list input.\n    The function logic should handle this by raising ValueError if types are mixed\n    and not both set/set or both list/tuple.\n    \"\"\"\n    # FIX: This test targets the ValueError raised when types are mixed (set and list).\n    set_a = {'a', 'b'}\n    set_b = ['c', 'd']\n    with pytest.raises(ValueError, match=\"Set a and b must either both be sets or be either a list or a tuple.\"):\n        jaccard_similarity(set_a, set_b)\n\ndef test_jaccard_similarity_list_and_tuple_alternative_union():\n    \"\"\"Test Jaccard similarity for list and tuple inputs with alternative_union=True.\"\"\"\n    # FIX: Testing the list/tuple branch with alternative_union=True.\n    set_a = ['x', 'y']\n    set_b = ('y', 'z')\n    # Intersection: {'y'} -> length 1\n    # Alternative Union: len(set_a) + len(set_b) = 2 + 2 = 4\n    # Expected: 1 / ",
+          "metrics": {
+            "tests_run": 11,
+            "tests_passed": 11,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_jaccard_similarity_sets_normal_case",
+              "test_jaccard_similarity_sets_identical",
+              "test_jaccard_similarity_sets_identical_alternative_union",
+              "test_jaccard_similarity_lists_and_tuples_normal_case",
+              "test_jaccard_similarity_tuples_and_lists_order_independent",
+              "test_jaccard_similarity_lists_and_tuples_alternative_union_case",
+              "test_jaccard_similarity_sets_and_list_mixed_types",
+              "test_jaccard_similarity_list_and_list_no_intersection",
+              "test_jaccard_similarity_list_and_list_with_intersection",
+              "test_jaccard_similarity_tuples_and_lists_alternative_union_case",
+              "test_jaccard_similarity_list_and_tuple_alternative_union"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpm2iawkzm\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 11 items\n\ntest_generated.py::test_jaccard_similarity_sets_normal_case PASSED       [  9%]\ntest_generated.py::test_jaccard_similarity_sets_identical PASSED         [ 18%]\ntest_generated.py::test_jaccard_similarity_sets_identical_alternative_union PASSED [ 27%]\ntest_generated.py::test_jaccard_similarity_lists_and_tuples_normal_case PASSED [ 36%]\ntest_generated.py::test_jaccard_similarity_tuples_and_lists_order_independent PASSED [ 45%]\ntest_generated.py::test_jaccard_similarity_lists_and_tuples_alternative_union_case PASSED [ 54%]\ntest_generated.py::test_jaccard_similarity_sets_and_list_mixed_types PASSED [ 63%]\n",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 94.12,
+            "killed": 16,
+            "survived": 1,
+            "timeout": 0,
+            "total_mutants": 17
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 8,
+          "it1_pass_rate": 88.89,
+          "cur_tests_generated": 9,
+          "cur_tests_passed": 8,
+          "cur_pass_rate": 88.89,
+          "fixed_tests": 0,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 9,
+          "it1_tests_passed": 8,
+          "it1_pass_rate": 88.89,
+          "cur_tests_generated": 11,
+          "cur_tests_passed": 11,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 3,
+          "cov_it1": 100.0,
+          "cov_current": 100.0,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

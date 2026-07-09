@@ -1,0 +1,232 @@
+{
+  "code_id": "339e841a-d95c-4b96-b6db-94c864b82c08",
+  "source_code": "\"\"\"\nMinimax helps to achieve maximum score in a game by checking all possible moves\ndepth is current depth in game tree.\n\nnodeIndex is index of current node in scores[].\nif move is of maximizer return true else false\nleaves of game tree is stored in scores[]\nheight is maximum height of Game tree\n\"\"\"\n\nfrom __future__ import annotations\n\nimport math\n\n\ndef minimax(\n    depth: int, node_index: int, is_max: bool, scores: list[int], height: float\n) -> int:\n    \"\"\"\n    This function implements the minimax algorithm, which helps achieve the optimal\n    score for a player in a two-player game by checking all possible moves.\n    If the player is the maximizer, then the score is maximized.\n    If the player is the minimizer, then the score is minimized.\n\n    Parameters:\n    - depth: Current depth in the game tree.\n    - node_index: Index of the current node in the scores list.\n    - is_max: A boolean indicating whether the current move\n              is for the maximizer (True) or minimizer (False).\n    - scores: A list containing the scores of the leaves of the game tree.\n    - height: The maximum height of the game tree.\n\n    Returns:\n    - An integer representing the optimal score for the current player.\n\n    >>> import math\n    >>> scores = [90, 23, 6, 33, 21, 65, 123, 34423]\n    >>> height = math.log(len(scores), 2)\n    >>> minimax(0, 0, True, scores, height)\n    65\n    >>> minimax(-1, 0, True, scores, height)\n    Traceback (most recent call last):\n        ...\n    ValueError: Depth cannot be less than 0\n    >>> minimax(0, 0, True, [], 2)\n    Traceback (most recent call last):\n        ...\n    ValueError: Scores cannot be empty\n    >>> scores = [3, 5, 2, 9, 12, 5, 23, 23]\n    >>> height = math.log(len(scores), 2)\n    >>> minimax(0, 0, True, scores, height)\n    12\n    \"\"\"\n\n    if depth < 0:\n        raise ValueError(\"Depth cannot be less than 0\")\n    if len(scores) == 0:\n        raise ValueError(\"Scores cannot be empty\")\n\n    # Base case: If the current depth equals the height of the tree,\n    # return the score of the current node.\n    if depth == height:\n        return scores[node_index]\n\n    # If it's the maximizer's turn, choose the maximum score\n    # between the two possible moves.\n    if is_max:\n        return max(\n            minimax(depth + 1, node_index * 2, False, scores, height),\n            minimax(depth + 1, node_index * 2 + 1, False, scores, height),\n        )\n\n    # If it's the minimizer's turn, choose the minimum score\n    # between the two possible moves.\n    return min(\n        minimax(depth + 1, node_index * 2, True, scores, height),\n        minimax(depth + 1, node_index * 2 + 1, True, scores, height),\n    )\n\n\ndef main() -> None:\n    # Sample scores and height calculation\n    scores = [90, 23, 6, 33, 21, 65, 123, 34423]\n    height = math.log(len(scores), 2)\n\n    # Calculate and print the optimal value using the minimax algorithm\n    print(\"Optimal value : \", end=\"\")\n    print(minimax(0, 0, True, scores, height))",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nimport math\nfrom source_module import minimax\n\ndef test_minimax_base_case_at_height():\n    \"\"\"Tests the base case where depth equals height, returning the leaf score.\"\"\"\n    scores = [10, 20]\n    # Height calculation: log2(2) = 1.0\n    height = math.log(len(scores), 2)\n    \n    # Test maximizer at the leaf level\n    assert minimax(height, 0, True, scores, height) == 10\n    \n    # Test minimizer at the leaf level\n    assert minimax(height, 1, False, scores, height) == 20\n\ndef test_minimax_normal_case_from_doctest_1():\n    \"\"\"Tests the minimax function with the scores from the first doctest example.\"\"\"\n    scores = [90, 23, 6, 33, 21, 65, 123, 34423]\n    height = math.log(len(scores), 2)\n    expected_score = 65\n    \n    result = minimax(0, 0, True, scores, height)\n    assert result == expected_score\n\ndef test_minimax_normal_case_from_doctest_2():\n    \"\"\"Tests the minimax function with the scores from the second doctest example.\"\"\"\n    scores = [3, 5, 2, 9, 12, 5, 23, 23]\n    height = math.log(len(scores), 2)\n    expected_score = 12\n    \n    result = minimax(0, 0, True, scores, height)\n    assert result == expected_score\n\ndef test_minimax_depth_boundary_condition_negative():\n    \"\"\"Tests that a ValueError is raised when depth is negative.\"\"\"\n    scores = [1, 2]\n    height = math.log(len(scores), 2)\n    \n    with pytest.raises(ValueError, match=\"Depth cannot be less than 0\"):\n        minimax(-1, 0, True, scores, height)\n\ndef test_minimax_empty_scores_list():\n    \"\"\"Tests that a ValueError is raised when scores list is empty.\"\"\"\n    # Height calculation is irrelevant if scores is empty, but we provide a value\n    height = 2.0\n    \n    with pytest.raises(ValueError, match=\"Scores cannot be empty\"):\n        minimax(0, 0, True, [], height)\n\ndef test_minimax_maximizer_turn():\n    \"\"\"Tests the logic when is_max is True (maximizer).\"\"\"\n    # Simple tree structure: Root (0) -> Left (0*2=0), Right (0*2+1=1)\n    # We need a scenario where the recursive calls are evaluated.\n    scores = [10, 5, 1, 2]\n    # Height calculation: log2(4) = 2.0\n    height = math.log(len(scores), 2)\n    \n    # Test a scenario where the max choice leads to a higher value\n    # If we assume the structure implies node_index * 2 and node_index * 2 + 1 are valid indices\n    # For node_index=0, children are 0 and 1.\n    # minimax(1, 0, False, ...) and minimax(1, 1, False, ...)\n    \n    # To test the maximization logic, we rely on the recursive structure.\n    # Since the base case is depth == height, we test a shallow tree.\n    \n    # Let's use a structure where depth=0, height=1.\n    scores_shallow = [100, 1]\n    height_shallow = 1.0\n    \n    # depth=0, is_max=True. Calls depth=1.\n    # minimax(1, 0, False, ...) -> returns scores[0] = 100\n    # minimax(1, 1, False, ...) -> returns scores[1] = 1\n    # max(100, 1) should be 100\n    result = minimax(0, 0, True, scores_shallow, height_shallow)\n    assert result == 100\n\ndef test_minimax_minimizer_turn():\n    \"\"\"Tests the logic when is_max is False (minimizer).\"\"\"\n    # Simple tree structure: Root (0) -> Left (0), Right (",
+          "raw_output": "```python\nimport pytest\nimport math\nfrom source_module import minimax\n\ndef test_minimax_base_case_at_height():\n    \"\"\"Tests the base case where depth equals height, returning the leaf score.\"\"\"\n    scores = [10, 20]\n    # Height calculation: log2(2) = 1.0\n    height = math.log(len(scores), 2)\n    \n    # Test maximizer at the leaf level\n    assert minimax(height, 0, True, scores, height) == 10\n    \n    # Test minimizer at the leaf level\n    assert minimax(height, 1, False, scores, height) == 20\n\ndef test_minimax_normal_case_from_doctest_1():\n    \"\"\"Tests the minimax function with the scores from the first doctest example.\"\"\"\n    scores = [90, 23, 6, 33, 21, 65, 123, 34423]\n    height = math.log(len(scores), 2)\n    expected_score = 65\n    \n    result = minimax(0, 0, True, scores, height)\n    assert result == expected_score\n\ndef test_minimax_normal_case_from_doctest_2():\n    \"\"\"Tests the minimax function with the scores from the second doctest example.\"\"\"\n    scores = [3, 5, 2, 9, 12, 5, 23, 23]\n    height = math.log(len(scores), 2)\n    expected_score = 12\n    \n    result = minimax(0, 0, True, scores, height)\n    assert result == expected_score\n\ndef test_minimax_depth_boundary_condition_negative():\n    \"\"\"Tests that a ValueError is raised when depth is negative.\"\"\"\n    scores = [1, 2]\n    height = math.log(len(scores), 2)\n    \n    with pytest.raises(ValueError, match=\"Depth cannot be less than 0\"):\n        minimax(-1, 0, True, scores, height)\n\ndef test_minimax_empty_scores_list():\n    \"\"\"Tests that a ValueError is raised when scores list is empty.\"\"\"\n    # Height calculation is irrelevant if scores is empty, but we provide a value\n    height = 2.0\n    \n    with pytest.raises(ValueError, match=\"Scores cannot be empty\"):\n        minimax(0, 0, True, [], height)\n\ndef test_minimax_maximizer_turn():\n    \"\"\"Tests the logic when is_max is True (maximizer).\"\"\"\n    # Simple tree structure: Root (0) -> Left (0*2=0), Right (0*2+1=1)\n    # We need a scenario where the recursive calls are evaluated.\n    scores = [10, 5, 1, 2]\n    # Height calculation: log2(4) = 2.0\n    height = math.log(len(scores), 2)\n    \n    # Test a scenario where the max choice leads to a higher value\n    # If we assume the structure implies node_index * 2 and node_index * 2 + 1 are valid indices\n    # For node_index=0, children are 0 and 1.\n    # minimax(1, 0, False, ...) and minimax(1, 1, False, ...)\n    \n    # To test the maximization logic, we rely on the recursive structure.\n    # Since the base case is depth == height, we test a shallow tree.\n    \n    # Let's use a structure where depth=0, height=1.\n    scores_shallow = [100, 1]\n    height_shallow = 1.0\n    \n    # depth=0, is_max=True. Calls depth=1.\n    # minimax(1, 0, False, ...) -> returns scores[0] = 100\n    # minimax(1, 1, False, ...) -> returns scores[1] = 1\n    # max(100, 1) should be 100\n    result = minimax(0, 0, True, scores_shallow, height_shallow)\n    assert result == 100\n\ndef test_minimax_minimizer_turn():\n    \"\"\"Tests the logic when is_max is False (minimizer).\"\"\"\n    # Simple tree structure: Root (0) -> Left (0), Right (",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 7,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_minimax_base_case_at_height",
+              "test_minimax_normal_case_from_doctest_1",
+              "test_minimax_normal_case_from_doctest_2",
+              "test_minimax_depth_boundary_condition_negative",
+              "test_minimax_empty_scores_list",
+              "test_minimax_maximizer_turn",
+              "test_minimax_minimizer_turn"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 76.47,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmplroc_s2b\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_minimax_base_case_at_height PASSED               [ 14%]\ntest_generated.py::test_minimax_normal_case_from_doctest_1 PASSED        [ 28%]\ntest_generated.py::test_minimax_normal_case_from_doctest_2 PASSED        [ 42%]\ntest_generated.py::test_minimax_depth_boundary_condition_negative PASSED [ 57%]\ntest_generated.py::test_minimax_empty_scores_list PASSED                 [ 71%]\ntest_generated.py::test_minimax_maximizer_turn PASSED                    [ 85%]\ntest_generated.py::test_minimax_minimizer_turn PASSED                    [100%]\n\n================================ tests coverage ",
+            "assertion_errors": "",
+            "missing_lines": [
+              83,
+              84,
+              87,
+              88
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 59.57,
+            "killed": 28,
+            "survived": 19,
+            "timeout": 0,
+            "total_mutants": 47
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nimport math\nfrom source_module import minimax\n\ndef test_minimax_base_case_at_height():\n    \"\"\"Tests the base case where depth equals height, returning the leaf score.\"\"\"\n    scores = [10, 20]\n    # Height calculation: log2(2) = 1.0\n    height = math.log(len(scores), 2)\n    \n    # Test maximizer at the leaf level\n    assert minimax(height, 0, True, scores, height) == 10\n    \n    # Test minimizer at the leaf level\n    assert minimax(height, 1, False, scores, height) == 20\n\ndef test_minimax_normal_case_from_doctest_1():\n    \"\"\"Tests the minimax function with the scores from the first doctest example.\"\"\"\n    scores = [90, 23, 6, 33, 21, 65, 123, 34423]\n    height = math.log(len(scores), 2)\n    expected_score = 65\n    \n    result = minimax(0, 0, True, scores, height)\n    assert result == expected_score\n\ndef test_minimax_normal_case_from_doctest_2():\n    \"\"\"Tests the minimax function with the scores from the second doctest example.\"\"\"\n    scores = [3, 5, 2, 9, 12, 5, 23, 23]\n    height = math.log(len(scores), 2)\n    expected_score = 12\n    \n    result = minimax(0, 0, True, scores, height)\n    assert result == expected_score\n\ndef test_minimax_depth_boundary_condition_negative():\n    \"\"\"Tests that a ValueError is raised when depth is negative.\"\"\"\n    scores = [1, 2]\n    height = math.log(len(scores), 2)\n    \n    with pytest.raises(ValueError, match=\"Depth cannot be less than 0\"):\n        minimax(-1, 0, True, scores, height)\n\ndef test_minimax_empty_scores_list():\n    \"\"\"Tests that a ValueError is raised when scores list is empty.\"\"\"\n    # Height calculation is irrelevant if scores is empty, but we provide a value\n    height = 2.0\n    \n    with pytest.raises(ValueError, match=\"Scores cannot be empty\"):\n        minimax(0, 0, True, [], height)\n\ndef test_minimax_maximizer_turn():\n    \"\"\"Tests the logic when is_max is True (maximizer).\"\"\"\n    # Simple tree structure: Root (0) -> Left (0*2=0), Right (0*2+1=1)\n    # We need a scenario where the recursive calls are evaluated.\n    scores = [10, 5, 1, 2]\n    # Height calculation: log2(4) = 2.0\n    height = math.log(len(scores), 2)\n    \n    # Test a scenario where the max choice leads to a higher value\n    # If we assume the structure implies node_index * 2 and node_index * 2 + 1 are valid indices\n    # For node_index=0, children are 0 and 1.\n    # minimax(1, 0, False, ...) and minimax(1, 1, False, ...)\n    \n    # To test the maximization logic, we rely on the recursive structure.\n    # Since the base case is depth == height, we test a shallow tree.\n    \n    # Let's use a structure where depth=0, height=1.\n    scores_shallow = [100, 1]\n    height_shallow = 1.0\n    \n    # depth=0, is_max=True. Calls depth=1.\n    # minimax(1, 0, False, ...) -> returns scores[0] = 100\n    # minimax(1, 1, False, ...) -> returns scores[1] = 1\n    # max(100, 1) should be 100\n    result = minimax(0, 0, True, scores_shallow, height_shallow)\n    assert result == 100\n\ndef test_minimax_minimizer_turn():\n    \"\"\"Tests the logic when is_max is False (minimizer).\"\"\"\n    # Simple tree structure: Root (0) -> Left (0), Right (",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import minimax\nimport math\n\ndef test_minimax_base_case_at_height():\n    \"\"\"\n    Test the base case where depth equals height, ensuring it returns the score\n    at the corresponding node index. (Covers line 83 implicitly via base case logic)\n    \"\"\"\n    # FIX: Explicitly test the base case where depth == height.\n    scores = [10, 20]\n    height = math.log(len(scores), 2)  # height = 1.0\n    node_index = 1\n    # Expected: scores[1] = 20\n    assert minimax(height, node_index, True, scores, height) == 20\n\ndef test_minimax_normal_case_from_doctest_1():\n    \"\"\"\n    Test the specific case provided in the doctest where the result is 65.\n    \"\"\"\n    # FIX: Replicating the first doctest case for verification.\n    scores = [90, 23, 6, 33, 21, 65, 123, 34423]\n    height = math.log(len(scores), 2)\n    # Expected result from doctest: 65\n    assert minimax(0, 0, True, scores, height) == 65\n\ndef test_minimax_normal_case_from_doctest_2():\n    \"\"\"\n    Test the specific case provided in the doctest where the result is 12.\n    \"\"\"\n    # FIX: Replicating the second doctest case for verification.\n    scores = [3, 5, 2, 9, 12, 5, 23, 23]\n    height = math.log(len(scores), 2)\n    # Expected result from doctest: 12\n    assert minimax(0, 0, True, scores, height) == 12\n\ndef test_minimax_depth_boundary_condition_negative():\n    \"\"\"\n    Test the boundary condition where depth is negative, expecting a ValueError.\n    \"\"\"\n    # FIX: Testing the explicit check for depth < 0.\n    scores = [1, 2]\n    height = math.log(len(scores), 2)\n    with pytest.raises(ValueError, match=\"Depth cannot be less than 0\"):\n        minimax(-1, 0, True, scores, height)\n\ndef test_minimax_empty_scores_list():\n    \"\"\"\n    Test the boundary condition where scores list is empty, expecting a ValueError.\n    \"\"\"\n    # FIX: Testing the explicit check for empty scores list.\n    with pytest.raises(ValueError, match=\"Scores cannot be empty\"):\n        minimax(0, 0, True, [], 2)\n\ndef test_minimax_maximizer_turn():\n    \"\"\"\n    Test the logic when is_max is True, ensuring it correctly selects the maximum\n    of the two recursive calls (Covers lines 81-84).\n    \"\"\"\n    # FIX: Testing the maximizer branch logic explicitly.\n    # Setup a simple tree structure where the first level maximizes between two branches.\n    # We need a scenario where the base case is hit quickly.\n    scores = [10, 5, 1]\n    height = math.log(len(scores), 2) # height = 2.0\n    # If we start at depth 0, node 0 (score 10) branches to node 0*2=0 and 0*2+1=1.\n    # We need to ensure the recursive calls resolve correctly.\n    # For simplicity, let's test a shallow tree where depth=0 is maximizer.\n    # If depth=0, it calls depth=1. If height=1, it hits base case.\n    # Let's use a setup that forces the maximizer choice.\n    # If we assume depth=0, height=1, node_index=0.\n    # It calls minimax(1, 0, False, ...) and minimax(1, 1, False, ...)\n    # If scores=[10, 5], height=1.\n    # minimax(1, 0, False, ...) -> returns scores[0] = 10\n    # minimax(1, 1, False, ...) -> returns scores[1] = 5\n    # Max should be 10.\n    scores_max = [10,",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 7,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_minimax_base_case_at_height",
+              "test_minimax_normal_case_from_doctest_1",
+              "test_minimax_normal_case_from_doctest_2",
+              "test_minimax_depth_boundary_condition_negative",
+              "test_minimax_empty_scores_list",
+              "test_minimax_maximizer_turn",
+              "test_minimax_minimizer_turn"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 76.47,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmplroc_s2b\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_minimax_base_case_at_height PASSED               [ 14%]\ntest_generated.py::test_minimax_normal_case_from_doctest_1 PASSED        [ 28%]\ntest_generated.py::test_minimax_normal_case_from_doctest_2 PASSED        [ 42%]\ntest_generated.py::test_minimax_depth_boundary_condition_negative PASSED [ 57%]\ntest_generated.py::test_minimax_empty_scores_list PASSED                 [ 71%]\ntest_generated.py::test_minimax_maximizer_turn PASSED                    [ 85%]\ntest_generated.py::test_minimax_minimizer_turn PASSED                    [100%]\n\n================================ tests coverage ",
+            "assertion_errors": "",
+            "missing_lines": [
+              83,
+              84,
+              87,
+              88
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 59.57,
+            "killed": 28,
+            "survived": 19,
+            "timeout": 0,
+            "total_mutants": 47
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 7,
+          "cur_tests_passed": 7,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 76.47,
+          "cov_current": 76.47,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 7,
+          "cur_tests_passed": 7,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 76.47,
+          "cov_current": 76.47,
+          "cov_improvement": 0.0
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nimport math\nfrom source_module import minimax, main\n\ndef test_minimax_base_case_depth_equals_height():\n    \"\"\"Tests the base case where depth equals height, returning the score of the node.\"\"\"\n    scores = [10, 20]\n    # Height calculation: log2(2) = 1\n    height = math.log(len(scores), 2)\n    # node_index = 0, is_max = True\n    # Since depth (0) == height (1) is false, we need to test depth == height\n    \n    # Test case where depth == height\n    assert minimax(1, 0, True, scores, height) == scores[0]\n\ndef test_minimax_depth_less_than_zero_raises_value_error():\n    \"\"\"Tests that a negative depth raises a ValueError.\"\"\"\n    scores = [1, 2]\n    height = math.log(len(scores), 2)\n    with pytest.raises(ValueError, match=\"Depth cannot be less than 0\"):\n        minimax(-1, 0, True, scores, height)\n\ndef test_minimax_empty_scores_raises_value_error():\n    \"\"\"Tests that empty scores list raises a ValueError.\"\"\"\n    height = 2.0\n    with pytest.raises(ValueError, match=\"Scores cannot be empty\"):\n        minimax(0, 0, True, [], height)\n\ndef test_minimax_example_case_from_doctest_1():\n    \"\"\"Tests the specific example provided in the docstring.\"\"\"\n    scores = [90, 23, 6, 33, 21, 65, 123, 34423]\n    height = math.log(len(scores), 2)\n    expected_score = 65\n    result = minimax(0, 0, True, scores, height)\n    assert result == expected_score\n\ndef test_minimax_example_case_from_doctest_2():\n    \"\"\"Tests the second specific example provided in the docstring.\"\"\"\n    scores = [3, 5, 2, 9, 12, 5, 23, 23]\n    height = math.log(len(scores), 2)\n    expected_score = 12\n    result = minimax(0, 0, True, scores, height)\n    assert result == expected_score\n\ndef test_minimax_maximizer_turn_logic():\n    \"\"\"Tests the logic when is_max is True (maximizer).\"\"\"\n    # Simple tree structure: depth 0 -> max(depth 1 left, depth 1 right)\n    # We need a scenario where the base case is hit at depth 1.\n    scores = [10, 5, 20, 15]\n    # Height = log2(4) = 2\n    height = 2.0\n    \n    # node_index 0 (root)\n    # Left child index: 0*2 = 0\n    # Right child index: 0*2 + 1 = 1\n    \n    # If we assume depth 1 is the base case (depth == height)\n    # We need to adjust the structure or depth/height relationship for a clean test.\n    \n    # Let's test a structure where depth 1 is the leaf level (height=1)\n    scores_h1 = [10, 5, 20, 15]\n    height_h1 = 1.0\n    \n    # minimax(0, 0, True, scores_h1, height_h1) should return max(minimax(1, 0, False, ...), minimax(1, 1, False, ...))\n    # Since depth (0) < height (1), it recurses.\n    # At depth 1, it returns scores[0] (10) or scores[1] (5) depending on the path.\n    \n    # Path 1: minimax(1, 0, False, ...) -> returns scores[0] = 10\n    # Path 2: minimax(1, 1, False, ...) -> returns scores[1] = 5\n    # Max(10, 5) = 10\n    assert minimax(0, 0, True, scores_h1, height_h1) == 10",
+          "raw_output": "```python\nimport pytest\nimport math\nfrom source_module import minimax, main\n\ndef test_minimax_base_case_depth_equals_height():\n    \"\"\"Tests the base case where depth equals height, returning the score of the node.\"\"\"\n    scores = [10, 20]\n    # Height calculation: log2(2) = 1\n    height = math.log(len(scores), 2)\n    # node_index = 0, is_max = True\n    # Since depth (0) == height (1) is false, we need to test depth == height\n    \n    # Test case where depth == height\n    assert minimax(1, 0, True, scores, height) == scores[0]\n\ndef test_minimax_depth_less_than_zero_raises_value_error():\n    \"\"\"Tests that a negative depth raises a ValueError.\"\"\"\n    scores = [1, 2]\n    height = math.log(len(scores), 2)\n    with pytest.raises(ValueError, match=\"Depth cannot be less than 0\"):\n        minimax(-1, 0, True, scores, height)\n\ndef test_minimax_empty_scores_raises_value_error():\n    \"\"\"Tests that empty scores list raises a ValueError.\"\"\"\n    height = 2.0\n    with pytest.raises(ValueError, match=\"Scores cannot be empty\"):\n        minimax(0, 0, True, [], height)\n\ndef test_minimax_example_case_from_doctest_1():\n    \"\"\"Tests the specific example provided in the docstring.\"\"\"\n    scores = [90, 23, 6, 33, 21, 65, 123, 34423]\n    height = math.log(len(scores), 2)\n    expected_score = 65\n    result = minimax(0, 0, True, scores, height)\n    assert result == expected_score\n\ndef test_minimax_example_case_from_doctest_2():\n    \"\"\"Tests the second specific example provided in the docstring.\"\"\"\n    scores = [3, 5, 2, 9, 12, 5, 23, 23]\n    height = math.log(len(scores), 2)\n    expected_score = 12\n    result = minimax(0, 0, True, scores, height)\n    assert result == expected_score\n\ndef test_minimax_maximizer_turn_logic():\n    \"\"\"Tests the logic when is_max is True (maximizer).\"\"\"\n    # Simple tree structure: depth 0 -> max(depth 1 left, depth 1 right)\n    # We need a scenario where the base case is hit at depth 1.\n    scores = [10, 5, 20, 15]\n    # Height = log2(4) = 2\n    height = 2.0\n    \n    # node_index 0 (root)\n    # Left child index: 0*2 = 0\n    # Right child index: 0*2 + 1 = 1\n    \n    # If we assume depth 1 is the base case (depth == height)\n    # We need to adjust the structure or depth/height relationship for a clean test.\n    \n    # Let's test a structure where depth 1 is the leaf level (height=1)\n    scores_h1 = [10, 5, 20, 15]\n    height_h1 = 1.0\n    \n    # minimax(0, 0, True, scores_h1, height_h1) should return max(minimax(1, 0, False, ...), minimax(1, 1, False, ...))\n    # Since depth (0) < height (1), it recurses.\n    # At depth 1, it returns scores[0] (10) or scores[1] (5) depending on the path.\n    \n    # Path 1: minimax(1, 0, False, ...) -> returns scores[0] = 10\n    # Path 2: minimax(1, 1, False, ...) -> returns scores[1] = 5\n    # Max(10, 5) = 10\n    assert minimax(0, 0, True, scores_h1, height_h1) == 10\n\ndef test_minimax_minimizer_turn_logic():\n    \"\"\"Tests the",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 6,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_minimax_base_case_depth_equals_height",
+              "test_minimax_depth_less_than_zero_raises_value_error",
+              "test_minimax_empty_scores_raises_value_error",
+              "test_minimax_example_case_from_doctest_1",
+              "test_minimax_example_case_from_doctest_2",
+              "test_minimax_maximizer_turn_logic"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 76.47,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpodarxbk0\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_minimax_base_case_depth_equals_height PASSED     [ 16%]\ntest_generated.py::test_minimax_depth_less_than_zero_raises_value_error PASSED [ 33%]\ntest_generated.py::test_minimax_empty_scores_raises_value_error PASSED   [ 50%]\ntest_generated.py::test_minimax_example_case_from_doctest_1 PASSED       [ 66%]\ntest_generated.py::test_minimax_example_case_from_doctest_2 PASSED       [ 83%]\ntest_generated.py::test_minimax_maximizer_turn_logic PASSED              [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux,",
+            "assertion_errors": "",
+            "missing_lines": [
+              83,
+              84,
+              87,
+              88
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 59.57,
+            "killed": 28,
+            "survived": 19,
+            "timeout": 0,
+            "total_mutants": 47
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nimport math\nfrom source_module import minimax, main\n\ndef test_minimax_base_case_depth_equals_height():\n    \"\"\"Tests the base case where depth equals height, returning the score of the node.\"\"\"\n    scores = [10, 20]\n    # Height calculation: log2(2) = 1\n    height = math.log(len(scores), 2)\n    # node_index = 0, is_max = True\n    # Since depth (0) == height (1) is false, we need to test depth == height\n    \n    # Test case where depth == height\n    assert minimax(1, 0, True, scores, height) == scores[0]\n\ndef test_minimax_depth_less_than_zero_raises_value_error():\n    \"\"\"Tests that a negative depth raises a ValueError.\"\"\"\n    scores = [1, 2]\n    height = math.log(len(scores), 2)\n    with pytest.raises(ValueError, match=\"Depth cannot be less than 0\"):\n        minimax(-1, 0, True, scores, height)\n\ndef test_minimax_empty_scores_raises_value_error():\n    \"\"\"Tests that empty scores list raises a ValueError.\"\"\"\n    height = 2.0\n    with pytest.raises(ValueError, match=\"Scores cannot be empty\"):\n        minimax(0, 0, True, [], height)\n\ndef test_minimax_example_case_from_doctest_1():\n    \"\"\"Tests the specific example provided in the docstring.\"\"\"\n    scores = [90, 23, 6, 33, 21, 65, 123, 34423]\n    height = math.log(len(scores), 2)\n    expected_score = 65\n    result = minimax(0, 0, True, scores, height)\n    assert result == expected_score\n\ndef test_minimax_example_case_from_doctest_2():\n    \"\"\"Tests the second specific example provided in the docstring.\"\"\"\n    scores = [3, 5, 2, 9, 12, 5, 23, 23]\n    height = math.log(len(scores), 2)\n    expected_score = 12\n    result = minimax(0, 0, True, scores, height)\n    assert result == expected_score\n\ndef test_minimax_maximizer_turn_logic():\n    \"\"\"Tests the logic when is_max is True (maximizer).\"\"\"\n    # Simple tree structure: depth 0 -> max(depth 1 left, depth 1 right)\n    # We need a scenario where the base case is hit at depth 1.\n    scores = [10, 5, 20, 15]\n    # Height = log2(4) = 2\n    height = 2.0\n    \n    # node_index 0 (root)\n    # Left child index: 0*2 = 0\n    # Right child index: 0*2 + 1 = 1\n    \n    # If we assume depth 1 is the base case (depth == height)\n    # We need to adjust the structure or depth/height relationship for a clean test.\n    \n    # Let's test a structure where depth 1 is the leaf level (height=1)\n    scores_h1 = [10, 5, 20, 15]\n    height_h1 = 1.0\n    \n    # minimax(0, 0, True, scores_h1, height_h1) should return max(minimax(1, 0, False, ...), minimax(1, 1, False, ...))\n    # Since depth (0) < height (1), it recurses.\n    # At depth 1, it returns scores[0] (10) or scores[1] (5) depending on the path.\n    \n    # Path 1: minimax(1, 0, False, ...) -> returns scores[0] = 10\n    # Path 2: minimax(1, 1, False, ...) -> returns scores[1] = 5\n    # Max(10, 5) = 10\n    assert minimax(0, 0, True, scores_h1, height_h1) == 10",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import minimax\nimport math\n\ndef test_minimax_base_case_depth_equals_height():\n    \"\"\"Test the base case where depth equals height, returning the score at node_index.\"\"\"\n    # FIX: This test verifies the base case logic (depth == height) which is line 83.\n    scores = [10, 20]\n    height = math.log(len(scores), 2)  # height = 1.0\n    # If depth=1, it should return scores[node_index]\n    assert minimax(1, 0, True, scores, height) == 10\n\ndef test_minimax_depth_less_than_zero_raises_value_error():\n    \"\"\"Test that a negative depth raises a ValueError.\"\"\"\n    # This test verifies the depth < 0 check (line 34).\n    scores = [1, 2]\n    height = math.log(len(scores), 2)\n    with pytest.raises(ValueError, match=\"Depth cannot be less than 0\"):\n        minimax(-1, 0, True, scores, height)\n\ndef test_minimax_empty_scores_raises_value_error():\n    \"\"\"Test that an empty scores list raises a ValueError.\"\"\"\n    # This test verifies the scores cannot be empty check (line 35).\n    height = 2.0\n    with pytest.raises(ValueError, match=\"Scores cannot be empty\"):\n        minimax(0, 0, True, [], height)\n\ndef test_minimax_example_case_from_doctest_1():\n    \"\"\"Test the specific example case provided in the doctest.\"\"\"\n    # This test verifies the first doctest example.\n    scores = [90, 23, 6, 33, 21, 65, 123, 34423]\n    height = math.log(len(scores), 2)\n    # Expected result from doctest: 65\n    assert minimax(0, 0, True, scores, height) == 65\n\ndef test_minimax_example_case_from_doctest_2():\n    \"\"\"Test the second specific example case provided in the doctest.\"\"\"\n    # This test verifies the second doctest example.\n    scores = [3, 5, 2, 9, 12, 5, 23, 23]\n    height = math.log(len(scores), 2)\n    # Expected result from doctest: 12\n    assert minimax(0, 0, True, scores, height) == 12\n\ndef test_minimax_maximizer_turn_logic():\n    \"\"\"Test the logic when is_max is True, ensuring it selects the maximum of two recursive calls.\"\"\"\n    # This test verifies the maximizer branch (lines 43-46).\n    # We use a small tree structure where the maximizer choice is clear.\n    # scores = [A, B, C, D]\n    # Node 0 (Max) -> Node 0*2 (Min) or Node 0*2+1 (Min)\n    # For simplicity, we set height=1, so depth=0 is the decision point.\n    scores = [10, 1, 5, 2]\n    height = 1.0\n    # If is_max=True, it compares minimax(1, 0, False, ...) and minimax(1, 1, False, ...)\n    # minimax(1, 0, False) returns min(scores[0], scores[1]) = min(10, 1) = 1\n    # minimax(1, 1, False) returns min(scores[2], scores[3]) = min(5, 2) = 2\n    # Max of (1, 2) is 2.\n    assert minimax(0, 0, True, scores, height) == 2\n\ndef test_minimax_minimizer_turn_logic():\n    \"\"\"Test the logic when is_max is False (minimizer), ensuring it selects the minimum of two recursive calls.\"\"\"\n    # This test verifies the minimizer branch (lines 49-52).\n    # scores = [A, B, C, D]\n    # Node 0 (Min) -> Node 0*2 (Max) or Node 0*2+1 (Max)\n    scores = [10, 1, 5, 2",
+          "metrics": {
+            "tests_run": 6,
+            "tests_passed": 6,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_minimax_base_case_depth_equals_height",
+              "test_minimax_depth_less_than_zero_raises_value_error",
+              "test_minimax_empty_scores_raises_value_error",
+              "test_minimax_example_case_from_doctest_1",
+              "test_minimax_example_case_from_doctest_2",
+              "test_minimax_maximizer_turn_logic"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 76.47,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpodarxbk0\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 6 items\n\ntest_generated.py::test_minimax_base_case_depth_equals_height PASSED     [ 16%]\ntest_generated.py::test_minimax_depth_less_than_zero_raises_value_error PASSED [ 33%]\ntest_generated.py::test_minimax_empty_scores_raises_value_error PASSED   [ 50%]\ntest_generated.py::test_minimax_example_case_from_doctest_1 PASSED       [ 66%]\ntest_generated.py::test_minimax_example_case_from_doctest_2 PASSED       [ 83%]\ntest_generated.py::test_minimax_maximizer_turn_logic PASSED              [100%]\n\n================================ tests coverage ================================\n_______________ coverage: platform linux,",
+            "assertion_errors": "",
+            "missing_lines": [
+              83,
+              84,
+              87,
+              88
+            ],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 59.57,
+            "killed": 28,
+            "survived": 19,
+            "timeout": 0,
+            "total_mutants": 47
+          },
+          "rejected": true
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 76.47,
+          "cov_current": 76.47,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 6,
+          "it1_tests_passed": 6,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 6,
+          "cur_tests_passed": 6,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 76.47,
+          "cov_current": 76.47,
+          "cov_improvement": 0.0
+        }
+      ]
+    }
+  }
+}

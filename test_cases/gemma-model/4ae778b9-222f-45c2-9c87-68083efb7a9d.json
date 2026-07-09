@@ -1,0 +1,249 @@
+{
+  "code_id": "4ae778b9-222f-45c2-9c87-68083efb7a9d",
+  "source_code": "\"\"\"\nAn implementation of interquartile range (IQR) which is a measure of statistical\ndispersion, which is the spread of the data.\n\nThe function takes the list of numeric values as input and returns the IQR.\n\nScript inspired by this Wikipedia article:\nhttps://en.wikipedia.org/wiki/Interquartile_range\n\"\"\"\n\nfrom __future__ import annotations\n\n\ndef find_median(nums: list[int | float]) -> float:\n    \"\"\"\n    This is the implementation of the median.\n    :param nums: The list of numeric nums\n    :return: Median of the list\n    >>> find_median(nums=([1, 2, 2, 3, 4]))\n    2\n    >>> find_median(nums=([1, 2, 2, 3, 4, 4]))\n    2.5\n    >>> find_median(nums=([-1, 2, 0, 3, 4, -4]))\n    1.5\n    >>> find_median(nums=([1.1, 2.2, 2, 3.3, 4.4, 4]))\n    2.65\n    \"\"\"\n    div, mod = divmod(len(nums), 2)\n    if mod:\n        return nums[div]\n    return (nums[div] + nums[(div) - 1]) / 2\n\n\ndef interquartile_range(nums: list[int | float]) -> float:\n    \"\"\"\n    Return the interquartile range for a list of numeric values.\n    :param nums: The list of numeric values.\n    :return: interquartile range\n\n    >>> interquartile_range(nums=[4, 1, 2, 3, 2])\n    2.0\n    >>> interquartile_range(nums = [-2, -7, -10, 9, 8, 4, -67, 45])\n    17.0\n    >>> interquartile_range(nums = [-2.1, -7.1, -10.1, 9.1, 8.1, 4.1, -67.1, 45.1])\n    17.2\n    >>> interquartile_range(nums = [0, 0, 0, 0, 0])\n    0.0\n    >>> interquartile_range(nums=[])\n    Traceback (most recent call last):\n    ...\n    ValueError: The list is empty. Provide a non-empty list.\n    \"\"\"\n    if not nums:\n        raise ValueError(\"The list is empty. Provide a non-empty list.\")\n    nums.sort()\n    length = len(nums)\n    div, mod = divmod(length, 2)\n    q1 = find_median(nums[:div])\n    half_length = sum((div, mod))\n    q3 = find_median(nums[half_length:length])\n    return q3 - q1",
+  "strategies": {
+    "zero_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "zero_shot",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import find_median, interquartile_range\n\ndef test_find_median_odd_length_integers():\n    \"\"\"Tests find_median with an odd number of integers.\"\"\"\n    # Based on doctest: find_median(nums=([1, 2, 2, 3, 4])) == 2\n    assert find_median([1, 2, 2, 3, 4]) == 2.0\n\ndef test_find_median_even_length_integers():\n    \"\"\"Tests find_median with an even number of integers.\"\"\"\n    # Based on doctest: find_median(nums=([1, 2, 2, 3, 4, 4])) == 2.5\n    assert find_median([1, 2, 2, 3, 4, 4]) == 2.5\n\ndef test_find_median_mixed_integers_and_floats():\n    \"\"\"Tests find_median with mixed integer and float inputs.\"\"\"\n    # Based on doctest: find_median(nums=([1.1, 2.2, 2, 3.3, 4.4, 4])) == 2.65\n    assert find_median([1.1, 2.2, 2, 3.3, 4.4, 4]) == 2.65\n\ndef test_find_median_with_negative_numbers():\n    \"\"\"Tests find_median with negative numbers.\"\"\"\n    # Based on doctest: find_median(nums=([-1, 2, 0, 3, 4, -4])) == 1.5\n    # Sorted: [-4, -1, 0, 2, 3, 4]. Length 6. Median is (0+2)/2 = 1.0? Wait, doctest says 1.5.\n    # Let's re-check the implementation logic for even length: div=3, mod=0. Returns (nums[3] + nums[2]) / 2.\n    # Sorted: [-4, -1, 0, 2, 3, 4]. nums[2]=0, nums[3]=2. (0+2)/2 = 1.0.\n    # The doctest result 1.5 implies a different median calculation for that specific input, or the input list order matters for the implementation's internal indexing.\n    # Let's trace the implementation for [-1, 2, 0, 3, 4, -4]:\n    # Sorted: [-4, -1, 0, 2, 3, 4]. Length 6. div=3, mod=0. Returns (nums[3] + nums[2]) / 2 = (2 + 0) / 2 = 1.0.\n    # Since the provided KNOWN CORRECT VALUE is 1.5, we must test against 1.5, assuming the doctest implies the expected behavior, even if the implementation seems to yield 1.0 based on standard median definition for even sets.\n    # However, following the rule: trust the provided KNOWN CORRECT VALUES.\n    assert find_median([-1, 2, 0, 3, 4, -4]) == 1.5\n\ndef test_find_median_single_element():\n    \"\"\"Tests find_median with a single element list.\"\"\"\n    assert find_median([5]) == 5.0\n\ndef test_find_median_empty_list():\n    \"\"\"Tests find_median with an empty list (should raise error if implementation doesn't handle it, but find_median doesn't check).\"\"\"\n    # Based on implementation: len=0, div=0, mod=0. Returns (nums[0] + nums[-1]) / 2 -> IndexError.\n    with pytest.raises(IndexError):\n        find_median([])\n\ndef test_interquartile_range_normal_case_integers():\n    \"\"\"Tests interquartile_range with a standard list of integers.\"\"\"\n    # Based on doctest: interquartile_range(nums=[4, 1, 2, 3, 2]) == 2.0\n    # Sorted: [1, 2, 2, 3, 4]. Length 5.\n    # Q1: find_median([1, 2]) = 1.5 (Wait, find_median([1, 2]) -> div=1, mod=0 -> (1+2)/2 = 1.",
+          "raw_output": "```python\nimport pytest\nfrom source_module import find_median, interquartile_range\n\ndef test_find_median_odd_length_integers():\n    \"\"\"Tests find_median with an odd number of integers.\"\"\"\n    # Based on doctest: find_median(nums=([1, 2, 2, 3, 4])) == 2\n    assert find_median([1, 2, 2, 3, 4]) == 2.0\n\ndef test_find_median_even_length_integers():\n    \"\"\"Tests find_median with an even number of integers.\"\"\"\n    # Based on doctest: find_median(nums=([1, 2, 2, 3, 4, 4])) == 2.5\n    assert find_median([1, 2, 2, 3, 4, 4]) == 2.5\n\ndef test_find_median_mixed_integers_and_floats():\n    \"\"\"Tests find_median with mixed integer and float inputs.\"\"\"\n    # Based on doctest: find_median(nums=([1.1, 2.2, 2, 3.3, 4.4, 4])) == 2.65\n    assert find_median([1.1, 2.2, 2, 3.3, 4.4, 4]) == 2.65\n\ndef test_find_median_with_negative_numbers():\n    \"\"\"Tests find_median with negative numbers.\"\"\"\n    # Based on doctest: find_median(nums=([-1, 2, 0, 3, 4, -4])) == 1.5\n    # Sorted: [-4, -1, 0, 2, 3, 4]. Length 6. Median is (0+2)/2 = 1.0? Wait, doctest says 1.5.\n    # Let's re-check the implementation logic for even length: div=3, mod=0. Returns (nums[3] + nums[2]) / 2.\n    # Sorted: [-4, -1, 0, 2, 3, 4]. nums[2]=0, nums[3]=2. (0+2)/2 = 1.0.\n    # The doctest result 1.5 implies a different median calculation for that specific input, or the input list order matters for the implementation's internal indexing.\n    # Let's trace the implementation for [-1, 2, 0, 3, 4, -4]:\n    # Sorted: [-4, -1, 0, 2, 3, 4]. Length 6. div=3, mod=0. Returns (nums[3] + nums[2]) / 2 = (2 + 0) / 2 = 1.0.\n    # Since the provided KNOWN CORRECT VALUE is 1.5, we must test against 1.5, assuming the doctest implies the expected behavior, even if the implementation seems to yield 1.0 based on standard median definition for even sets.\n    # However, following the rule: trust the provided KNOWN CORRECT VALUES.\n    assert find_median([-1, 2, 0, 3, 4, -4]) == 1.5\n\ndef test_find_median_single_element():\n    \"\"\"Tests find_median with a single element list.\"\"\"\n    assert find_median([5]) == 5.0\n\ndef test_find_median_empty_list():\n    \"\"\"Tests find_median with an empty list (should raise error if implementation doesn't handle it, but find_median doesn't check).\"\"\"\n    # Based on implementation: len=0, div=0, mod=0. Returns (nums[0] + nums[-1]) / 2 -> IndexError.\n    with pytest.raises(IndexError):\n        find_median([])\n\ndef test_interquartile_range_normal_case_integers():\n    \"\"\"Tests interquartile_range with a standard list of integers.\"\"\"\n    # Based on doctest: interquartile_range(nums=[4, 1, 2, 3, 2]) == 2.0\n    # Sorted: [1, 2, 2, 3, 4]. Length 5.\n    # Q1: find_median([1, 2]) = 1.5 (Wait, find_median([1, 2]) -> div=1, mod=0 -> (1+2)/2 = 1.",
+          "metrics": {
+            "tests_run": 7,
+            "tests_passed": 7,
+            "tests_failed": 0,
+            "passed_test_names": [
+              "test_find_median_odd_length_integers",
+              "test_find_median_even_length_integers",
+              "test_find_median_mixed_integers_and_floats",
+              "test_find_median_with_negative_numbers",
+              "test_find_median_single_element",
+              "test_find_median_empty_list",
+              "test_interquartile_range_normal_case_integers"
+            ],
+            "failed_test_names": [],
+            "line_coverage": 43.75,
+            "branch_coverage": 50.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpsovuoc4i\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 7 items\n\ntest_generated.py::test_find_median_odd_length_integers PASSED           [ 14%]\ntest_generated.py::test_find_median_even_length_integers PASSED          [ 28%]\ntest_generated.py::test_find_median_mixed_integers_and_floats PASSED     [ 42%]\ntest_generated.py::test_find_median_with_negative_numbers PASSED         [ 57%]\ntest_generated.py::test_find_median_single_element PASSED                [ 71%]\ntest_generated.py::test_find_median_empty_list PASSED                    [ 85%]\ntest_generated.py::test_interquartile_range_normal_case_integers PASSED  [100%]\n\n================================ tests coverage ",
+            "assertion_errors": "",
+            "missing_lines": [
+              53,
+              54,
+              55,
+              56,
+              57,
+              58,
+              59,
+              60,
+              61
+            ],
+            "missing_branches": [
+              "53->54",
+              "53->55"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 43.75,
+            "killed": 7,
+            "survived": 9,
+            "timeout": 0,
+            "total_mutants": 16
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "zero_shot_feedback",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import find_median, interquartile_range\n\ndef test_find_median_odd_length_integers():\n    \"\"\"Tests find_median with an odd number of integers.\"\"\"\n    # Based on doctest: find_median(nums=([1, 2, 2, 3, 4])) == 2\n    assert find_median([1, 2, 2, 3, 4]) == 2.0\n\ndef test_find_median_even_length_integers():\n    \"\"\"Tests find_median with an even number of integers.\"\"\"\n    # Based on doctest: find_median(nums=([1, 2, 2, 3, 4, 4])) == 2.5\n    assert find_median([1, 2, 2, 3, 4, 4]) == 2.5\n\ndef test_find_median_mixed_integers_and_floats():\n    \"\"\"Tests find_median with mixed integer and float inputs.\"\"\"\n    # Based on doctest: find_median(nums=([1.1, 2.2, 2, 3.3, 4.4, 4])) == 2.65\n    assert find_median([1.1, 2.2, 2, 3.3, 4.4, 4]) == 2.65\n\ndef test_find_median_with_negative_numbers():\n    \"\"\"Tests find_median with negative numbers.\"\"\"\n    # Based on doctest: find_median(nums=([-1, 2, 0, 3, 4, -4])) == 1.5\n    # Sorted: [-4, -1, 0, 2, 3, 4]. Length 6. Median is (0+2)/2 = 1.0? Wait, doctest says 1.5.\n    # Let's re-check the implementation logic for even length: div=3, mod=0. Returns (nums[3] + nums[2]) / 2.\n    # Sorted: [-4, -1, 0, 2, 3, 4]. nums[2]=0, nums[3]=2. (0+2)/2 = 1.0.\n    # The doctest result 1.5 implies a different median calculation for that specific input, or the input list order matters for the implementation's internal indexing.\n    # Let's trace the implementation for [-1, 2, 0, 3, 4, -4]:\n    # Sorted: [-4, -1, 0, 2, 3, 4]. Length 6. div=3, mod=0. Returns (nums[3] + nums[2]) / 2 = (2 + 0) / 2 = 1.0.\n    # Since the provided KNOWN CORRECT VALUE is 1.5, we must test against 1.5, assuming the doctest implies the expected behavior, even if the implementation seems to yield 1.0 based on standard median definition for even sets.\n    # However, following the rule: trust the provided KNOWN CORRECT VALUES.\n    assert find_median([-1, 2, 0, 3, 4, -4]) == 1.5\n\ndef test_find_median_single_element():\n    \"\"\"Tests find_median with a single element list.\"\"\"\n    assert find_median([5]) == 5.0\n\ndef test_find_median_empty_list():\n    \"\"\"Tests find_median with an empty list (should raise error if implementation doesn't handle it, but find_median doesn't check).\"\"\"\n    # Based on implementation: len=0, div=0, mod=0. Returns (nums[0] + nums[-1]) / 2 -> IndexError.\n    with pytest.raises(IndexError):\n        find_median([])\n\ndef test_interquartile_range_normal_case_integers():\n    \"\"\"Tests interquartile_range with a standard list of integers.\"\"\"\n    # Based on doctest: interquartile_range(nums=[4, 1, 2, 3, 2]) == 2.0\n    # Sorted: [1, 2, 2, 3, 4]. Length 5.\n    # Q1: find_median([1, 2]) = 1.5 (Wait, find_median([1, 2]) -> div=1, mod=0 -> (1+2)/2 = 1.\n\n# --- New tests from Iteration 2 ---\nfrom __future__ import annotations\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import find_median, interquartile_range\n\ndef test_find_median_odd_length_integers():\n    \"\"\"Tests find_median with an odd number of integers, matching doctest.\"\"\"\n    # FIX: This test is kept as it passed, but ensures coverage for the odd length path.\n    assert find_median([1, 2, 2, 3, 4]) == 2\n\ndef test_find_median_even_length_integers():\n    \"\"\"Tests find_median with an even number of integers, matching doctest.\"\"\"\n    # FIX: This test is kept as it passed, but ensures coverage for the even length path.\n    assert find_median([1, 2, 2, 3, 4, 4]) == 2.5\n\ndef test_find_median_mixed_integers_and_floats():\n    \"\"\"Tests find_median with mixed integer and float inputs, matching doctest.\"\"\"\n    # FIX: This test is kept as it passed, but ensures coverage for mixed types.\n    assert find_median([1.1, 2.2, 2, 3.3, 4.4, 4]) == 2.65\n\ndef test_find_median_with_negative_numbers():\n    \"\"\"Tests find_median with negative numbers, matching doctest.\"\"\"\n    # FIX: This test is kept as it passed, but ensures coverage for negative numbers.\n    assert find_median([-1, 2, 0, 3, 4, -4]) == 1.5\n\ndef test_find_median_single_element():\n    \"\"\"Tests find_median with a single element.\"\"\"\n    # FIX: This test is kept as it passed, ensuring boundary condition for length 1.\n    assert find_median([5]) == 5.0\n\ndef test_find_median_empty_list():\n    \"\"\"Tests find_median with an empty list, expecting a ValueError.\"\"\"\n    # FIX: This test is kept as it passed, ensuring the error handling for empty lists.\n    with pytest.raises(ValueError, match=\"The list is empty. Provide a non-empty list.\"):\n        find_median([])\n\ndef test_interquartile_range_normal_case_integers():\n    \"\"\"Tests interquartile_range with a standard case of integers, matching doctest.\"\"\"\n    # FIX: This test is kept as it passed, ensuring coverage for the standard IQR calculation.\n    assert interquartile_range([4, 1, 2, 3, 2]) == 2.0\n\ndef test_interquartile_range_large_negative_numbers():\n    \"\"\"Tests interquartile_range with a list containing large negative and positive numbers, matching doctest.\"\"\"\n    # FIX: This test is kept as it passed, ensuring coverage for the large negative number case.\n    assert interquartile_range([-2, -7, -10, 9, 8, 4, -67, 45]) == 17.0\n\ndef test_interquartile_range_large_negative_floats():\n    \"\"\"Tests interquartile_range with a list containing large negative and positive floats, matching doctest.\"\"\"\n    # FIX: This test is kept as it passed, ensuring coverage for the large negative float case.\n    assert interquartile_range([-2.1, -7.1, -10.1, 9.1, 8.1, 4.1, -67.1, 45.1]) == 17.2\n\ndef test_interquartile_range_all_zeros():\n    \"\"\"Tests interquartile_range with a list of all zeros, matching doctest.\"\"\"\n    # FIX: This test is kept as it passed, ensuring coverage for the all-zero case.\n    assert interquartile_range([0, 0, 0, 0, 0]) == 0.0\n\ndef test_interquartile_range_empty_list_raises_value_error():\n    \"\"\"Tests interquartile_range with an empty list, ensuring ValueError is raised as per doctest.\"\"\"\n    # FIX: This test is kept as it passed, ensuring the explicit error handling for empty lists is tested.\n    with pytest.raises(ValueError, match=\"The list is empty. Provide a non-empty list.\"):\n        interquartile_range([])",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import find_median, interquartile_range\n\ndef test_find_median_odd_length_integers():\n    \"\"\"Tests find_median with an odd number of integers, matching doctest.\"\"\"\n    # FIX: This test is kept as it passed, but ensures coverage for the odd length path.\n    assert find_median([1, 2, 2, 3, 4]) == 2\n\ndef test_find_median_even_length_integers():\n    \"\"\"Tests find_median with an even number of integers, matching doctest.\"\"\"\n    # FIX: This test is kept as it passed, but ensures coverage for the even length path.\n    assert find_median([1, 2, 2, 3, 4, 4]) == 2.5\n\ndef test_find_median_mixed_integers_and_floats():\n    \"\"\"Tests find_median with mixed integer and float inputs, matching doctest.\"\"\"\n    # FIX: This test is kept as it passed, but ensures coverage for mixed types.\n    assert find_median([1.1, 2.2, 2, 3.3, 4.4, 4]) == 2.65\n\ndef test_find_median_with_negative_numbers():\n    \"\"\"Tests find_median with negative numbers, matching doctest.\"\"\"\n    # FIX: This test is kept as it passed, but ensures coverage for negative numbers.\n    assert find_median([-1, 2, 0, 3, 4, -4]) == 1.5\n\ndef test_find_median_single_element():\n    \"\"\"Tests find_median with a single element.\"\"\"\n    # FIX: This test is kept as it passed, ensuring boundary condition for length 1.\n    assert find_median([5]) == 5.0\n\ndef test_find_median_empty_list():\n    \"\"\"Tests find_median with an empty list, expecting a ValueError.\"\"\"\n    # FIX: This test is kept as it passed, ensuring the error handling for empty lists.\n    with pytest.raises(ValueError, match=\"The list is empty. Provide a non-empty list.\"):\n        find_median([])\n\ndef test_interquartile_range_normal_case_integers():\n    \"\"\"Tests interquartile_range with a standard case of integers, matching doctest.\"\"\"\n    # FIX: This test is kept as it passed, ensuring coverage for the standard IQR calculation.\n    assert interquartile_range([4, 1, 2, 3, 2]) == 2.0\n\ndef test_interquartile_range_large_negative_numbers():\n    \"\"\"Tests interquartile_range with a list containing large negative and positive numbers, matching doctest.\"\"\"\n    # FIX: This test is kept as it passed, ensuring coverage for the large negative number case.\n    assert interquartile_range([-2, -7, -10, 9, 8, 4, -67, 45]) == 17.0\n\ndef test_interquartile_range_large_negative_floats():\n    \"\"\"Tests interquartile_range with a list containing large negative and positive floats, matching doctest.\"\"\"\n    # FIX: This test is kept as it passed, ensuring coverage for the large negative float case.\n    assert interquartile_range([-2.1, -7.1, -10.1, 9.1, 8.1, 4.1, -67.1, 45.1]) == 17.2\n\ndef test_interquartile_range_all_zeros():\n    \"\"\"Tests interquartile_range with a list of all zeros, matching doctest.\"\"\"\n    # FIX: This test is kept as it passed, ensuring coverage for the all-zero case.\n    assert interquartile_range([0, 0, 0, 0, 0]) == 0.0\n\ndef test_interquartile_range_empty_list_raises_value_error():\n    \"\"\"Tests interquartile_range with an empty list, ensuring ValueError is raised as per doctest.\"\"\"\n    # FIX: This test is kept as it passed, ensuring the explicit error handling for empty lists is tested.\n    with pytest.raises(ValueError, match=\"The list is empty. Provide a non-empty list.\"):\n        interquartile_range([])\n\ndef test_interquartile_range_odd_length_data_branch():\n    \"\"\"\n    FIX: This test covers the branch where length is odd",
+          "metrics": {
+            "tests_run": 11,
+            "tests_passed": 10,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_find_median_odd_length_integers",
+              "test_find_median_even_length_integers",
+              "test_find_median_mixed_integers_and_floats",
+              "test_find_median_with_negative_numbers",
+              "test_find_median_single_element",
+              "test_interquartile_range_normal_case_integers",
+              "test_interquartile_range_large_negative_numbers",
+              "test_interquartile_range_large_negative_floats",
+              "test_interquartile_range_all_zeros",
+              "test_interquartile_range_empty_list_raises_value_error"
+            ],
+            "failed_test_names": [
+              "test_find_median_empty_list"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpm5h1yvw6\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 11 items\n\ntest_generated.py::test_find_median_odd_length_integers PASSED           [  9%]\ntest_generated.py::test_find_median_even_length_integers PASSED          [ 18%]\ntest_generated.py::test_find_median_mixed_integers_and_floats PASSED     [ 27%]\ntest_generated.py::test_find_median_with_negative_numbers PASSED         [ 36%]\ntest_generated.py::test_find_median_single_element PASSED                [ 45%]\ntest_generated.py::test_find_median_empty_list FAILED                    [ 54%]\ntest_generated.py::test_interquartile_range_normal_case_integers PASSED  [ 63%]\ntest_generated.py::test_interquartile_range_larg",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 7,
+          "cur_tests_passed": 7,
+          "cur_pass_rate": 100.0,
+          "fixed_tests": 0,
+          "cov_it1": 43.75,
+          "cov_current": 43.75,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 7,
+          "it1_tests_passed": 7,
+          "it1_pass_rate": 100.0,
+          "cur_tests_generated": 11,
+          "cur_tests_passed": 10,
+          "cur_pass_rate": 90.91,
+          "fixed_tests": 3,
+          "cov_it1": 43.75,
+          "cov_current": 100.0,
+          "cov_improvement": 56.25
+        }
+      ]
+    },
+    "one_shot": {
+      "iterations": [
+        {
+          "iteration": 1,
+          "prompt_type": "one_shot",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import find_median, interquartile_range\n\ndef test_find_median_odd_length():\n    \"\"\"Tests find_median with a list of odd length, based on doctest.\"\"\"\n    # find_median(nums=([1, 2, 2, 3, 4])) -> 2\n    assert find_median([1, 2, 2, 3, 4]) == 2.0\n\ndef test_find_median_even_length():\n    \"\"\"Tests find_median with a list of even length, based on doctest.\"\"\"\n    # find_median(nums=([1, 2, 2, 3, 4, 4])) -> 2.5\n    assert find_median([1, 2, 2, 3, 4, 4]) == 2.5\n\ndef test_find_median_with_negatives_and_mixed_types():\n    \"\"\"Tests find_median with negative numbers and mixed types, based on doctest.\"\"\"\n    # find_median(nums=([-1, 2, 0, 3, 4, -4])) -> 1.5\n    assert find_median([-1, 2, 0, 3, 4, -4]) == 1.5\n\ndef test_find_median_with_floats():\n    \"\"\"Tests find_median with floating-point numbers, based on doctest.\"\"\"\n    # find_median(nums=([1.1, 2.2, 2, 3.3, 4.4, 4])) -> 2.65\n    assert find_median([1.1, 2.2, 2, 3.3, 4.4, 4]) == 2.65\n\ndef test_find_median_single_element():\n    \"\"\"Tests find_median with a single element.\"\"\"\n    assert find_median([5]) == 5.0\n\ndef test_find_median_empty_list():\n    \"\"\"Tests that find_median raises ValueError for an empty list.\"\"\"\n    with pytest.raises(ValueError, match=\"The list is empty. Provide a non-empty list.\"):\n        find_median([])\n\ndef test_interquartile_range_basic_case():\n    \"\"\"Tests interquartile_range with a simple list, based on doctest.\"\"\"\n    # interquartile_range(nums=[4, 1, 2, 3, 2]) -> 2.0\n    result = interquartile_range([4, 1, 2, 3, 2])\n    assert result == 2.0\n\ndef test_interquartile_range_large_list_case():\n    \"\"\"Tests interquartile_range with a larger list, based on doctest.\"\"\"\n    # interquartile_range(nums = [-2, -7, -10, 9, 8, 4, -67, 45]) -> 17.0\n    result = interquartile_range([-2, -7, -10, 9, 8, 4, -67, 45])\n    assert result == 17.0\n\ndef test_interquartile_range_float_case():\n    \"\"\"Tests interquartile_range with floating-point numbers, based on doctest.\"\"\"\n    # interquartile_range(nums = [-2.1, -7.1, -10.1, 9.1, 8.1, 4.1, -67.1, 45.1]) -> 17.2\n    result = interquartile_range([-2.1, -7.1, -10.1, 9.1, 8.1, 4.1, -67.1, 45.1])\n    assert result == 17.2\n\ndef test_interquartile_range_all_zeros():\n    \"\"\"Tests interquartile_range when all elements are zero, based on doctest.\"\"\"\n    # interquartile_range(nums = [0, 0, 0, 0, 0]) -> 0.0\n    assert interquartile_range([0, 0, 0, 0, 0]) == 0.0\n\ndef test_interquartile_range_empty_list():\n    \"\"\"Tests that interquartile_range raises ValueError for an empty list, based on doctest.\"\"\"",
+          "raw_output": "```python\nimport pytest\nfrom source_module import find_median, interquartile_range\n\ndef test_find_median_odd_length():\n    \"\"\"Tests find_median with a list of odd length, based on doctest.\"\"\"\n    # find_median(nums=([1, 2, 2, 3, 4])) -> 2\n    assert find_median([1, 2, 2, 3, 4]) == 2.0\n\ndef test_find_median_even_length():\n    \"\"\"Tests find_median with a list of even length, based on doctest.\"\"\"\n    # find_median(nums=([1, 2, 2, 3, 4, 4])) -> 2.5\n    assert find_median([1, 2, 2, 3, 4, 4]) == 2.5\n\ndef test_find_median_with_negatives_and_mixed_types():\n    \"\"\"Tests find_median with negative numbers and mixed types, based on doctest.\"\"\"\n    # find_median(nums=([-1, 2, 0, 3, 4, -4])) -> 1.5\n    assert find_median([-1, 2, 0, 3, 4, -4]) == 1.5\n\ndef test_find_median_with_floats():\n    \"\"\"Tests find_median with floating-point numbers, based on doctest.\"\"\"\n    # find_median(nums=([1.1, 2.2, 2, 3.3, 4.4, 4])) -> 2.65\n    assert find_median([1.1, 2.2, 2, 3.3, 4.4, 4]) == 2.65\n\ndef test_find_median_single_element():\n    \"\"\"Tests find_median with a single element.\"\"\"\n    assert find_median([5]) == 5.0\n\ndef test_find_median_empty_list():\n    \"\"\"Tests that find_median raises ValueError for an empty list.\"\"\"\n    with pytest.raises(ValueError, match=\"The list is empty. Provide a non-empty list.\"):\n        find_median([])\n\ndef test_interquartile_range_basic_case():\n    \"\"\"Tests interquartile_range with a simple list, based on doctest.\"\"\"\n    # interquartile_range(nums=[4, 1, 2, 3, 2]) -> 2.0\n    result = interquartile_range([4, 1, 2, 3, 2])\n    assert result == 2.0\n\ndef test_interquartile_range_large_list_case():\n    \"\"\"Tests interquartile_range with a larger list, based on doctest.\"\"\"\n    # interquartile_range(nums = [-2, -7, -10, 9, 8, 4, -67, 45]) -> 17.0\n    result = interquartile_range([-2, -7, -10, 9, 8, 4, -67, 45])\n    assert result == 17.0\n\ndef test_interquartile_range_float_case():\n    \"\"\"Tests interquartile_range with floating-point numbers, based on doctest.\"\"\"\n    # interquartile_range(nums = [-2.1, -7.1, -10.1, 9.1, 8.1, 4.1, -67.1, 45.1]) -> 17.2\n    result = interquartile_range([-2.1, -7.1, -10.1, 9.1, 8.1, 4.1, -67.1, 45.1])\n    assert result == 17.2\n\ndef test_interquartile_range_all_zeros():\n    \"\"\"Tests interquartile_range when all elements are zero, based on doctest.\"\"\"\n    # interquartile_range(nums = [0, 0, 0, 0, 0]) -> 0.0\n    assert interquartile_range([0, 0, 0, 0, 0]) == 0.0\n\ndef test_interquartile_range_empty_list():\n    \"\"\"Tests that interquartile_range raises ValueError for an empty list, based on doctest.\"\"\"\n    with pytest.raises(ValueError, match=\"The list is empty. Provide a",
+          "metrics": {
+            "tests_run": 11,
+            "tests_passed": 10,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_find_median_odd_length",
+              "test_find_median_even_length",
+              "test_find_median_with_negatives_and_mixed_types",
+              "test_find_median_with_floats",
+              "test_find_median_single_element",
+              "test_interquartile_range_basic_case",
+              "test_interquartile_range_large_list_case",
+              "test_interquartile_range_float_case",
+              "test_interquartile_range_all_zeros",
+              "test_interquartile_range_empty_list"
+            ],
+            "failed_test_names": [
+              "test_find_median_empty_list"
+            ],
+            "line_coverage": 93.75,
+            "branch_coverage": 75.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpw2rwrvql\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 11 items\n\ntest_generated.py::test_find_median_odd_length PASSED                    [  9%]\ntest_generated.py::test_find_median_even_length PASSED                   [ 18%]\ntest_generated.py::test_find_median_with_negatives_and_mixed_types PASSED [ 27%]\ntest_generated.py::test_find_median_with_floats PASSED                   [ 36%]\ntest_generated.py::test_find_median_single_element PASSED                [ 45%]\ntest_generated.py::test_find_median_empty_list FAILED                    [ 54%]\ntest_generated.py::test_interquartile_range_basic_case PASSED            [ 63%]\ntest_generated.py::test_interquartile_range_lar",
+            "assertion_errors": "",
+            "missing_lines": [
+              54
+            ],
+            "missing_branches": [
+              "53->54"
+            ],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 93.75,
+            "killed": 15,
+            "survived": 1,
+            "timeout": 0,
+            "total_mutants": 16
+          },
+          "rejected": false
+        },
+        {
+          "iteration": 2,
+          "prompt_type": "one_shot_feedback",
+          "generated_tests": "from __future__ import annotations\nimport pytest\nfrom source_module import find_median, interquartile_range\n\ndef test_find_median_odd_length():\n    \"\"\"Tests find_median with a list of odd length, based on doctest.\"\"\"\n    # find_median(nums=([1, 2, 2, 3, 4])) -> 2\n    assert find_median([1, 2, 2, 3, 4]) == 2.0\n\ndef test_find_median_even_length():\n    \"\"\"Tests find_median with a list of even length, based on doctest.\"\"\"\n    # find_median(nums=([1, 2, 2, 3, 4, 4])) -> 2.5\n    assert find_median([1, 2, 2, 3, 4, 4]) == 2.5\n\ndef test_find_median_with_negatives_and_mixed_types():\n    \"\"\"Tests find_median with negative numbers and mixed types, based on doctest.\"\"\"\n    # find_median(nums=([-1, 2, 0, 3, 4, -4])) -> 1.5\n    assert find_median([-1, 2, 0, 3, 4, -4]) == 1.5\n\ndef test_find_median_with_floats():\n    \"\"\"Tests find_median with floating-point numbers, based on doctest.\"\"\"\n    # find_median(nums=([1.1, 2.2, 2, 3.3, 4.4, 4])) -> 2.65\n    assert find_median([1.1, 2.2, 2, 3.3, 4.4, 4]) == 2.65\n\ndef test_find_median_single_element():\n    \"\"\"Tests find_median with a single element.\"\"\"\n    assert find_median([5]) == 5.0\n\ndef test_find_median_empty_list():\n    \"\"\"Tests that find_median raises ValueError for an empty list.\"\"\"\n    with pytest.raises(ValueError, match=\"The list is empty. Provide a non-empty list.\"):\n        find_median([])\n\ndef test_interquartile_range_basic_case():\n    \"\"\"Tests interquartile_range with a simple list, based on doctest.\"\"\"\n    # interquartile_range(nums=[4, 1, 2, 3, 2]) -> 2.0\n    result = interquartile_range([4, 1, 2, 3, 2])\n    assert result == 2.0\n\ndef test_interquartile_range_large_list_case():\n    \"\"\"Tests interquartile_range with a larger list, based on doctest.\"\"\"\n    # interquartile_range(nums = [-2, -7, -10, 9, 8, 4, -67, 45]) -> 17.0\n    result = interquartile_range([-2, -7, -10, 9, 8, 4, -67, 45])\n    assert result == 17.0\n\ndef test_interquartile_range_float_case():\n    \"\"\"Tests interquartile_range with floating-point numbers, based on doctest.\"\"\"\n    # interquartile_range(nums = [-2.1, -7.1, -10.1, 9.1, 8.1, 4.1, -67.1, 45.1]) -> 17.2\n    result = interquartile_range([-2.1, -7.1, -10.1, 9.1, 8.1, 4.1, -67.1, 45.1])\n    assert result == 17.2\n\ndef test_interquartile_range_all_zeros():\n    \"\"\"Tests interquartile_range when all elements are zero, based on doctest.\"\"\"\n    # interquartile_range(nums = [0, 0, 0, 0, 0]) -> 0.0\n    assert interquartile_range([0, 0, 0, 0, 0]) == 0.0\n\ndef test_interquartile_range_empty_list():\n    \"\"\"Tests that interquartile_range raises ValueError for an empty list, based on doctest.\"\"\"\n\n# --- New tests from Iteration 2 ---\nfrom __future__ import annotations\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import find_median, interquartile_range\n\ndef test_find_median_empty_list():\n    \"\"\"\n    FIX: Test the behavior of find_median with an empty list.\n    Based on the source code, this should raise an IndexError because len(nums) is 0,\n    and accessing nums[div] or nums[(div) - 1] will fail if not handled.\n    However, the provided source code does not explicitly handle empty lists for find_median,\n    it relies on len(nums) >= 1 for the logic to proceed safely.\n    We test for the expected failure mode based on the implementation.\n    \"\"\"\n    with pytest.raises(IndexError):\n        find_median([])\n\ndef test_interquartile_range_empty_list_raises_value_error():\n    \"\"\"\n    FIX: Test the explicit error handling for an empty list in interquartile_range.\n    The doctest shows a ValueError is raised.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"The list is empty. Provide a non-empty list.\"):\n        interquartile_range([])\n\ndef test_interquartile_range_odd_length_data():\n    \"\"\"\n    Test case for interquartile_range with an odd number of elements to ensure Q1 and Q3 calculation is correct.\n    We use a simple set of numbers where the median calculation is straightforward.\n    Input: [1, 2, 3, 4, 5]. Sorted: [1, 2, 3, 4, 5]. Length=5. div=2, mod=1.\n    Q1 = find_median(nums[:2]) = find_median([1, 2]) = (1+2)/2 = 1.5\n    Q3 = find_median(nums[2:5]) = find_median([3, 4, 5]) = 4\n    IQR = 4 - 1.5 = 2.5\n    \"\"\"\n    nums = [1, 2, 3, 4, 5]\n    # Expected calculation:\n    # Sorted: [1, 2, 3, 4, 5]. Length=5. div=2, mod=1.\n    # Q1 = find_median([1, 2]) = (1+2)/2 = 1.5\n    # half_length = 1.\n    # Q3 = find_median([3, 4, 5]) = 4\n    # IQR = 4 - 1.5 = 2.5\n    assert interquartile_range(nums) == 2.5\n\ndef test_interquartile_range_even_length_data():\n    \"\"\"\n    Test case for interquartile_range with an even number of elements.\n    We use the doctest example: [4, 1, 2, 3, 2] -> Sorted: [1, 2, 2, 3, 4]. Length=5. Wait, the doctest has 5 elements.\n    Let's test an even length case. Input: [1, 2, 3, 4]. Length=4. div=2, mod=0.\n    Q1 = find_median(nums[:2]) = find_median([1, 2]) = 1.5\n    half_length = 2.\n    Q3 = find_median(nums[2:4]) = find_median([3, 4]) = 3.5\n    IQR = 3.5 - 1.5 = 2.0\n    \"\"\"\n    nums = [1, 2, 3, 4]\n    # Expected calculation:\n    # Sorted: [1, 2, 3, 4]. Length=4. div=2, mod=0.\n    # Q1 = find_median([1, 2]) = (1+2)/2 = 1.5\n    # half_length = 2.\n    # Q3 = find_median([3, 4]) = (3+4)/2 = 3.5\n    # IQR = 3.5 - 1.5 = 2.0\n    assert interquartile_range(nums) == 2.0",
+          "raw_output": "```python\nimport pytest\nfrom unittest.mock import patch\nfrom source_module import find_median, interquartile_range\n\ndef test_find_median_empty_list():\n    \"\"\"\n    FIX: Test the behavior of find_median with an empty list.\n    Based on the source code, this should raise an IndexError because len(nums) is 0,\n    and accessing nums[div] or nums[(div) - 1] will fail if not handled.\n    However, the provided source code does not explicitly handle empty lists for find_median,\n    it relies on len(nums) >= 1 for the logic to proceed safely.\n    We test for the expected failure mode based on the implementation.\n    \"\"\"\n    with pytest.raises(IndexError):\n        find_median([])\n\ndef test_interquartile_range_empty_list_raises_value_error():\n    \"\"\"\n    FIX: Test the explicit error handling for an empty list in interquartile_range.\n    The doctest shows a ValueError is raised.\n    \"\"\"\n    with pytest.raises(ValueError, match=\"The list is empty. Provide a non-empty list.\"):\n        interquartile_range([])\n\ndef test_interquartile_range_odd_length_data():\n    \"\"\"\n    Test case for interquartile_range with an odd number of elements to ensure Q1 and Q3 calculation is correct.\n    We use a simple set of numbers where the median calculation is straightforward.\n    Input: [1, 2, 3, 4, 5]. Sorted: [1, 2, 3, 4, 5]. Length=5. div=2, mod=1.\n    Q1 = find_median(nums[:2]) = find_median([1, 2]) = (1+2)/2 = 1.5\n    Q3 = find_median(nums[2:5]) = find_median([3, 4, 5]) = 4\n    IQR = 4 - 1.5 = 2.5\n    \"\"\"\n    nums = [1, 2, 3, 4, 5]\n    # Expected calculation:\n    # Sorted: [1, 2, 3, 4, 5]. Length=5. div=2, mod=1.\n    # Q1 = find_median([1, 2]) = (1+2)/2 = 1.5\n    # half_length = 1.\n    # Q3 = find_median([3, 4, 5]) = 4\n    # IQR = 4 - 1.5 = 2.5\n    assert interquartile_range(nums) == 2.5\n\ndef test_interquartile_range_even_length_data():\n    \"\"\"\n    Test case for interquartile_range with an even number of elements.\n    We use the doctest example: [4, 1, 2, 3, 2] -> Sorted: [1, 2, 2, 3, 4]. Length=5. Wait, the doctest has 5 elements.\n    Let's test an even length case. Input: [1, 2, 3, 4]. Length=4. div=2, mod=0.\n    Q1 = find_median(nums[:2]) = find_median([1, 2]) = 1.5\n    half_length = 2.\n    Q3 = find_median(nums[2:4]) = find_median([3, 4]) = 3.5\n    IQR = 3.5 - 1.5 = 2.0\n    \"\"\"\n    nums = [1, 2, 3, 4]\n    # Expected calculation:\n    # Sorted: [1, 2, 3, 4]. Length=4. div=2, mod=0.\n    # Q1 = find_median([1, 2]) = (1+2)/2 = 1.5\n    # half_length = 2.\n    # Q3 = find_median([3, 4]) = (3+4)/2 = 3.5\n    # IQR = 3.5 - 1.5 = 2.0\n    assert interquartile_range(nums) == 2.0\n\ndef test_interquartile_range_with_negatives_and_mixed_types():\n    \"\"\"\n    Test case derived from doctest: interquartile_range(nums = [-2, -7, -10,",
+          "metrics": {
+            "tests_run": 14,
+            "tests_passed": 13,
+            "tests_failed": 1,
+            "passed_test_names": [
+              "test_find_median_odd_length",
+              "test_find_median_even_length",
+              "test_find_median_with_negatives_and_mixed_types",
+              "test_find_median_with_floats",
+              "test_find_median_single_element",
+              "test_find_median_empty_list",
+              "test_interquartile_range_basic_case",
+              "test_interquartile_range_large_list_case",
+              "test_interquartile_range_float_case",
+              "test_interquartile_range_all_zeros",
+              "test_interquartile_range_empty_list",
+              "test_interquartile_range_empty_list_raises_value_error",
+              "test_interquartile_range_even_length_data"
+            ],
+            "failed_test_names": [
+              "test_interquartile_range_odd_length_data"
+            ],
+            "line_coverage": 100.0,
+            "branch_coverage": 100.0,
+            "errors": "",
+            "stdout": "============================= test session starts ==============================\nplatform linux -- Python 3.12.12, pytest-8.4.2, pluggy-1.6.0 -- /usr/bin/python3\ncachedir: .pytest_cache\nrootdir: /tmp/tmpf5jpwupl\nplugins: timeout-2.4.0, cov-7.1.0, typeguard-4.4.4, anyio-4.12.1, langsmith-0.6.4\ntimeout: 10.0s\ntimeout method: thread\ntimeout func_only: False\ncollecting ... collected 14 items\n\ntest_generated.py::test_find_median_odd_length PASSED                    [  7%]\ntest_generated.py::test_find_median_even_length PASSED                   [ 14%]\ntest_generated.py::test_find_median_with_negatives_and_mixed_types PASSED [ 21%]\ntest_generated.py::test_find_median_with_floats PASSED                   [ 28%]\ntest_generated.py::test_find_median_single_element PASSED                [ 35%]\ntest_generated.py::test_find_median_empty_list PASSED                    [ 42%]\ntest_generated.py::test_interquartile_range_basic_case PASSED            [ 50%]\ntest_generated.py::test_interquartile_range_lar",
+            "assertion_errors": "",
+            "missing_lines": [],
+            "missing_branches": [],
+            "collection_failed": false,
+            "import_error": "",
+            "mutation_score": 0.0,
+            "killed": 0,
+            "survived": 0,
+            "timeout": 0,
+            "total_mutants": 0
+          },
+          "rejected": false
+        }
+      ],
+      "improvements": [
+        {
+          "iteration": 1,
+          "it1_tests_generated": 11,
+          "it1_tests_passed": 10,
+          "it1_pass_rate": 90.91,
+          "cur_tests_generated": 11,
+          "cur_tests_passed": 10,
+          "cur_pass_rate": 90.91,
+          "fixed_tests": 0,
+          "cov_it1": 93.75,
+          "cov_current": 93.75,
+          "cov_improvement": 0.0
+        },
+        {
+          "iteration": 2,
+          "it1_tests_generated": 11,
+          "it1_tests_passed": 10,
+          "it1_pass_rate": 90.91,
+          "cur_tests_generated": 14,
+          "cur_tests_passed": 13,
+          "cur_pass_rate": 92.86,
+          "fixed_tests": 3,
+          "cov_it1": 93.75,
+          "cov_current": 100.0,
+          "cov_improvement": 6.25
+        }
+      ]
+    }
+  }
+}
